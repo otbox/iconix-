@@ -1,5 +1,11 @@
-# iconix
+# Iconix
 
+## Como clonar o repositorio?
+Execute: `git clone https://gitlab.unicamp.br/si600-2026/turma-a/grupo-a/iconix.git`
+
+Informe seu RA para o `username`
+
+Informe sua senha da DAC para a `password`
 
 
 ## Getting started
