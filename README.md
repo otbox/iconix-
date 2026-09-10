@@ -13,6 +13,38 @@ Monorepo for the Iconix desktop application.
 - Node.js >= 20
 - [pnpm](https://pnpm.io/) (enable via `corepack enable`)
 - Rust toolchain (required to run/build the Tauri desktop app) — see [Tauri prerequisites](https://tauri.app/start/prerequisites/)
+- [Docker](https://docs.docker.com/get-docker/) + Docker Compose (for the local database)
+
+## Database setup
+
+The Postgres instance is provisioned via Docker Compose. It only starts a bare Postgres server — it does not create the application database or any tables (that's handled separately, e.g. via the backend's ORM/migrations).
+
+1. Copy the example env file and adjust credentials if needed:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+2. Start the database:
+
+   ```sh
+   docker compose up -d
+   ```
+
+3. Check it's healthy:
+
+   ```sh
+   docker compose ps
+   ```
+
+The instance is reachable at `localhost:${POSTGRES_PORT}` (default `5432`) using the credentials from `.env`. Data persists in a Docker volume (`postgres_data`) across restarts.
+
+To stop it:
+
+```sh
+docker compose down       # keep data
+docker compose down -v    # also delete the data volume
+```
 
 ## Getting started
 
@@ -59,6 +91,8 @@ iconix/
 ├── apps/
 │   ├── backend/    # NestJS API
 │   └── frontend/   # React + Tauri desktop app
+├── docker-compose.yml  # Postgres instance
+├── .env.example
 ├── pnpm-workspace.yaml
 ├── turbo.json
 └── package.json
