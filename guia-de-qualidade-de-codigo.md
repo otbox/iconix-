@@ -136,19 +136,6 @@ Uma função deve, preferencialmente, possuir uma responsabilidade clara.
 
 Mantenha uma estrutura previsível e consistente.
 
-Exemplo:
-
-```text
-src/
-├── controllers/
-├── services/
-├── repositories/
-├── models/
-├── middlewares/
-├── utils/
-└── config/
-```
-
 Arquivos relacionados devem ficar próximos.
 
 Evite criar abstrações ou diretórios apenas para "organizar" o código quando isso não trouxer um benefício real.
@@ -392,9 +379,9 @@ asdf
 Prefira mensagens que descrevam a alteração:
 
 ```text
-feat: add customer authentication
-fix: prevent duplicate order creation
-refactor: extract payment validation service
+feat(issue-id): add customer authentication
+fix(issue-id): prevent duplicate order creation
+refactor(issue-id): extract payment validation service
 ```
 
 Evite misturar alterações não relacionadas no mesmo commit.
