@@ -3,13 +3,26 @@ import reactLogo from "./assets/react.svg";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
+const LOCAL_API_URL = "http://localhost:3001";
+
 function App() {
   const [greetMsg, setGreetMsg] = useState("");
   const [name, setName] = useState("");
+  const [localApiMsg, setLocalApiMsg] = useState("");
 
   async function greet() {
     // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
     setGreetMsg(await invoke("greet", { name }));
+  }
+
+  async function callLocalApi() {
+    try {
+      const response = await fetch(LOCAL_API_URL);
+      const data = await response.json();
+      setLocalApiMsg(data.message);
+    } catch {
+      setLocalApiMsg(`Could not reach local API at ${LOCAL_API_URL}`);
+    }
   }
 
   return (
@@ -44,6 +57,13 @@ function App() {
         <button type="submit">Greet</button>
       </form>
       <p>{greetMsg}</p>
+
+      <div className="row">
+        <button type="button" onClick={callLocalApi}>
+          Call local API
+        </button>
+      </div>
+      <p>{localApiMsg}</p>
     </main>
   );
 }

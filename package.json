@@ -9,16 +9,17 @@
   "scripts": {
     "dev": "turbo run dev",
     "dev:backend": "turbo run dev --filter=backend",
-    "dev:pdv": "turbo run dev --filter=pdv",
+    "dev:pdv": "concurrently -n api,pdv -c blue,green \"pnpm --filter pdv-local-api dev\" \"turbo run dev --filter=pdv\"",
     "dev:erp": "turbo run dev --filter=erp",
     "dev:catalog": "turbo run dev --filter=catalog",
-    "tauri:dev": "pnpm --filter pdv tauri dev",
+    "tauri:dev": "pnpm --filter pdv prepare:sidecar && pnpm --filter pdv tauri dev",
     "build": "turbo run build",
-    "tauri:build": "pnpm --filter pdv tauri build",
+    "tauri:build": "pnpm --filter pdv prepare:sidecar && pnpm --filter pdv tauri build",
     "lint": "turbo run lint",
     "test": "turbo run test"
   },
   "devDependencies": {
+    "concurrently": "^10.0.5",
     "turbo": "^2.5.0"
   }
 }
