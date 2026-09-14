@@ -21,9 +21,10 @@ fn kill_local_api(local_api: &Mutex<Option<CommandChild>>) {
 pub fn run() {
     let local_api: Arc<Mutex<Option<CommandChild>>> = Arc::new(Mutex::new(None));
 
-    // Catch Ctrl+C / SIGTERM (e.g. stopping `tauri dev` from a terminal) so the
-    // sidecar doesn't outlive the app and hold onto its port. A SIGKILL can
-    // never be intercepted by any process, so that path still leaks the child.
+    // Captura Ctrl+C / SIGTERM (ex: parar `tauri dev` pelo terminal) para que
+    // o sidecar não sobreviva ao app e fique preso na porta. Um SIGKILL nunca
+    // pode ser interceptado por nenhum processo, então esse caminho ainda
+    // deixa o processo filho vazando.
     {
         let local_api = local_api.clone();
         ctrlc::set_handler(move || {
@@ -88,11 +89,11 @@ pub fn run() {
         .expect("error while building tauri application");
 
     app.run(|app_handle, event| {
-        // On macOS, quitting via the Dock menu / Cmd+Q goes through AppKit's
-        // `terminate:`, which calls `exit()` directly and never reaches
-        // `RunEvent::Exit` (that one only fires when the event loop unwinds
-        // naturally, e.g. after closing the window). `ExitRequested` fires
-        // earlier, before that raw exit, so it catches both paths.
+        // No macOS, sair pelo menu do Dock / Cmd+Q passa pelo `terminate:` do
+        // AppKit, que chama `exit()` diretamente e nunca chega no
+        // `RunEvent::Exit` (esse só dispara quando o event loop termina
+        // naturalmente, ex: depois de fechar a janela). `ExitRequested`
+        // dispara antes, antes desse exit bruto, então cobre os dois casos.
         match event {
             tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. } => {
                 kill_local_api(&app_handle.state::<LocalApiProcess>().0);

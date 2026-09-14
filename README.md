@@ -1,150 +1,158 @@
 # iconix
 
-Monorepo for the Iconix system: product/data management backend, a local sales API, and three frontends (PDV, ERP, catalog).
+Monorepo do sistema Iconix: backend de gestão de produtos/dados, uma API local de vendas e três frontends (PDV, ERP, catálogo).
 
-## Apps
+## Como clonar o repositório
 
-- **Backend** — [apps/backend](apps/backend): NestJS + TypeScript. Main API for product/data management. Talks to Postgres (main database) and Google Cloud Storage (product image storage).
-- **PDV local API** — [apps/pdv-local-api](apps/pdv-local-api): NestJS + TypeORM + SQLite. Runs locally alongside the PDV app (bundled as a Tauri sidecar) — logs sales transactions to a local SQLite file and syncs them with the main backend.
-- **PDV** — [apps/pdv](apps/pdv): React + TypeScript + [Tauri](https://tauri.app/) desktop app. Point-of-sale terminal; talks to `pdv-local-api` over HTTP on `localhost`.
-- **ERP** — [apps/erp](apps/erp): React + TypeScript (Vite) web app. Admin panel — create/manage products, view dashboards.
-- **Catalog** — [apps/catalog](apps/catalog): React + TypeScript (Vite) web app. Customer-facing product catalog (browse products, prices, images, descriptions).
+```sh
+git clone https://gitlab.unicamp.br/si600-2026/turma-a/grupo-a/iconix.git
+```
 
-## Tooling
+Quando pedir credenciais: use seu RA como `username` e sua senha da DAC como `password`.
 
-[pnpm workspaces](https://pnpm.io/workspaces) + [Turborepo](https://turborepo.com/) for task orchestration/caching across all apps.
+## Aplicações
 
-## Prerequisites
+- **Backend** — [apps/backend](apps/backend): NestJS + TypeScript. API principal para gestão de produtos/dados. Conversa com o Postgres (banco principal) e o Google Cloud Storage (armazenamento de imagens de produtos).
+- **PDV local API** — [apps/pdv-local-api](apps/pdv-local-api): NestJS + TypeORM + SQLite. Roda localmente junto com o app do PDV (empacotada como sidecar do Tauri) — registra transações de venda em um arquivo SQLite local e sincroniza com o backend principal.
+- **PDV** — [apps/pdv](apps/pdv): React + TypeScript + [Tauri](https://tauri.app/), app desktop. Terminal de ponto de venda; conversa com o `pdv-local-api` via HTTP em `localhost`.
+- **ERP** — [apps/erp](apps/erp): React + TypeScript (Vite), app web. Painel administrativo — criar/gerenciar produtos, ver dashboards.
+- **Catálogo** — [apps/catalog](apps/catalog): React + TypeScript (Vite), app web. Catálogo de produtos voltado ao cliente (navegar por produtos, preços, imagens, descrições).
+
+## Ferramental
+
+[pnpm workspaces](https://pnpm.io/workspaces) + [Turborepo](https://turborepo.com/) para orquestração/cache de tarefas entre todas as aplicações.
+
+## Pré-requisitos
 
 - Node.js >= 20
-- [pnpm](https://pnpm.io/) (enable via `corepack enable`)
-- Rust toolchain (required to run/build the PDV Tauri desktop app) — see [Tauri prerequisites](https://tauri.app/start/prerequisites/)
-- [Docker](https://docs.docker.com/get-docker/) + Docker Compose (for the local database)
+- [pnpm](https://pnpm.io/) (ative via `corepack enable`)
+- Toolchain do Rust (necessária para rodar/buildar o app desktop do PDV com Tauri) — veja [pré-requisitos do Tauri](https://tauri.app/start/prerequisites/)
+- [Docker](https://docs.docker.com/get-docker/) + Docker Compose (para o banco de dados local)
 
-## Database setup
+## Configuração do banco de dados
 
-The Postgres instance is provisioned via Docker Compose. It only starts a bare Postgres server — it does not create the application database or any tables (that's handled separately, e.g. via the backend's ORM/migrations).
+A instância do Postgres é provisionada via Docker Compose. Ela apenas sobe um servidor Postgres puro — não cria o banco de dados da aplicação nem nenhuma tabela (isso é responsabilidade do código, ex: via ORM/migrations do backend).
 
-1. Copy the example env file and adjust credentials if needed:
+1. Copie o arquivo de env de exemplo e ajuste as credenciais se necessário:
 
    ```sh
    cp .env.example .env
    ```
 
-2. Start the database:
+2. Suba o banco:
 
    ```sh
    docker compose up -d
    ```
 
-3. Check it's healthy:
+3. Confira se está saudável:
 
    ```sh
    docker compose ps
    ```
 
-The instance is reachable at `localhost:${POSTGRES_PORT}` (default `5432`) using the credentials from `.env`. Data persists in a Docker volume (`postgres_data`) across restarts.
+A instância fica acessível em `localhost:${POSTGRES_PORT}` (padrão `5432`) usando as credenciais do `.env`. Os dados persistem em um volume Docker (`postgres_data`) entre reinicializações.
 
-To stop it:
+Para parar:
 
 ```sh
-docker compose down       # keep data
-docker compose down -v    # also delete the data volume
+docker compose down       # mantém os dados
+docker compose down -v    # também apaga o volume de dados
 ```
 
-## Environment variables
+## Variáveis de ambiente
 
-Each app has its own `.env.example` — copy it to `.env` in that app's directory before running it:
+Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do app antes de rodá-lo:
 
-| App | File | Notes |
+| App | Arquivo | Notas |
 |---|---|---|
-| root | `.env.example` | Postgres credentials for `docker-compose.yml` |
-| `apps/backend` | `.env.example` | `PORT`, `NODE_ENV`, `DB_*` — matches the root Postgres instance by default |
-| `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (the PDV app overrides `LOCAL_DB_PATH` itself when spawning it as a sidecar) |
-| `apps/pdv` | `.env.example` | `VITE_LOCAL_API_URL` — where to reach `pdv-local-api` |
-| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — intended backend URL (not yet consumed in code; these apps are still blank scaffolds) |
+| raiz | `.env.example` | Credenciais do Postgres para o `docker-compose.yml` |
+| `apps/backend` | `.env.example` | `PORT`, `NODE_ENV`, `DB_*` — bate com a instância Postgres da raiz por padrão |
+| `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (o app PDV sobrescreve `LOCAL_DB_PATH` ao subir a API como sidecar) |
+| `apps/pdv` | `.env.example` | `VITE_LOCAL_API_URL` — onde encontrar o `pdv-local-api` |
+| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL do backend pretendida (ainda não usada no código; esses apps ainda são scaffolds vazios) |
 
-## Backend database
+## Banco de dados do backend
 
-`apps/backend` connects to Postgres via TypeORM (`@nestjs/typeorm`), configured through `ConfigModule`/env vars (see table above). `synchronize` is on outside of `NODE_ENV=production` — fine for now since there are no entities yet; switch to migrations before adding real data you care about.
+`apps/backend` conecta ao Postgres via TypeORM (`@nestjs/typeorm`), configurado através do `ConfigModule`/variáveis de ambiente (ver tabela acima). O `synchronize` fica ativo fora de `NODE_ENV=production` — tranquilo por enquanto já que ainda não há entidades; troque para migrations antes de adicionar dados reais que importem.
 
 ## PDV local API
 
-`apps/pdv-local-api` exposes a small local HTTP API (default port `3001`, CORS enabled) backed by a local SQLite file (`LOCAL_DB_PATH` env var). Currently implemented: `GET /` (hello world, called from the PDV app's "Call local API" button to prove the connection) and a `sales` resource (`POST /sales`, `GET /sales`) to log transactions locally.
+`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world, chamado pelo botão "Call local API" do app PDV pra provar a conexão) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente.
 
-**Not yet implemented / open decisions:**
-- Sync logic with the main backend (push local sales, pull catalog/price updates) — needs the corresponding backend sync endpoints designed first.
+**Ainda não implementado / decisões em aberto:**
+- Lógica de sincronização com o backend principal (enviar vendas locais, buscar atualizações de catálogo/preço) — precisa que os endpoints de sincronização correspondentes sejam projetados primeiro no backend.
 
-### How it's packaged as a Tauri sidecar
+### Como é empacotado como sidecar do Tauri
 
-The PDV app spawns `pdv-local-api` automatically as a [Tauri sidecar](https://v2.tauri.app/develop/sidecar/) — no separate process to start by hand when running `pnpm tauri:dev` / `pnpm tauri:build`. Because the sidecar must be a single executable, and Node's single-executable-app feature doesn't support native addons (`better-sqlite3` is one), the sidecar "binary" is actually a renamed copy of the Node runtime itself, given the app's compiled JS + a flat `node_modules` as a bundled resource:
+O app PDV sobe o `pdv-local-api` automaticamente como um [sidecar do Tauri](https://v2.tauri.app/develop/sidecar/) — nenhum processo separado pra iniciar manualmente ao rodar `pnpm tauri:dev` / `pnpm tauri:build`. Como o sidecar precisa ser um executável único, e o recurso de single-executable-app do Node não suporta addons nativos (`better-sqlite3` é um), o "binário" do sidecar é na verdade uma cópia renomeada do próprio runtime do Node, acompanhada do JS compilado do app + uma `node_modules` plana como recurso empacotado:
 
-- `apps/pdv/src-tauri/binaries/pdv-local-api-<target-triple>` — a copy of `node`, named per Tauri's sidecar convention
-- `apps/pdv/src-tauri/resources/pdv-local-api/` — `dist/` + a **flat, symlink-free** `node_modules` (Tauri's resource copier doesn't follow symlinks, so pnpm's linked `node_modules` can't be used directly — `npm install` gives a real, portable tree instead)
+- `apps/pdv/src-tauri/binaries/pdv-local-api-<target-triple>` — uma cópia do `node`, nomeada conforme a convenção de sidecar do Tauri
+- `apps/pdv/src-tauri/resources/pdv-local-api/` — `dist/` + uma `node_modules` **plana, sem symlinks** (o copiador de recursos do Tauri não segue symlinks, então a `node_modules` com links do pnpm não pode ser usada diretamente — o `npm install` gera uma árvore real e portável)
 
-Both are generated by `apps/pdv/scripts/prepare-sidecar.sh` (wired into `pnpm tauri:dev` / `pnpm tauri:build`, see below) and are gitignored — regenerate them on any machine that needs to build/run the PDV app. At runtime, Rust (`apps/pdv/src-tauri/src/lib.rs`) spawns the sidecar with the app's data-dir path as `LOCAL_DB_PATH`, forwards its stdout/stderr, and kills it when the app exits (normal quit, or Ctrl+C/SIGTERM in a dev terminal — a `kill -9` can never be intercepted by any process, so that path still leaks the sidecar).
+Ambos são gerados por `apps/pdv/scripts/prepare-sidecar.sh` (acionado por `pnpm tauri:dev` / `pnpm tauri:build`, ver abaixo) e estão no gitignore — regenere em qualquer máquina que precise buildar/rodar o app PDV. Em tempo de execução, o Rust (`apps/pdv/src-tauri/src/lib.rs`) sobe o sidecar passando o diretório de dados do app como `LOCAL_DB_PATH`, encaminha seu stdout/stderr, e o encerra quando o app fecha (saída normal, ou Ctrl+C/SIGTERM em um terminal de dev — um `kill -9` nunca pode ser interceptado por nenhum processo, então esse caminho ainda deixa o sidecar vazando).
 
-Verified end-to-end on this machine: `pnpm tauri:dev` and a full `pnpm tauri:build` (producing `iconix-pdv.app`/`.dmg`) both start the sidecar correctly, serve `http://localhost:3001`, and the PDV UI's "Call local API" button renders its response.
+Verificado de ponta a ponta nesta máquina: tanto `pnpm tauri:dev` quanto um `pnpm tauri:build` completo (gerando `iconix-pdv.app`/`.dmg`) sobem o sidecar corretamente, servem `http://localhost:3001`, e o botão "Call local API" da UI do PDV renderiza a resposta.
 
-## Getting started
+## Como começar
 
 ```sh
 pnpm install
 ```
 
-Run all apps in dev mode:
+Rodar todos os apps em modo dev:
 
 ```sh
 pnpm dev
 ```
 
-Run a single app:
+Rodar um único app:
 
 ```sh
-pnpm dev:backend    # Nest API with hot reload
-pnpm dev:pdv        # PDV Vite dev server (browser) + pdv-local-api together
-pnpm dev:erp        # ERP Vite dev server (browser)
-pnpm dev:catalog    # Catalog Vite dev server (browser)
+pnpm dev:backend    # API Nest com hot reload
+pnpm dev:pdv        # servidor de dev Vite do PDV (navegador) + pdv-local-api juntos
+pnpm dev:erp        # servidor de dev Vite do ERP (navegador)
+pnpm dev:catalog    # servidor de dev Vite do Catálogo (navegador)
 ```
 
-`dev:pdv` always starts `pdv-local-api` alongside the PDV app (via `concurrently`), since the PDV UI depends on it being reachable at `http://localhost:3001`. To run just the local API on its own: `pnpm --filter pdv-local-api dev`.
+`dev:pdv` sempre sobe o `pdv-local-api` junto com o app PDV (via `concurrently`), já que a UI do PDV depende dele estar acessível em `http://localhost:3001`. Para rodar só a API local sozinha: `pnpm --filter pdv-local-api dev`.
 
-To run the PDV as a native desktop window via Tauri (requires Rust; builds and starts `pdv-local-api` as a sidecar automatically — see "PDV local API" above):
+Para rodar o PDV como janela desktop nativa via Tauri (requer Rust; builda e sobe o `pdv-local-api` como sidecar automaticamente — ver "PDV local API" acima):
 
 ```sh
 pnpm tauri:dev
 ```
 
-Build everything:
+Buildar tudo:
 
 ```sh
 pnpm build
 ```
 
-Build the PDV desktop bundle:
+Buildar o pacote desktop do PDV:
 
 ```sh
 pnpm tauri:build
 ```
 
-Lint / test:
+Lint / testes:
 
 ```sh
 pnpm lint
 pnpm test
 ```
 
-## Project structure
+## Estrutura do projeto
 
 ```
 iconix/
 ├── apps/
-│   ├── backend/        # NestJS API — products/data management, Postgres + GCS
-│   ├── pdv-local-api/  # NestJS + SQLite — local sales log, bundled as a PDV sidecar
-│   ├── pdv/            # React + Tauri — point-of-sale desktop app
-│   ├── erp/            # React (Vite) — admin panel / dashboards
-│   └── catalog/        # React (Vite) — customer-facing product catalog
-├── docker-compose.yml  # Postgres instance
+│   ├── backend/        # API NestJS — gestão de produtos/dados, Postgres + GCS
+│   ├── pdv-local-api/  # NestJS + SQLite — registro de vendas local, empacotado como sidecar do PDV
+│   ├── pdv/            # React + Tauri — app desktop de ponto de venda
+│   ├── erp/            # React (Vite) — painel administrativo / dashboards
+│   └── catalog/        # React (Vite) — catálogo de produtos voltado ao cliente
+├── docker-compose.yml  # instância do Postgres
 ├── .env.example
 ├── pnpm-workspace.yaml
 ├── turbo.json
