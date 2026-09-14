@@ -3,7 +3,7 @@ import reactLogo from "./assets/react.svg";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
-const LOCAL_API_URL = "http://localhost:3001";
+const LOCAL_API_URL = import.meta.env.VITE_LOCAL_API_URL ?? "http://localhost:3001";
 
 function App() {
   const [greetMsg, setGreetMsg] = useState("");

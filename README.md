@@ -52,6 +52,22 @@ docker compose down       # keep data
 docker compose down -v    # also delete the data volume
 ```
 
+## Environment variables
+
+Each app has its own `.env.example` — copy it to `.env` in that app's directory before running it:
+
+| App | File | Notes |
+|---|---|---|
+| root | `.env.example` | Postgres credentials for `docker-compose.yml` |
+| `apps/backend` | `.env.example` | `PORT`, `NODE_ENV`, `DB_*` — matches the root Postgres instance by default |
+| `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (the PDV app overrides `LOCAL_DB_PATH` itself when spawning it as a sidecar) |
+| `apps/pdv` | `.env.example` | `VITE_LOCAL_API_URL` — where to reach `pdv-local-api` |
+| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — intended backend URL (not yet consumed in code; these apps are still blank scaffolds) |
+
+## Backend database
+
+`apps/backend` connects to Postgres via TypeORM (`@nestjs/typeorm`), configured through `ConfigModule`/env vars (see table above). `synchronize` is on outside of `NODE_ENV=production` — fine for now since there are no entities yet; switch to migrations before adding real data you care about.
+
 ## PDV local API
 
 `apps/pdv-local-api` exposes a small local HTTP API (default port `3001`, CORS enabled) backed by a local SQLite file (`LOCAL_DB_PATH` env var). Currently implemented: `GET /` (hello world, called from the PDV app's "Call local API" button to prove the connection) and a `sales` resource (`POST /sales`, `GET /sales`) to log transactions locally.
