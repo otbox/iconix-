@@ -1,18 +1,23 @@
 # iconix
 
-Monorepo for the Iconix desktop application.
+Monorepo for the Iconix system: product/data management backend plus three frontends (PDV, ERP, catalog).
 
-## Stack
+## Apps
 
-- **Backend**: Node.js + TypeScript + [NestJS](https://nestjs.com/) — [apps/backend](apps/backend)
-- **Frontend**: React + TypeScript + [Tauri](https://tauri.app/) (desktop) — [apps/frontend](apps/frontend)
-- **Tooling**: [pnpm workspaces](https://pnpm.io/workspaces) + [Turborepo](https://turborepo.com/)
+- **Backend** — [apps/backend](apps/backend): NestJS + TypeScript. Main API for product/data management. Talks to Postgres (main database) and Google Cloud Storage (product image storage).
+- **PDV** — [apps/pdv](apps/pdv): React + TypeScript + [Tauri](https://tauri.app/) desktop app. Point-of-sale terminal.
+- **ERP** — [apps/erp](apps/erp): React + TypeScript (Vite) web app. Admin panel — create/manage products, view dashboards.
+- **Catalog** — [apps/catalog](apps/catalog): React + TypeScript (Vite) web app. Customer-facing product catalog (browse products, prices, images, descriptions).
+
+## Tooling
+
+[pnpm workspaces](https://pnpm.io/workspaces) + [Turborepo](https://turborepo.com/) for task orchestration/caching across all apps.
 
 ## Prerequisites
 
 - Node.js >= 20
 - [pnpm](https://pnpm.io/) (enable via `corepack enable`)
-- Rust toolchain (required to run/build the Tauri desktop app) — see [Tauri prerequisites](https://tauri.app/start/prerequisites/)
+- Rust toolchain (required to run/build the PDV Tauri desktop app) — see [Tauri prerequisites](https://tauri.app/start/prerequisites/)
 - [Docker](https://docs.docker.com/get-docker/) + Docker Compose (for the local database)
 
 ## Database setup
@@ -52,7 +57,7 @@ docker compose down -v    # also delete the data volume
 pnpm install
 ```
 
-Run both apps in dev mode:
+Run all apps in dev mode:
 
 ```sh
 pnpm dev
@@ -62,19 +67,27 @@ Run a single app:
 
 ```sh
 pnpm dev:backend    # Nest API with hot reload
-pnpm dev:frontend   # Vite dev server (browser)
+pnpm dev:pdv        # PDV Vite dev server (browser)
+pnpm dev:erp        # ERP Vite dev server (browser)
+pnpm dev:catalog    # Catalog Vite dev server (browser)
 ```
 
-To run the frontend as a native desktop window via Tauri (requires Rust):
+To run the PDV as a native desktop window via Tauri (requires Rust):
 
 ```sh
-pnpm --filter frontend tauri dev
+pnpm tauri:dev
 ```
 
 Build everything:
 
 ```sh
 pnpm build
+```
+
+Build the PDV desktop bundle:
+
+```sh
+pnpm tauri:build
 ```
 
 Lint / test:
@@ -89,8 +102,10 @@ pnpm test
 ```
 iconix/
 ├── apps/
-│   ├── backend/    # NestJS API
-│   └── frontend/   # React + Tauri desktop app
+│   ├── backend/    # NestJS API — products/data management, Postgres + GCS
+│   ├── pdv/        # React + Tauri — point-of-sale desktop app
+│   ├── erp/        # React (Vite) — admin panel / dashboards
+│   └── catalog/    # React (Vite) — customer-facing product catalog
 ├── docker-compose.yml  # Postgres instance
 ├── .env.example
 ├── pnpm-workspace.yaml

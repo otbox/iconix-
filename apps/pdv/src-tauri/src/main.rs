@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    iconix_lib::run()
+    iconix_pdv_lib::run()
 }

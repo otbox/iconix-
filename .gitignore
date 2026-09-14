@@ -11,8 +11,8 @@ build/
 .turbo/
 
 # Tauri (Rust)
-apps/frontend/src-tauri/target/
-apps/frontend/src-tauri/gen/
+apps/pdv/src-tauri/target/
+apps/pdv/src-tauri/gen/
 
 # Env files
 .env
