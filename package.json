@@ -1,0 +1,25 @@
+{
+  "name": "iconix",
+  "private": true,
+  "version": "0.0.0",
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:backend": "turbo run dev --filter=backend",
+    "dev:pdv": "concurrently -n api,pdv -c blue,green \"pnpm --filter pdv-local-api dev\" \"turbo run dev --filter=pdv\"",
+    "dev:erp": "turbo run dev --filter=erp",
+    "dev:catalog": "turbo run dev --filter=catalog",
+    "tauri:dev": "pnpm --filter pdv prepare:sidecar && pnpm --filter pdv tauri dev",
+    "build": "turbo run build",
+    "tauri:build": "pnpm --filter pdv prepare:sidecar && pnpm --filter pdv tauri build",
+    "lint": "turbo run lint",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.5",
+    "turbo": "^2.5.0"
+  }
+}

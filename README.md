@@ -1,93 +1,160 @@
 # iconix
 
+Monorepo do sistema Iconix: backend de gestão de produtos/dados, uma API local de vendas e três frontends (PDV, ERP, catálogo).
 
+## Como clonar o repositório
 
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.unicamp.br/si600-2026/turma-a/grupo-a/iconix.git
-git branch -M main
-git push -uf origin main
+```sh
+git clone https://gitlab.unicamp.br/si600-2026/turma-a/grupo-a/iconix.git
 ```
 
-## Integrate with your tools
+Quando pedir credenciais: use seu RA como `username` e sua senha da DAC como `password`.
 
-* [Set up project integrations](https://gitlab.unicamp.br/si600-2026/turma-a/grupo-a/iconix/-/settings/integrations)
+## Aplicações
 
-## Collaborate with your team
+- **Backend** — [apps/backend](apps/backend): NestJS + TypeScript. API principal para gestão de produtos/dados. Conversa com o Postgres (banco principal) e o Google Cloud Storage (armazenamento de imagens de produtos).
+- **PDV local API** — [apps/pdv-local-api](apps/pdv-local-api): NestJS + TypeORM + SQLite. Roda localmente junto com o app do PDV (empacotada como sidecar do Tauri) — registra transações de venda em um arquivo SQLite local e sincroniza com o backend principal.
+- **PDV** — [apps/pdv](apps/pdv): React + TypeScript + [Tauri](https://tauri.app/), app desktop. Terminal de ponto de venda; conversa com o `pdv-local-api` via HTTP em `localhost`.
+- **ERP** — [apps/erp](apps/erp): React + TypeScript (Vite), app web. Painel administrativo — criar/gerenciar produtos, ver dashboards.
+- **Catálogo** — [apps/catalog](apps/catalog): React + TypeScript (Vite), app web. Catálogo de produtos voltado ao cliente (navegar por produtos, preços, imagens, descrições).
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Ferramental
 
-## Test and Deploy
+[pnpm workspaces](https://pnpm.io/workspaces) + [Turborepo](https://turborepo.com/) para orquestração/cache de tarefas entre todas as aplicações.
 
-Use the built-in continuous integration in GitLab.
+## Pré-requisitos
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+- Node.js >= 20
+- [pnpm](https://pnpm.io/) (ative via `corepack enable`)
+- Toolchain do Rust (necessária para rodar/buildar o app desktop do PDV com Tauri) — veja [pré-requisitos do Tauri](https://tauri.app/start/prerequisites/)
+- [Docker](https://docs.docker.com/get-docker/) + Docker Compose (para o banco de dados local)
 
-***
+## Configuração do banco de dados
 
-# Editing this README
+A instância do Postgres é provisionada via Docker Compose. Ela apenas sobe um servidor Postgres puro — não cria o banco de dados da aplicação nem nenhuma tabela (isso é responsabilidade do código, ex: via ORM/migrations do backend).
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+1. Copie o arquivo de env de exemplo e ajuste as credenciais se necessário:
 
-## Suggestions for a good README
+   ```sh
+   cp .env.example .env
+   ```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+2. Suba o banco:
 
-## Name
-Choose a self-explaining name for your project.
+   ```sh
+   docker compose up -d
+   ```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+3. Confira se está saudável:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+   ```sh
+   docker compose ps
+   ```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+A instância fica acessível em `localhost:${POSTGRES_PORT}` (padrão `5432`) usando as credenciais do `.env`. Os dados persistem em um volume Docker (`postgres_data`) entre reinicializações.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+Para parar:
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+```sh
+docker compose down       # mantém os dados
+docker compose down -v    # também apaga o volume de dados
+```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## Variáveis de ambiente
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do app antes de rodá-lo:
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+| App | Arquivo | Notas |
+|---|---|---|
+| raiz | `.env.example` | Credenciais do Postgres para o `docker-compose.yml` |
+| `apps/backend` | `.env.example` | `PORT`, `NODE_ENV`, `DB_*` — bate com a instância Postgres da raiz por padrão |
+| `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (o app PDV sobrescreve `LOCAL_DB_PATH` ao subir a API como sidecar) |
+| `apps/pdv` | `.env.example` | `VITE_LOCAL_API_URL` — onde encontrar o `pdv-local-api` |
+| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL do backend pretendida (ainda não usada no código; esses apps ainda são scaffolds vazios) |
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## Banco de dados do backend
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+`apps/backend` conecta ao Postgres via TypeORM (`@nestjs/typeorm`), configurado através do `ConfigModule`/variáveis de ambiente (ver tabela acima). O `synchronize` fica ativo fora de `NODE_ENV=production` — tranquilo por enquanto já que ainda não há entidades; troque para migrations antes de adicionar dados reais que importem.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## PDV local API
 
-## License
-For open source projects, say how it is licensed.
+`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world, chamado pelo botão "Call local API" do app PDV pra provar a conexão) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+**Ainda não implementado / decisões em aberto:**
+- Lógica de sincronização com o backend principal (enviar vendas locais, buscar atualizações de catálogo/preço) — precisa que os endpoints de sincronização correspondentes sejam projetados primeiro no backend.
+
+### Como é empacotado como sidecar do Tauri
+
+O app PDV sobe o `pdv-local-api` automaticamente como um [sidecar do Tauri](https://v2.tauri.app/develop/sidecar/) — nenhum processo separado pra iniciar manualmente ao rodar `pnpm tauri:dev` / `pnpm tauri:build`. Como o sidecar precisa ser um executável único, e o recurso de single-executable-app do Node não suporta addons nativos (`better-sqlite3` é um), o "binário" do sidecar é na verdade uma cópia renomeada do próprio runtime do Node, acompanhada do JS compilado do app + uma `node_modules` plana como recurso empacotado:
+
+- `apps/pdv/src-tauri/binaries/pdv-local-api-<target-triple>` — uma cópia do `node`, nomeada conforme a convenção de sidecar do Tauri
+- `apps/pdv/src-tauri/resources/pdv-local-api/` — `dist/` + uma `node_modules` **plana, sem symlinks** (o copiador de recursos do Tauri não segue symlinks, então a `node_modules` com links do pnpm não pode ser usada diretamente — o `npm install` gera uma árvore real e portável)
+
+Ambos são gerados por `apps/pdv/scripts/prepare-sidecar.sh` (acionado por `pnpm tauri:dev` / `pnpm tauri:build`, ver abaixo) e estão no gitignore — regenere em qualquer máquina que precise buildar/rodar o app PDV. Em tempo de execução, o Rust (`apps/pdv/src-tauri/src/lib.rs`) sobe o sidecar passando o diretório de dados do app como `LOCAL_DB_PATH`, encaminha seu stdout/stderr, e o encerra quando o app fecha (saída normal, ou Ctrl+C/SIGTERM em um terminal de dev — um `kill -9` nunca pode ser interceptado por nenhum processo, então esse caminho ainda deixa o sidecar vazando).
+
+Verificado de ponta a ponta nesta máquina: tanto `pnpm tauri:dev` quanto um `pnpm tauri:build` completo (gerando `iconix-pdv.app`/`.dmg`) sobem o sidecar corretamente, servem `http://localhost:3001`, e o botão "Call local API" da UI do PDV renderiza a resposta.
+
+## Como começar
+
+```sh
+pnpm install
+```
+
+Rodar todos os apps em modo dev:
+
+```sh
+pnpm dev
+```
+
+Rodar um único app:
+
+```sh
+pnpm dev:backend    # API Nest com hot reload
+pnpm dev:pdv        # servidor de dev Vite do PDV (navegador) + pdv-local-api juntos
+pnpm dev:erp        # servidor de dev Vite do ERP (navegador)
+pnpm dev:catalog    # servidor de dev Vite do Catálogo (navegador)
+```
+
+`dev:pdv` sempre sobe o `pdv-local-api` junto com o app PDV (via `concurrently`), já que a UI do PDV depende dele estar acessível em `http://localhost:3001`. Para rodar só a API local sozinha: `pnpm --filter pdv-local-api dev`.
+
+Para rodar o PDV como janela desktop nativa via Tauri (requer Rust; builda e sobe o `pdv-local-api` como sidecar automaticamente — ver "PDV local API" acima):
+
+```sh
+pnpm tauri:dev
+```
+
+Buildar tudo:
+
+```sh
+pnpm build
+```
+
+Buildar o pacote desktop do PDV:
+
+```sh
+pnpm tauri:build
+```
+
+Lint / testes:
+
+```sh
+pnpm lint
+pnpm test
+```
+
+## Estrutura do projeto
+
+```
+iconix/
+├── apps/
+│   ├── backend/        # API NestJS — gestão de produtos/dados, Postgres + GCS
+│   ├── pdv-local-api/  # NestJS + SQLite — registro de vendas local, empacotado como sidecar do PDV
+│   ├── pdv/            # React + Tauri — app desktop de ponto de venda
+│   ├── erp/            # React (Vite) — painel administrativo / dashboards
+│   └── catalog/        # React (Vite) — catálogo de produtos voltado ao cliente
+├── docker-compose.yml  # instância do Postgres
+├── .env.example
+├── pnpm-workspace.yaml
+├── turbo.json
+└── package.json
+```
