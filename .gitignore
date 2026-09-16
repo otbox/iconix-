@@ -1,0 +1,50 @@
+# Dependências
+node_modules/
+
+# Saídas de build
+dist/
+dist-ssr/
+build/
+*.tsbuildinfo
+
+# Turborepo
+.turbo/
+
+# SQLite local (pdv-local-api)
+*.sqlite
+*.sqlite3
+
+# Tauri (Rust)
+apps/pdv/src-tauri/target/
+apps/pdv/src-tauri/gen/
+
+# Sidecar do Tauri (gerado por apps/pdv/scripts/prepare-sidecar.sh)
+apps/pdv/src-tauri/binaries/
+apps/pdv/src-tauri/resources/
+
+# Arquivos de env
+.env
+.env.*
+!.env.example
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Editor / SO
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+*.local
