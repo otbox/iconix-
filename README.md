@@ -1,6 +1,11 @@
-# iconix
+# Iconix
 
-Monorepo do sistema Iconix: backend de gestão de produtos/dados, uma API local de vendas e três frontends (PDV, ERP, catálogo).
+## Como clonar o repositorio?
+Execute: `git clone https://gitlab.unicamp.br/si600-2026/turma-a/grupo-a/iconix.git`
+
+Informe seu RA para o `username`
+
+Informe sua senha da DAC para a `password`
 
 ## Como clonar o repositório
 
