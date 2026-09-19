@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "packageManager": "pnpm@12.3.4",
   "engines": {
-    "node": ">=20"
+    "node": ">=24 <25"
   },
   "scripts": {
     "dev": "turbo run dev",
@@ -16,10 +16,13 @@
     "build": "turbo run build",
     "tauri:build": "pnpm --filter pdv prepare:sidecar && pnpm --filter pdv tauri build",
     "lint": "turbo run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "turbo run test"
   },
   "devDependencies": {
     "concurrently": "^10.0.5",
+    "prettier": "^3.9.8",
     "turbo": "^2.5.0"
   }
 }
