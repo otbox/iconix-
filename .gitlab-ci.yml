@@ -2,7 +2,14 @@ image: node:24-slim
 
 workflow:
   rules:
+    # Pipeline do Merge Request
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+
+    # Não criar pipeline de branch se já existe um MR aberto
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+
+    # Pipeline normal da branch
     - if: $CI_COMMIT_BRANCH
 
 stages:
