@@ -1,11 +1,6 @@
-# Iconix
+# iconix
 
-## Como clonar o repositorio?
-Execute: `git clone https://gitlab.unicamp.br/si600-2026/turma-a/grupo-a/iconix.git`
-
-Informe seu RA para o `username`
-
-Informe sua senha da DAC para a `password`
+Monorepo do sistema Iconix: backend de gestão de produtos/dados, uma API local de vendas e três frontends (PDV, ERP, catálogo).
 
 ## Como clonar o repositório
 
@@ -29,8 +24,8 @@ Quando pedir credenciais: use seu RA como `username` e sua senha da DAC como `pa
 
 ## Pré-requisitos
 
-- Node.js >= 20
-- [pnpm](https://pnpm.io/) (ative via `corepack enable`)
+- **Node.js 24** — a versão exata está fixada em [.nvmrc](.nvmrc) (`nvm use` ou `fnm use` já seleciona a certa). Isso não é só preferência: `apps/pdv/scripts/prepare-sidecar.sh` copia o binário do Node da máquina que builda pra dentro do app PDV empacotado — usar versões diferentes entre devs gera builds inconsistentes do PDV.
+- [pnpm](https://pnpm.io/) (ative via `corepack enable`) — a versão está fixada em `packageManager` no `package.json` raiz
 - Toolchain do Rust (necessária para rodar/buildar o app desktop do PDV com Tauri) — veja [pré-requisitos do Tauri](https://tauri.app/start/prerequisites/)
 - [Docker](https://docs.docker.com/get-docker/) + Docker Compose (para o banco de dados local)
 
@@ -142,12 +137,29 @@ Buildar o pacote desktop do PDV:
 pnpm tauri:build
 ```
 
-Lint / testes:
+Lint / formatação / testes:
 
 ```sh
-pnpm lint
+pnpm lint           # oxlint, por app (cada app tem seu próprio .oxlintrc.json)
+pnpm format:check   # Prettier, repo inteiro (só checa)
+pnpm format         # Prettier, repo inteiro (corrige)
 pnpm test
 ```
+
+## Qualidade de código e contribuição
+
+O fluxo de branches, commits, Issues/MRs e as convenções de código (nomes, tratamento de erros, tamanho de MR, etc.) estão documentados em [docs/guia-de-contribuicao.md](docs/guia-de-contribuicao.md) — leia antes de abrir sua primeira MR.
+
+Lint (**oxlint**) e formatação (**Prettier**) são padronizados em todos os apps e rodam no CI (`pnpm lint` / `pnpm format:check`, ver [.gitlab-ci.yml](.gitlab-ci.yml)). Cada app mantém seu próprio `.oxlintrc.json` (regras diferem entre apps Node e apps React/Vite); a configuração do Prettier é única na raiz ([.prettierrc](.prettierrc)), já que formatação não varia por app.
+
+### Hook de pre-commit
+
+`pnpm install` configura automaticamente (via `prepare`, sem husky) um hook nativo do git que roda antes de cada commit — só nos arquivos staged, então é rápido. Ele bloqueia o commit se encontrar:
+
+- **Segredos**: nomes de arquivo típicos de credencial (`.env`, `.pem`, `.key`, `id_rsa`, `credentials.json`) ou padrões conhecidos no conteúdo (chave AWS, token do GitHub/Slack, cabeçalho de chave privada, atribuições tipo `password = "..."`)
+- **Lint/formatação**: os mesmos `oxlint`/Prettier do CI, mas só nos arquivos que você alterou
+
+Implementação: [.githooks/pre-commit](.githooks/pre-commit) + [scripts/precommit.mjs](scripts/precommit.mjs) — puro Node, sem dependência extra. O hook **checa, não corrige automaticamente**: se bloquear por formatação/lint, rode `pnpm format` / `pnpm lint` e adicione de novo. `git commit --no-verify` pula o hook — evite, é exatamente a checagem que o guia (§12, §13) pede.
 
 ## Estrutura do projeto
 
@@ -159,6 +171,8 @@ iconix/
 │   ├── pdv/            # React + Tauri — app desktop de ponto de venda
 │   ├── erp/            # React (Vite) — painel administrativo / dashboards
 │   └── catalog/        # React (Vite) — catálogo de produtos voltado ao cliente
+├── docs/
+│   └── guia-de-contribuicao.md  # fluxo de branches/commits/MRs, convenções de código
 ├── docker-compose.yml  # instâncias do Postgres e do MinIO (dev local)
 ├── .env.example
 ├── pnpm-workspace.yaml
