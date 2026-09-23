@@ -34,9 +34,9 @@ Quando pedir credenciais: use seu RA como `username` e sua senha da DAC como `pa
 - Toolchain do Rust (necessária para rodar/buildar o app desktop do PDV com Tauri) — veja [pré-requisitos do Tauri](https://tauri.app/start/prerequisites/)
 - [Docker](https://docs.docker.com/get-docker/) + Docker Compose (para o banco de dados local)
 
-## Configuração do banco de dados
+## Configuração do banco de dados e armazenamento de objetos
 
-A instância do Postgres é provisionada via Docker Compose. Ela apenas sobe um servidor Postgres puro — não cria o banco de dados da aplicação nem nenhuma tabela (isso é responsabilidade do código, ex: via ORM/migrations do backend).
+O Postgres e o MinIO são provisionados via Docker Compose. O Postgres sobe um servidor puro — não cria o banco de dados da aplicação nem nenhuma tabela (isso é responsabilidade do código, ex: via ORM/migrations do backend). O MinIO é um servidor de armazenamento de objetos compatível com S3, usado localmente como stand-in do Google Cloud Storage (usado em produção pelo backend para as imagens de produtos) — sem precisar de credenciais reais de GCP para desenvolver.
 
 1. Copie o arquivo de env de exemplo e ajuste as credenciais se necessário:
 
@@ -44,25 +44,27 @@ A instância do Postgres é provisionada via Docker Compose. Ela apenas sobe um 
    cp .env.example .env
    ```
 
-2. Suba o banco:
+2. Suba os serviços:
 
    ```sh
    docker compose up -d
    ```
 
-3. Confira se está saudável:
+3. Confira se está tudo saudável:
 
    ```sh
    docker compose ps
    ```
 
-A instância fica acessível em `localhost:${POSTGRES_PORT}` (padrão `5432`) usando as credenciais do `.env`. Os dados persistem em um volume Docker (`postgres_data`) entre reinicializações.
+O Postgres fica acessível em `localhost:${POSTGRES_PORT}` (padrão `5432`) usando as credenciais do `.env`. Os dados persistem em um volume Docker (`postgres_data`) entre reinicializações.
+
+O MinIO expõe a API S3-compatible em `localhost:${MINIO_PORT}` (padrão `9000`) e um console web em `localhost:${MINIO_CONSOLE_PORT}` (padrão `9001`, login com `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD` do `.env`). Um serviço auxiliar (`minio-init`) roda uma vez na subida e cria automaticamente o bucket `MINIO_BUCKET` (padrão `iconix-product-images`) caso ele ainda não exista — não é preciso criar o bucket manualmente pelo console. Os dados persistem em um volume Docker (`minio_data`) entre reinicializações.
 
 Para parar:
 
 ```sh
 docker compose down       # mantém os dados
-docker compose down -v    # também apaga o volume de dados
+docker compose down -v    # também apaga os volumes de dados (Postgres e MinIO)
 ```
 
 ## Variáveis de ambiente
@@ -71,7 +73,7 @@ Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do 
 
 | App | Arquivo | Notas |
 |---|---|---|
-| raiz | `.env.example` | Credenciais do Postgres para o `docker-compose.yml` |
+| raiz | `.env.example` | Credenciais do Postgres e do MinIO para o `docker-compose.yml` |
 | `apps/backend` | `.env.example` | `PORT`, `NODE_ENV`, `DB_*` — bate com a instância Postgres da raiz por padrão |
 | `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (o app PDV sobrescreve `LOCAL_DB_PATH` ao subir a API como sidecar) |
 | `apps/pdv` | `.env.example` | `VITE_LOCAL_API_URL` — onde encontrar o `pdv-local-api` |
@@ -157,7 +159,7 @@ iconix/
 │   ├── pdv/            # React + Tauri — app desktop de ponto de venda
 │   ├── erp/            # React (Vite) — painel administrativo / dashboards
 │   └── catalog/        # React (Vite) — catálogo de produtos voltado ao cliente
-├── docker-compose.yml  # instância do Postgres
+├── docker-compose.yml  # instâncias do Postgres e do MinIO (dev local)
 ├── .env.example
 ├── pnpm-workspace.yaml
 ├── turbo.json
