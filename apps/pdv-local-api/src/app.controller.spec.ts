@@ -16,7 +16,9 @@ describe('AppController', () => {
 
   describe('root', () => {
     it('should return a hello message', () => {
-      expect(appController.getHello()).toEqual({ message: 'Hello from PDV local API' });
+      expect(appController.getHello()).toEqual({
+        message: 'Hello from PDV local API',
+      });
     });
   });
 });

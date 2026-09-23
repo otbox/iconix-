@@ -4,7 +4,7 @@ stages:
   - verify
 
 variables:
-  PNPM_VERSION: "12.3.4"
+  PNPM_VERSION: '12.3.4'
 
 .pnpm_setup: &pnpm_setup
   before_script:
@@ -28,6 +28,15 @@ lint:
     policy: pull-push
   script:
     - pnpm lint
+
+format:
+  stage: verify
+  <<: *pnpm_setup
+  cache:
+    <<: *pnpm_cache
+    policy: pull
+  script:
+    - pnpm format:check
 
 test:
   stage: verify
