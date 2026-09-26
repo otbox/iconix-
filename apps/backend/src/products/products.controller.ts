@@ -1,0 +1,68 @@
+import {
+  Body,
+  Controller,
+  Post,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  ApiBadRequestResponse,
+  ApiBody,
+  ApiConsumes,
+  ApiCreatedResponse,
+  ApiOperation,
+  ApiPayloadTooLargeResponse,
+  ApiTags,
+  ApiUnsupportedMediaTypeResponse,
+} from '@nestjs/swagger';
+import { PRODUCT_CATEGORIES } from '../common/constants/product-categories.constant.js';
+import { CreateProductDto } from './dto/create-product.dto.js';
+import { Product } from './entities/product.entity.js';
+import { productImageMulterOptions } from './multer-options.js';
+import { ProductsService } from './products.service.js';
+
+@ApiTags('products')
+@Controller('products')
+export class ProductsController {
+  constructor(private readonly productsService: ProductsService) {}
+
+  @Post()
+  @UseInterceptors(FileInterceptor('image', productImageMulterOptions))
+  @ApiOperation({ summary: 'Cadastra um novo produto no catálogo' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['name', 'category', 'price', 'image'],
+      properties: {
+        name: { type: 'string', maxLength: 150 },
+        category: {
+          type: 'string',
+          enum: PRODUCT_CATEGORIES as unknown as string[],
+        },
+        price: {
+          type: 'integer',
+          description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+          example: 1990,
+        },
+        description: { type: 'string', maxLength: 2000 },
+        image: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @ApiCreatedResponse({ description: 'Produto cadastrado com sucesso.' })
+  @ApiBadRequestResponse({ description: 'Payload inválido.' })
+  @ApiUnsupportedMediaTypeResponse({
+    description: 'Formato de imagem não suportado.',
+  })
+  @ApiPayloadTooLargeResponse({
+    description: 'Imagem excede o tamanho máximo permitido.',
+  })
+  async create(
+    @Body() dto: CreateProductDto,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ): Promise<Product> {
+    return this.productsService.create(dto, file);
+  }
+}
