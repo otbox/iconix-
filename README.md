@@ -72,11 +72,17 @@ Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do 
 | `apps/backend` | `.env.example` | `PORT`, `NODE_ENV`, `DB_*` — bate com a instância Postgres da raiz por padrão |
 | `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (o app PDV sobrescreve `LOCAL_DB_PATH` ao subir a API como sidecar) |
 | `apps/pdv` | `.env.example` | `VITE_LOCAL_API_URL` — onde encontrar o `pdv-local-api` |
-| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL do backend pretendida (ainda não usada no código; esses apps ainda são scaffolds vazios) |
+| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL do backend para onde o proxy do dev server do Vite repassa as chamadas (ver "Frontends web" abaixo) |
 
 ## Banco de dados do backend
 
 `apps/backend` conecta ao Postgres via TypeORM (`@nestjs/typeorm`), configurado através do `ConfigModule`/variáveis de ambiente (ver tabela acima). O `synchronize` fica ativo fora de `NODE_ENV=production` — tranquilo por enquanto já que ainda não há entidades; troque para migrations antes de adicionar dados reais que importem.
+
+## Frontends web (ERP e Catálogo)
+
+`apps/erp` e `apps/catalog` seguem a mesma estrutura: rotas com [React Router](https://reactrouter.com/), layout responsivo (mobile first, com header e área de conteúdo) e CSS Modules. A página inicial de cada um faz uma chamada de teste ao health check do backend (`GET /`) e mostra se a conexão funcionou. Detalhes de rotas e pastas no README de cada app.
+
+Chamadas ao backend passam pelo prefixo `/backend`, que o dev server do Vite repassa para `VITE_API_URL`, removendo o prefixo (`/backend/api/v1/products` → `http://localhost:3000/api/v1/products`). Assim o navegador fala só com a origem do próprio front e não esbarra em CORS. Em produção, o mesmo papel precisa ser feito por um reverse proxy (decisão em aberto).
 
 ## PDV local API
 

@@ -1,32 +1,50 @@
-# React + TypeScript + Vite
+# ERP
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Painel administrativo do Iconix (React + TypeScript + Vite). É onde ficam as telas internas, como o cadastro e a gestão de produtos.
 
-Currently, two official plugins are available:
+## Como rodar
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+cp .env.example .env   # opcional: só se o backend não estiver em http://localhost:3000
+pnpm dev:erp           # na raiz do repo — sobe em http://localhost:5174
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Para a chamada de teste da página inicial funcionar, o backend também precisa estar rodando (`pnpm dev:backend`). Sem ele, a página mostra que não conseguiu conectar.
+
+## Rotas
+
+| Caminho          | Página                    | Situação          |
+| ---------------- | ------------------------- | ----------------- |
+| `/`              | `HomePage`                | status do backend |
+| `/produtos`      | `ProductsPage`            | em construção     |
+| `/produtos/novo` | `ProductRegistrationPage` | em construção     |
+| qualquer outro   | `NotFoundPage`            | 404               |
+
+Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
+
+## Estrutura
+
+```
+src/
+├── main.tsx          # monta o React e o RouterProvider
+├── routes.tsx        # árvore de rotas (reaproveitada nos testes)
+├── routePaths.ts     # caminhos de cada página
+├── index.css         # tokens de design (cores, espaçamentos) e estilos globais
+├── components/       # componentes reutilizáveis (layout, header, status do backend)
+├── pages/            # uma pasta por página/rota
+└── services/         # comunicação com o backend
+```
+
+Cada componente fica na própria pasta, junto com o `.module.css`, o teste e os hooks que só ele usa.
+
+## Chamando o backend
+
+Use `requestBackend` de `src/services/backendApi.ts`, passando o caminho exatamente como o backend expõe (ex.: `/api/v1/products`). O prefixo `/backend` e o proxy do Vite (`vite.config.ts`) cuidam de levar a chamada até `VITE_API_URL` sem problema de CORS. Respostas com status de erro viram um `BackendRequestError`.
+
+## Scripts
+
+```sh
+pnpm --filter erp test   # testes (Vitest + Testing Library)
+pnpm --filter erp lint   # oxlint
+pnpm --filter erp build  # checagem de tipos + build de produção
+```
