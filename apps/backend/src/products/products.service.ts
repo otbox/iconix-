@@ -25,29 +25,33 @@ export class ProductsService {
     dto: CreateProductDto,
     file: Express.Multer.File | undefined,
   ): Promise<Product> {
-    if (!file) {
-      throw new BadRequestException('image é obrigatória.');
-    }
-
-    const category = normalizeCategory(dto.category);
-    if (!category) {
+    const category = dto.category ? normalizeCategory(dto.category) : null;
+    if (dto.category && !category) {
       throw new BadRequestException('category inválida.');
     }
 
-    const extension = IMAGE_EXTENSION_BY_MIME_TYPE[file.mimetype] ?? 'bin';
-    const { key, url } = await this.storageService.uploadFile({
-      key: `products/${randomUUID()}.${extension}`,
-      buffer: file.buffer,
-      contentType: file.mimetype,
-    });
+    let imageKey: string | null = null;
+    let imageUrl: string | null = null;
+
+    if (file) {
+      const extension = IMAGE_EXTENSION_BY_MIME_TYPE[file.mimetype] ?? 'bin';
+      const uploadedImage = await this.storageService.uploadFile({
+        key: `products/${randomUUID()}.${extension}`,
+        buffer: file.buffer,
+        contentType: file.mimetype,
+      });
+      imageKey = uploadedImage.key;
+      imageUrl = uploadedImage.url;
+    }
 
     const product = this.productsRepository.create({
       name: dto.name,
+      barcode: dto.barcode,
       category,
       price: dto.price,
       description: dto.description ?? null,
-      imageUrl: url,
-      imageKey: key,
+      imageUrl,
+      imageKey,
     });
 
     return this.productsRepository.save(product);

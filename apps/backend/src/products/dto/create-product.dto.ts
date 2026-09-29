@@ -21,9 +21,16 @@ export class CreateProductDto {
   @MaxLength(150)
   name!: string;
 
-  @ApiProperty({ enum: PRODUCT_CATEGORIES })
+  @ApiProperty({ maxLength: 64 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  barcode!: string;
+
+  @ApiPropertyOptional({ enum: PRODUCT_CATEGORIES })
+  @IsOptional()
   @IsValidCategory()
-  category!: ProductCategory;
+  category?: ProductCategory;
 
   @ApiProperty({
     description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
