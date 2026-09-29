@@ -1,0 +1,20 @@
+# Markdown (prosa, não é o alvo desta padronização — mantém o estilo de quem escreveu)
+*.md
+
+node_modules
+dist
+dist-ssr
+build
+.turbo
+coverage
+pnpm-lock.yaml
+.pnpm-store
+
+# Tauri
+apps/pdv/src-tauri/target
+apps/pdv/src-tauri/gen
+apps/pdv/src-tauri/binaries
+apps/pdv/src-tauri/resources
+
+*.sqlite
+*.sqlite3

@@ -1,13 +1,26 @@
 image: node:24-slim
 
+workflow:
+  rules:
+    # Pipeline do Merge Request
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+
+    # Não criar pipeline de branch se já existe um MR aberto
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+
+    # Pipeline normal da branch
+    - if: $CI_COMMIT_BRANCH
+
 stages:
   - verify
 
 variables:
-  PNPM_VERSION: "12.3.4"
+  PNPM_VERSION: '12.3.4'
 
 .pnpm_setup: &pnpm_setup
   before_script:
+    - apt-get update && apt-get install -y --no-install-recommends git python3 make g++ && rm -rf /var/lib/apt/lists/*
     - corepack enable
     - corepack prepare pnpm@${PNPM_VERSION} --activate
     - pnpm config set store-dir .pnpm-store
@@ -28,6 +41,15 @@ lint:
     policy: pull-push
   script:
     - pnpm lint
+
+format:
+  stage: verify
+  <<: *pnpm_setup
+  cache:
+    <<: *pnpm_cache
+    policy: pull
+  script:
+    - pnpm format:check
 
 test:
   stage: verify
