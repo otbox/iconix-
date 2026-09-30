@@ -5,36 +5,52 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { type ProductCategory } from '../../common/constants/product-categories.constant.js';
+import { ApiProperty } from '@nestjs/swagger';
+import {
+  PRODUCT_CATEGORIES,
+  type ProductCategory,
+} from '../../common/constants/product-categories.constant.js';
 
 @Entity('products')
 export class Product {
+  @ApiProperty()
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
+  @ApiProperty({ maxLength: 150 })
   @Column({ length: 150 })
   name!: string;
 
+  @ApiProperty({ enum: PRODUCT_CATEGORIES })
   @Column({ type: 'varchar', length: 100 })
   category!: ProductCategory;
 
   // Armazenado em centavos (ex: 1990 = R$19,90) pra evitar imprecisão de ponto flutuante.
+  @ApiProperty({
+    description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+    example: 1990,
+  })
   @Column({ type: 'int' })
   price!: number;
 
+  @ApiProperty({ maxLength: 2000, nullable: true })
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 
   // Persistido em vez de derivado de imageKey; fica desatualizado se STORAGE_PUBLIC_URL mudar (troca de bucket/CDN/provider) — considerar gerar em runtime a partir de imageKey nesse caso.
+  @ApiProperty()
   @Column()
   imageUrl!: string;
 
+  @ApiProperty()
   @Column()
   imageKey!: string;
 
+  @ApiProperty()
   @CreateDateColumn()
   createdAt!: Date;
 
+  @ApiProperty()
   @UpdateDateColumn()
   updatedAt!: Date;
 }

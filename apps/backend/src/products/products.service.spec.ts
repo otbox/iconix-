@@ -30,6 +30,7 @@ describe('ProductsService', () => {
   let repository: {
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
+    find: ReturnType<typeof vi.fn>;
   };
   let storageService: { uploadFile: ReturnType<typeof vi.fn> };
 
@@ -37,6 +38,7 @@ describe('ProductsService', () => {
     repository = {
       create: vi.fn((data) => data),
       save: vi.fn(async (data) => ({ id: 'generated-id', ...data })),
+      find: vi.fn(async () => []),
     };
     storageService = {
       uploadFile: vi.fn(async ({ key }) => ({
@@ -98,5 +100,23 @@ describe('ProductsService', () => {
     );
     expect(storageService.uploadFile).not.toHaveBeenCalled();
     expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  describe('findAll', () => {
+    it('retorna os produtos cadastrados', async () => {
+      const products = [{ id: '1', name: 'Refrigerante 2L' }];
+      repository.find.mockResolvedValueOnce(products);
+
+      const result = await service.findAll();
+
+      expect(repository.find).toHaveBeenCalledOnce();
+      expect(result).toBe(products);
+    });
+
+    it('retorna lista vazia quando não há produtos', async () => {
+      const result = await service.findAll();
+
+      expect(result).toEqual([]);
+    });
   });
 });

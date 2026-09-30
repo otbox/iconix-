@@ -5,7 +5,7 @@ Catálogo de produtos do Iconix voltado ao cliente (React + TypeScript + Vite). 
 ## Como rodar
 
 ```sh
-cp .env.example .env   # opcional: só se o backend não estiver em http://localhost:3000
+cp .env.example .env   # opcional: só se o backend não estiver em http://localhost:3005
 pnpm dev:catalog       # na raiz do repo — sobe em http://localhost:5175
 ```
 

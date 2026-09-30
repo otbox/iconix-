@@ -145,4 +145,63 @@ describe('ProductsController (e2e)', () => {
       })
       .expect(413);
   });
+
+  describe('GET /api/v1/products', () => {
+    it('lista os produtos cadastrados (200)', async () => {
+      const product = await productsRepository.save(
+        productsRepository.create({
+          name: 'Refrigerante 2L',
+          category: 'Bebidas',
+          price: 999,
+          description: 'Refrigerante de cola',
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake.png',
+          imageKey: 'products/fake.png',
+        }),
+      );
+      createdProductIds.push(product.id);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/products')
+        .expect(200);
+
+      expect(response.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: product.id,
+            name: 'Refrigerante 2L',
+            category: 'Bebidas',
+            price: 999,
+          }),
+        ]),
+      );
+    });
+
+    it('não inclui produtos que não existem mais na base (200)', async () => {
+      const before = await request(app.getHttpServer())
+        .get('/api/v1/products')
+        .expect(200);
+
+      const product = await productsRepository.save(
+        productsRepository.create({
+          name: 'Suco de Uva 1L',
+          category: 'Bebidas',
+          price: 799,
+          description: null,
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake2.png',
+          imageKey: 'products/fake2.png',
+        }),
+      );
+
+      await productsRepository.delete(product.id);
+
+      const after = await request(app.getHttpServer())
+        .get('/api/v1/products')
+        .expect(200);
+
+      expect(after.body).toHaveLength(before.body.length);
+      expect(after.body).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: product.id })]),
+      );
+    });
+  });
 });

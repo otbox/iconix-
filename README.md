@@ -82,7 +82,7 @@ Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do 
 
 `apps/erp` e `apps/catalog` seguem a mesma estrutura: rotas com [React Router](https://reactrouter.com/), layout responsivo (mobile first, com header e área de conteúdo) e CSS Modules. A página inicial de cada um faz uma chamada de teste ao health check do backend (`GET /`) e mostra se a conexão funcionou. Detalhes de rotas e pastas no README de cada app.
 
-Chamadas ao backend passam pelo prefixo `/backend`, que o dev server do Vite repassa para `VITE_API_URL`, removendo o prefixo (`/backend/api/v1/products` → `http://localhost:3000/api/v1/products`). Assim o navegador fala só com a origem do próprio front e não esbarra em CORS. Em produção, o mesmo papel precisa ser feito por um reverse proxy (decisão em aberto).
+Chamadas ao backend passam pelo prefixo `/backend`, que o dev server do Vite repassa para `VITE_API_URL`, removendo o prefixo (`/backend/api/v1/products` → `http://localhost:3005/api/v1/products`). Assim o navegador fala só com a origem do próprio front e não esbarra em CORS. Em produção, o mesmo papel precisa ser feito por um reverse proxy (decisão em aberto).
 
 ## PDV local API
 

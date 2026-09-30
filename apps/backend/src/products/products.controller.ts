@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Post,
   UploadedFile,
   UseInterceptors,
@@ -11,6 +12,7 @@ import {
   ApiBody,
   ApiConsumes,
   ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiPayloadTooLargeResponse,
   ApiTags,
@@ -64,5 +66,12 @@ export class ProductsController {
     @UploadedFile() file: Express.Multer.File | undefined,
   ): Promise<Product> {
     return this.productsService.create(dto, file);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Lista os produtos cadastrados no catálogo' })
+  @ApiOkResponse({ description: 'Lista de produtos.', type: [Product] })
+  async findAll(): Promise<Product[]> {
+    return this.productsService.findAll();
   }
 }
