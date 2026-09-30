@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   UploadedFile,
   UseInterceptors,
@@ -26,6 +27,7 @@ import {
 } from '@nestjs/swagger';
 import { PRODUCT_CATEGORIES } from '../common/constants/product-categories.constant.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
+import { UpdateProductDto } from './dto/update-product.dto.js';
 import { Product } from './entities/product.entity.js';
 import { productImageMulterOptions } from './multer-options.js';
 import { ProductsService } from './products.service.js';
@@ -88,5 +90,48 @@ export class ProductsController {
   @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
   async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.productsService.remove(id);
+  }
+
+  @Patch(':id')
+  @UseInterceptors(FileInterceptor('image', productImageMulterOptions))
+  @ApiOperation({ summary: 'Atualiza campos de um produto existente' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', maxLength: 150 },
+        category: {
+          type: 'string',
+          enum: PRODUCT_CATEGORIES as unknown as string[],
+        },
+        price: {
+          type: 'integer',
+          description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+          example: 1990,
+        },
+        description: { type: 'string', maxLength: 2000 },
+        image: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @ApiOkResponse({
+    description: 'Produto atualizado com sucesso.',
+    type: Product,
+  })
+  @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
+  @ApiBadRequestResponse({ description: 'Payload inválido.' })
+  @ApiUnsupportedMediaTypeResponse({
+    description: 'Formato de imagem não suportado.',
+  })
+  @ApiPayloadTooLargeResponse({
+    description: 'Imagem excede o tamanho máximo permitido.',
+  })
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateProductDto,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ): Promise<Product> {
+    return this.productsService.update(id, dto, file);
   }
 }

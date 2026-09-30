@@ -9,6 +9,7 @@ import { Repository } from 'typeorm';
 import { StorageService } from '../storage/storage.service.js';
 import { normalizeCategory } from '../common/constants/product-categories.constant.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
+import { UpdateProductDto } from './dto/update-product.dto.js';
 import { Product } from './entities/product.entity.js';
 
 const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
@@ -38,12 +39,7 @@ export class ProductsService {
       throw new BadRequestException('category inválida.');
     }
 
-    const extension = IMAGE_EXTENSION_BY_MIME_TYPE[file.mimetype] ?? 'bin';
-    const { key, url } = await this.storageService.uploadFile({
-      key: `products/${randomUUID()}.${extension}`,
-      buffer: file.buffer,
-      contentType: file.mimetype,
-    });
+    const { key, url } = await this.uploadProductImage(file);
 
     const product = this.productsRepository.create({
       name: dto.name,
@@ -69,5 +65,49 @@ export class ProductsService {
 
     await this.productsRepository.delete(id);
     await this.storageService.deleteFile(product.imageKey);
+  }
+
+  async update(
+    id: string,
+    dto: UpdateProductDto,
+    file: Express.Multer.File | undefined,
+  ): Promise<Product> {
+    const product = await this.productsRepository.findOneBy({ id });
+    if (!product) {
+      throw new NotFoundException(`Produto ${id} não encontrado.`);
+    }
+
+    if (dto.name !== undefined) product.name = dto.name;
+    if (dto.price !== undefined) product.price = dto.price;
+    if (dto.description !== undefined) product.description = dto.description;
+
+    if (dto.category !== undefined) {
+      const category = normalizeCategory(dto.category);
+      if (!category) {
+        throw new BadRequestException('category inválida.');
+      }
+      product.category = category;
+    }
+
+    if (file) {
+      const oldImageKey = product.imageKey;
+      const { key, url } = await this.uploadProductImage(file);
+      product.imageUrl = url;
+      product.imageKey = key;
+      await this.storageService.deleteFile(oldImageKey);
+    }
+
+    return this.productsRepository.save(product);
+  }
+
+  private async uploadProductImage(
+    file: Express.Multer.File,
+  ): ReturnType<StorageService['uploadFile']> {
+    const extension = IMAGE_EXTENSION_BY_MIME_TYPE[file.mimetype] ?? 'bin';
+    return this.storageService.uploadFile({
+      key: `products/${randomUUID()}.${extension}`,
+      buffer: file.buffer,
+      contentType: file.mimetype,
+    });
   }
 }

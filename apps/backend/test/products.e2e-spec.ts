@@ -239,4 +239,77 @@ describe('ProductsController (e2e)', () => {
         .expect(400);
     });
   });
+
+  describe('PATCH /api/v1/products/:id', () => {
+    async function createProduct(): Promise<Product> {
+      const product = await productsRepository.save(
+        productsRepository.create({
+          name: 'Suco de Laranja 1L',
+          category: 'Bebidas',
+          price: 899,
+          description: 'Suco natural',
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake4.png',
+          imageKey: 'products/fake4.png',
+        }),
+      );
+      createdProductIds.push(product.id);
+      return product;
+    }
+
+    it('atualiza apenas os campos enviados, mantendo os demais (200)', async () => {
+      const product = await createProduct();
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('price', '999')
+        .expect(200);
+
+      expect(response.body).toMatchObject({
+        id: product.id,
+        name: 'Suco de Laranja 1L',
+        category: 'Bebidas',
+        price: 999,
+        description: 'Suco natural',
+        imageKey: 'products/fake4.png',
+      });
+    });
+
+    it('substitui a imagem quando uma nova é enviada (200)', async () => {
+      const product = await createProduct();
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .attach('image', VALID_PNG, {
+          filename: 'photo.png',
+          contentType: 'image/png',
+        })
+        .expect(200);
+
+      expect(response.body.imageKey).not.toBe('products/fake4.png');
+      expect(response.body.imageUrl).toEqual(expect.stringContaining('http'));
+    });
+
+    it('rejeita categoria inválida (400)', async () => {
+      const product = await createProduct();
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('category', 'Categoria Inexistente')
+        .expect(400);
+    });
+
+    it('retorna 404 quando o produto não existe', async () => {
+      await request(app.getHttpServer())
+        .patch('/api/v1/products/00000000-0000-0000-0000-000000000000')
+        .field('name', 'Novo nome')
+        .expect(404);
+    });
+
+    it('retorna 400 quando o id não é um uuid válido', async () => {
+      await request(app.getHttpServer())
+        .patch('/api/v1/products/not-a-uuid')
+        .field('name', 'Novo nome')
+        .expect(400);
+    });
+  });
 });

@@ -6,6 +6,7 @@ import { StorageService } from '../storage/storage.service.js';
 import { Product } from './entities/product.entity.js';
 import { ProductsService } from './products.service.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
+import { UpdateProductDto } from './dto/update-product.dto.js';
 
 function buildFile(
   overrides: Partial<Express.Multer.File> = {},
@@ -151,6 +152,86 @@ describe('ProductsService', () => {
       );
       expect(repository.delete).not.toHaveBeenCalled();
       expect(storageService.deleteFile).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('update', () => {
+    function buildExistingProduct(): Product {
+      return {
+        id: 'existing-id',
+        name: 'Refrigerante 2L',
+        category: 'Bebidas',
+        price: 999,
+        description: 'Refrigerante de cola',
+        imageUrl: 'http://localhost:9000/iconix-product-images/old.jpg',
+        imageKey: 'products/old.jpg',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+    }
+
+    it('atualiza apenas os campos enviados', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+      const partialDto: UpdateProductDto = { name: 'Refrigerante 2L Zero' };
+
+      const result = await service.update('existing-id', partialDto, undefined);
+
+      expect(result).toMatchObject({
+        id: 'existing-id',
+        name: 'Refrigerante 2L Zero',
+        category: 'Bebidas',
+        price: 999,
+        description: 'Refrigerante de cola',
+        imageKey: 'products/old.jpg',
+      });
+      expect(storageService.uploadFile).not.toHaveBeenCalled();
+      expect(storageService.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it('normaliza a categoria enviada antes de persistir', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { category: '  bebidas  ' as never },
+        undefined,
+      );
+
+      expect(result.category).toBe('Bebidas');
+    });
+
+    it('rejeita categoria inválida', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      await expect(
+        service.update(
+          'existing-id',
+          { category: 'Categoria Inexistente' as never },
+          undefined,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repository.save).not.toHaveBeenCalled();
+    });
+
+    it('substitui a imagem e remove a antiga do storage quando uma nova é enviada', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+      const file = buildFile();
+
+      const result = await service.update('existing-id', {}, file);
+
+      expect(storageService.uploadFile).toHaveBeenCalledOnce();
+      expect(storageService.deleteFile).toHaveBeenCalledWith(
+        'products/old.jpg',
+      );
+      expect(result.imageKey).not.toBe('products/old.jpg');
+      expect(result.imageUrl).toEqual(expect.stringContaining('http'));
+    });
+
+    it('rejeita quando o produto não existe', async () => {
+      await expect(
+        service.update('missing-id', { name: 'Novo nome' }, undefined),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(repository.save).not.toHaveBeenCalled();
     });
   });
 });

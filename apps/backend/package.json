@@ -8,10 +8,12 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
+    "predev": "node scripts/kill-port.mjs",
     "dev": "nest start --watch",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
+    "prestart:dev": "node scripts/kill-port.mjs",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",

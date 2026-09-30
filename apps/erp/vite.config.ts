@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 
 const DEV_SERVER_PORT = 5174;
-const DEFAULT_BACKEND_URL = 'http://localhost:3005';
+const DEFAULT_BACKEND_URL = 'http://localhost:3000';
 
 // Prefixo que o front usa para falar com o backend. Precisa bater com
 // BACKEND_BASE_PATH em src/services/backendApi.ts.

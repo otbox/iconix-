@@ -5,7 +5,7 @@ Painel administrativo do Iconix (React + TypeScript + Vite). É onde ficam as te
 ## Como rodar
 
 ```sh
-cp .env.example .env   # opcional: só se o backend não estiver em http://localhost:3005
+cp .env.example .env   # opcional: só se o backend não estiver em http://localhost:3000
 pnpm dev:erp           # na raiz do repo — sobe em http://localhost:5174
 ```
 
