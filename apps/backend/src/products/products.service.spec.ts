@@ -129,6 +129,20 @@ describe('ProductsService', () => {
     });
   });
 
+  describe('findAllActiveInCatalog', () => {
+    it('busca apenas os produtos ativos no catálogo', async () => {
+      const products = [{ id: '1', isActiveInCatalog: true }];
+      repository.find.mockResolvedValueOnce(products);
+
+      const result = await service.findAllActiveInCatalog();
+
+      expect(repository.find).toHaveBeenCalledWith({
+        where: { isActiveInCatalog: true },
+      });
+      expect(result).toBe(products);
+    });
+  });
+
   describe('remove', () => {
     const existingProduct = {
       id: 'existing-id',
@@ -165,6 +179,7 @@ describe('ProductsService', () => {
         description: 'Refrigerante de cola',
         imageUrl: 'http://localhost:9000/iconix-product-images/old.jpg',
         imageKey: 'products/old.jpg',
+        isActiveInCatalog: true,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -232,6 +247,30 @@ describe('ProductsService', () => {
         service.update('missing-id', { name: 'Novo nome' }, undefined),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(repository.save).not.toHaveBeenCalled();
+    });
+
+    it('atualiza isActiveInCatalog quando enviado', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { isActiveInCatalog: false },
+        undefined,
+      );
+
+      expect(result.isActiveInCatalog).toBe(false);
+    });
+
+    it('mantém isActiveInCatalog quando não enviado', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { name: 'Refrigerante 2L Zero' },
+        undefined,
+      );
+
+      expect(result.isActiveInCatalog).toBe(true);
     });
   });
 });

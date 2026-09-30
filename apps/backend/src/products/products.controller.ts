@@ -39,7 +39,7 @@ export class ProductsController {
 
   @Post()
   @UseInterceptors(FileInterceptor('image', productImageMulterOptions))
-  @ApiOperation({ summary: 'Cadastra um novo produto no catálogo' })
+  @ApiOperation({ summary: 'Cadastra um novo produto no ERP' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -77,7 +77,7 @@ export class ProductsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Lista os produtos cadastrados no catálogo' })
+  @ApiOperation({ summary: 'Lista os produtos cadastrados no ERP' })
   @ApiOkResponse({ description: 'Lista de produtos.', type: [Product] })
   async findAll(): Promise<Product[]> {
     return this.productsService.findAll();
@@ -85,7 +85,7 @@ export class ProductsController {
 
   @Delete(':id')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Remove um produto do catálogo' })
+  @ApiOperation({ summary: 'Remove um produto do ERP' })
   @ApiNoContentResponse({ description: 'Produto removido com sucesso.' })
   @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
   async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
@@ -94,7 +94,14 @@ export class ProductsController {
 
   @Patch(':id')
   @UseInterceptors(FileInterceptor('image', productImageMulterOptions))
-  @ApiOperation({ summary: 'Atualiza campos de um produto existente' })
+  @ApiOperation({
+    summary: 'Atualiza campos de um produto existente no ERP',
+    description:
+      'Atualiza somente os campos enviados no corpo da requisição; ' +
+      'os demais permanecem inalterados. Também é usado para ativar ou ' +
+      'desativar a visibilidade do produto no catálogo público, através ' +
+      'do campo isActiveInCatalog.',
+  })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -112,6 +119,11 @@ export class ProductsController {
         },
         description: { type: 'string', maxLength: 2000 },
         image: { type: 'string', format: 'binary' },
+        isActiveInCatalog: {
+          type: 'boolean',
+          description:
+            'Se o produto deve aparecer no catálogo público (envie "true" ou "false").',
+        },
       },
     },
   })

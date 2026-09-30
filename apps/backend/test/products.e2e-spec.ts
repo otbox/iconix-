@@ -311,5 +311,100 @@ describe('ProductsController (e2e)', () => {
         .field('name', 'Novo nome')
         .expect(400);
     });
+
+    it('desativa e reativa um produto no catálogo (200)', async () => {
+      const product = await createProduct();
+
+      const deactivated = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('isActiveInCatalog', 'false')
+        .expect(200);
+      expect(deactivated.body.isActiveInCatalog).toBe(false);
+
+      const reactivated = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('isActiveInCatalog', 'true')
+        .expect(200);
+      expect(reactivated.body.isActiveInCatalog).toBe(true);
+    });
+  });
+
+  describe('GET /api/v1/catalog/products', () => {
+    it('lista apenas os produtos ativos no catálogo (200)', async () => {
+      const activeProduct = await productsRepository.save(
+        productsRepository.create({
+          name: 'Café Torrado 500g',
+          category: 'Alimentos',
+          price: 1500,
+          description: null,
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake5.png',
+          imageKey: 'products/fake5.png',
+        }),
+      );
+      createdProductIds.push(activeProduct.id);
+
+      const inactiveProduct = await productsRepository.save(
+        productsRepository.create({
+          name: 'Chá Verde 20un',
+          category: 'Alimentos',
+          price: 800,
+          description: null,
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake6.png',
+          imageKey: 'products/fake6.png',
+          isActiveInCatalog: false,
+        }),
+      );
+      createdProductIds.push(inactiveProduct.id);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/catalog/products')
+        .expect(200);
+
+      expect(response.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: activeProduct.id }),
+        ]),
+      );
+      expect(response.body).not.toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: inactiveProduct.id }),
+        ]),
+      );
+    });
+
+    it('não expõe campos internos de gestão (200)', async () => {
+      const product = await productsRepository.save(
+        productsRepository.create({
+          name: 'Achocolatado 400g',
+          category: 'Alimentos',
+          price: 1200,
+          description: 'Achocolatado em pó',
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake7.png',
+          imageKey: 'products/fake7.png',
+        }),
+      );
+      createdProductIds.push(product.id);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/catalog/products')
+        .expect(200);
+
+      const returned = response.body.find(
+        (item: { id: string }) => item.id === product.id,
+      );
+
+      expect(returned).toMatchObject({
+        id: product.id,
+        name: 'Achocolatado 400g',
+        category: 'Alimentos',
+        price: 1200,
+        description: 'Achocolatado em pó',
+        imageUrl: expect.stringContaining('http'),
+      });
+      expect(returned).not.toHaveProperty('imageKey');
+      expect(returned).not.toHaveProperty('isActiveInCatalog');
+      expect(returned).not.toHaveProperty('createdAt');
+      expect(returned).not.toHaveProperty('updatedAt');
+    });
   });
 });

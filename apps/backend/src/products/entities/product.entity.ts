@@ -46,6 +46,12 @@ export class Product {
   @Column()
   imageKey!: string;
 
+  @ApiProperty({
+    description: 'Se o produto deve aparecer no catálogo público.',
+  })
+  @Column({ type: 'boolean', default: true })
+  isActiveInCatalog!: boolean;
+
   @ApiProperty()
   @CreateDateColumn()
   createdAt!: Date;

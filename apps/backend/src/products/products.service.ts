@@ -57,6 +57,12 @@ export class ProductsService {
     return this.productsRepository.find();
   }
 
+  async findAllActiveInCatalog(): Promise<Product[]> {
+    return this.productsRepository.find({
+      where: { isActiveInCatalog: true },
+    });
+  }
+
   async remove(id: string): Promise<void> {
     const product = await this.productsRepository.findOneBy({ id });
     if (!product) {
@@ -80,6 +86,9 @@ export class ProductsService {
     if (dto.name !== undefined) product.name = dto.name;
     if (dto.price !== undefined) product.price = dto.price;
     if (dto.description !== undefined) product.description = dto.description;
+    if (dto.isActiveInCatalog !== undefined) {
+      product.isActiveInCatalog = dto.isActiveInCatalog;
+    }
 
     if (dto.category !== undefined) {
       const category = normalizeCategory(dto.category);
