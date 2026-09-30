@@ -2,7 +2,7 @@
 // desktop empacotada não existe servidor Vite, então o WebView usa a URL real.
 export const BACKEND_BASE_PATH = import.meta.env.DEV
   ? '/backend'
-  : (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(
+  : (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:3000').replace(
       /\/$/,
       '',
     );
