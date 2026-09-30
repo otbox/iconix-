@@ -44,17 +44,22 @@ export class ProductsController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['name', 'category', 'price', 'image'],
+      required: ['name', 'category', 'sellingPrice', 'image'],
       properties: {
         name: { type: 'string', maxLength: 150 },
         category: {
           type: 'string',
           enum: PRODUCT_CATEGORIES as unknown as string[],
         },
-        price: {
+        sellingPrice: {
           type: 'integer',
           description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
           example: 1990,
+        },
+        costPrice: {
+          type: 'integer',
+          description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
+          example: 990,
         },
         description: { type: 'string', maxLength: 2000 },
         image: { type: 'string', format: 'binary' },
@@ -112,10 +117,15 @@ export class ProductsController {
           type: 'string',
           enum: PRODUCT_CATEGORIES as unknown as string[],
         },
-        price: {
+        sellingPrice: {
           type: 'integer',
           description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
           example: 1990,
+        },
+        costPrice: {
+          type: 'integer',
+          description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
+          example: 990,
         },
         description: { type: 'string', maxLength: 2000 },
         image: { type: 'string', format: 'binary' },

@@ -31,7 +31,16 @@ export class Product {
     example: 1990,
   })
   @Column({ type: 'int' })
-  price!: number;
+  sellingPrice!: number;
+
+  // Armazenado em centavos, igual sellingPrice. Não exposto no catálogo público.
+  // Default 0 quando não informado no cadastro (custo desconhecido/nulo != erro).
+  @ApiProperty({
+    description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
+    example: 990,
+  })
+  @Column({ type: 'int', default: 0 })
+  costPrice!: number;
 
   @ApiProperty({ maxLength: 2000, nullable: true })
   @Column({ type: 'text', nullable: true })

@@ -48,7 +48,8 @@ describe('ProductsController (e2e)', () => {
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('price', '999')
+      .field('sellingPrice', '999')
+      .field('costPrice', '400')
       .field('description', 'Refrigerante de cola')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
@@ -59,10 +60,28 @@ describe('ProductsController (e2e)', () => {
     expect(response.body).toMatchObject({
       name: 'Refrigerante 2L',
       category: 'Bebidas',
-      price: 999,
+      sellingPrice: 999,
+      costPrice: 400,
     });
     expect(response.body.id).toBeDefined();
     expect(response.body.imageUrl).toEqual(expect.stringContaining('http'));
+
+    createdProductIds.push(response.body.id);
+  });
+
+  it('usa costPrice 0 quando não informado (201)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('sellingPrice', '999')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+
+    expect(response.body.costPrice).toBe(0);
 
     createdProductIds.push(response.body.id);
   });
@@ -71,7 +90,7 @@ describe('ProductsController (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('category', 'Bebidas')
-      .field('price', '999')
+      .field('sellingPrice', '999')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -79,12 +98,12 @@ describe('ProductsController (e2e)', () => {
       .expect(400);
   });
 
-  it('rejeita preço menor ou igual a zero (400)', async () => {
+  it('rejeita preço de venda menor ou igual a zero (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('price', '0')
+      .field('sellingPrice', '0')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -92,12 +111,26 @@ describe('ProductsController (e2e)', () => {
       .expect(400);
   });
 
-  it('rejeita preço não inteiro (400)', async () => {
+  it('rejeita preço de venda não inteiro (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('price', '9.99')
+      .field('sellingPrice', '9.99')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(400);
+  });
+
+  it('rejeita preço de custo negativo (400)', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('sellingPrice', '999')
+      .field('costPrice', '-1')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -110,7 +143,7 @@ describe('ProductsController (e2e)', () => {
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Categoria Inexistente')
-      .field('price', '999')
+      .field('sellingPrice', '999')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -123,7 +156,7 @@ describe('ProductsController (e2e)', () => {
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('price', '999')
+      .field('sellingPrice', '999')
       .attach('image', Buffer.from('not-an-image'), {
         filename: 'file.txt',
         contentType: 'text/plain',
@@ -138,7 +171,7 @@ describe('ProductsController (e2e)', () => {
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('price', '999')
+      .field('sellingPrice', '999')
       .attach('image', oversizedImage, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -152,7 +185,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Refrigerante 2L',
           category: 'Bebidas',
-          price: 999,
+          sellingPrice: 999,
+          costPrice: 400,
           description: 'Refrigerante de cola',
           imageUrl: 'http://localhost:9000/iconix-product-images/fake.png',
           imageKey: 'products/fake.png',
@@ -170,7 +204,8 @@ describe('ProductsController (e2e)', () => {
             id: product.id,
             name: 'Refrigerante 2L',
             category: 'Bebidas',
-            price: 999,
+            sellingPrice: 999,
+            costPrice: 400,
           }),
         ]),
       );
@@ -185,7 +220,7 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Suco de Uva 1L',
           category: 'Bebidas',
-          price: 799,
+          sellingPrice: 799,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake2.png',
           imageKey: 'products/fake2.png',
@@ -211,7 +246,7 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Água Mineral 500ml',
           category: 'Bebidas',
-          price: 350,
+          sellingPrice: 350,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake3.png',
           imageKey: 'products/fake3.png',
@@ -246,7 +281,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Suco de Laranja 1L',
           category: 'Bebidas',
-          price: 899,
+          sellingPrice: 899,
+          costPrice: 300,
           description: 'Suco natural',
           imageUrl: 'http://localhost:9000/iconix-product-images/fake4.png',
           imageKey: 'products/fake4.png',
@@ -261,17 +297,30 @@ describe('ProductsController (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
-        .field('price', '999')
+        .field('sellingPrice', '999')
         .expect(200);
 
       expect(response.body).toMatchObject({
         id: product.id,
         name: 'Suco de Laranja 1L',
         category: 'Bebidas',
-        price: 999,
+        sellingPrice: 999,
+        costPrice: 300,
         description: 'Suco natural',
         imageKey: 'products/fake4.png',
       });
+    });
+
+    it('atualiza costPrice (200)', async () => {
+      const product = await createProduct();
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('costPrice', '350')
+        .expect(200);
+
+      expect(response.body.costPrice).toBe(350);
+      expect(response.body.sellingPrice).toBe(899);
     });
 
     it('substitui a imagem quando uma nova é enviada (200)', async () => {
@@ -335,7 +384,7 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Café Torrado 500g',
           category: 'Alimentos',
-          price: 1500,
+          sellingPrice: 1500,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake5.png',
           imageKey: 'products/fake5.png',
@@ -347,7 +396,7 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Chá Verde 20un',
           category: 'Alimentos',
-          price: 800,
+          sellingPrice: 800,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake6.png',
           imageKey: 'products/fake6.png',
@@ -377,7 +426,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Achocolatado 400g',
           category: 'Alimentos',
-          price: 1200,
+          sellingPrice: 1200,
+          costPrice: 500,
           description: 'Achocolatado em pó',
           imageUrl: 'http://localhost:9000/iconix-product-images/fake7.png',
           imageKey: 'products/fake7.png',
@@ -397,10 +447,11 @@ describe('ProductsController (e2e)', () => {
         id: product.id,
         name: 'Achocolatado 400g',
         category: 'Alimentos',
-        price: 1200,
+        sellingPrice: 1200,
         description: 'Achocolatado em pó',
         imageUrl: expect.stringContaining('http'),
       });
+      expect(returned).not.toHaveProperty('costPrice');
       expect(returned).not.toHaveProperty('imageKey');
       expect(returned).not.toHaveProperty('isActiveInCatalog');
       expect(returned).not.toHaveProperty('createdAt');

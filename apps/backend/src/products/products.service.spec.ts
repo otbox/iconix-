@@ -70,7 +70,7 @@ describe('ProductsService', () => {
   const dto: CreateProductDto = {
     name: 'Refrigerante 2L',
     category: 'Bebidas',
-    price: 999,
+    sellingPrice: 999,
     description: 'Refrigerante de cola',
   };
 
@@ -85,11 +85,20 @@ describe('ProductsService', () => {
       id: 'generated-id',
       name: 'Refrigerante 2L',
       category: 'Bebidas',
-      price: 999,
+      sellingPrice: 999,
+      costPrice: 0,
       imageUrl: expect.stringContaining(
         'http://localhost:9000/iconix-product-images/',
       ),
     });
+  });
+
+  it('usa o costPrice enviado quando informado', async () => {
+    const file = buildFile();
+
+    const result = await service.create({ ...dto, costPrice: 500 }, file);
+
+    expect(result.costPrice).toBe(500);
   });
 
   it('normaliza a categoria antes de persistir', async () => {
@@ -175,7 +184,8 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L',
         category: 'Bebidas',
-        price: 999,
+        sellingPrice: 999,
+        costPrice: 400,
         description: 'Refrigerante de cola',
         imageUrl: 'http://localhost:9000/iconix-product-images/old.jpg',
         imageKey: 'products/old.jpg',
@@ -195,12 +205,25 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L Zero',
         category: 'Bebidas',
-        price: 999,
+        sellingPrice: 999,
+        costPrice: 400,
         description: 'Refrigerante de cola',
         imageKey: 'products/old.jpg',
       });
       expect(storageService.uploadFile).not.toHaveBeenCalled();
       expect(storageService.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it('atualiza costPrice quando enviado', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { costPrice: 600 },
+        undefined,
+      );
+
+      expect(result.costPrice).toBe(600);
     });
 
     it('normaliza a categoria enviada antes de persistir', async () => {

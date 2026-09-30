@@ -6,7 +6,7 @@ import {
 import { Product } from '../entities/product.entity.js';
 
 // Formato de produto exposto pro catálogo público: sem campos internos de
-// gestão (imageKey, isActiveInCatalog, createdAt, updatedAt).
+// gestão (costPrice, imageKey, isActiveInCatalog, createdAt, updatedAt).
 export class CatalogProductDto {
   @ApiProperty()
   id!: string;
@@ -21,7 +21,7 @@ export class CatalogProductDto {
     description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
     example: 1990,
   })
-  price!: number;
+  sellingPrice!: number;
 
   @ApiProperty({ maxLength: 2000, nullable: true })
   description!: string | null;
@@ -34,7 +34,7 @@ export class CatalogProductDto {
     dto.id = product.id;
     dto.name = product.name;
     dto.category = product.category;
-    dto.price = product.price;
+    dto.sellingPrice = product.sellingPrice;
     dto.description = product.description;
     dto.imageUrl = product.imageUrl;
     return dto;

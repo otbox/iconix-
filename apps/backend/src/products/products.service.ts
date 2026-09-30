@@ -44,7 +44,8 @@ export class ProductsService {
     const product = this.productsRepository.create({
       name: dto.name,
       category,
-      price: dto.price,
+      sellingPrice: dto.sellingPrice,
+      costPrice: dto.costPrice ?? 0,
       description: dto.description ?? null,
       imageUrl: url,
       imageKey: key,
@@ -84,7 +85,8 @@ export class ProductsService {
     }
 
     if (dto.name !== undefined) product.name = dto.name;
-    if (dto.price !== undefined) product.price = dto.price;
+    if (dto.sellingPrice !== undefined) product.sellingPrice = dto.sellingPrice;
+    if (dto.costPrice !== undefined) product.costPrice = dto.costPrice;
     if (dto.description !== undefined) product.description = dto.description;
     if (dto.isActiveInCatalog !== undefined) {
       product.isActiveInCatalog = dto.isActiveInCatalog;
