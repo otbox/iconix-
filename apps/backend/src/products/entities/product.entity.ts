@@ -29,10 +29,10 @@ export class Product {
   description!: string | null;
 
   // Persistido em vez de derivado de imageKey; fica desatualizado se STORAGE_PUBLIC_URL mudar (troca de bucket/CDN/provider) — considerar gerar em runtime a partir de imageKey nesse caso.
-  @Column({ nullable: true })
+  @Column({ type: 'text', nullable: true })
   imageUrl!: string | null;
 
-  @Column({ nullable: true })
+  @Column({ type: 'text', nullable: true })
   imageKey!: string | null;
 
   @CreateDateColumn()
