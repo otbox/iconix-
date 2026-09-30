@@ -1,6 +1,6 @@
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Test } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StorageService } from '../storage/storage.service.js';
 import { Product } from './entities/product.entity.js';
@@ -31,20 +31,28 @@ describe('ProductsService', () => {
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
     find: ReturnType<typeof vi.fn>;
+    findOneBy: ReturnType<typeof vi.fn>;
+    delete: ReturnType<typeof vi.fn>;
   };
-  let storageService: { uploadFile: ReturnType<typeof vi.fn> };
+  let storageService: {
+    uploadFile: ReturnType<typeof vi.fn>;
+    deleteFile: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     repository = {
       create: vi.fn((data) => data),
       save: vi.fn(async (data) => ({ id: 'generated-id', ...data })),
       find: vi.fn(async () => []),
+      findOneBy: vi.fn(async () => null),
+      delete: vi.fn(async () => ({ affected: 1 })),
     };
     storageService = {
       uploadFile: vi.fn(async ({ key }) => ({
         key,
         url: `http://localhost:9000/iconix-product-images/${key}`,
       })),
+      deleteFile: vi.fn(async () => undefined),
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -117,6 +125,32 @@ describe('ProductsService', () => {
       const result = await service.findAll();
 
       expect(result).toEqual([]);
+    });
+  });
+
+  describe('remove', () => {
+    const existingProduct = {
+      id: 'existing-id',
+      imageKey: 'products/existing-id.jpg',
+    };
+
+    it('remove o produto e a imagem associada no storage', async () => {
+      repository.findOneBy.mockResolvedValueOnce(existingProduct);
+
+      await service.remove('existing-id');
+
+      expect(repository.delete).toHaveBeenCalledWith('existing-id');
+      expect(storageService.deleteFile).toHaveBeenCalledWith(
+        'products/existing-id.jpg',
+      );
+    });
+
+    it('rejeita quando o produto não existe', async () => {
+      await expect(service.remove('missing-id')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(repository.delete).not.toHaveBeenCalled();
+      expect(storageService.deleteFile).not.toHaveBeenCalled();
     });
   });
 });

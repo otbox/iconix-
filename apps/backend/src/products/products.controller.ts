@@ -1,7 +1,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
   Post,
   UploadedFile,
   UseInterceptors,
@@ -12,6 +16,8 @@ import {
   ApiBody,
   ApiConsumes,
   ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiPayloadTooLargeResponse,
@@ -73,5 +79,14 @@ export class ProductsController {
   @ApiOkResponse({ description: 'Lista de produtos.', type: [Product] })
   async findAll(): Promise<Product[]> {
     return this.productsService.findAll();
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Remove um produto do catálogo' })
+  @ApiNoContentResponse({ description: 'Produto removido com sucesso.' })
+  @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
+  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.productsService.remove(id);
   }
 }

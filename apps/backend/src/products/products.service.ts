@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { StorageService } from '../storage/storage.service.js';
@@ -55,5 +59,15 @@ export class ProductsService {
 
   async findAll(): Promise<Product[]> {
     return this.productsRepository.find();
+  }
+
+  async remove(id: string): Promise<void> {
+    const product = await this.productsRepository.findOneBy({ id });
+    if (!product) {
+      throw new NotFoundException(`Produto ${id} não encontrado.`);
+    }
+
+    await this.productsRepository.delete(id);
+    await this.storageService.deleteFile(product.imageKey);
   }
 }

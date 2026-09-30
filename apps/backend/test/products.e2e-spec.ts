@@ -204,4 +204,39 @@ describe('ProductsController (e2e)', () => {
       );
     });
   });
+
+  describe('DELETE /api/v1/products/:id', () => {
+    it('remove um produto existente (204)', async () => {
+      const product = await productsRepository.save(
+        productsRepository.create({
+          name: 'Água Mineral 500ml',
+          category: 'Bebidas',
+          price: 350,
+          description: null,
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake3.png',
+          imageKey: 'products/fake3.png',
+        }),
+      );
+
+      await request(app.getHttpServer())
+        .delete(`/api/v1/products/${product.id}`)
+        .expect(204);
+
+      await expect(
+        productsRepository.findOneBy({ id: product.id }),
+      ).resolves.toBeNull();
+    });
+
+    it('retorna 404 quando o produto não existe', async () => {
+      await request(app.getHttpServer())
+        .delete('/api/v1/products/00000000-0000-0000-0000-000000000000')
+        .expect(404);
+    });
+
+    it('retorna 400 quando o id não é um uuid válido', async () => {
+      await request(app.getHttpServer())
+        .delete('/api/v1/products/not-a-uuid')
+        .expect(400);
+    });
+  });
 });
