@@ -18,13 +18,17 @@ function readPortFromEnvFile() {
 const port = process.env.PORT ?? readPortFromEnvFile() ?? DEFAULT_PORT;
 
 try {
-  const pids = execSync(`lsof -ti tcp:${port}`, { stdio: ['ignore', 'pipe', 'ignore'] })
+  const pids = execSync(`lsof -ti tcp:${port}`, {
+    stdio: ['ignore', 'pipe', 'ignore'],
+  })
     .toString()
     .trim();
 
   if (pids) {
     execSync(`kill -9 ${pids.split('\n').join(' ')}`);
-    console.log(`[predev] porta ${port} estava em uso — processo(s) ${pids.split('\n').join(', ')} finalizado(s).`);
+    console.log(
+      `[predev] porta ${port} estava em uso — processo(s) ${pids.split('\n').join(', ')} finalizado(s).`,
+    );
   }
 } catch {
   // `lsof` sai com código != 0 quando não há processo na porta (ou não está
