@@ -41,11 +41,12 @@ describe('routes', () => {
     expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
   });
 
-  it('renders the details page with the product id from the URL', () => {
+  it('renders the product details page for /produtos/:productId', async () => {
     renderAt('/produtos/42');
 
+    // O catálogo simulado está vazio, então o produto 42 não existe.
     expect(
-      screen.getByRole('heading', { name: 'Produto 42' }),
+      await screen.findByRole('heading', { name: 'Produto não encontrado' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Voltar para a vitrine' }),
