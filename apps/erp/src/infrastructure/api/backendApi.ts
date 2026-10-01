@@ -1,9 +1,4 @@
-// Toda chamada ao backend passa por este prefixo, que o dev server do Vite
-// repassa para o backend real (ver `server.proxy` em vite.config.ts).
 export const BACKEND_BASE_PATH = '/backend';
-
-// O backend expõe o health check na raiz, fora do prefixo `/api/v1`.
-const HEALTH_CHECK_PATH = '/';
 
 export class BackendRequestError extends Error {
   readonly status: number;
@@ -26,11 +21,4 @@ export async function requestBackend(
   }
 
   return response;
-}
-
-export async function fetchBackendHealth(
-  signal?: AbortSignal,
-): Promise<string> {
-  const response = await requestBackend(HEALTH_CHECK_PATH, { signal });
-  return response.text();
 }
