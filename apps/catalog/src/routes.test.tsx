@@ -23,18 +23,22 @@ describe('routes', () => {
     expect(
       screen.getByRole('heading', { name: 'Catálogo de produtos' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Loja ES/ })).toBeInTheDocument();
+    expect(screen.getByRole('search')).toBeInTheDocument();
     expect(
       screen.getByRole('navigation', { name: 'Navegação principal' }),
     ).toBeInTheDocument();
     expect(await screen.findByText(/Backend conectado/)).toBeInTheDocument();
   });
 
-  it('renders the products page', () => {
-    renderAt(ROUTE_PATHS.products);
+  it.each([
+    [ROUTE_PATHS.categories, 'Categorias'],
+    [ROUTE_PATHS.cart, 'Carrinho'],
+    [ROUTE_PATHS.profile, 'Perfil'],
+  ])('renders the page at %s', (path, heading) => {
+    renderAt(path);
 
-    expect(
-      screen.getByRole('heading', { name: 'Produtos' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
   });
 
   it('renders the details page with the product id from the URL', () => {
@@ -43,12 +47,15 @@ describe('routes', () => {
     expect(
       screen.getByRole('heading', { name: 'Produto 42' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Voltar para a vitrine' }),
+    ).toHaveAttribute('href', ROUTE_PATHS.home);
   });
 
-  it('keeps "Produtos" active in the navigation on the details page', () => {
-    renderAt('/produtos/42');
+  it('marks only the current page as active in the navigation', () => {
+    renderAt(ROUTE_PATHS.cart);
 
-    expect(screen.getByRole('link', { name: 'Produtos' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Carrinho' })).toHaveAttribute(
       'aria-current',
       'page',
     );

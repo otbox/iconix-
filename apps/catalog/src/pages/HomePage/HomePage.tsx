@@ -4,7 +4,7 @@ export function HomePage() {
   return (
     <>
       <h1>Catálogo de produtos</h1>
-      <p>Bem-vindo ao catálogo do Iconix. Use o menu para ver os produtos.</p>
+      <p>Bem-vindo ao catálogo da Loja ES.</p>
       <BackendStatus />
     </>
   );

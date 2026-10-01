@@ -4,19 +4,34 @@
   min-height: 100svh;
 }
 
+/* Pontos de quebra: a partir de 768px a margem lateral cresce; a partir de
+   1024px a barra de abas sai do rodapé e sobe para o header (ver
+   MainNavigation), então a folga embaixo deixa de ser necessária. */
 .main {
+  --bottom-navigation-clearance: calc(
+    var(--bottom-navigation-height) + env(safe-area-inset-bottom)
+  );
+
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-md);
   width: 100%;
-  max-width: var(--content-max-width);
+  max-width: var(--container-max);
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
+  padding: var(--space-lg) var(--gutter-mobile)
+    calc(var(--bottom-navigation-clearance) + var(--space-lg));
 }
 
 @media (min-width: 768px) {
   .main {
-    padding: var(--space-8) var(--space-6);
+    padding: var(--space-xl) var(--gutter-desktop)
+      calc(var(--bottom-navigation-clearance) + var(--space-xl));
+  }
+}
+
+@media (min-width: 1024px) {
+  .main {
+    padding-bottom: var(--space-xl);
   }
 }
