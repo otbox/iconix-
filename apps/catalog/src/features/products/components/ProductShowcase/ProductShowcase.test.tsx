@@ -1,0 +1,179 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import type { CatalogProduct } from '../../types.js';
+import { ProductShowcase } from './ProductShowcase.js';
+
+function createProduct(
+  id: string,
+  name: string,
+  category: string,
+): CatalogProduct {
+  return {
+    id,
+    name,
+    category,
+    sellingPrice: 9990,
+    description: null,
+    imageUrl: `https://cdn.test/${id}.jpg`,
+  };
+}
+
+const catalogProducts = [
+  createProduct('1', 'Casaco de Lã', 'Roupas'),
+  createProduct('2', 'Mouse Simples com Fio', 'Eletrônicos'),
+  createProduct('3', 'Caixinha de Som BT', 'Eletrônicos'),
+  createProduct('4', 'Anel Dourado', 'Bijuterias'),
+];
+
+function mockCatalogResponse(products: CatalogProduct[]) {
+  return vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(new Response(JSON.stringify(products)));
+}
+
+function renderShowcase(initialPath = '/') {
+  const router = createMemoryRouter(
+    [{ path: '/', element: <ProductShowcase /> }],
+    { initialEntries: [initialPath] },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+function getProductNames(): string[] {
+  return screen
+    .getAllByRole('heading', { level: 3 })
+    .map((heading) => heading.textContent ?? '');
+}
+
+describe('ProductShowcase', () => {
+  it('shows every product with photo, name and price once loaded', async () => {
+    mockCatalogResponse(catalogProducts);
+
+    renderShowcase();
+
+    expect(screen.getByText('Carregando produtos…')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Todos os produtos' }),
+    ).toBeInTheDocument();
+    expect(getProductNames()).toHaveLength(4);
+    expect(screen.getByText('4 itens')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Casaco de Lã' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/R\$\s99,90/)).toHaveLength(4);
+  });
+
+  it('shows one chip per category plus "Todos"', async () => {
+    mockCatalogResponse(catalogProducts);
+
+    renderShowcase();
+
+    const filter = await screen.findByRole('group', {
+      name: 'Filtrar por categoria',
+    });
+    expect(
+      within(filter)
+        .getAllByRole('button')
+        .map((chip) => chip.textContent),
+    ).toEqual(['Todos', 'Bijuterias', 'Eletrônicos', 'Roupas']);
+    expect(
+      within(filter).getByRole('button', { name: 'Todos' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows only the products of the chosen category and how many were found', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse(catalogProducts);
+    const router = renderShowcase();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Eletrônicos' }),
+    );
+
+    expect(getProductNames()).toEqual([
+      'Mouse Simples com Fio',
+      'Caixinha de Som BT',
+    ]);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '2 produtos encontrados em',
+    );
+    expect(screen.getByRole('button', { name: 'Eletrônicos' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(router.state.location.search).toBe('?categoria=Eletr%C3%B4nicos');
+  });
+
+  it('goes back to every product when "Todos" or the active filter badge is used', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse(catalogProducts);
+    renderShowcase('/?categoria=Roupas');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Roupas' }),
+    ).toBeInTheDocument();
+    expect(getProductNames()).toEqual(['Casaco de Lã']);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remover filtro Roupas' }),
+    );
+    expect(getProductNames()).toHaveLength(4);
+
+    await user.click(screen.getByRole('button', { name: 'Roupas' }));
+    await user.click(screen.getByRole('button', { name: 'Todos' }));
+    expect(getProductNames()).toHaveLength(4);
+  });
+
+  it('shows the empty state when the category has no products', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse(catalogProducts);
+    renderShowcase('/?categoria=Perfumes');
+
+    expect(
+      await screen.findByText('Nenhum produto disponível'),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Ver todos os produtos' }),
+    );
+
+    expect(getProductNames()).toHaveLength(4);
+  });
+
+  it('tells the customer when the catalog has no products yet', async () => {
+    mockCatalogResponse([]);
+
+    renderShowcase();
+
+    expect(
+      await screen.findByText('Ainda não há produtos no catálogo'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: 'Filtrar por categoria' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows an error with a retry button when the backend cannot be reached', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(JSON.stringify(catalogProducts)));
+
+    renderShowcase();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar os produtos',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Todos os produtos' }),
+    ).toBeInTheDocument();
+    expect(getProductNames()).toHaveLength(4);
+  });
+});

@@ -1,0 +1,43 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.title {
+  color: var(--color-on-surface);
+  font: var(--font-headline-md);
+  letter-spacing: var(--tracking-headline);
+}
+
+.summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-secondary);
+  font: var(--font-body-md);
+}
+
+/* Selo do filtro ativo ("Eletrônicos ×" no Figma); tocar remove o filtro. */
+.activeFilter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: 1.75rem;
+  padding: 0 var(--space-xs);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font: var(--font-label-lg);
+  cursor: pointer;
+}

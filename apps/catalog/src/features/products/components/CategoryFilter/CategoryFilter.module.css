@@ -1,0 +1,43 @@
+/* No celular os chips rolam na horizontal, como no Figma; no computador
+   quebram em várias linhas se não couberem. */
+.chips {
+  display: flex;
+  gap: var(--space-xs);
+  margin: 0 calc(var(--gutter-mobile) * -1);
+  padding: var(--space-2xs) var(--gutter-mobile);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  flex-shrink: 0;
+  min-height: 2.25rem;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-lg);
+  letter-spacing: var(--tracking-label-lg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--color-surface-container-low);
+}
+
+.chip.selected {
+  border-color: var(--color-primary-container);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+@media (min-width: 768px) {
+  .chips {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: var(--space-2xs) 0;
+    overflow-x: visible;
+  }
+}

@@ -11,13 +11,11 @@ function renderAt(path: string) {
 
 describe('routes', () => {
   beforeEach(() => {
-    // A página inicial faz a chamada de teste ao backend ao montar.
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response('Hello World!'),
-    );
+    // A página inicial busca os produtos do catálogo ao montar.
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('[]'));
   });
 
-  it('renders the home page inside the layout', async () => {
+  it('renders the showcase as the home page inside the layout', async () => {
     renderAt(ROUTE_PATHS.home);
 
     expect(
@@ -28,7 +26,9 @@ describe('routes', () => {
     expect(
       screen.getByRole('navigation', { name: 'Navegação principal' }),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/Backend conectado/)).toBeInTheDocument();
+    expect(
+      await screen.findByText('Ainda não há produtos no catálogo'),
+    ).toBeInTheDocument();
   });
 
   it.each([
