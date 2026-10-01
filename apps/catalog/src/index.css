@@ -99,12 +99,35 @@
   /* Área mínima de toque recomendada para elementos clicáveis no celular. */
   --touch-target-min: 44px;
   --bottom-navigation-height: 4rem;
+  /* Altura do header grudado no topo: 2 linhas no celular (marca + busca). */
+  --header-height: 8.25rem;
 
   font: var(--font-body-lg);
   color: var(--color-on-background);
   background: var(--color-background);
   color-scheme: light;
   -webkit-font-smoothing: antialiased;
+}
+
+/* O header fica grudado no topo e, abaixo de 1024px, a barra de abas fica
+   fixa no rodapé. O scroll-padding faz o navegador não deixar o elemento
+   focado pelo teclado escondido atrás deles (WCAG 2.4.11). */
+html {
+  scroll-padding-top: var(--header-height);
+  scroll-padding-bottom: calc(
+    var(--bottom-navigation-height) + env(safe-area-inset-bottom)
+  );
+}
+
+@media (min-width: 1024px) {
+  :root {
+    /* Uma linha só: marca, busca e navegação lado a lado. */
+    --header-height: 4.75rem;
+  }
+
+  html {
+    scroll-padding-bottom: 0;
+  }
 }
 
 *,

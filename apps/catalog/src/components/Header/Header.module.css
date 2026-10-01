@@ -18,7 +18,18 @@
   gap: var(--space-md);
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: var(--space-md) var(--gutter-mobile);
+  /* max() com a safe-area: no iPhone deitado, o conteúdo não fica embaixo
+     do recorte da câmera (o viewport-fit=cover libera essa área). */
+  padding: var(--space-md) max(var(--gutter-mobile), env(safe-area-inset-right))
+    var(--space-md) max(var(--gutter-mobile), env(safe-area-inset-left));
+}
+
+/* Em telas muito baixas (celular deitado, zoom alto), o header rola junto
+   com a página para não ocupar quase toda a altura. */
+@media (max-height: 30rem) {
+  .header {
+    position: static;
+  }
 }
 
 .brand {
@@ -60,7 +71,9 @@
 
 @media (min-width: 768px) {
   .content {
-    padding: var(--space-md) var(--gutter-desktop);
+    padding: var(--space-md)
+      max(var(--gutter-desktop), env(safe-area-inset-right)) var(--space-md)
+      max(var(--gutter-desktop), env(safe-area-inset-left));
   }
 }
 

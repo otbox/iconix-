@@ -5,8 +5,10 @@
   bottom: 0;
   left: 0;
   z-index: 10;
-  /* Afasta das bordas arredondadas e da barra de gestos do iPhone. */
-  padding-bottom: env(safe-area-inset-bottom);
+  /* Afasta das bordas arredondadas, da barra de gestos e (com o celular
+     deitado) do recorte da câmera do iPhone. */
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
   background: var(--color-surface);
   box-shadow: var(--shadow-raised-up);
 }
@@ -39,7 +41,7 @@
 @media (min-width: 1024px) {
   .navigation {
     position: static;
-    padding-bottom: 0;
+    padding: 0;
     background: none;
     box-shadow: none;
   }

@@ -8,6 +8,7 @@
    1024px a barra de abas sai do rodapé e sobe para o header (ver
    MainNavigation), então a folga embaixo deixa de ser necessária. */
 .main {
+  --gutter: var(--gutter-mobile);
   --bottom-navigation-clearance: calc(
     var(--bottom-navigation-height) + env(safe-area-inset-bottom)
   );
@@ -19,14 +20,20 @@
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: var(--space-lg) var(--gutter-mobile)
-    calc(var(--bottom-navigation-clearance) + var(--space-lg));
+  padding-top: var(--space-lg);
+  padding-bottom: calc(var(--bottom-navigation-clearance) + var(--space-lg));
+  /* max() com a safe-area: no iPhone deitado, o conteúdo não fica embaixo
+     do recorte da câmera (o viewport-fit=cover libera essa área). */
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
 }
 
 @media (min-width: 768px) {
   .main {
-    padding: var(--space-xl) var(--gutter-desktop)
-      calc(var(--bottom-navigation-clearance) + var(--space-xl));
+    --gutter: var(--gutter-desktop);
+
+    padding-top: var(--space-xl);
+    padding-bottom: calc(var(--bottom-navigation-clearance) + var(--space-xl));
   }
 }
 
