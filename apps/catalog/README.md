@@ -15,7 +15,7 @@ A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend 
 
 | Caminho                | Página               | Situação                         |
 | ---------------------- | -------------------- | -------------------------------- |
-| `/`                    | `HomePage`           | vitrine com filtro por categoria |
+| `/`                    | `HomePage`           | vitrine com filtro e busca       |
 | `/categorias`          | `CategoriesPage`     | em construção                    |
 | `/carrinho`            | `CartPage`           | em construção                    |
 | `/perfil`              | `ProfilePage`        | em construção                    |
@@ -24,7 +24,7 @@ A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend 
 
 Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
 
-A categoria selecionada na vitrine fica na URL (`/?categoria=Eletrônicos`), para o botão "voltar" funcionar e para dar para compartilhar o link já filtrado.
+Os filtros da vitrine ficam na URL (`/?categoria=Eletrônicos&busca=som`), para o botão "voltar" funcionar e para dar para compartilhar o link já filtrado. Quem cuida disso é o hook `useCatalogFilters` (`features/products/hooks`), usado pela vitrine e pela busca do header. A busca é pelo nome do produto e ignora acento e maiúscula ("relogio" encontra "Relógio").
 
 ## Design system
 
