@@ -13,14 +13,29 @@ Para a chamada de teste da página inicial funcionar, o backend também precisa 
 
 ## Rotas
 
-| Caminho                 | Página               | Situação          |
-| ----------------------- | -------------------- | ----------------- |
-| `/`                     | `HomePage`           | status do backend |
-| `/produtos`             | `ProductsPage`       | em construção     |
-| `/produtos/:productId`  | `ProductDetailsPage` | em construção     |
-| qualquer outro          | `NotFoundPage`       | 404               |
+| Caminho                | Página               | Situação          |
+| ---------------------- | -------------------- | ----------------- |
+| `/`                    | `HomePage`           | status do backend |
+| `/categorias`          | `CategoriesPage`     | em construção     |
+| `/carrinho`            | `CartPage`           | em construção     |
+| `/perfil`              | `ProfilePage`        | em construção     |
+| `/produtos/:productId` | `ProductDetailsPage` | em construção     |
+| qualquer outro         | `NotFoundPage`       | 404               |
 
 Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
+
+## Design system
+
+O visual segue o protótipo "Loja ES" do Figma (`material do apoio/figma`). Os tokens ficam em `src/index.css`, com os mesmos nomes do Figma (papéis de cor do Material 3):
+
+- **Cores:** `--color-primary-container` (amarelo da marca), `--color-surface-*`, `--color-on-surface`, `--color-error` etc.
+- **Tipografia:** Plus Jakarta Sans (pacote `@fontsource-variable/plus-jakarta-sans`, sem depender do Google Fonts). Use `font: var(--font-headline-md)` e afins.
+- **Espaçamento:** `--space-2xs` (4px) até `--space-3xl` (64px); margens laterais `--gutter-mobile` e `--gutter-desktop`; conteúdo até `--container-max` (1200px).
+- **Ícones:** [lucide-react](https://lucide.dev/).
+
+Nos CSS Modules, use só os tokens, nunca cores ou tamanhos soltos.
+
+Layout responsivo: abaixo de 1024px a navegação principal é a barra de abas fixa no rodapé (como no Figma); a partir de 1024px ela sobe para o header, ao lado da busca.
 
 ## Estrutura
 
