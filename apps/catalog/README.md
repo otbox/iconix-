@@ -19,7 +19,7 @@ A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend 
 | `/categorias`          | `CategoriesPage`     | em construção                    |
 | `/carrinho`            | `CartPage`           | em construção                    |
 | `/perfil`              | `ProfilePage`        | em construção                    |
-| `/produtos/:productId` | `ProductDetailsPage` | em construção                    |
+| `/produtos/:productId` | `ProductDetailsPage` | foto, nome, preço e descrição    |
 | qualquer outro         | `NotFoundPage`       | 404                              |
 
 Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
