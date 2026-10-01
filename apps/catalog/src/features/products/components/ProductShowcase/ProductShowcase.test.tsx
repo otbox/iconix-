@@ -100,7 +100,7 @@ describe('ProductShowcase', () => {
       'Caixinha de Som BT',
     ]);
     expect(screen.getByRole('status')).toHaveTextContent(
-      '2 produtos encontrados em',
+      '2 produtos encontrados em Eletrônicos',
     );
     expect(screen.getByRole('button', { name: 'Eletrônicos' })).toHaveAttribute(
       'aria-pressed',
@@ -139,10 +139,78 @@ describe('ProductShowcase', () => {
     ).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('button', { name: 'Ver todos os produtos' }),
+      screen.getByRole('button', { name: 'Ver todas as categorias' }),
     );
 
     expect(getProductNames()).toHaveLength(4);
+  });
+
+  it('shows only the products whose name matches the search, ignoring accents', async () => {
+    mockCatalogResponse(catalogProducts);
+
+    renderShowcase('/?busca=la');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Resultados da busca' }),
+    ).toBeInTheDocument();
+    expect(getProductNames()).toEqual(['Casaco de Lã']);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '1 produto encontrado para "la"',
+    );
+  });
+
+  it('combines the search with the selected category', async () => {
+    mockCatalogResponse(catalogProducts);
+
+    renderShowcase('/?categoria=Eletr%C3%B4nicos&busca=som');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Eletrônicos' }),
+    ).toBeInTheDocument();
+    expect(getProductNames()).toEqual(['Caixinha de Som BT']);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '1 produto encontrado para "som" em Eletrônicos',
+    );
+  });
+
+  it('keeps the search when the customer changes the category', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse(catalogProducts);
+    const router = renderShowcase('/?busca=o');
+
+    await user.click(await screen.findByRole('button', { name: 'Bijuterias' }));
+
+    expect(getProductNames()).toEqual(['Anel Dourado']);
+    expect(router.state.location.search).toBe('?busca=o&categoria=Bijuterias');
+  });
+
+  it('offers "Limpar busca" when the search finds nothing', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse(catalogProducts);
+    renderShowcase('/?busca=perfume');
+
+    expect(
+      await screen.findByText('Nenhum produto disponível'),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Limpar busca' }));
+
+    expect(getProductNames()).toHaveLength(4);
+  });
+
+  it('removes the search with its badge, keeping the category', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse(catalogProducts);
+    renderShowcase('/?categoria=Eletr%C3%B4nicos&busca=som');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Remover busca "som"' }),
+    );
+
+    expect(getProductNames()).toEqual([
+      'Mouse Simples com Fio',
+      'Caixinha de Som BT',
+    ]);
   });
 
   it('tells the customer when the catalog has no products yet', async () => {

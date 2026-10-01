@@ -14,8 +14,27 @@ function renderAt(path: string) {
 
 describe('routes', () => {
   beforeEach(() => {
-    // A página inicial busca os produtos do catálogo ao montar.
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('[]'));
+    // A vitrine e a página do produto buscam o catálogo ao montar; cada
+    // chamada recebe uma resposta nova (o corpo de um Response só é lido uma vez).
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(new Response('[]')),
+    );
+  });
+
+  it('searching from another page opens the showcase with the results', async () => {
+    const user = userEvent.setup();
+    const router = renderAt(ROUTE_PATHS.cart);
+
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Buscar produto' }),
+      'casaco{Enter}',
+    );
+
+    expect(router.state.location.pathname).toBe(ROUTE_PATHS.home);
+    expect(router.state.location.search).toBe('?busca=casaco');
+    expect(
+      screen.getByRole('searchbox', { name: 'Buscar produto' }),
+    ).toHaveValue('casaco');
   });
 
   it('renders the showcase as the home page inside the layout', async () => {
