@@ -1,0 +1,44 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-sm);
+}
+
+.category {
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+  text-transform: uppercase;
+}
+
+/* Nomes longos param em 2 linhas para não empurrar o preço para fora. */
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--color-on-surface);
+  font: var(--font-body-lg);
+  font-weight: 500;
+}
+
+.price {
+  margin-top: auto;
+  padding-top: var(--space-xs);
+  color: var(--color-on-surface);
+  font: var(--font-headline-sm);
+  font-weight: 700;
+}
