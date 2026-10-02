@@ -4,7 +4,7 @@ export function ProfilePage() {
   return (
     <UnderConstruction
       title="Perfil"
-      description="A área do cliente ainda está em construção."
+      description="O Perfil ainda está em construção."
     />
   );
 }

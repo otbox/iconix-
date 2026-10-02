@@ -10,6 +10,7 @@ export function SearchBar() {
 
   return (
     <form role="search" className={styles.form} onSubmit={handleSubmit}>
+      {/* 20px = --icon-size-md, usado no recuo do texto no CSS. */}
       <Search className={styles.icon} size={20} />
       <input
         type="search"

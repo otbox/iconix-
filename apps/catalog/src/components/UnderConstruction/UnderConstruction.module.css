@@ -12,6 +12,6 @@
 }
 
 .description {
-  max-width: 32ch;
+  max-width: var(--measure-narrow);
   color: var(--color-on-surface-variant);
 }

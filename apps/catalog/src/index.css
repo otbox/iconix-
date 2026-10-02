@@ -98,6 +98,13 @@
 
   /* Área mínima de toque recomendada para elementos clicáveis no celular. */
   --touch-target-min: 44px;
+  /* Altura dos campos (busca), tamanho dos ícones pequenos e espessura da
+     borda de foco ("1,5px charcoal" no painel de componentes do Figma). */
+  --control-height: 2.5rem;
+  --icon-size-md: 1.25rem;
+  --border-width-focus: 1.5px;
+  /* Largura máxima confortável para textos curtos de aviso. */
+  --measure-narrow: 32ch;
   --bottom-navigation-height: 4rem;
   /* Altura do header grudado no topo: 2 linhas no celular (marca + busca). */
   --header-height: 8.25rem;
