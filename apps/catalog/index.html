@@ -3,12 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f9f9f9" />
     <title>Loja ES</title>
+    <meta
+      name="description"
+      content="Catálogo da Loja ES Variedades: veja fotos e preços dos produtos sem sair de casa."
+    />
+
+    <!-- Prévia do link compartilhado (WhatsApp, Instagram, Facebook). Os robôs
+         que montam a prévia não executam JavaScript, por isso as tags ficam no
+         HTML estático. O marcador vira o endereço público (VITE_PUBLIC_URL) no
+         build; ver vite.public-url-plugin.ts. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Loja ES" />
+    <meta property="og:title" content="Loja ES Variedades" />
+    <meta
+      property="og:description"
+      content="Catálogo de produtos: veja fotos e preços sem sair de casa."
+    />
+    <meta property="og:url" content="__CATALOG_PUBLIC_URL__/" />
+    <!-- O nome do arquivo tem versão: trocar a imagem exige trocar o nome,
+         senão o WhatsApp/Facebook continuam mostrando a antiga do cache. -->
+    <meta
+      property="og:image"
+      content="__CATALOG_PUBLIC_URL__/og-image-v1.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Símbolo e nome da Loja ES Variedades"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>
