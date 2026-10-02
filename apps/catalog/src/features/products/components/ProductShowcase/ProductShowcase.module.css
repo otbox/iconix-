@@ -29,10 +29,11 @@
 
 /* Selo do filtro ativo ("Eletrônicos ×" no Figma); tocar remove o filtro. */
 .activeFilter {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);
-  min-height: 1.75rem;
+  min-height: var(--filter-tag-height);
   padding: 0 var(--space-xs);
   border: none;
   border-radius: var(--radius-full);
@@ -40,4 +41,11 @@
   color: var(--color-on-primary-container);
   font: var(--font-label-lg);
   cursor: pointer;
+}
+
+/* Amplia a área de toque até 44px de altura sem mudar o tamanho visual. */
+.activeFilter::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--filter-tag-height) - var(--touch-target-min)) / 2) 0;
 }

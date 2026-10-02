@@ -5,11 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CatalogProduct } from '../../types.js';
 import { ProductShowcase } from './ProductShowcase.js';
 
+// Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 function createProduct(
-  id: string,
+  index: number,
   name: string,
   category: string,
 ): CatalogProduct {
+  const id = `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
   return {
     id,
     name,
@@ -21,10 +23,10 @@ function createProduct(
 }
 
 const catalogProducts = [
-  createProduct('1', 'Casaco de Lã', 'Roupas'),
-  createProduct('2', 'Mouse Simples com Fio', 'Eletrônicos'),
-  createProduct('3', 'Caixinha de Som BT', 'Eletrônicos'),
-  createProduct('4', 'Anel Dourado', 'Bijuterias'),
+  createProduct(1, 'Casaco de Lã', 'Vestuário'),
+  createProduct(2, 'Mouse Simples com Fio', 'Eletrônicos'),
+  createProduct(3, 'Caixinha de Som BT', 'Eletrônicos'),
+  createProduct(4, 'Anel Dourado', 'Outros'),
 ];
 
 function mockCatalogResponse(products: CatalogProduct[]) {
@@ -78,7 +80,7 @@ describe('ProductShowcase', () => {
       within(filter)
         .getAllByRole('button')
         .map((chip) => chip.textContent),
-    ).toEqual(['Todos', 'Bijuterias', 'Eletrônicos', 'Roupas']);
+    ).toEqual(['Todos', 'Eletrônicos', 'Outros', 'Vestuário']);
     expect(
       within(filter).getByRole('button', { name: 'Todos' }),
     ).toHaveAttribute('aria-pressed', 'true');
@@ -110,19 +112,19 @@ describe('ProductShowcase', () => {
   it('goes back to every product when "Todos" or the active filter badge is used', async () => {
     const user = userEvent.setup();
     mockCatalogResponse(catalogProducts);
-    renderShowcase('/?categoria=Roupas');
+    renderShowcase('/?categoria=Vestu%C3%A1rio');
 
     expect(
-      await screen.findByRole('heading', { name: 'Roupas' }),
+      await screen.findByRole('heading', { name: 'Vestuário' }),
     ).toBeInTheDocument();
     expect(getProductNames()).toEqual(['Casaco de Lã']);
 
     await user.click(
-      screen.getByRole('button', { name: 'Remover filtro Roupas' }),
+      screen.getByRole('button', { name: 'Remover filtro Vestuário' }),
     );
     expect(getProductNames()).toHaveLength(4);
 
-    await user.click(screen.getByRole('button', { name: 'Roupas' }));
+    await user.click(screen.getByRole('button', { name: 'Vestuário' }));
     await user.click(screen.getByRole('button', { name: 'Todos' }));
     expect(getProductNames()).toHaveLength(4);
   });

@@ -12,7 +12,7 @@ import {
 import { ShowcaseMessage } from '../ShowcaseMessage/ShowcaseMessage.js';
 import styles from './ProductShowcase.module.css';
 
-// A categoria fica na URL (?categoria=Roupas) para o botão "voltar" do
+// A categoria fica na URL (?categoria=Vestuário) para o botão "voltar" do
 // celular funcionar e para dar para compartilhar o link já filtrado.
 const CATEGORY_SEARCH_PARAM = 'categoria';
 

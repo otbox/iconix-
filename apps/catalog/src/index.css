@@ -107,6 +107,12 @@
   --active-indicator-height: 0.1875rem;
   /* Largura máxima confortável para textos curtos de aviso. */
   --measure-narrow: 32ch;
+  /* Tamanho visual dos chips e dos selos de filtro do Figma; a área de toque
+     é ampliada até --touch-target-min por CSS, sem mudar o visual. */
+  --chip-height: 2.25rem;
+  --filter-tag-height: 1.75rem;
+  /* Largura máxima dos botões empilhados nas mensagens da vitrine. */
+  --actions-max-width: 20rem;
   --bottom-navigation-height: 4rem;
   /* Altura do header grudado no topo: 2 linhas no celular (marca + busca). */
   --header-height: 8.25rem;

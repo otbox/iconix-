@@ -18,7 +18,7 @@
 }
 
 .description {
-  max-width: 32ch;
+  max-width: var(--measure-narrow);
   color: var(--color-secondary);
 }
 
@@ -27,6 +27,6 @@
   flex-direction: column;
   gap: var(--space-sm);
   width: 100%;
-  max-width: 20rem;
+  max-width: var(--actions-max-width);
   margin-top: var(--space-md);
 }

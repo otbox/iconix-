@@ -3,8 +3,8 @@ import { ProductShowcase } from '../../features/products/components/ProductShowc
 export function HomePage() {
   return (
     <>
-      {/* O Figma não mostra um título na vitrine, mas a página precisa de um
-          h1 para leitores de tela e para a aba do navegador fazer sentido. */}
+      {/* O Figma não mostra um título na vitrine, mas leitores de tela usam o
+          h1 para entender e navegar pela página. */}
       <h1 className="visually-hidden">Catálogo de produtos</h1>
       <ProductShowcase />
     </>

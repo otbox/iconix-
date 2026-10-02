@@ -22,8 +22,11 @@
   color: var(--color-on-primary-container);
 }
 
+/* No hover o fundo escurece; o texto também muda para manter o contraste
+   mínimo de 4,5:1 (com o texto oliva padrão ficaria 3,76:1). */
 .primary:hover:not(:disabled) {
   background: var(--color-inverse-primary);
+  color: var(--color-on-surface);
 }
 
 .secondary {

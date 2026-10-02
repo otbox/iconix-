@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { filterByCategory, listCategories } from './filterByCategory.js';
 import type { CatalogProduct } from './types.js';
 
-function createProduct(id: string, category: string): CatalogProduct {
+// Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
+function productId(index: number): string {
+  return `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
+}
+
+function createProduct(index: number, category: string): CatalogProduct {
   return {
-    id,
-    name: `Produto ${id}`,
+    id: productId(index),
+    name: `Produto ${index}`,
     category,
     sellingPrice: 1000,
     description: null,
@@ -14,18 +19,18 @@ function createProduct(id: string, category: string): CatalogProduct {
 }
 
 const products = [
-  createProduct('1', 'Roupas'),
-  createProduct('2', 'Eletrônicos'),
-  createProduct('3', 'Roupas'),
-  createProduct('4', 'Bijuterias'),
+  createProduct(1, 'Vestuário'),
+  createProduct(2, 'Eletrônicos'),
+  createProduct(3, 'Vestuário'),
+  createProduct(4, 'Higiene e Beleza'),
 ];
 
 describe('listCategories', () => {
   it('lists each category once, in alphabetical order', () => {
     expect(listCategories(products)).toEqual([
-      'Bijuterias',
       'Eletrônicos',
-      'Roupas',
+      'Higiene e Beleza',
+      'Vestuário',
     ]);
   });
 
@@ -36,10 +41,9 @@ describe('listCategories', () => {
 
 describe('filterByCategory', () => {
   it('keeps only the products of the selected category', () => {
-    expect(filterByCategory(products, 'Roupas').map(({ id }) => id)).toEqual([
-      '1',
-      '3',
-    ]);
+    expect(filterByCategory(products, 'Vestuário').map(({ id }) => id)).toEqual(
+      [productId(1), productId(3)],
+    );
   });
 
   it('returns every product when no category is selected', () => {

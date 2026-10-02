@@ -42,7 +42,7 @@
 }
 
 .skeletonLine {
-  height: 0.875rem;
+  height: var(--space-sm);
   margin: 0 var(--space-sm);
   border-radius: var(--radius-xs);
 }

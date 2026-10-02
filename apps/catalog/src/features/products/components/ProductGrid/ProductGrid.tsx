@@ -22,7 +22,7 @@ const SKELETON_CARD_COUNT = 4;
 
 export function ProductGridSkeleton() {
   return (
-    <div aria-busy="true">
+    <>
       <p role="status" className="visually-hidden">
         Carregando produtos…
       </p>
@@ -35,6 +35,6 @@ export function ProductGridSkeleton() {
           </li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }
