@@ -1,0 +1,65 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsPositive,
+  IsString,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { IsValidCategory } from '../../common/validators/is-valid-category.decorator.js';
+import {
+  PRODUCT_CATEGORIES,
+  type ProductCategory,
+} from '../../common/constants/product-categories.constant.js';
+
+export class UpdateProductDto {
+  @ApiPropertyOptional({ maxLength: 150 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  name?: string;
+
+  @ApiPropertyOptional({ enum: PRODUCT_CATEGORIES })
+  @IsOptional()
+  @IsValidCategory()
+  category?: ProductCategory;
+
+  @ApiPropertyOptional({
+    description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+    example: 1990,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @IsPositive()
+  sellingPrice?: number;
+
+  @ApiPropertyOptional({
+    description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
+    example: 990,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  costPrice?: number;
+
+  @ApiPropertyOptional({ maxLength: 2000 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @ApiPropertyOptional({
+    description: 'Se o produto deve aparecer no catálogo público.',
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === 'true' || value === 'false' ? value === 'true' : value,
+  )
+  @IsBoolean()
+  isActiveInCatalog?: boolean;
+}
