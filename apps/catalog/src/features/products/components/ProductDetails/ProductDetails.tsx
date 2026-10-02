@@ -1,8 +1,6 @@
-import { ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router';
-import { ROUTE_PATHS } from '../../../../routePaths.js';
 import { formatPriceInCents } from '../../formatPrice.js';
 import type { CatalogProduct } from '../../types.js';
+import { BackToShowcaseLink } from '../BackToShowcaseLink/BackToShowcaseLink.js';
 import { ProductImage } from '../ProductImage/ProductImage.js';
 import styles from './ProductDetails.module.css';
 
@@ -16,10 +14,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
       {/* O React 19 move este <title> para o <head>: a aba mostra o produto. */}
       <title>{`${product.name} | Loja ES`}</title>
 
-      <Link to={ROUTE_PATHS.home} className={styles.backLink}>
-        <ArrowLeft size={20} />
-        Vitrine
-      </Link>
+      <BackToShowcaseLink />
 
       <div className={styles.layout}>
         <ProductImage
@@ -49,17 +44,22 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   );
 }
 
+// Mesma estrutura da página carregada (com o link de voltar, que não depende
+// dos dados), para o conteúdo não pular quando o produto aparece.
 export function ProductDetailsSkeleton() {
   return (
-    <div aria-busy="true" className={styles.layout}>
+    <div className={styles.details}>
       <p role="status" className="visually-hidden">
         Carregando produto…
       </p>
-      <div className={`${styles.image} ${styles.skeletonBlock}`} />
-      <div className={styles.info} aria-hidden="true">
-        <div className={`${styles.skeletonLine} ${styles.short}`} />
-        <div className={styles.skeletonLine} />
-        <div className={`${styles.skeletonLine} ${styles.short}`} />
+      <BackToShowcaseLink />
+      <div className={styles.layout} aria-hidden="true">
+        <div className={`${styles.image} ${styles.skeletonBlock}`} />
+        <div className={styles.info}>
+          <div className={`${styles.skeletonLine} ${styles.short}`} />
+          <div className={styles.skeletonLine} />
+          <div className={`${styles.skeletonLine} ${styles.short}`} />
+        </div>
       </div>
     </div>
   );

@@ -1,12 +1,15 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROUTE_PATHS } from './routePaths.js';
 import { routes } from './routes.js';
+import type { CatalogProduct } from './features/products/types.js';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<RouterProvider router={router} />);
+  return router;
 }
 
 describe('routes', () => {
@@ -51,6 +54,29 @@ describe('routes', () => {
     expect(
       screen.getByRole('link', { name: 'Voltar para a vitrine' }),
     ).toHaveAttribute('href', ROUTE_PATHS.home);
+  });
+
+  it('"← Vitrine" on the product page returns to the same filtered showcase', async () => {
+    const user = userEvent.setup();
+    const coat: CatalogProduct = {
+      id: '00000000-0000-4000-8000-000000000001',
+      name: 'Casaco de Lã',
+      category: 'Vestuário',
+      sellingPrice: 8990,
+      description: null,
+      imageUrl: null,
+    };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify([coat]))),
+    );
+    const router = renderAt('/?categoria=Vestu%C3%A1rio');
+
+    await user.click(await screen.findByRole('link', { name: coat.name }));
+    const [backLink] = await screen.findAllByRole('link', { name: 'Vitrine' });
+    await user.click(backLink);
+
+    expect(router.state.location.pathname).toBe(ROUTE_PATHS.home);
+    expect(router.state.location.search).toBe('?categoria=Vestu%C3%A1rio');
   });
 
   it('marks only the current page as active in the navigation', () => {

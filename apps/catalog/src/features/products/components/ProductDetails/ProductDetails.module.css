@@ -4,17 +4,6 @@
   gap: var(--space-md);
 }
 
-.backLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  align-self: flex-start;
-  min-height: var(--touch-target-min);
-  color: var(--color-on-surface);
-  font: var(--font-label-lg);
-  text-decoration: none;
-}
-
 /* Celular: foto em cima, informações embaixo. Computador: lado a lado. */
 .layout {
   display: grid;
@@ -94,7 +83,7 @@
 }
 
 .skeletonLine {
-  height: 1.25rem;
+  height: var(--space-md);
   border-radius: var(--radius-xs);
 }
 

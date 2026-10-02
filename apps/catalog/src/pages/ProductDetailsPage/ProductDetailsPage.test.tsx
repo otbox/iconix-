@@ -6,19 +6,20 @@ import type { CatalogProduct } from '../../features/products/types.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
 import { ProductDetailsPage } from './ProductDetailsPage.js';
 
+// Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 const watch: CatalogProduct = {
-  id: 'relogio-simples',
+  id: '6d9b1c2e-3f4a-4b5c-8d6e-7f8091a2b3c4',
   name: 'Relógio Simples',
-  category: 'Relógios',
+  category: 'Outros',
   sellingPrice: 6500,
   description: 'Relógio de pulso analógico, resistente e confortável.',
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
 
 const ring: CatalogProduct = {
-  id: 'anel-dourado',
+  id: '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b',
   name: 'Anel Dourado',
-  category: 'Bijuterias',
+  category: 'Outros',
   sellingPrice: 2990,
   description: null,
   imageUrl: null,
@@ -46,7 +47,7 @@ describe('ProductDetailsPage', () => {
   it('shows the photo, name, price and description of the product', async () => {
     mockCatalogResponse([watch, ring]);
 
-    renderDetailsPage('relogio-simples');
+    renderDetailsPage(watch.id);
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Relógio Simples' }),
@@ -64,7 +65,7 @@ describe('ProductDetailsPage', () => {
   it('hides the description section when the product has no description', async () => {
     mockCatalogResponse([watch, ring]);
 
-    renderDetailsPage('anel-dourado');
+    renderDetailsPage(ring.id);
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Anel Dourado' }),
@@ -77,7 +78,7 @@ describe('ProductDetailsPage', () => {
   it('shows "Produto não encontrado" with a way back for an unknown product', async () => {
     const user = userEvent.setup();
     mockCatalogResponse([watch]);
-    const router = renderDetailsPage('nao-existe');
+    const router = renderDetailsPage('9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d');
 
     expect(
       await screen.findByRole('heading', { name: 'Produto não encontrado' }),
@@ -97,7 +98,7 @@ describe('ProductDetailsPage', () => {
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockResolvedValueOnce(new Response(JSON.stringify([watch])));
 
-    renderDetailsPage('relogio-simples');
+    renderDetailsPage(watch.id);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não foi possível carregar o produto',
