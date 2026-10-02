@@ -70,6 +70,7 @@ O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em 
 - `changeItemQuantity` aceita só números inteiros a partir de 1 e lança `RangeError` na hora para outros valores. Para tirar um produto, use `removeItem`.
 - Adicionar um produto que já está no carrinho não duplica o item.
 - A página `/carrinho` junta os itens com a lista atual do catálogo (`buildCartSummary`) e soma o total estimado em centavos. Um produto que saiu do catálogo aparece numa linha à parte, fora do total, com o botão "Remover".
+- O botão "Pedir" monta o pedido (`CartOrder`, em `cartOrder.ts`: produtos que ainda estão no catálogo, com nome, quantidade e preço em centavos, mais o total) e chama `placeOrder`, o ponto de integração com a US-08. Por enquanto `placeOrder` só devolve um aviso de que o envio pelo WhatsApp está em construção.
 - Nos testes, use `CartProvider` como `wrapper` do Testing Library. Para começar com itens, chame `saveCartItems` antes de renderizar. O `setupTests.ts` limpa o `localStorage` depois de cada teste.
 
 ## Chamando o backend
