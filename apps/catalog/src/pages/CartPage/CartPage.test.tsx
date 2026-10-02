@@ -12,9 +12,14 @@ import type { CatalogProduct } from '../../features/products/types.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
 import { CartPage } from './CartPage.js';
 
-// O envio de verdade é da US-08; aqui só importa com que pedido ele é chamado.
+// A abertura do WhatsApp é testada em placeOrder.test.ts; aqui só importa
+// com que pedido ele é chamado e o que a página mostra com o resultado.
+const placeOrderResult = vi.hoisted(() => ({
+  notice: 'Aviso do envio',
+  whatsAppUrl: 'https://wa.me/5511973270076?text=Pedido',
+}));
 vi.mock('../../features/cart/placeOrder.js', () => ({
-  placeOrder: vi.fn(() => ({ notice: 'Aviso do envio' })),
+  placeOrder: vi.fn(() => placeOrderResult),
 }));
 
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
@@ -210,6 +215,53 @@ describe('CartPage', () => {
       'role',
       'status',
     );
+  });
+
+  it('offers a link to open WhatsApp after "Pedir", keeping the cart', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: coat.id, quantity: 1 }]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+    const openWhatsAppLinkName = 'Abrir o WhatsApp';
+    expect(
+      screen.queryByRole('link', { name: openWhatsAppLinkName }),
+    ).not.toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+
+    const openWhatsAppLink = screen.getByRole('link', {
+      name: openWhatsAppLinkName,
+    });
+    expect(openWhatsAppLink).toHaveAttribute(
+      'href',
+      placeOrderResult.whatsAppUrl,
+    );
+    expect(openWhatsAppLink).toHaveAttribute('target', '_blank');
+    expect(openWhatsAppLink).toHaveAttribute('rel', 'noopener noreferrer');
+    // O cliente pode voltar sem ter enviado: o carrinho continua igual.
+    expect(screen.getByRole('link', { name: coat.name })).toBeInTheDocument();
+    expect(getSavedProductIds()).toEqual([coat.id]);
+  });
+
+  it('takes the WhatsApp link away when an item is removed after "Pedir"', async () => {
+    const user = userEvent.setup();
+    saveCartItems([
+      { productId: coat.id, quantity: 1 },
+      { productId: charger.id, quantity: 1 },
+    ]);
+    mockCatalogResponse([coat, charger]);
+    renderCartPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+    await user.click(
+      screen.getByRole('button', { name: `Remover ${coat.name} do carrinho` }),
+    );
+
+    // O link levaria o pedido com o casaco, que acabou de sair.
+    expect(
+      screen.queryByRole('link', { name: 'Abrir o WhatsApp' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Aviso do envio')).not.toBeInTheDocument();
   });
 
   it('leaves the products that left the catalog out of the order', async () => {
