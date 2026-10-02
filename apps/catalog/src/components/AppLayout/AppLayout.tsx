@@ -14,8 +14,8 @@ export function AppLayout() {
     ? `${styles.main} ${styles.withoutBottomNavigation}`
     : styles.main;
 
-  // O carrinho fica acima de todas as páginas (e do header, onde está o
-  // contador), então continua o mesmo ao navegar entre elas.
+  // O carrinho fica acima de todas as páginas e do header, então continua o
+  // mesmo ao navegar entre elas.
   return (
     <CartProvider>
       <div className={styles.layout}>

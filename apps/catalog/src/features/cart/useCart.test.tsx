@@ -77,6 +77,16 @@ describe('useCart', () => {
     expect(result.current.items).toEqual([{ productId: COAT_ID, quantity: 3 }]);
   });
 
+  it('rejects an invalid quantity right away, keeping the cart as it was', () => {
+    saveCartItems([{ productId: COAT_ID, quantity: 2 }]);
+    const { result } = renderCart();
+
+    expect(() => result.current.changeItemQuantity(COAT_ID, 0)).toThrow(
+      RangeError,
+    );
+    expect(result.current.items).toEqual([{ productId: COAT_ID, quantity: 2 }]);
+  });
+
   it('saves every change in the browser', () => {
     const { result } = renderCart();
 

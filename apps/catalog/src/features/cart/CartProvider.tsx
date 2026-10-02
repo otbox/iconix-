@@ -8,6 +8,7 @@ import {
 import { CartContext } from './CartContext.js';
 import {
   addCartItem,
+  assertValidCartItemQuantity,
   changeCartItemQuantity,
   removeCartItem,
 } from './cartItems.js';
@@ -37,6 +38,10 @@ export function CartProvider({ children }: CartProviderProps) {
 
   const changeItemQuantity = useCallback(
     (productId: string, quantity: number) => {
+      // Confere aqui, e não só dentro do setItems: lá o React só calcula o
+      // novo estado na renderização, e o erro derrubaria o layout inteiro em
+      // vez de chegar a quem chamou.
+      assertValidCartItemQuantity(quantity);
       setItems((currentItems) =>
         changeCartItemQuantity(currentItems, productId, quantity),
       );
