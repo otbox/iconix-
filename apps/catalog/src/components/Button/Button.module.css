@@ -9,6 +9,8 @@
   border-radius: var(--radius-sm);
   font: var(--font-label-lg);
   letter-spacing: var(--tracking-label-lg);
+  /* Para links (<Link>) com cara de botão não aparecerem sublinhados. */
+  text-decoration: none;
   cursor: pointer;
 }
 

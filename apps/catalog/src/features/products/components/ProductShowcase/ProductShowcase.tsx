@@ -33,7 +33,10 @@ export function ProductShowcase() {
   const selectedCategory = searchParams.get(CATEGORY_SEARCH_PARAM);
 
   function selectCategory(category: string | null) {
-    setSearchParams(category ? { [CATEGORY_SEARCH_PARAM]: category } : {});
+    // Filtrar é uma interação dentro da mesma página: não volta para o topo.
+    setSearchParams(category ? { [CATEGORY_SEARCH_PARAM]: category } : {}, {
+      preventScrollReset: true,
+    });
   }
 
   if (state.status === 'loading') {

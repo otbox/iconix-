@@ -7,10 +7,24 @@ export type CatalogProductsState =
   | { status: 'success'; products: CatalogProduct[] }
   | { status: 'error' };
 
+// Última lista carregada, guardada em memória enquanto o catálogo está
+// aberto. Ao voltar da página de um produto, a vitrine já monta com os
+// produtos (e o ScrollRestoration consegue devolver a posição da rolagem);
+// a busca ao backend continua acontecendo, para atualizar a lista.
+let cachedProducts: CatalogProduct[] | null = null;
+
+export function clearCatalogProductsCache() {
+  cachedProducts = null;
+}
+
+function getInitialState(): CatalogProductsState {
+  return cachedProducts
+    ? { status: 'success', products: cachedProducts }
+    : { status: 'loading' };
+}
+
 export function useCatalogProducts() {
-  const [state, setState] = useState<CatalogProductsState>({
-    status: 'loading',
-  });
+  const [state, setState] = useState<CatalogProductsState>(getInitialState);
   // Mudar este número dispara o efeito de novo, refazendo a busca.
   const [attempt, setAttempt] = useState(0);
 
@@ -20,12 +34,19 @@ export function useCatalogProducts() {
     const controller = new AbortController();
 
     fetchCatalogProducts(controller.signal)
-      .then((products) => setState({ status: 'success', products }))
+      .then((products) => {
+        cachedProducts = products;
+        setState({ status: 'success', products });
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
 
         console.error('Falha ao carregar os produtos do catálogo', { error });
-        setState({ status: 'error' });
+        // Se já havia uma lista na tela, ela continua lá: só a atualização
+        // falhou. O erro aparece apenas quando não há nada para mostrar.
+        if (!cachedProducts) {
+          setState({ status: 'error' });
+        }
       });
 
     return () => controller.abort();

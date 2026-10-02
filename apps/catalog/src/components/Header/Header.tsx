@@ -4,11 +4,23 @@ import { ROUTE_PATHS } from '../../routePaths.js';
 import { MainNavigation } from '../MainNavigation/MainNavigation.js';
 import { SearchBar } from '../SearchBar/SearchBar.js';
 import styles from './Header.module.css';
+import { HeaderDetailsBar } from './HeaderDetailsBar.js';
 
-export function Header() {
+type HeaderProps = {
+  /** Quando definido, o celular mostra a barra de detalhe do Figma no lugar
+      do header da vitrine (ver routeHandle.ts). */
+  detailsBarTitle?: string;
+};
+
+export function Header({ detailsBarTitle }: HeaderProps) {
+  const contentClassName = detailsBarTitle
+    ? `${styles.content} ${styles.desktopOnly}`
+    : styles.content;
+
   return (
     <header className={styles.header}>
-      <div className={styles.content}>
+      {detailsBarTitle && <HeaderDetailsBar title={detailsBarTitle} />}
+      <div className={contentClassName}>
         <Link to={ROUTE_PATHS.home} className={styles.brand}>
           Loja ES <span className={styles.storeTag}>Variedades</span>
         </Link>

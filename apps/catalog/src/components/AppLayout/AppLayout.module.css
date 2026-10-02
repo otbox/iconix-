@@ -37,6 +37,16 @@
   }
 }
 
+.main.withoutBottomNavigation {
+  padding-bottom: var(--space-lg);
+}
+
+@media (min-width: 768px) {
+  .main.withoutBottomNavigation {
+    padding-bottom: var(--space-xl);
+  }
+}
+
 @media (min-width: 1024px) {
   .main {
     padding-bottom: var(--space-xl);

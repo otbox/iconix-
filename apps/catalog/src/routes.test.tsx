@@ -1,12 +1,15 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROUTE_PATHS } from './routePaths.js';
 import { routes } from './routes.js';
+import type { CatalogProduct } from './features/products/types.js';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<RouterProvider router={router} />);
+  return router;
 }
 
 describe('routes', () => {
@@ -41,15 +44,55 @@ describe('routes', () => {
     expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
   });
 
-  it('renders the details page with the product id from the URL', () => {
+  it('renders the product details page for /produtos/:productId', async () => {
     renderAt('/produtos/42');
 
+    // O catálogo simulado está vazio, então o produto 42 não existe.
     expect(
-      screen.getByRole('heading', { name: 'Produto 42' }),
+      await screen.findByRole('heading', { name: 'Produto não encontrado' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Voltar para a vitrine' }),
     ).toHaveAttribute('href', ROUTE_PATHS.home);
+  });
+
+  it('"← Vitrine" on the product page returns to the same filtered showcase', async () => {
+    const user = userEvent.setup();
+    const coat: CatalogProduct = {
+      id: '00000000-0000-4000-8000-000000000001',
+      name: 'Casaco de Lã',
+      category: 'Vestuário',
+      sellingPrice: 8990,
+      description: null,
+      imageUrl: null,
+    };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify([coat]))),
+    );
+    const router = renderAt('/?categoria=Vestu%C3%A1rio');
+    // A vitrine estava rolada quando o cliente abriu o produto.
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(800);
+    const scrollTo = vi.spyOn(window, 'scrollTo');
+
+    await user.click(await screen.findByRole('link', { name: coat.name }));
+    const [backLink] = await screen.findAllByRole('link', { name: 'Vitrine' });
+    await user.click(backLink);
+
+    // Volta pelo histórico: mesma vitrine, mesma rolagem e sem entrada nova.
+    await waitFor(() => expect(router.state.historyAction).toBe('POP'));
+    expect(router.state.location.pathname).toBe(ROUTE_PATHS.home);
+    expect(router.state.location.search).toBe('?categoria=Vestu%C3%A1rio');
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 800);
+  });
+
+  it('shows the details bar of the Figma on the product page', async () => {
+    renderAt('/produtos/00000000-0000-4000-8000-000000000001');
+
+    // No celular ela substitui o header da vitrine (a troca é feita por CSS).
+    expect(await screen.findByText('Detalhes do produto')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Vitrine' })).not.toHaveLength(
+      0,
+    );
   });
 
   it('marks only the current page as active in the navigation', () => {

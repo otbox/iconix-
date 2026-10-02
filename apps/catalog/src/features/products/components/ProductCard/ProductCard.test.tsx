@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { CatalogProduct } from '../../types.js';
 import { ProductCard } from './ProductCard.js';
@@ -13,9 +14,17 @@ const watch: CatalogProduct = {
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
 
+function renderCard(product: CatalogProduct) {
+  render(
+    <MemoryRouter>
+      <ProductCard product={product} />
+    </MemoryRouter>,
+  );
+}
+
 describe('ProductCard', () => {
   it('shows the photo, name, category and price without any interaction', () => {
-    render(<ProductCard product={watch} />);
+    renderCard(watch);
 
     expect(
       screen.getByRole('img', { name: 'Relógio Simples' }),
@@ -27,8 +36,16 @@ describe('ProductCard', () => {
     expect(screen.getByText(/R\$\s65,00/)).toBeInTheDocument();
   });
 
+  it('links to the product page', () => {
+    renderCard(watch);
+
+    expect(
+      screen.getByRole('link', { name: 'Relógio Simples' }),
+    ).toHaveAttribute('href', `/produtos/${watch.id}`);
+  });
+
   it('shows the default image for a product without photo', () => {
-    render(<ProductCard product={{ ...watch, imageUrl: null }} />);
+    renderCard({ ...watch, imageUrl: null });
 
     expect(
       screen.getByRole('img', { name: 'Relógio Simples (sem foto)' }),

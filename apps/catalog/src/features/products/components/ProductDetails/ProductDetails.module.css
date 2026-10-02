@@ -1,0 +1,125 @@
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* No celular o "← Vitrine" fica na barra de detalhe do header (Figma); aqui
+   ele só aparece no computador, onde o header é o da vitrine. */
+.details .backLink {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .details .backLink {
+    display: inline-flex;
+  }
+}
+
+/* Celular: foto em cima, informações embaixo. Computador: lado a lado. */
+.layout {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.image {
+  border-radius: var(--radius-md);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.category {
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+  text-transform: uppercase;
+}
+
+.name {
+  font: var(--font-headline-md);
+  letter-spacing: var(--tracking-headline);
+}
+
+.price {
+  color: var(--color-on-surface);
+  font: var(--font-display-lg-mobile);
+}
+
+.description {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface-variant);
+}
+
+/* A descrição é digitada num campo de várias linhas no ERP: as quebras de
+   linha (listas, parágrafos) são mantidas, e um link longo quebra em vez de
+   passar da tela. */
+.descriptionText {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.descriptionTitle {
+  color: var(--color-on-surface);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+  text-transform: uppercase;
+}
+
+@media (min-width: 768px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-2xl);
+  }
+
+  .name {
+    font: var(--font-headline-lg);
+  }
+
+  .price {
+    font: var(--font-display-lg);
+    letter-spacing: var(--tracking-display-lg);
+  }
+}
+
+.skeletonBlock,
+.skeletonLine {
+  background: var(--color-surface-container);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.skeletonBlock {
+  aspect-ratio: 1;
+}
+
+.skeletonLine {
+  height: var(--space-md);
+  border-radius: var(--radius-xs);
+}
+
+.short {
+  width: 50%;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonBlock,
+  .skeletonLine {
+    animation: none;
+  }
+}
