@@ -101,23 +101,41 @@ type CartSummarySkeletonProps = {
   itemCount: number;
 };
 
+// Usa as mesmas classes de texto da lista carregada (nome, preço, "Remover"
+// e total), com faixas no lugar das palavras. Assim o esqueleto tem a mesma
+// altura e o "Pedir", que fica logo abaixo, não pula quando a lista chega.
 export function CartSummarySkeleton({ itemCount }: CartSummarySkeletonProps) {
   return (
     <>
       <p role="status" className="visually-hidden">
         Carregando carrinho…
       </p>
-      <ul className={styles.list} aria-hidden="true">
-        {Array.from({ length: itemCount }, (_, index) => (
-          <li key={index} className={styles.item}>
-            <div className={`${styles.thumbnail} ${styles.skeletonBlock}`} />
-            <div className={styles.info}>
-              <div className={styles.skeletonLine} />
-              <div className={`${styles.skeletonLine} ${styles.short}`} />
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div className={styles.skeleton} aria-hidden="true">
+        <ul className={styles.list}>
+          {Array.from({ length: itemCount }, (_, index) => (
+            <li key={index} className={styles.item}>
+              <div className={`${styles.thumbnail} ${styles.skeletonBlock}`} />
+              <div className={styles.info}>
+                <p className={styles.name}>
+                  <span className={styles.skeletonLine} />
+                </p>
+                <p className={styles.price}>
+                  <span className={`${styles.skeletonLine} ${styles.short}`} />
+                </p>
+                <span className={styles.removeButton}>
+                  <span className={styles.skeletonLine} />
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className={styles.total}>
+          <span className={`${styles.skeletonLine} ${styles.short}`} />
+          <strong className={styles.totalValue}>
+            <span className={styles.skeletonLine} />
+          </strong>
+        </p>
+      </div>
     </>
   );
 }

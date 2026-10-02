@@ -110,10 +110,31 @@
   animation: pulse 1.4s ease-in-out infinite;
 }
 
+/* O esqueleto troca a lista e o total de uma vez, então precisa do mesmo
+   espaçamento que eles têm entre si na página (gap do .page). */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* As linhas ocupam a largura toda, para as faixas terem largura relativa. */
+.skeleton .info > * {
+  align-self: stretch;
+}
+
+.skeleton .total > * {
+  flex-basis: 30%;
+}
+
+/* Faixa dentro de uma linha de texto: a linha mantém a altura do texto de
+   verdade, e a faixa só ocupa parte dela. */
 .skeletonLine {
+  display: inline-block;
   width: 100%;
   height: var(--space-sm);
   border-radius: var(--radius-xs);
+  vertical-align: middle;
 }
 
 .short {
