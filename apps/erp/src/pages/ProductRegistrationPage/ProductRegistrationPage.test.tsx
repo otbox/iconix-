@@ -37,15 +37,18 @@ describe('ProductRegistrationPage', () => {
     createProductMock.mockResolvedValue({
       id: 'product-id',
       name: 'Café torrado',
-      barcode: '7891234567890',
-      category: null,
-      price: 1990,
+      category: 'Alimentos',
+      sellingPrice: 1990,
     });
     renderPage();
 
     await user.type(screen.getByLabelText('Nome do produto'), 'Café torrado');
-    await user.type(screen.getByLabelText('Código de barras'), '7891234567890');
+    expect(screen.getByLabelText(/Código de barras/)).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'Alimentos');
     await user.type(screen.getByLabelText('Preço de venda'), '19,90');
+    await user.type(screen.getByLabelText(/Preço de custo/), '9,90');
+    const image = new File(['image'], 'cafe.png', { type: 'image/png' });
+    await user.upload(screen.getByLabelText(/Selecionar imagem/), image);
     const submitButton = screen.getByRole('button', {
       name: 'Cadastrar produto',
     });
@@ -54,13 +57,72 @@ describe('ProductRegistrationPage', () => {
     await waitFor(() => expect(createProductMock).toHaveBeenCalledOnce());
     const submittedData = createProductMock.mock.calls[0][0] as FormData;
     expect(submittedData.get('name')).toBe('Café torrado');
-    expect(submittedData.get('barcode')).toBe('7891234567890');
-    expect(submittedData.get('category')).toBeNull();
-    expect(submittedData.get('price')).toBe('1990');
-    expect(submittedData.has('image')).toBe(false);
+    expect(submittedData.has('barcode')).toBe(false);
+    expect(submittedData.get('category')).toBe('Alimentos');
+    expect(submittedData.get('sellingPrice')).toBe('1990');
+    expect(submittedData.get('costPrice')).toBe('990');
+    expect(submittedData.has('price')).toBe(false);
+    expect(submittedData.get('image')).toBe(image);
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Produto cadastrado com sucesso',
     );
+  });
+
+  it.each(['', '0,00'])('accepts an optional cost of "%s"', async (cost) => {
+    const user = userEvent.setup();
+    createProductMock.mockResolvedValue({ name: 'Café' });
+    renderPage();
+    await user.type(screen.getByLabelText('Nome do produto'), 'Café');
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'Alimentos');
+    await user.type(screen.getByLabelText('Preço de venda'), '10,00');
+    if (cost) await user.type(screen.getByLabelText(/Preço de custo/), cost);
+    await user.upload(
+      screen.getByLabelText(/Selecionar imagem/),
+      new File(['image'], 'cafe.png', { type: 'image/png' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Cadastrar produto' }));
+    await waitFor(() => expect(createProductMock).toHaveBeenCalledOnce());
+    const data = createProductMock.mock.calls[0][0] as FormData;
+    expect(data.get('costPrice')).toBe(cost ? '0' : null);
+  });
+
+  it('requires category and image before calling the API', async () => {
+    renderPage();
+    fireEvent.change(screen.getByLabelText('Preço de venda'), {
+      target: { value: '19,90' },
+    });
+    const form = screen
+      .getByRole('button', { name: 'Cadastrar produto' })
+      .closest('form')!;
+    fireEvent.submit(form);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Selecione uma categoria',
+    );
+    fireEvent.change(screen.getByLabelText('Categoria'), {
+      target: { value: 'Alimentos' },
+    });
+    fireEvent.submit(form);
+    expect(screen.getByRole('alert')).toHaveTextContent('Selecione uma imagem');
+    expect(createProductMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a negative cost before calling the API', () => {
+    renderPage();
+    fireEvent.change(screen.getByLabelText('Preço de venda'), {
+      target: { value: '19,90' },
+    });
+    fireEvent.change(screen.getByLabelText(/Preço de custo/), {
+      target: { value: '-1,00' },
+    });
+    fireEvent.submit(
+      screen
+        .getByRole('button', { name: 'Cadastrar produto' })
+        .closest('form')!,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'preço de custo válido',
+    );
+    expect(createProductMock).not.toHaveBeenCalled();
   });
 
   it('rejects unsupported image formats before submitting', () => {

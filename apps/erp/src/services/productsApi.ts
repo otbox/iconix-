@@ -16,12 +16,13 @@ export const PRODUCT_CATEGORIES = [
 export interface Product {
   id: string;
   name: string;
-  barcode: string;
-  category: (typeof PRODUCT_CATEGORIES)[number] | null;
-  price: number;
+  category: (typeof PRODUCT_CATEGORIES)[number];
+  sellingPrice: number;
+  costPrice: number;
   description: string | null;
-  imageUrl: string | null;
-  imageKey: string | null;
+  imageUrl: string;
+  imageKey: string;
+  isActiveInCatalog: boolean;
   createdAt: string;
   updatedAt: string;
 }

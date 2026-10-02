@@ -1,60 +1,78 @@
-# ERP
+# ERP web
 
-Painel administrativo do Iconix (React + TypeScript + Vite). É onde ficam as telas internas, como o cadastro e a gestão de produtos.
+Painel administrativo do Iconix (React + TypeScript + Vite). O ERP roda no navegador; somente o PDV usa Tauri.
 
-## Como rodar
+## Desenvolvimento do frontend
 
-```sh
-cp .env.example .env   # opcional: só se o backend não estiver em http://localhost:3000
-pnpm dev:erp           # na raiz do repo — sobe em http://localhost:5174
-```
-
-Para a chamada de teste da página inicial funcionar, o backend também precisa estar rodando (`pnpm dev:backend`). Sem ele, a página mostra que não conseguiu conectar.
-
-Para abrir o ERP como aplicativo desktop, com o backend iniciado junto:
+Na raiz do projeto:
 
 ```sh
-pnpm tauri:dev:erp   # na raiz do repo
+pnpm install
+cp apps/erp/.env.example apps/erp/.env
+pnpm dev:erp
 ```
 
-O aplicativo desktop abre diretamente a tela de cadastro de produto. É necessário ter o Rust e as dependências de sistema do Tauri instalados.
+Abra http://localhost:5174/produtos/novo. Não são necessários Rust ou Tauri. O comando inicia somente o frontend, sem subir o backend ou Docker. A porta é fixa para coincidir com o CORS de desenvolvimento do backend.
 
-## Rotas
+## Backend de referência e Docker
 
-| Caminho          | Página                    | Situação          |
-| ---------------- | ------------------------- | ----------------- |
-| `/`              | `HomePage`                | status do backend |
-| `/produtos`      | `ProductsPage`            | em construção     |
-| `/produtos/novo` | `ProductRegistrationPage` | implementada      |
-| qualquer outro   | `NotFoundPage`            | 404               |
-
-Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
-
-## Estrutura
-
-```
-src/
-├── main.tsx          # monta o React e o RouterProvider
-├── routes.tsx        # árvore de rotas (reaproveitada nos testes)
-├── routePaths.ts     # caminhos de cada página
-├── index.css         # tokens de design (cores, espaçamentos) e estilos globais
-├── components/       # componentes reutilizáveis (layout, header, status do backend)
-├── pages/            # uma pasta por página/rota
-└── services/         # comunicação com o backend
-```
-
-Cada componente fica na própria pasta, junto com o `.module.css`, o teste e os hooks que só ele usa.
-
-## Chamando o backend
-
-Use `requestBackend` de `src/services/backendApi.ts`, passando o caminho exatamente como o backend expõe (ex.: `/api/v1/products`). O prefixo `/backend` e o proxy do Vite (`vite.config.ts`) cuidam de levar a chamada até `VITE_API_URL` sem problema de CORS. Respostas com status de erro viram um `BackendRequestError`.
-
-## Scripts
+O cadastro segue o [MR !12](https://gitlab.unicamp.br/si600-2026/turma-a/grupo-a/iconix/-/merge_requests/12), branch `feat/gerenciamento-de-produtos`. Enquanto esse MR não for integrado, execute esse backend em um checkout separado para não misturar suas alterações com este MR de frontend:
 
 ```sh
-pnpm --filter erp test   # testes (Vitest + Testing Library)
-pnpm --filter erp lint   # oxlint
-pnpm --filter erp build  # checagem de tipos + build de produção
-pnpm tauri:dev:erp       # ERP desktop em modo de desenvolvimento
-pnpm tauri:build:erp     # build do executável desktop
+git fetch origin feat/gerenciamento-de-produtos
+git worktree add --detach ../iconix-backend origin/feat/gerenciamento-de-produtos
+cd ../iconix-backend
+pnpm install
+cp .env.example .env
+cp apps/backend/.env.example apps/backend/.env
+docker compose up -d
+pnpm dev:backend
+```
+
+Antes de iniciar, confira as credenciais nos arquivos locais: `DB_USERNAME`, `DB_PASSWORD` e `DB_NAME` do backend precisam coincidir com `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB` do Docker. O Compose fornece Postgres e MinIO; a API NestJS roda separadamente. Use somente uma instância dos serviços nas portas 5432, 9000 e 9001.
+
+O MinIO precisa conter o bucket definido em `STORAGE_BUCKET` (padrão `iconix-product-images`), com leitura pública dos arquivos para as imagens aparecerem. Caso o Compose dessa branch não tenha inicialização de bucket, configure-o no console http://localhost:9001. As credenciais e os endereços de armazenamento pertencem ao backend e nunca devem ser colocados no frontend.
+
+Confira a API em http://localhost:3000/docs. No checkout do frontend, `apps/erp/.env` usa `VITE_API_URL=http://localhost:3000` (sem `/api/v1` no final). Reinicie o Vite após alterar esse arquivo. A página inicial do ERP mostra o estado da conexão.
+
+Este MR não muda o backend. O backend que ainda está na branch principal pode ter um contrato anterior; use o MR !12 para testar o cadastro.
+
+## Contrato do cadastro
+
+`POST /api/v1/products` recebe `multipart/form-data`. O navegador define automaticamente o `Content-Type` e o boundary do `FormData`.
+
+| Campo | Regra |
+| --- | --- |
+| `name` | Obrigatório, até 150 caracteres |
+| `category` | Obrigatória, uma das categorias aceitas pela API |
+| `sellingPrice` | Obrigatório, inteiro positivo em centavos |
+| `costPrice` | Opcional, inteiro em centavos maior ou igual a zero; vazio é omitido |
+| `description` | Opcional, até 2.000 caracteres |
+| `image` | Obrigatória; JPEG, PNG ou WebP, até 5 MB |
+
+O campo de código de barras fica preparado e desabilitado na tela; `barcode` não é enviado nem declarado na resposta da API até o backend suportá-lo. O antigo campo `price` também não é enviado. Produtos novos ficam ativos no catálogo por padrão.
+
+## Backend hospedado futuramente
+
+Troque `VITE_API_URL` pela URL HTTPS do backend. Em desenvolvimento, o proxy do Vite encaminha `/backend/*` para esse endereço. O build web usa a URL diretamente; a equipe do backend deve permitir a origem do ERP em `CORS_ORIGINS`.
+
+```sh
+pnpm build:erp
+pnpm preview:erp
+```
+
+O build fica em `apps/erp/dist`. Configure o servidor web para servir `index.html` nas rotas do frontend (`/produtos/novo`, por exemplo). As variáveis `VITE_*` são públicas e incorporadas ao build: não use segredos e gere um novo build quando mudar a URL. Sem `VITE_API_URL`, o build usa `/backend`, que deve ser encaminhado à API por um proxy reverso na hospedagem. O preview não substitui um servidor de produção.
+
+## Rotas e validação
+
+| Caminho | Página |
+| --- | --- |
+| `/` | Estado da conexão com o backend |
+| `/produtos` | Em construção nesta branch |
+| `/produtos/novo` | Cadastro de produto |
+
+```sh
+pnpm --filter erp test
+pnpm --filter erp lint
+pnpm build:erp
 ```

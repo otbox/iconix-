@@ -58,7 +58,6 @@ describe('ProductsService', () => {
 
   const dto: CreateProductDto = {
     name: 'Refrigerante 2L',
-    barcode: '7891234567890',
     category: 'Bebidas',
     price: 999,
     description: 'Refrigerante de cola',
@@ -74,7 +73,6 @@ describe('ProductsService', () => {
     expect(result).toMatchObject({
       id: 'generated-id',
       name: 'Refrigerante 2L',
-      barcode: '7891234567890',
       category: 'Bebidas',
       price: 999,
       imageUrl: expect.stringContaining(
@@ -94,25 +92,11 @@ describe('ProductsService', () => {
     expect(result.category).toBe('Bebidas');
   });
 
-  it('cria o produto sem categoria e sem imagem', async () => {
-    const result = await service.create(
-      { ...dto, category: undefined },
-      undefined,
+  it('rejeita quando a imagem não foi enviada', async () => {
+    await expect(service.create(dto, undefined)).rejects.toBeInstanceOf(
+      BadRequestException,
     );
-
     expect(storageService.uploadFile).not.toHaveBeenCalled();
-    expect(repository.save).toHaveBeenCalledOnce();
-    expect(result).toMatchObject({
-      category: null,
-      imageUrl: null,
-      imageKey: null,
-    });
-  });
-
-  it('rejeita uma categoria inválida quando ela for informada', async () => {
-    await expect(
-      service.create({ ...dto, category: 'Inválida' as never }, undefined),
-    ).rejects.toBeInstanceOf(BadRequestException);
     expect(repository.save).not.toHaveBeenCalled();
   });
 });

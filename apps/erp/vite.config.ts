@@ -11,12 +11,13 @@ const BACKEND_PROXY_PATH = '/backend';
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd());
-  const backendUrl = env.VITE_API_URL || DEFAULT_BACKEND_URL;
+  const backendUrl = env.VITE_API_URL?.trim() || DEFAULT_BACKEND_URL;
 
   return {
     plugins: [react()],
     server: {
       port: DEV_SERVER_PORT,
+      strictPort: true,
       // O front e o backend rodam em portas diferentes, então uma chamada
       // direta do navegador seria bloqueada por CORS. O proxy faz o dev
       // server repassar `/backend/*` para o backend, removendo o prefixo:

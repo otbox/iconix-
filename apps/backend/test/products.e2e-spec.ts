@@ -47,7 +47,6 @@ describe('ProductsController (e2e)', () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
-      .field('barcode', '7891000000001')
       .field('category', 'Bebidas')
       .field('price', '999')
       .field('description', 'Refrigerante de cola')
@@ -59,7 +58,6 @@ describe('ProductsController (e2e)', () => {
 
     expect(response.body).toMatchObject({
       name: 'Refrigerante 2L',
-      barcode: '7891000000001',
       category: 'Bebidas',
       price: 999,
     });
@@ -69,30 +67,9 @@ describe('ProductsController (e2e)', () => {
     createdProductIds.push(response.body.id);
   });
 
-  it('cadastra um produto sem categoria e sem imagem (201)', async () => {
-    const response = await request(app.getHttpServer())
-      .post('/api/v1/products')
-      .field('name', 'Produto sem categoria')
-      .field('barcode', '7891000000002')
-      .field('price', '1490')
-      .expect(201);
-
-    expect(response.body).toMatchObject({
-      name: 'Produto sem categoria',
-      barcode: '7891000000002',
-      category: null,
-      price: 1490,
-      imageUrl: null,
-      imageKey: null,
-    });
-
-    createdProductIds.push(response.body.id);
-  });
-
   it('rejeita quando falta um campo obrigatório (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
-      .field('barcode', '7891000000003')
       .field('category', 'Bebidas')
       .field('price', '999')
       .attach('image', VALID_PNG, {
@@ -106,7 +83,6 @@ describe('ProductsController (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
-      .field('barcode', '7891000000004')
       .field('category', 'Bebidas')
       .field('price', '0')
       .attach('image', VALID_PNG, {
@@ -120,7 +96,6 @@ describe('ProductsController (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
-      .field('barcode', '7891000000005')
       .field('category', 'Bebidas')
       .field('price', '9.99')
       .attach('image', VALID_PNG, {
@@ -134,7 +109,6 @@ describe('ProductsController (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
-      .field('barcode', '7891000000006')
       .field('category', 'Categoria Inexistente')
       .field('price', '999')
       .attach('image', VALID_PNG, {
@@ -148,7 +122,6 @@ describe('ProductsController (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
-      .field('barcode', '7891000000007')
       .field('category', 'Bebidas')
       .field('price', '999')
       .attach('image', Buffer.from('not-an-image'), {
@@ -164,7 +137,6 @@ describe('ProductsController (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
-      .field('barcode', '7891000000008')
       .field('category', 'Bebidas')
       .field('price', '999')
       .attach('image', oversizedImage, {

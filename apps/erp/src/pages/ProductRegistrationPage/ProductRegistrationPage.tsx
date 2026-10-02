@@ -66,21 +66,33 @@ export function ProductRegistrationPage() {
     setCreatedProduct(undefined);
 
     const data = new FormData(event.currentTarget);
-    const price = parsePriceToCents(String(data.get('price') ?? ''));
+    const price = parsePriceToCents(String(data.get('sellingPrice') ?? ''));
 
     if (!price) {
       setError('Informe um preço maior que zero. Exemplo: 19,90.');
       return;
     }
-    data.set('price', String(price));
-    if (!data.get('category')) {
-      data.delete('category');
-    }
-    if (image) {
-      data.set('image', image);
+    data.set('sellingPrice', String(price));
+    const costValue = String(data.get('costPrice') ?? '').trim();
+    if (costValue) {
+      const costPrice = parsePriceToCents(costValue);
+      if (costPrice === undefined) {
+        setError('Informe um preço de custo válido, maior ou igual a zero.');
+        return;
+      }
+      data.set('costPrice', String(costPrice));
     } else {
-      data.delete('image');
+      data.delete('costPrice');
     }
+    if (!data.get('category')) {
+      setError('Selecione uma categoria.');
+      return;
+    }
+    if (!image) {
+      setError('Selecione uma imagem do produto.');
+      return;
+    }
+    data.set('image', image);
     setIsSubmitting(true);
 
     try {
@@ -155,26 +167,26 @@ export function ProductRegistrationPage() {
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="barcode">Código de barras</label>
+              <label htmlFor="barcode">
+                Código de barras <span>(em breve)</span>
+              </label>
               <input
                 id="barcode"
                 name="barcode"
                 maxLength={64}
-                required
+                disabled
                 autoComplete="off"
                 placeholder="Ex.: 7891234567890"
               />
               <span className={styles.hint}>
-                Digite ou leia o código impresso na embalagem.
+                Disponível em uma próxima atualização.
               </span>
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="category">
-                Categoria <span>(opcional)</span>
-              </label>
-              <select id="category" name="category" defaultValue="">
-                <option value="">Sem categoria</option>
+              <label htmlFor="category">Categoria</label>
+              <select id="category" name="category" defaultValue="" required>
+                <option value="">Selecione uma categoria</option>
                 {PRODUCT_CATEGORIES.map((category) => (
                   <option key={category} value={category}>
                     {category}
@@ -184,12 +196,12 @@ export function ProductRegistrationPage() {
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="price">Preço de venda</label>
+              <label htmlFor="sellingPrice">Preço de venda</label>
               <div className={styles.priceInput}>
                 <span>R$</span>
                 <input
-                  id="price"
-                  name="price"
+                  id="sellingPrice"
+                  name="sellingPrice"
                   inputMode="decimal"
                   required
                   placeholder="0,00"
@@ -199,6 +211,22 @@ export function ProductRegistrationPage() {
               <span id="price-hint" className={styles.hint}>
                 Use vírgula para os centavos.
               </span>
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="costPrice">
+                Preço de custo <span>(opcional)</span>
+              </label>
+              <div className={styles.priceInput}>
+                <span>R$</span>
+                <input
+                  id="costPrice"
+                  name="costPrice"
+                  inputMode="decimal"
+                  placeholder="0,00"
+                />
+              </div>
+              <span className={styles.hint}>Use vírgula para os centavos.</span>
             </div>
 
             <div className={`${styles.field} ${styles.fullWidth}`}>
@@ -221,10 +249,7 @@ export function ProductRegistrationPage() {
           <div className={styles.cardHeader}>
             <span className={styles.step}>2</span>
             <div>
-              <h2 id="product-image-title">
-                Imagem do produto{' '}
-                <span className={styles.optional}>(opcional)</span>
-              </h2>
+              <h2 id="product-image-title">Imagem do produto (obrigatória)</h2>
               <p>Escolha uma foto nítida, com o produto bem enquadrado.</p>
             </div>
           </div>

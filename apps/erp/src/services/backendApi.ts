@@ -1,11 +1,8 @@
-// No desenvolvimento, o Vite repassa este prefixo para o backend. Na versão
-// desktop empacotada não existe servidor Vite, então o WebView usa a URL real.
+// Em desenvolvimento, o proxy do Vite encaminha as chamadas. No build web,
+// use VITE_API_URL ou configure /backend no proxy reverso da hospedagem.
 export const BACKEND_BASE_PATH = import.meta.env.DEV
   ? '/backend'
-  : (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:3000').replace(
-      /\/$/,
-      '',
-    );
+  : (import.meta.env.VITE_API_URL?.trim() || '/backend').replace(/\/+$/, '');
 
 // O backend expõe o health check na raiz, fora do prefixo `/api/v1`.
 const HEALTH_CHECK_PATH = '/';

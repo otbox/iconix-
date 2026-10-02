@@ -7,12 +7,13 @@ describe('createProduct', () => {
     const product = {
       id: 'product-id',
       name: 'Café',
-      barcode: '7891234567890',
-      category: null,
-      price: 1990,
+      category: 'Alimentos',
+      sellingPrice: 1990,
+      costPrice: 0,
       description: null,
-      imageUrl: null,
-      imageKey: null,
+      imageUrl: 'http://localhost:9000/iconix-product-images/cafe.png',
+      imageKey: 'cafe.png',
+      isActiveInCatalog: true,
     };
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')

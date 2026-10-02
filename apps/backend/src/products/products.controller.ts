@@ -34,10 +34,9 @@ export class ProductsController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['name', 'barcode', 'price'],
+      required: ['name', 'category', 'price', 'image'],
       properties: {
         name: { type: 'string', maxLength: 150 },
-        barcode: { type: 'string', maxLength: 64 },
         category: {
           type: 'string',
           enum: PRODUCT_CATEGORIES as unknown as string[],
@@ -48,11 +47,7 @@ export class ProductsController {
           example: 1990,
         },
         description: { type: 'string', maxLength: 2000 },
-        image: {
-          type: 'string',
-          format: 'binary',
-          description: 'Imagem opcional do produto.',
-        },
+        image: { type: 'string', format: 'binary' },
       },
     },
   })

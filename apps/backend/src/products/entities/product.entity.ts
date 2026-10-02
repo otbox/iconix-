@@ -15,11 +15,8 @@ export class Product {
   @Column({ length: 150 })
   name!: string;
 
-  @Column({ length: 64, unique: true })
-  barcode!: string;
-
-  @Column({ type: 'varchar', length: 100, nullable: true })
-  category!: ProductCategory | null;
+  @Column({ type: 'varchar', length: 100 })
+  category!: ProductCategory;
 
   // Armazenado em centavos (ex: 1990 = R$19,90) pra evitar imprecisão de ponto flutuante.
   @Column({ type: 'int' })
@@ -29,11 +26,11 @@ export class Product {
   description!: string | null;
 
   // Persistido em vez de derivado de imageKey; fica desatualizado se STORAGE_PUBLIC_URL mudar (troca de bucket/CDN/provider) — considerar gerar em runtime a partir de imageKey nesse caso.
-  @Column({ type: 'text', nullable: true })
-  imageUrl!: string | null;
+  @Column()
+  imageUrl!: string;
 
-  @Column({ type: 'text', nullable: true })
-  imageKey!: string | null;
+  @Column()
+  imageKey!: string;
 
   @CreateDateColumn()
   createdAt!: Date;
