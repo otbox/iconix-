@@ -58,13 +58,45 @@ describe('routes', () => {
 
     expect(router.state.location.pathname).toBe(ROUTE_PATHS.home);
     expect(router.state.location.search).toBe('?busca=casaco');
-    expect(
-      await screen.findByRole('heading', { name: 'Resultados da busca' }),
-    ).toBeInTheDocument();
+    // A vitrine monta do zero: o foco no título avisa que a página mudou.
+    const resultsTitle = await screen.findByRole('heading', {
+      name: 'Resultados da busca',
+    });
+    await waitFor(() => expect(resultsTitle).toHaveFocus());
     expect(screen.getByRole('link', { name: coat.name })).toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: speaker.name }),
     ).not.toBeInTheDocument();
+  });
+
+  it('starts a search from another page without that page filters', async () => {
+    const user = userEvent.setup();
+    mockCatalog([coat, speaker]);
+    const router = renderAt(`${ROUTE_PATHS.cart}?categoria=Eletr%C3%B4nicos`);
+
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Buscar produto' }),
+      'casaco{Enter}',
+    );
+
+    expect(router.state.location.search).toBe('?busca=casaco');
+  });
+
+  it('keeps the scroll when a category chip is used, but not on a search', async () => {
+    const user = userEvent.setup();
+    mockCatalog([coat, speaker]);
+    renderAt(ROUTE_PATHS.home);
+    await screen.findByRole('link', { name: coat.name });
+    const scrollTo = vi.spyOn(window, 'scrollTo');
+
+    await user.click(screen.getByRole('button', { name: 'Eletrônicos' }));
+    expect(scrollTo).not.toHaveBeenCalledWith(0, 0);
+
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Buscar produto' }),
+      'caixinha{Enter}',
+    );
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
   it('keeps the focus in the search field while the term is erased', async () => {

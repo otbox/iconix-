@@ -123,6 +123,10 @@ describe('ProductShowcase', () => {
       screen.getByRole('button', { name: 'Remover filtro Vestuário' }),
     );
     expect(getProductNames()).toHaveLength(4);
+    // O selo sumiu com o filtro: o foco vai para o título da seção.
+    expect(
+      screen.getByRole('heading', { name: 'Todos os produtos' }),
+    ).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Vestuário' }));
     await user.click(screen.getByRole('button', { name: 'Todos' }));
@@ -281,5 +285,8 @@ describe('ProductShowcase', () => {
       await screen.findByRole('heading', { name: 'Todos os produtos' }),
     ).toBeInTheDocument();
     expect(getProductNames()).toHaveLength(4);
+    // O botão sumiu com a mensagem de erro, mas o foco não caiu no começo da
+    // página.
+    expect(document.body).not.toHaveFocus();
   });
 });

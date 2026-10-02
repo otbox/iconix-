@@ -13,6 +13,24 @@ type FilterChanges = {
   searchTerm?: string;
 };
 
+// Marca a navegação feita por uma busca de outra página (ex.: do carrinho):
+// a vitrine leva o foco para o título dos resultados quando eles carregam.
+type SearchResultsNavigationState = {
+  focusSearchResults: true;
+};
+
+const SEARCH_RESULTS_NAVIGATION_STATE: SearchResultsNavigationState = {
+  focusSearchResults: true,
+};
+
+export function shouldFocusSearchResults(state: unknown): boolean {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    (state as SearchResultsNavigationState).focusSearchResults === true
+  );
+}
+
 export function useCatalogFilters() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -44,11 +62,17 @@ export function useCatalogFilters() {
     // selecionado) não cria uma entrada nova igual no histórico do navegador.
     if (isOnShowcase && search === searchParams.toString()) return;
 
+    // Trocar a categoria (chips e selos, que ficam no topo da vitrine) não
+    // volta para o topo. A busca vem do header, que fica grudado no topo em
+    // qualquer ponto da rolagem: ela sempre mostra o resultado do começo.
+    const keepsScroll = isOnShowcase && changes.searchTerm === undefined;
+
     navigate(
       { pathname: ROUTE_PATHS.home, search: search ? `?${search}` : '' },
-      // Filtrar dentro da vitrine não volta para o topo; vir de outra
-      // página, sim.
-      { preventScrollReset: isOnShowcase },
+      {
+        preventScrollReset: keepsScroll,
+        state: isOnShowcase ? undefined : SEARCH_RESULTS_NAVIGATION_STATE,
+      },
     );
   }
 

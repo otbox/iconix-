@@ -1,3 +1,17 @@
+/* Mesmo espaçamento que o <main> dá entre os chips e a seção. */
+.showcase {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* O foco por código (no "Tentar novamente" e ao remover um filtro) não
+   precisa de contorno: a vitrine e o título não são clicáveis. */
+.showcase:focus,
+.title:focus {
+  outline: none;
+}
+
 .section {
   display: flex;
   flex-direction: column;
@@ -37,6 +51,11 @@
   padding: 0 var(--space-xs);
   border: none;
   border-radius: var(--radius-full);
+  /* Um termo longo sem espaços (colado ou vindo de um link) quebra dentro
+     do selo, em vez de passar da largura da tela. */
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
   background: var(--color-primary-container);
   color: var(--color-on-primary-container);
   font: var(--font-label-lg);
@@ -48,4 +67,50 @@
   content: '';
   position: absolute;
   inset: calc((var(--filter-tag-height) - var(--touch-target-min)) / 2) 0;
+}
+
+/* Esqueleto: a linha de chips tem a mesma altura da de verdade (a área de
+   toque dos chips), e o título usa a mesma linha de texto. */
+.skeletonChips {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--touch-target-min);
+}
+
+.skeletonChip {
+  flex: 0 0 20%;
+  height: var(--chip-height);
+  border-radius: var(--radius-full);
+}
+
+.skeletonTitle {
+  flex: 1;
+}
+
+.skeletonLine {
+  display: inline-block;
+  width: 50%;
+  height: var(--space-sm);
+  border-radius: var(--radius-xs);
+  vertical-align: middle;
+}
+
+.skeletonChip,
+.skeletonLine {
+  background: var(--color-surface-container);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonChip,
+  .skeletonLine {
+    animation: none;
+  }
 }
