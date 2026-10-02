@@ -18,7 +18,9 @@
     <!-- Prévia do link compartilhado (WhatsApp, Instagram, Facebook). Os robôs
          que montam a prévia não executam JavaScript, por isso as tags ficam no
          HTML estático. O marcador vira o endereço público (VITE_PUBLIC_URL) no
-         build; ver vite.public-url-plugin.ts. -->
+         build; ver vite.public-url-plugin.ts. Não há og:url de propósito: com
+         um HTML só para todas as páginas, ela apontaria sempre para a home, e
+         o Facebook levaria o link de qualquer produto para lá. -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Loja ES" />
@@ -27,7 +29,6 @@
       property="og:description"
       content="Catálogo de produtos: veja fotos e preços sem sair de casa."
     />
-    <meta property="og:url" content="__CATALOG_PUBLIC_URL__/" />
     <!-- O nome do arquivo tem versão: trocar a imagem exige trocar o nome,
          senão o WhatsApp/Facebook continuam mostrando a antiga do cache. -->
     <meta

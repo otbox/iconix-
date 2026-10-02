@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite';
 
-// Marcador usado no index.html nas tags da prévia do link (og:url, og:image).
+// Marcador usado no index.html na imagem da prévia do link (og:image).
 // Os robôs que montam a prévia no WhatsApp/Instagram/Facebook exigem URL
 // absoluta e não executam JavaScript, então o endereço público entra no HTML
 // na hora do build.
@@ -13,10 +13,16 @@ export function injectPublicUrl(html: string, publicUrl: string): string {
 export function catalogPublicUrlPlugin(publicUrl: string | undefined): Plugin {
   return {
     name: 'catalog-public-url',
-    transformIndexHtml(html) {
-      // Sem a variável (ex.: em desenvolvimento), as URLs ficam relativas: a
-      // página funciona, só a prévia do link não aparece.
-      return injectPublicUrl(html, publicUrl ?? '');
+    transformIndexHtml: {
+      // Roda antes do Vite tratar os endereços do HTML. Depois dele, o Vite
+      // já teria colocado a base na frente do marcador (em rotas como
+      // /produtos/:id, o resultado viraria "//og-image-v1.png").
+      order: 'pre',
+      handler(html) {
+        // Sem a variável (ex.: em desenvolvimento), a URL fica relativa: a
+        // página funciona, só a prévia do link sai sem imagem.
+        return injectPublicUrl(html, publicUrl ?? '');
+      },
     },
   };
 }
