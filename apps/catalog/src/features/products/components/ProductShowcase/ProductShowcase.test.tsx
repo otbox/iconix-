@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { CartProvider } from '../../../cart/CartProvider.js';
-import { CART_STORAGE_KEY } from '../../../cart/cartStorage.js';
+import { loadCartItems, saveCartItems } from '../../../cart/cartStorage.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductShowcase } from './ProductShowcase.js';
 
@@ -49,9 +49,12 @@ function renderShowcase(initialPath = '/') {
 // A vitrine tem duas regiões "status": o resumo da contagem e o aviso do
 // carrinho. O resumo é encontrado pelo texto da contagem.
 function getResultsSummary(): HTMLElement {
-  return screen.getByText(
+  const summary = screen.getByText(
     /^\d+ (item|itens|produto encontrado|produtos encontrados)$/,
   );
+  // Precisa continuar sendo região "status" para o leitor de tela anunciar.
+  expect(summary).toHaveAttribute('role', 'status');
+  return summary;
 }
 
 function getProductNames(): string[] {
@@ -282,8 +285,8 @@ describe('ProductShowcase', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText('Caixinha de Som BT adicionado ao carrinho'),
-    ).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem(CART_STORAGE_KEY) ?? '[]')).toEqual([
+    ).toHaveAttribute('role', 'status');
+    expect(loadCartItems()).toEqual([
       { productId: catalogProducts[2].id, quantity: 1 },
     ]);
   });
@@ -309,14 +312,11 @@ describe('ProductShowcase', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText('Anel Dourado removido do carrinho'),
-    ).toBeInTheDocument();
+    ).toHaveAttribute('role', 'status');
   });
 
   it('shows the products already in the saved cart as added', async () => {
-    localStorage.setItem(
-      CART_STORAGE_KEY,
-      JSON.stringify([{ productId: catalogProducts[0].id, quantity: 1 }]),
-    );
+    saveCartItems([{ productId: catalogProducts[0].id, quantity: 1 }]);
     mockCatalogResponse(catalogProducts);
     renderShowcase();
 

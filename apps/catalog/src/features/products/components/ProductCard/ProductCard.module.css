@@ -57,7 +57,10 @@
   outline-offset: 2px;
 }
 
-.card:hover .link {
+/* Hover no link, e não no card: o ::after do link cobre o card (o hover nele
+   conta como hover no link), mas o botão do carrinho fica por cima. Assim o
+   nome não sublinha quando o cursor está no botão, que não abre o produto. */
+.link:hover {
   text-decoration: underline;
 }
 
