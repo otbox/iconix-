@@ -3,7 +3,34 @@ import {
   BACKEND_BASE_PATH,
   BackendRequestError,
   requestBackend,
+  resolveBackendBaseUrl,
 } from './backendApi.js';
+
+describe('resolveBackendBaseUrl', () => {
+  it('uses the dev server proxy during development', () => {
+    expect(
+      resolveBackendBaseUrl({
+        isDev: true,
+        configuredUrl: 'http://localhost:3000',
+      }),
+    ).toBe('/backend');
+  });
+
+  it('calls the configured backend URL in the production build', () => {
+    expect(
+      resolveBackendBaseUrl({
+        isDev: false,
+        configuredUrl: 'https://api.lojaes.com.br/',
+      }),
+    ).toBe('https://api.lojaes.com.br');
+  });
+
+  it('falls back to /backend when the production build has no URL configured', () => {
+    expect(
+      resolveBackendBaseUrl({ isDev: false, configuredUrl: undefined }),
+    ).toBe('/backend');
+  });
+});
 
 describe('requestBackend', () => {
   it('calls the backend through the dev server proxy prefix', async () => {
