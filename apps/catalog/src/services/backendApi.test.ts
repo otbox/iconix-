@@ -1,6 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  BACKEND_BASE_PATH,
   BackendRequestError,
   requestBackend,
   resolveBackendBaseUrl,
@@ -43,10 +42,10 @@ describe('requestBackend', () => {
       signal: controller.signal,
     });
 
-    expect(fetchSpy).toHaveBeenCalledWith(
-      `${BACKEND_BASE_PATH}/api/v1/catalog/products`,
-      { signal: controller.signal },
-    );
+    // Nos testes o Vitest roda como desenvolvimento: as chamadas usam o proxy.
+    expect(fetchSpy).toHaveBeenCalledWith('/backend/api/v1/catalog/products', {
+      signal: controller.signal,
+    });
   });
 
   it('throws a BackendRequestError with the status when the backend responds with an error', async () => {
@@ -58,5 +57,33 @@ describe('requestBackend', () => {
 
     await expect(request).rejects.toBeInstanceOf(BackendRequestError);
     await expect(request).rejects.toMatchObject({ status: 503 });
+  });
+});
+
+describe('backend address in the production build', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  // Liga resolveBackendBaseUrl ao ambiente de verdade: no build, o catálogo
+  // chama a VITE_API_URL direto, sem o prefixo do proxy.
+  it('calls the VITE_API_URL directly', async () => {
+    vi.stubEnv('DEV', false);
+    vi.stubEnv('PROD', true);
+    vi.stubEnv('VITE_API_URL', 'https://api.lojaes.com.br/');
+    vi.resetModules();
+    const { requestBackend: requestProductionBackend } =
+      await import('./backendApi.js');
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('[]'));
+
+    await requestProductionBackend('/api/v1/catalog/products');
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://api.lojaes.com.br/api/v1/catalog/products',
+      undefined,
+    );
   });
 });
