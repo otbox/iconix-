@@ -6,6 +6,7 @@ import { HomePage } from './pages/HomePage/HomePage.js';
 import { NotFoundPage } from './pages/NotFoundPage/NotFoundPage.js';
 import { ProductDetailsPage } from './pages/ProductDetailsPage/ProductDetailsPage.js';
 import { ProfilePage } from './pages/ProfilePage/ProfilePage.js';
+import type { AppRouteHandle } from './routeHandle.js';
 import { ROUTE_PATHS } from './routePaths.js';
 
 // Separado do main.tsx para os testes montarem as mesmas rotas com um
@@ -19,7 +20,13 @@ export const routes: RouteObject[] = [
       { path: ROUTE_PATHS.categories, element: <CategoriesPage /> },
       { path: ROUTE_PATHS.cart, element: <CartPage /> },
       { path: ROUTE_PATHS.profile, element: <ProfilePage /> },
-      { path: ROUTE_PATHS.productDetails, element: <ProductDetailsPage /> },
+      {
+        path: ROUTE_PATHS.productDetails,
+        element: <ProductDetailsPage />,
+        handle: {
+          detailsBarTitle: 'Detalhes do produto',
+        } satisfies AppRouteHandle,
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

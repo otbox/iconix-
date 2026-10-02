@@ -95,3 +95,47 @@
     grid-area: navigation;
   }
 }
+
+/* Barra de detalhe do Figma (só no celular): voltar | título | perfil. */
+.detailsBar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-sm);
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-xs) max(var(--gutter-mobile), env(safe-area-inset-right))
+    var(--space-xs) max(var(--gutter-mobile), env(safe-area-inset-left));
+}
+
+.detailsTitle {
+  overflow: hidden;
+  color: var(--color-on-surface);
+  font: var(--font-headline-sm);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* O botão de perfil reaproveita o visual do header da vitrine, mas não a
+   posição no grid de lá. */
+.detailsProfileButton {
+  grid-area: auto;
+  justify-self: end;
+}
+
+/* Na página com barra de detalhe, o header da vitrine (marca, busca e
+   navegação, inclusive a barra de abas) fica só no computador. */
+.desktopOnly {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .detailsBar {
+    display: none;
+  }
+
+  .desktopOnly {
+    display: grid;
+  }
+}

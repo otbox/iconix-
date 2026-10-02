@@ -79,6 +79,16 @@ describe('routes', () => {
     expect(router.state.location.search).toBe('?categoria=Vestu%C3%A1rio');
   });
 
+  it('shows the details bar of the Figma on the product page', async () => {
+    renderAt('/produtos/00000000-0000-4000-8000-000000000001');
+
+    // No celular ela substitui o header da vitrine (a troca é feita por CSS).
+    expect(await screen.findByText('Detalhes do produto')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Vitrine' })).not.toHaveLength(
+      0,
+    );
+  });
+
   it('marks only the current page as active in the navigation', () => {
     renderAt(ROUTE_PATHS.cart);
 

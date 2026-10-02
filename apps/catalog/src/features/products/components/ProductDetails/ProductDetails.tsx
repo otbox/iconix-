@@ -14,7 +14,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
       {/* O React 19 move este <title> para o <head>: a aba mostra o produto. */}
       <title>{`${product.name} | Loja ES`}</title>
 
-      <BackToShowcaseLink />
+      <BackToShowcaseLink className={styles.backLink} />
 
       <div className={styles.layout}>
         <ProductImage
@@ -52,7 +52,7 @@ export function ProductDetailsSkeleton() {
       <p role="status" className="visually-hidden">
         Carregando produto…
       </p>
-      <BackToShowcaseLink />
+      <BackToShowcaseLink className={styles.backLink} />
       <div className={styles.layout} aria-hidden="true">
         <div className={`${styles.image} ${styles.skeletonBlock}`} />
         <div className={styles.info}>

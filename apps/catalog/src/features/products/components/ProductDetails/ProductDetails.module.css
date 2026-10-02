@@ -4,6 +4,18 @@
   gap: var(--space-md);
 }
 
+/* No celular o "← Vitrine" fica na barra de detalhe do header (Figma); aqui
+   ele só aparece no computador, onde o header é o da vitrine. */
+.details .backLink {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .details .backLink {
+    display: inline-flex;
+  }
+}
+
 /* Celular: foto em cima, informações embaixo. Computador: lado a lado. */
 .layout {
   display: grid;
