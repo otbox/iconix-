@@ -1,5 +1,5 @@
 import { CloudOff, ShoppingBag } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../../components/Button/Button.js';
 import { getButtonClassName } from '../../components/Button/buttonClassName.js';
@@ -14,21 +14,55 @@ import { useCatalogProducts } from '../../features/products/hooks/useCatalogProd
 import { ROUTE_PATHS } from '../../routePaths.js';
 import styles from './CartPage.module.css';
 
+// Diz quanto sobrou no carrinho. Além de informar, faz o aviso mudar a cada
+// remoção: com o mesmo texto duas vezes seguidas, o leitor de tela não
+// anunciaria a segunda (ex.: dois produtos que saíram do catálogo).
+function describeRemainingItems(remainingCount: number): string {
+  if (remainingCount === 0) return 'O carrinho ficou vazio.';
+  return remainingCount === 1
+    ? 'Resta 1 item.'
+    : `Restam ${remainingCount} itens.`;
+}
+
 export function CartPage() {
   const titleId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // Posição da linha removida: depois que a lista atualiza, o foco vai para
+  // o "Remover" da linha que ficou no lugar dela.
+  const removedLineIndexRef = useRef<number | null>(null);
   const { items, removeItem } = useCart();
   // Nome, foto e preço vêm da lista atual do catálogo (o carrinho só guarda
   // id e quantidade), a mesma que a vitrine usa.
   const { state, retry } = useCatalogProducts();
   const [removalAnnouncement, setRemovalAnnouncement] = useState('');
 
-  // O botão clicado some junto com a linha; o foco vai para o título, para
-  // não se perder no topo da página.
-  function removeFromCart(productId: string, announcement: string) {
+  // O botão clicado some junto com a linha. Levar o foco para o próximo
+  // "Remover" (ou o anterior, se era o último) mantém o cliente no mesmo
+  // ponto da lista, sem rolar a página; com o carrinho vazio, o foco vai
+  // para o título.
+  useEffect(() => {
+    const removedLineIndex = removedLineIndexRef.current;
+    if (removedLineIndex === null) return;
+    removedLineIndexRef.current = null;
+
+    const removeButtons =
+      sectionRef.current?.querySelectorAll<HTMLButtonElement>(
+        '[data-remove-button]',
+      ) ?? [];
+    const nextButton =
+      removeButtons[Math.min(removedLineIndex, removeButtons.length - 1)];
+    (nextButton ?? titleRef.current)?.focus();
+  }, [items]);
+
+  function removeFromCart(productId: string, removedDescription: string) {
+    removedLineIndexRef.current = items.findIndex(
+      (item) => item.productId === productId,
+    );
     removeItem(productId);
-    setRemovalAnnouncement(announcement);
-    titleRef.current?.focus();
+    setRemovalAnnouncement(
+      `${removedDescription} removido do carrinho. ${describeRemainingItems(items.length - 1)}`,
+    );
   }
 
   function renderContent() {
@@ -67,24 +101,19 @@ export function CartPage() {
     return (
       <CartSummaryList
         summary={buildCartSummary(items, state.products)}
-        onRemoveProduct={(product) =>
-          removeFromCart(product.id, `${product.name} removido do carrinho`)
-        }
+        onRemoveProduct={(product) => removeFromCart(product.id, product.name)}
         onRemoveUnavailable={(productId) =>
-          removeFromCart(
-            productId,
-            'Produto que saiu do catálogo removido do carrinho',
-          )
+          removeFromCart(productId, 'Produto que saiu do catálogo')
         }
       />
     );
   }
 
   return (
-    <section aria-labelledby={titleId} className={styles.page}>
+    <section ref={sectionRef} aria-labelledby={titleId} className={styles.page}>
       <title>Carrinho | Loja ES</title>
-      {/* tabIndex -1: recebe o foco por código (depois de remover um item),
-          sem entrar na ordem do Tab. */}
+      {/* tabIndex -1: recebe o foco por código (quando o último item é
+          removido), sem entrar na ordem do Tab. */}
       <h1 id={titleId} ref={titleRef} tabIndex={-1} className={styles.title}>
         Carrinho
       </h1>

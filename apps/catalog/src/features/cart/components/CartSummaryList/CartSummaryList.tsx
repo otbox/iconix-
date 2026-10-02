@@ -14,7 +14,9 @@ type CartSummaryListProps = {
 };
 
 // Resumo da página /carrinho. O Figma não tem essa tela: ela usa as peças do
-// design system (foto, nome e preço como no card da vitrine).
+// design system (foto, nome e preço como no card da vitrine). Os botões
+// "Remover" têm data-remove-button para a página levar o foco ao próximo
+// deles depois de uma remoção.
 export function CartSummaryList({
   summary,
   onRemoveProduct,
@@ -50,6 +52,7 @@ export function CartSummaryList({
                 <button
                   type="button"
                   className={styles.removeButton}
+                  data-remove-button
                   aria-label={`Remover ${line.product.name} do carrinho`}
                   onClick={() => onRemoveProduct(line.product)}
                 >
@@ -71,6 +74,7 @@ export function CartSummaryList({
                 <button
                   type="button"
                   className={styles.removeButton}
+                  data-remove-button
                   aria-label="Remover do carrinho o produto que saiu do catálogo"
                   onClick={() => onRemoveUnavailable(line.productId)}
                 >

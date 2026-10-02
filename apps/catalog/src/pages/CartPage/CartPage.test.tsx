@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { CartProvider } from '../../features/cart/CartProvider.js';
 import {
-  CART_STORAGE_KEY,
+  loadCartItems,
   saveCartItems,
 } from '../../features/cart/cartStorage.js';
 import type { CatalogProduct } from '../../features/products/types.js';
@@ -54,10 +54,11 @@ function renderCartPage() {
 }
 
 function getSavedProductIds(): string[] {
-  const savedItems: { productId: string }[] = JSON.parse(
-    localStorage.getItem(CART_STORAGE_KEY) ?? '[]',
-  );
-  return savedItems.map(({ productId }) => productId);
+  return loadCartItems().map(({ productId }) => productId);
+}
+
+function getCartLine(productName: string): HTMLElement {
+  return screen.getByRole('link', { name: productName }).closest('li')!;
 }
 
 describe('CartPage', () => {
@@ -78,11 +79,32 @@ describe('CartPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('img', { name: coat.name })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(
+      within(getCartLine(coat.name)).getByText(/R\$\s89,90/),
+    ).toBeInTheDocument();
+    expect(
+      within(getCartLine(charger.name)).getByText(/R\$\s39,90/),
+    ).toBeInTheDocument();
     // 89,90 + 39,90
     expect(screen.getByText('Total estimado').parentElement).toHaveTextContent(
       /Total estimado\s*R\$\s129,80/,
     );
     expect(document.title).toBe('Carrinho | Loja ES');
+  });
+
+  it('shows the subtotal of a product added more than once', async () => {
+    saveCartItems([{ productId: coat.id, quantity: 2 }]);
+    mockCatalogResponse([coat]);
+
+    renderCartPage();
+
+    await screen.findByRole('link', { name: coat.name });
+    const coatLine = getCartLine(coat.name);
+    expect(within(coatLine).getByText(/R\$\s179,80/)).toBeInTheDocument();
+    expect(within(coatLine).getByText(/2 ×\sR\$\s89,90/)).toBeInTheDocument();
+    expect(screen.getByText('Total estimado').parentElement).toHaveTextContent(
+      /R\$\s179,80/,
+    );
   });
 
   it('removes an item, updating the list and the total', async () => {
@@ -107,12 +129,16 @@ describe('CartPage', () => {
       /R\$\s39,90/,
     );
     expect(getSavedProductIds()).toEqual([charger.id]);
-    // O botão sumiu com a linha: o foco vai para o título e a remoção é
-    // anunciada para o leitor de tela.
-    expect(screen.getByRole('heading', { name: 'Carrinho' })).toHaveFocus();
+    // O botão sumiu com a linha: o foco vai para o "Remover" da linha que
+    // ficou no lugar dela, e a remoção é anunciada para o leitor de tela.
     expect(
-      screen.getByText(`${coat.name} removido do carrinho`),
-    ).toBeInTheDocument();
+      screen.getByRole('button', {
+        name: `Remover ${charger.name} do carrinho`,
+      }),
+    ).toHaveFocus();
+    expect(
+      screen.getByText(`${coat.name} removido do carrinho. Resta 1 item.`),
+    ).toHaveAttribute('role', 'status');
   });
 
   it('shows a product that left the catalog apart, out of the total', async () => {
@@ -168,6 +194,45 @@ describe('CartPage', () => {
     );
 
     expect(screen.getByText('Seu carrinho está vazio')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Carrinho' })).toHaveFocus();
+    expect(
+      screen.getByText(
+        `${coat.name} removido do carrinho. O carrinho ficou vazio.`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('announces each removal, even of two products that left the catalog', async () => {
+    const user = userEvent.setup();
+    saveCartItems([
+      { productId: REMOVED_PRODUCT_ID, quantity: 1 },
+      { productId: '00000000-0000-4000-8000-000000000098', quantity: 1 },
+      { productId: coat.id, quantity: 1 },
+    ]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+    const removeUnavailableName =
+      'Remover do carrinho o produto que saiu do catálogo';
+
+    await user.click(
+      (
+        await screen.findAllByRole('button', { name: removeUnavailableName })
+      )[0],
+    );
+    expect(
+      screen.getByText(
+        'Produto que saiu do catálogo removido do carrinho. Restam 2 itens.',
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: removeUnavailableName }),
+    );
+    expect(
+      screen.getByText(
+        'Produto que saiu do catálogo removido do carrinho. Resta 1 item.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('shows a loading state while the catalog loads', () => {

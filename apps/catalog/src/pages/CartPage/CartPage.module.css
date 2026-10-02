@@ -9,8 +9,8 @@
   margin: 0 auto;
 }
 
-/* O foco por código (depois de remover um item) não precisa de contorno: o
-   título não é clicável. */
+/* O foco por código (quando o último item é removido) não precisa de
+   contorno: o título não é clicável. */
 .title:focus {
   outline: none;
 }
