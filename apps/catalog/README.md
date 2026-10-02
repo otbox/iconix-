@@ -62,10 +62,12 @@ Cada componente fica na própria pasta, junto com o `.module.css`, o teste e os 
 
 ## Carrinho
 
-O carrinho fica em `features/cart`. O `CartProvider` envolve o `AppLayout`, então qualquer página ou componente do layout pode usar o hook `useCart` (`items`, `addItem`, `removeItem`, `changeItemQuantity`).
+O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em volta do header e das páginas, então qualquer um deles pode usar o hook `useCart` (`items`, `addItem`, `removeItem`, `changeItemQuantity`).
 
 - Cada item guarda só o id do produto e a quantidade. Nome, foto e preço vêm sempre da lista atual do catálogo, para não mostrar um preço antigo.
-- O carrinho é salvo no `localStorage` do navegador, na chave `loja-es:carrinho:v1`, e continua lá depois de recarregar a página. Se o valor salvo estiver inválido, ou se o navegador bloquear o `localStorage` (cookies desativados, por exemplo), o carrinho começa vazio e funciona só em memória.
+- O carrinho é salvo no `localStorage` do navegador, na chave `loja-es:carrinho:v1`, e continua lá depois de recarregar a página.
+- Se o valor salvo estiver inválido, o carrinho começa vazio e o valor inválido é substituído. Se o navegador bloquear o `localStorage` (cookies desativados, por exemplo), o carrinho funciona só em memória e se perde ao recarregar.
+- `changeItemQuantity` aceita só números inteiros a partir de 1 e lança `RangeError` na hora para outros valores. Para tirar um produto, use `removeItem`.
 - Adicionar um produto que já está no carrinho não duplica o item.
 - Nos testes, use `CartProvider` como `wrapper` do Testing Library. Para começar com itens, chame `saveCartItems` antes de renderizar. O `setupTests.ts` limpa o `localStorage` depois de cada teste.
 
