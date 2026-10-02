@@ -15,6 +15,8 @@
     "dev:erp": "turbo run dev --filter=erp",
     "dev:catalog": "turbo run dev --filter=catalog",
     "tauri:dev": "pnpm --filter pdv prepare:sidecar && pnpm --filter pdv tauri dev",
+    "build:erp": "pnpm --filter erp build",
+    "preview:erp": "pnpm --filter erp preview",
     "build": "turbo run build",
     "tauri:build": "pnpm --filter pdv prepare:sidecar && pnpm --filter pdv tauri build",
     "lint": "turbo run lint",
