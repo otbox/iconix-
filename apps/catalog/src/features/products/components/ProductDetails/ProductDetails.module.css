@@ -60,6 +60,14 @@
   color: var(--color-on-surface-variant);
 }
 
+/* A descrição é digitada num campo de várias linhas no ERP: as quebras de
+   linha (listas, parágrafos) são mantidas, e um link longo quebra em vez de
+   passar da tela. */
+.descriptionText {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .descriptionTitle {
   color: var(--color-on-surface);
   font: var(--font-label-md);

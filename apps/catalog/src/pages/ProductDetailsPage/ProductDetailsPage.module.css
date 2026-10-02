@@ -1,0 +1,5 @@
+/* O foco por código (no "Tentar novamente") não precisa de contorno: a
+   página não é clicável. */
+.page:focus {
+  outline: none;
+}

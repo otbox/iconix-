@@ -108,6 +108,14 @@
     var(--space-xs) max(var(--gutter-mobile), env(safe-area-inset-left));
 }
 
+/* No tablet a barra ainda aparece; a margem acompanha a do conteúdo. */
+@media (min-width: 768px) {
+  .detailsBar {
+    padding-right: max(var(--gutter-desktop), env(safe-area-inset-right));
+    padding-left: max(var(--gutter-desktop), env(safe-area-inset-left));
+  }
+}
+
 .detailsTitle {
   overflow: hidden;
   color: var(--color-on-surface);

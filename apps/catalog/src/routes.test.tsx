@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -70,13 +70,19 @@ describe('routes', () => {
       Promise.resolve(new Response(JSON.stringify([coat]))),
     );
     const router = renderAt('/?categoria=Vestu%C3%A1rio');
+    // A vitrine estava rolada quando o cliente abriu o produto.
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(800);
+    const scrollTo = vi.spyOn(window, 'scrollTo');
 
     await user.click(await screen.findByRole('link', { name: coat.name }));
     const [backLink] = await screen.findAllByRole('link', { name: 'Vitrine' });
     await user.click(backLink);
 
+    // Volta pelo histórico: mesma vitrine, mesma rolagem e sem entrada nova.
+    await waitFor(() => expect(router.state.historyAction).toBe('POP'));
     expect(router.state.location.pathname).toBe(ROUTE_PATHS.home);
     expect(router.state.location.search).toBe('?categoria=Vestu%C3%A1rio');
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 800);
   });
 
   it('shows the details bar of the Figma on the product page', async () => {

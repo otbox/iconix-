@@ -39,6 +39,8 @@ Nos CSS Modules, use só os tokens, nunca cores ou tamanhos soltos.
 
 Layout responsivo: abaixo de 1024px a navegação principal é a barra de abas fixa no rodapé (como no Figma); a partir de 1024px ela sobe para o header, ao lado da busca.
 
+A exceção são as telas de detalhe (hoje, a página do produto): no celular elas trocam o header pela barra do Figma ("← Vitrine | Detalhes do produto | perfil") e ficam sem a barra de abas. Para uma rota nova ter essa barra, basta declarar `handle: { detailsBarTitle: '...' }` nela (tipo em `src/routeHandle.ts`); o `AppLayout` lê esse valor com `useMatches`. No computador continua o header normal.
+
 ## Estrutura
 
 ```
@@ -46,6 +48,7 @@ src/
 ├── main.tsx          # monta o React e o RouterProvider
 ├── routes.tsx        # árvore de rotas (reaproveitada nos testes)
 ├── routePaths.ts     # caminhos de cada página
+├── routeHandle.ts    # dados extras das rotas (ex.: barra de detalhe no celular)
 ├── index.css         # tokens de design (cores, espaçamentos) e estilos globais
 ├── components/       # componentes genéricos (layout, header, botão, navegação)
 ├── features/         # código de cada domínio do catálogo

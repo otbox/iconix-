@@ -35,7 +35,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
           {product.description && (
             <section className={styles.description}>
               <h2 className={styles.descriptionTitle}>Descrição</h2>
-              <p>{product.description}</p>
+              <p className={styles.descriptionText}>{product.description}</p>
             </section>
           )}
         </div>

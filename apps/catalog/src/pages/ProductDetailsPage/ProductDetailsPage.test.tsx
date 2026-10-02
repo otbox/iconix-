@@ -62,6 +62,24 @@ describe('ProductDetailsPage', () => {
     expect(document.title).toBe('Relógio Simples | Loja ES');
   });
 
+  it('keeps the focus on the page when "Tentar novamente" is used', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(JSON.stringify([watch])));
+    renderDetailsPage(watch.id);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Tentar novamente' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: watch.name }),
+    ).toBeInTheDocument();
+    expect(document.body).not.toHaveFocus();
+  });
+
   it('hides the description section when the product has no description', async () => {
     mockCatalogResponse([watch, ring]);
 

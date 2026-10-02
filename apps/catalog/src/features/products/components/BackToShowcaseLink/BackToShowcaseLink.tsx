@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
-import { Link, useLocation } from 'react-router';
-import { getShowcaseReturnPath } from '../../showcaseReturn.js';
+import { Link } from 'react-router';
+import { useBackToShowcase } from '../../hooks/useBackToShowcase.js';
 import styles from './BackToShowcaseLink.module.css';
 
 type BackToShowcaseLinkProps = {
@@ -8,13 +8,13 @@ type BackToShowcaseLinkProps = {
 };
 
 // "← Vitrine" das telas de detalhe do Figma: volta para a vitrine com os
-// mesmos filtros de onde o cliente veio.
+// mesmos filtros (e a mesma rolagem) de onde o cliente veio.
 export function BackToShowcaseLink({ className }: BackToShowcaseLinkProps) {
-  const { state } = useLocation();
+  const backToShowcase = useBackToShowcase();
 
   return (
     <Link
-      to={getShowcaseReturnPath(state)}
+      {...backToShowcase}
       className={className ? `${styles.link} ${className}` : styles.link}
     >
       <ArrowLeft size={20} />
