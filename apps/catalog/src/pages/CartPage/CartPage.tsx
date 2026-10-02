@@ -3,11 +3,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../../components/Button/Button.js';
 import { getButtonClassName } from '../../components/Button/buttonClassName.js';
+import { buildCartOrder } from '../../features/cart/cartOrder.js';
 import { buildCartSummary } from '../../features/cart/cartSummary.js';
 import {
   CartSummaryList,
   CartSummarySkeleton,
 } from '../../features/cart/components/CartSummaryList/CartSummaryList.js';
+import { placeOrder } from '../../features/cart/placeOrder.js';
 import { useCart } from '../../features/cart/useCart.js';
 import { ShowcaseMessage } from '../../features/products/components/ShowcaseMessage/ShowcaseMessage.js';
 import { useCatalogProducts } from '../../features/products/hooks/useCatalogProducts.js';
@@ -36,6 +38,20 @@ export function CartPage() {
   // id e quantidade), a mesma que a vitrine usa.
   const { state, retry } = useCatalogProducts();
   const [removalAnnouncement, setRemovalAnnouncement] = useState('');
+  const [orderNotice, setOrderNotice] = useState('');
+  // O resumo só existe depois que o catálogo carregou; antes disso não há
+  // preço para somar nem pedido para montar.
+  const summary =
+    state.status === 'success' ? buildCartSummary(items, state.products) : null;
+  const order = summary ? buildCartOrder(summary) : null;
+  // Desabilitado enquanto carrega, com erro ou se todos os itens saíram do
+  // catálogo (não sobraria nada para pedir).
+  const canPlaceOrder = order !== null && order.items.length > 0;
+
+  function handlePlaceOrder() {
+    if (!order) return;
+    setOrderNotice(placeOrder(order).notice);
+  }
 
   // O botão clicado some junto com a linha. Levar o foco para o próximo
   // "Remover" (ou o anterior, se era o último) mantém o cliente no mesmo
@@ -85,7 +101,8 @@ export function CartPage() {
       return <CartSummarySkeleton itemCount={items.length} />;
     }
 
-    if (state.status === 'error') {
+    // Sem resumo depois de carregar: a busca do catálogo falhou.
+    if (!summary) {
       return (
         <ShowcaseMessage
           role="alert"
@@ -100,7 +117,7 @@ export function CartPage() {
 
     return (
       <CartSummaryList
-        summary={buildCartSummary(items, state.products)}
+        summary={summary}
         onRemoveProduct={(product) => removeFromCart(product.id, product.name)}
         onRemoveUnavailable={(productId) =>
           removeFromCart(productId, 'Produto que saiu do catálogo')
@@ -121,6 +138,17 @@ export function CartPage() {
         {removalAnnouncement}
       </p>
       {renderContent()}
+
+      {items.length > 0 && (
+        <div className={styles.order}>
+          <Button disabled={!canPlaceOrder} onClick={handlePlaceOrder}>
+            Pedir
+          </Button>
+          <p role="status" className={styles.orderNotice}>
+            {orderNotice}
+          </p>
+        </div>
+      )}
     </section>
   );
 }

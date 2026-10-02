@@ -1,15 +1,21 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CartProvider } from '../../features/cart/CartProvider.js';
 import {
   loadCartItems,
   saveCartItems,
 } from '../../features/cart/cartStorage.js';
+import { placeOrder } from '../../features/cart/placeOrder.js';
 import type { CatalogProduct } from '../../features/products/types.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
 import { CartPage } from './CartPage.js';
+
+// O envio de verdade é da US-08; aqui só importa com que pedido ele é chamado.
+vi.mock('../../features/cart/placeOrder.js', () => ({
+  placeOrder: vi.fn(() => ({ notice: 'Aviso do envio' })),
+}));
 
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 const coat: CatalogProduct = {
@@ -62,6 +68,10 @@ function getCartLine(productName: string): HTMLElement {
 }
 
 describe('CartPage', () => {
+  beforeEach(() => {
+    vi.mocked(placeOrder).mockClear();
+  });
+
   it('lists each item with its price and the estimated total', async () => {
     saveCartItems([
       { productId: coat.id, quantity: 1 },
@@ -167,6 +177,75 @@ describe('CartPage', () => {
     expect(getSavedProductIds()).toEqual([coat.id]);
   });
 
+  it('sends the assembled order when "Pedir" is used', async () => {
+    const user = userEvent.setup();
+    saveCartItems([
+      { productId: coat.id, quantity: 1 },
+      { productId: charger.id, quantity: 2 },
+    ]);
+    mockCatalogResponse([coat, charger]);
+    renderCartPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+
+    expect(placeOrder).toHaveBeenCalledWith({
+      items: [
+        {
+          productId: coat.id,
+          name: coat.name,
+          quantity: 1,
+          unitPriceInCents: 8990,
+        },
+        {
+          productId: charger.id,
+          name: charger.name,
+          quantity: 2,
+          unitPriceInCents: 3990,
+        },
+      ],
+      // 89,90 + 2 × 39,90
+      totalInCents: 16970,
+    });
+    expect(screen.getByText('Aviso do envio')).toHaveAttribute(
+      'role',
+      'status',
+    );
+  });
+
+  it('leaves the products that left the catalog out of the order', async () => {
+    const user = userEvent.setup();
+    saveCartItems([
+      { productId: REMOVED_PRODUCT_ID, quantity: 1 },
+      { productId: coat.id, quantity: 1 },
+    ]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+
+    expect(placeOrder).toHaveBeenCalledWith({
+      items: [
+        {
+          productId: coat.id,
+          name: coat.name,
+          quantity: 1,
+          unitPriceInCents: 8990,
+        },
+      ],
+      totalInCents: 8990,
+    });
+  });
+
+  it('disables "Pedir" when every product left the catalog', async () => {
+    saveCartItems([{ productId: REMOVED_PRODUCT_ID, quantity: 1 }]);
+    mockCatalogResponse([coat]);
+
+    renderCartPage();
+
+    await screen.findByText('Um produto do seu carrinho saiu do catálogo');
+    expect(screen.getByRole('button', { name: 'Pedir' })).toBeDisabled();
+  });
+
   it('shows the empty cart message with a way back to the showcase', async () => {
     mockCatalogResponse([coat]);
 
@@ -179,6 +258,9 @@ describe('CartPage', () => {
     expect(
       screen.getByRole('link', { name: 'Voltar para a vitrine' }),
     ).toHaveAttribute('href', ROUTE_PATHS.home);
+    expect(
+      screen.queryByRole('button', { name: 'Pedir' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the empty message after the last item is removed', async () => {
@@ -242,6 +324,7 @@ describe('CartPage', () => {
     renderCartPage();
 
     expect(screen.getByText('Carregando carrinho…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pedir' })).toBeDisabled();
   });
 
   it('shows an error with a retry, keeping the saved items', async () => {
@@ -257,6 +340,7 @@ describe('CartPage', () => {
       'Não foi possível carregar o carrinho',
     );
     expect(getSavedProductIds()).toEqual([coat.id]);
+    expect(screen.getByRole('button', { name: 'Pedir' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 

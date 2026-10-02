@@ -9,6 +9,18 @@
   margin: 0 auto;
 }
 
+.order {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.orderNotice {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+  text-align: center;
+}
+
 /* O foco por código (quando o último item é removido) não precisa de
    contorno: o título não é clicável. */
 .title:focus {
