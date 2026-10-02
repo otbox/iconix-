@@ -81,6 +81,13 @@ export function CartPage() {
     );
   }
 
+  // "Tentar novamente" some junto com a mensagem de erro; o foco vai antes
+  // para o título, que continua na tela.
+  function retryLoading() {
+    titleRef.current?.focus();
+    retry();
+  }
+
   function renderContent() {
     // Com o carrinho vazio não é preciso esperar o catálogo carregar.
     if (items.length === 0) {
@@ -110,7 +117,7 @@ export function CartPage() {
           title="Não foi possível carregar o carrinho"
           description="Seus itens continuam salvos. Verifique sua conexão e tente novamente."
         >
-          <Button onClick={retry}>Tentar novamente</Button>
+          <Button onClick={retryLoading}>Tentar novamente</Button>
         </ShowcaseMessage>
       );
     }
@@ -130,7 +137,7 @@ export function CartPage() {
     <section ref={sectionRef} aria-labelledby={titleId} className={styles.page}>
       <title>Carrinho | Loja ES</title>
       {/* tabIndex -1: recebe o foco por código (quando o último item é
-          removido), sem entrar na ordem do Tab. */}
+          removido e no "Tentar novamente"), sem entrar na ordem do Tab. */}
       <h1 id={titleId} ref={titleRef} tabIndex={-1} className={styles.title}>
         Carrinho
       </h1>

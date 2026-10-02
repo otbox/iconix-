@@ -284,6 +284,41 @@ describe('CartPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('moves the focus to the next "Remover", or to the previous one after the last item', async () => {
+    const user = userEvent.setup();
+    const products = ['Anel', 'Brinco', 'Colar', 'Pulseira'].map(
+      (name, index): CatalogProduct => ({
+        id: `00000000-0000-4000-8000-00000000001${index}`,
+        name,
+        category: 'Outros',
+        sellingPrice: 1000,
+        description: null,
+        imageUrl: null,
+      }),
+    );
+    saveCartItems(
+      products.map((product) => ({ productId: product.id, quantity: 1 })),
+    );
+    mockCatalogResponse(products);
+    renderCartPage();
+
+    // Tira o do meio: o foco vai para o seguinte (não para o primeiro).
+    await user.click(
+      await screen.findByRole('button', { name: 'Remover Brinco do carrinho' }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remover Colar do carrinho' }),
+    ).toHaveFocus();
+
+    // Tira o último: o foco vai para o anterior.
+    await user.click(
+      screen.getByRole('button', { name: 'Remover Pulseira do carrinho' }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remover Colar do carrinho' }),
+    ).toHaveFocus();
+  });
+
   it('announces each removal, even of two products that left the catalog', async () => {
     const user = userEvent.setup();
     saveCartItems([
@@ -347,5 +382,7 @@ describe('CartPage', () => {
     expect(
       await screen.findByRole('link', { name: coat.name }),
     ).toBeInTheDocument();
+    // O botão sumiu com a mensagem de erro; o foco ficou no título.
+    expect(screen.getByRole('heading', { name: 'Carrinho' })).toHaveFocus();
   });
 });
