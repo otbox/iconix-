@@ -13,5 +13,10 @@ afterEach(() => {
   // O carrinho fica salvo no localStorage; sem limpar, um teste herdaria o
   // carrinho do anterior.
   localStorage.clear();
+  // Alguns testes simulam o compartilhamento nativo, que o jsdom não tem.
+  Object.defineProperty(navigator, 'share', {
+    value: undefined,
+    configurable: true,
+  });
   vi.restoreAllMocks();
 });

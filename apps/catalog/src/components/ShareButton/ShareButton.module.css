@@ -19,7 +19,9 @@
   background: var(--color-surface-container);
 }
 
-/* Aviso curto embaixo do botão, alinhado à direita (o botão fica no canto). */
+/* Aviso curto embaixo do botão, alinhado à direita (o botão fica no canto).
+   O z-index 20 deixa o aviso e a caixa de copiar acima do header grudado no
+   topo (z-index 10) quando a página rola. */
 .feedback {
   position: absolute;
   top: calc(100% + var(--space-2xs));
@@ -37,21 +39,49 @@
   padding: 0;
 }
 
+/* Alinhada pela direita do botão. Quem usa o botão longe da margem (como a
+   barra do celular, com o perfil à direita) passa a distância até a margem em
+   --share-popover-offset, para a caixa não sair da tela pela esquerda. */
 .manualCopy {
   position: absolute;
   top: calc(100% + var(--space-2xs));
-  right: 0;
+  right: var(--share-popover-offset, 0);
   z-index: 20;
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
-  width: min(18rem, calc(100vw - 2 * var(--gutter-mobile)));
+  width: min(var(--popover-width), calc(100vw - 2 * var(--gutter-mobile)));
   padding: var(--space-sm);
   border-radius: var(--radius-md);
   background: var(--color-surface-container-lowest);
   box-shadow: var(--shadow-raised);
   color: var(--color-on-surface);
   font: var(--font-label-md);
+}
+
+.manualCopyHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.closeButton {
+  display: grid;
+  place-items: center;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  /* Encosta o X no canto da caixa sem aumentar a altura do cabeçalho dela. */
+  margin: calc(-1 * var(--space-sm)) calc(-1 * var(--space-sm)) 0 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  background: var(--color-surface-container);
 }
 
 .manualInput {

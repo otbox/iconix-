@@ -99,6 +99,12 @@
 /* Barra de detalhe do Figma (só no celular): voltar | título | compartilhar |
    perfil. */
 .detailsBar {
+  /* O compartilhar fica antes do perfil: a caixa "Copie o link" se alinha
+     pela margem da tela, e não pelo botão (ver ShareButton.module.css). */
+  --share-popover-offset: calc(
+    -1 * (var(--touch-target-min) + var(--space-xs))
+  );
+
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
@@ -118,7 +124,7 @@
 }
 
 /* Um pouco menor que o headline-sm do Figma para "Detalhes do produto" caber
-   ao lado do compartilhar e do perfil em telas de 375px. */
+   ao lado do compartilhar e do perfil a partir de 375px. */
 .detailsTitle {
   overflow: hidden;
   color: var(--color-on-surface);
@@ -127,6 +133,14 @@
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Abaixo de 375px (Androids de 360px, os mais comuns), mais um passo menor
+   para o título continuar inteiro. */
+@media (max-width: 374px) {
+  .detailsTitle {
+    font: var(--font-label-lg);
+  }
 }
 
 /* O botão de perfil reaproveita o visual do header da vitrine, mas não a

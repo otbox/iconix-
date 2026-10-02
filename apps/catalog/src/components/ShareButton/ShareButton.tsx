@@ -1,5 +1,5 @@
-import { Share2 } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { Share2, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import styles from './ShareButton.module.css';
 import {
   shareLink,
@@ -15,17 +15,15 @@ type ShareButtonProps = {
   label: string;
   /** Lido só no clique, para pegar o título e o endereço daquele momento. */
   getShareData: () => ShareLinkData;
-  className?: string;
 };
 
-export function ShareButton({
-  label,
-  getShareData,
-  className,
-}: ShareButtonProps) {
+export function ShareButton({ label, getShareData }: ShareButtonProps) {
   const manualCopyInputId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const manualCopyInputRef = useRef<HTMLInputElement>(null);
   const [isSharing, setIsSharing] = useState(false);
   const [result, setResult] = useState<ShareLinkResult | null>(null);
+  const isManualCopyOpen = result?.outcome === 'manual';
 
   useEffect(() => {
     if (result?.outcome !== 'copied') return;
@@ -37,7 +35,32 @@ export function ShareButton({
     return () => clearTimeout(timeoutId);
   }, [result]);
 
+  // O foco vai para o campo assim que a caixa abre: o leitor de tela anuncia
+  // "Copie o link" e o texto já fica selecionado (ver o onFocus do campo).
+  useEffect(() => {
+    if (isManualCopyOpen) {
+      manualCopyInputRef.current?.focus();
+    }
+  }, [isManualCopyOpen]);
+
+  function closeManualCopy() {
+    setResult(null);
+    buttonRef.current?.focus();
+  }
+
+  function handleManualCopyKeyDown(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      closeManualCopy();
+    }
+  }
+
   async function handleClick() {
+    // Com a caixa de copiar aberta, o segundo toque fecha a caixa (tentar de
+    // novo cairia no mesmo caso e reabriria a caixa).
+    if (isManualCopyOpen) {
+      closeManualCopy();
+      return;
+    }
     // Um segundo toque com a folha do sistema aberta faria o navegador
     // recusar a chamada (InvalidStateError).
     if (isSharing) return;
@@ -52,10 +75,9 @@ export function ShareButton({
   }
 
   return (
-    <div
-      className={className ? `${styles.wrapper} ${className}` : styles.wrapper}
-    >
+    <div className={styles.wrapper}>
       <button
+        ref={buttonRef}
         type="button"
         className={styles.button}
         aria-label={label}
@@ -69,12 +91,23 @@ export function ShareButton({
         {result?.outcome === 'copied' && 'Link copiado'}
       </p>
 
-      {result?.outcome === 'manual' && (
-        <div className={styles.manualCopy}>
-          {/* Label separado (e não envolvendo o campo) para o nome acessível
-              ser só "Copie o link", sem o endereço inteiro junto. */}
-          <label htmlFor={manualCopyInputId}>Copie o link</label>
+      {isManualCopyOpen && (
+        <div className={styles.manualCopy} onKeyDown={handleManualCopyKeyDown}>
+          <div className={styles.manualCopyHeader}>
+            {/* Label separado (e não envolvendo o campo) para o nome acessível
+                ser só "Copie o link", sem o endereço inteiro junto. */}
+            <label htmlFor={manualCopyInputId}>Copie o link</label>
+            <button
+              type="button"
+              className={styles.closeButton}
+              aria-label="Fechar"
+              onClick={closeManualCopy}
+            >
+              <X size={20} />
+            </button>
+          </div>
           <input
+            ref={manualCopyInputRef}
             id={manualCopyInputId}
             type="text"
             readOnly

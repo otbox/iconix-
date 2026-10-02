@@ -1,18 +1,9 @@
 import { User } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { BackToShowcaseLink } from '../../features/products/components/BackToShowcaseLink/BackToShowcaseLink.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
 import { ShareButton } from '../ShareButton/ShareButton.js';
 import styles from './Header.module.css';
-
-// A barra não conhece o produto: compartilha a página atual, com o título
-// que a página colocou na aba (o nome do produto, na página de detalhe).
-function getCurrentPageShareData() {
-  return {
-    title: document.title,
-    url: `${window.location.origin}${window.location.pathname}`,
-  };
-}
 
 type HeaderDetailsBarProps = {
   title: string;
@@ -22,6 +13,17 @@ type HeaderDetailsBarProps = {
 // compartilhar | perfil"). Só aparece no celular; no computador fica o header
 // normal.
 export function HeaderDetailsBar({ title }: HeaderDetailsBarProps) {
+  const { pathname } = useLocation();
+
+  // A barra não conhece o produto: compartilha a página atual (sem a query,
+  // como ?categoria=), com o título que a página colocou na aba.
+  function getCurrentPageShareData() {
+    return {
+      title: document.title,
+      url: `${window.location.origin}${pathname}`,
+    };
+  }
+
   return (
     <div className={styles.detailsBar}>
       <BackToShowcaseLink />

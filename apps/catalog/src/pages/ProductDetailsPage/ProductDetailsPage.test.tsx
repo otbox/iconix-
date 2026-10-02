@@ -80,6 +80,26 @@ describe('ProductDetailsPage', () => {
     expect(document.body).not.toHaveFocus();
   });
 
+  it('shares the product link with the same title as the tab', async () => {
+    const user = userEvent.setup();
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', {
+      value: share,
+      configurable: true,
+    });
+    mockCatalogResponse([watch, ring]);
+    renderDetailsPage(watch.id);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Compartilhar produto' }),
+    );
+
+    expect(share).toHaveBeenCalledWith({
+      title: 'Relógio Simples | Loja ES',
+      url: `${window.location.origin}/produtos/${watch.id}`,
+    });
+  });
+
   it('hides the description section when the product has no description', async () => {
     mockCatalogResponse([watch, ring]);
 

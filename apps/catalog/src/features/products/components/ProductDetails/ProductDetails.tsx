@@ -11,17 +11,20 @@ type ProductDetailsProps = {
 };
 
 export function ProductDetails({ product }: ProductDetailsProps) {
+  // Também é o título compartilhado, igual ao que a barra do celular usa.
+  const pageTitle = `${product.name} | Loja ES`;
+
   return (
     <article className={styles.details}>
       {/* O React 19 move este <title> para o <head>: a aba mostra o produto. */}
-      <title>{`${product.name} | Loja ES`}</title>
+      <title>{pageTitle}</title>
 
       <div className={styles.topRow}>
         <BackToShowcaseLink />
         <ShareButton
           label="Compartilhar produto"
           getShareData={() => ({
-            title: product.name,
+            title: pageTitle,
             url: `${window.location.origin}${getProductDetailsPath(product.id)}`,
           })}
         />

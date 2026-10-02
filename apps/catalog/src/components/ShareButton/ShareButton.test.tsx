@@ -44,9 +44,32 @@ describe('ShareButton', () => {
 
     await user.click(renderShareButton());
 
-    expect(screen.getByRole('textbox', { name: 'Copie o link' })).toHaveValue(
-      shareData.url,
-    );
+    const linkField = screen.getByRole('textbox', { name: 'Copie o link' });
+    expect(linkField).toHaveValue(shareData.url);
+    // O foco vai para o campo, para o leitor de tela anunciar a caixa.
+    expect(linkField).toHaveFocus();
+  });
+
+  it.each([
+    ['the close button', 'Fechar'],
+    ['Escape', 'Escape'],
+    ['a second tap on share', 'segundo toque'],
+  ])('closes the copy box with %s', async (_, action) => {
+    const user = userEvent.setup();
+    setNavigatorFeature('clipboard', undefined);
+    const shareButton = renderShareButton();
+    await user.click(shareButton);
+
+    if (action === 'Fechar') {
+      await user.click(screen.getByRole('button', { name: 'Fechar' }));
+    } else if (action === 'Escape') {
+      await user.keyboard('{Escape}');
+    } else {
+      await user.click(shareButton);
+    }
+
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(shareButton).toHaveFocus();
   });
 
   it('keeps the screen unchanged when the share sheet is cancelled', async () => {
