@@ -7,6 +7,7 @@ import {
   IsPositive,
   IsString,
   MaxLength,
+  Min,
 } from 'class-validator';
 import { IsValidCategory } from '../../common/validators/is-valid-category.decorator.js';
 import {
@@ -32,7 +33,17 @@ export class CreateProductDto {
   @Type(() => Number)
   @IsInt()
   @IsPositive()
-  price!: number;
+  sellingPrice!: number;
+
+  @ApiPropertyOptional({
+    description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
+    example: 990,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  costPrice?: number;
 
   @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()

@@ -1,0 +1,186 @@
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-width);
+  min-height: 100vh;
+  background: var(--color-sidebar-bg);
+  border-right: 1px solid var(--color-sidebar-border);
+  flex-shrink: 0;
+}
+
+/* ── Logo — fundo inteiramente amarelo ── */
+.logoArea {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-5);
+  height: var(--navbar-height);
+  background: var(--color-primary);
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.logoIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-primary-text);
+}
+
+.logoText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.logoName {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-primary-text);
+  letter-spacing: 0.01em;
+}
+
+.logoSub {
+  font-size: 0.5625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: rgba(0, 0, 0, 0.5);
+}
+
+/* ── Info da loja ── */
+.storeInfo {
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--color-sidebar-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #fafafa;
+}
+
+.storeInfoRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.storeInfoLabel {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-sidebar-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.storeInfoBadge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--color-sidebar-text);
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #16a34a;
+  flex-shrink: 0;
+}
+
+/* ── Nav ── */
+.nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-3);
+  gap: 2px;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 9px var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-sidebar-text-muted);
+  transition:
+    background 0.12s,
+    color 0.12s;
+  text-decoration: none;
+}
+
+.navItem:hover {
+  background: var(--color-sidebar-hover-bg);
+  color: var(--color-sidebar-text);
+}
+
+.navItem:hover .navItemIcon {
+  color: var(--color-sidebar-text);
+}
+
+.navItem.active {
+  background: var(--color-sidebar-active-bg);
+  color: var(--color-sidebar-active-text);
+  font-weight: 600;
+}
+
+.navItem.active .navItemIcon {
+  color: var(--color-sidebar-active-text);
+}
+
+.navItemIcon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  color: var(--color-sidebar-text-muted);
+  transition: color 0.12s;
+}
+
+/* ── Rodapé ── */
+.footer {
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--color-sidebar-border);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: #fafafa;
+}
+
+.footerAvatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-primary-text);
+  flex-shrink: 0;
+}
+
+.footerInfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.footerName {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-sidebar-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.footerRole {
+  font-size: 0.6875rem;
+  color: var(--color-sidebar-text-muted);
+}
