@@ -1,0 +1,16 @@
+/* Uma coluna só, centralizada: no computador a lista não se estica pela
+   largura toda da página. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: var(--content-narrow);
+  margin: 0 auto;
+}
+
+/* O foco por código (depois de remover um item) não precisa de contorno: o
+   título não é clicável. */
+.title:focus {
+  outline: none;
+}

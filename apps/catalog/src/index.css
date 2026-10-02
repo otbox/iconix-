@@ -116,6 +116,10 @@
   --icon-button-size: 2rem;
   /* Selo com o número de itens sobre o ícone do Carrinho na navegação. */
   --badge-size: 1.125rem;
+  /* Largura máxima das páginas de uma coluna só (ex.: o carrinho). */
+  --content-narrow: 40rem;
+  /* Foto de cada produto no resumo do carrinho. */
+  --cart-thumbnail-size: 4.5rem;
   /* Largura máxima dos botões empilhados nas mensagens da vitrine. */
   --actions-max-width: 20rem;
   --bottom-navigation-height: 4rem;

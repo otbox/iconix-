@@ -1,0 +1,134 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Mesma superfície do card da vitrine. */
+.item {
+  display: flex;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.thumbnail {
+  flex-shrink: 0;
+  width: var(--cart-thumbnail-size);
+  height: var(--cart-thumbnail-size);
+  border-radius: var(--radius-xs);
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.name {
+  color: var(--color-on-surface);
+  font: var(--font-body-lg);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.price {
+  color: var(--color-on-surface);
+  font: var(--font-headline-sm);
+  font-weight: 700;
+}
+
+.unitPrice {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+}
+
+/* Botão de texto: discreto, mas com a área de toque mínima. */
+.removeButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: var(--touch-target-min);
+  /* Alinha o texto com o nome e o preço, sem perder a área de toque. */
+  margin-left: calc(-1 * var(--space-xs));
+  padding: 0 var(--space-xs);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-lg);
+  cursor: pointer;
+}
+
+.removeButton:hover {
+  background: var(--color-surface-container);
+  color: var(--color-on-surface);
+}
+
+.unavailable {
+  color: var(--color-on-surface-variant);
+}
+
+.unavailableIcon {
+  display: grid;
+  place-items: center;
+  background: var(--color-surface-container);
+  color: var(--color-outline);
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-outline-variant);
+  color: var(--color-on-surface);
+  font: var(--font-body-lg);
+}
+
+.totalValue {
+  font: var(--font-headline-md);
+  font-weight: 700;
+}
+
+.skeletonBlock,
+.skeletonLine {
+  background: var(--color-surface-container);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.skeletonLine {
+  width: 100%;
+  height: var(--space-sm);
+  border-radius: var(--radius-xs);
+}
+
+.short {
+  width: 50%;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonBlock,
+  .skeletonLine {
+    animation: none;
+  }
+}

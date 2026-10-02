@@ -1,0 +1,119 @@
+import { PackageX, Trash2 } from 'lucide-react';
+import { Link } from 'react-router';
+import { getProductDetailsPath } from '../../../../routePaths.js';
+import { ProductImage } from '../../../products/components/ProductImage/ProductImage.js';
+import { formatPriceInCents } from '../../../products/formatPrice.js';
+import type { CatalogProduct } from '../../../products/types.js';
+import type { CartSummary } from '../../cartSummary.js';
+import styles from './CartSummaryList.module.css';
+
+type CartSummaryListProps = {
+  summary: CartSummary;
+  onRemoveProduct: (product: CatalogProduct) => void;
+  onRemoveUnavailable: (productId: string) => void;
+};
+
+// Resumo da página /carrinho. O Figma não tem essa tela: ela usa as peças do
+// design system (foto, nome e preço como no card da vitrine).
+export function CartSummaryList({
+  summary,
+  onRemoveProduct,
+  onRemoveUnavailable,
+}: CartSummaryListProps) {
+  return (
+    <>
+      <ul className={styles.list}>
+        {summary.lines.map((line) =>
+          line.status === 'available' ? (
+            <li key={line.product.id} className={styles.item}>
+              <ProductImage
+                src={line.product.imageUrl}
+                alt={line.product.name}
+                className={styles.thumbnail}
+              />
+              <div className={styles.info}>
+                <Link
+                  to={getProductDetailsPath(line.product.id)}
+                  className={styles.name}
+                >
+                  {line.product.name}
+                </Link>
+                <p className={styles.price}>
+                  {formatPriceInCents(line.subtotalInCents)}
+                </p>
+                {line.quantity > 1 && (
+                  <p className={styles.unitPrice}>
+                    {line.quantity} ×{' '}
+                    {formatPriceInCents(line.product.sellingPrice)}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className={styles.removeButton}
+                  aria-label={`Remover ${line.product.name} do carrinho`}
+                  onClick={() => onRemoveProduct(line.product)}
+                >
+                  <Trash2 size={16} />
+                  Remover
+                </button>
+              </div>
+            </li>
+          ) : (
+            <li
+              key={line.productId}
+              className={`${styles.item} ${styles.unavailable}`}
+            >
+              <div className={`${styles.thumbnail} ${styles.unavailableIcon}`}>
+                <PackageX size={32} />
+              </div>
+              <div className={styles.info}>
+                <p>Um produto do seu carrinho saiu do catálogo</p>
+                <button
+                  type="button"
+                  className={styles.removeButton}
+                  aria-label="Remover do carrinho o produto que saiu do catálogo"
+                  onClick={() => onRemoveUnavailable(line.productId)}
+                >
+                  <Trash2 size={16} />
+                  Remover
+                </button>
+              </div>
+            </li>
+          ),
+        )}
+      </ul>
+
+      <p className={styles.total}>
+        <span>Total estimado</span>
+        <strong className={styles.totalValue}>
+          {formatPriceInCents(summary.totalInCents)}
+        </strong>
+      </p>
+    </>
+  );
+}
+
+type CartSummarySkeletonProps = {
+  itemCount: number;
+};
+
+export function CartSummarySkeleton({ itemCount }: CartSummarySkeletonProps) {
+  return (
+    <>
+      <p role="status" className="visually-hidden">
+        Carregando carrinho…
+      </p>
+      <ul className={styles.list} aria-hidden="true">
+        {Array.from({ length: itemCount }, (_, index) => (
+          <li key={index} className={styles.item}>
+            <div className={`${styles.thumbnail} ${styles.skeletonBlock}`} />
+            <div className={styles.info}>
+              <div className={styles.skeletonLine} />
+              <div className={`${styles.skeletonLine} ${styles.short}`} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
