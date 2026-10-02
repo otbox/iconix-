@@ -1,5 +1,6 @@
 # Dependências
 node_modules/
+.pnpm-store/
 
 # Saídas de build
 dist/
@@ -17,6 +18,9 @@ build/
 # Tauri (Rust)
 apps/pdv/src-tauri/target/
 apps/pdv/src-tauri/gen/
+# Artefatos locais de builds antigos do ERP desktop
+apps/erp/src-tauri/target/
+apps/erp/src-tauri/gen/
 
 # Sidecar do Tauri (gerado por apps/pdv/scripts/prepare-sidecar.sh)
 apps/pdv/src-tauri/binaries/
