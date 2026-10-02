@@ -1,0 +1,35 @@
+.form {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.icon {
+  position: absolute;
+  left: var(--space-sm);
+  color: var(--color-on-surface-variant);
+  pointer-events: none;
+}
+
+.input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-md) 0 calc(var(--space-sm) * 2 + var(--icon-size-md));
+  border: var(--border-width-focus) solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-on-surface);
+  /* 16px no mínimo: abaixo disso o Safari do iPhone dá zoom ao focar. */
+  font: var(--font-body-lg);
+}
+
+.input::placeholder {
+  color: var(--color-secondary);
+}
+
+/* Estado de foco do Figma: borda grafite de 1,5px. */
+.input:focus-visible {
+  outline: none;
+  border-color: var(--color-on-surface);
+}

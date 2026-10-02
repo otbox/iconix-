@@ -1,0 +1,97 @@
+/* Mobile first: barra de abas fixa no rodapé. */
+.navigation {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  /* Afasta das bordas arredondadas, da barra de gestos e (com o celular
+     deitado) do recorte da câmera do iPhone. */
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised-up);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: var(--bottom-navigation-height);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  height: 100%;
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+  text-decoration: none;
+}
+
+.link.active {
+  color: var(--color-primary);
+}
+
+/* Além da cor, a aba atual ganha uma barra no topo: só a cor não basta para
+   quem não distingue bem os tons (WCAG 1.4.1). */
+.link.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 25%;
+  left: 25%;
+  height: var(--active-indicator-height);
+  border-radius: 0 0 var(--radius-full) var(--radius-full);
+  background: var(--color-primary);
+}
+
+@media (min-width: 1024px) {
+  .navigation {
+    position: static;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .list {
+    display: flex;
+    gap: var(--space-2xs);
+    height: auto;
+  }
+
+  .link {
+    flex-direction: row;
+    gap: var(--space-xs);
+    min-height: var(--touch-target-min);
+    padding: 0 var(--space-sm);
+    border-radius: var(--radius-sm);
+    font: var(--font-label-lg);
+    white-space: nowrap;
+  }
+
+  .link:hover {
+    background: var(--color-surface-container);
+  }
+
+  .link.active {
+    color: var(--color-on-primary-container);
+    background: var(--color-primary-container);
+  }
+
+  /* No computador a barra vai para baixo, dentro do item amarelo. */
+  .link.active::before {
+    top: auto;
+    right: var(--space-sm);
+    bottom: 0;
+    left: var(--space-sm);
+    border-radius: var(--radius-full) var(--radius-full) 0 0;
+    background: var(--color-on-primary-container);
+  }
+}

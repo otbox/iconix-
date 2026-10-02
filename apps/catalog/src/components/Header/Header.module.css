@@ -1,0 +1,97 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+/* Mobile first: marca e perfil na primeira linha, busca na segunda. A
+   navegação fica fixa no rodapé (ver MainNavigation). */
+.content {
+  display: grid;
+  grid-template-areas:
+    'brand profile'
+    'search search';
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-md);
+  max-width: var(--container-max);
+  margin: 0 auto;
+  /* max() com a safe-area: no iPhone deitado, o conteúdo não fica embaixo
+     do recorte da câmera (o viewport-fit=cover libera essa área). */
+  padding: var(--space-md) max(var(--gutter-mobile), env(safe-area-inset-right))
+    var(--space-md) max(var(--gutter-mobile), env(safe-area-inset-left));
+}
+
+/* Em telas muito baixas (celular deitado, zoom alto), o header rola junto
+   com a página para não ocupar quase toda a altura. */
+@media (max-height: 30rem) {
+  .header {
+    position: static;
+  }
+}
+
+.brand {
+  grid-area: brand;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-on-surface);
+  font: var(--font-headline-md);
+  font-weight: 700;
+  letter-spacing: var(--tracking-headline);
+  text-decoration: none;
+}
+
+.storeTag {
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font: var(--font-label-lg);
+  letter-spacing: var(--tracking-label-lg);
+}
+
+.profileButton {
+  grid-area: profile;
+  display: grid;
+  place-items: center;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.search {
+  grid-area: search;
+}
+
+@media (min-width: 768px) {
+  .content {
+    padding: var(--space-md)
+      max(var(--gutter-desktop), env(safe-area-inset-right)) var(--space-md)
+      max(var(--gutter-desktop), env(safe-area-inset-left));
+  }
+}
+
+/* A partir de 1024px tudo cabe numa linha só e a navegação sobe para o
+   header. Abaixo disso a busca ficaria espremida entre marca e menu. */
+@media (min-width: 1024px) {
+  .content {
+    grid-template-areas: 'brand search navigation';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-lg);
+  }
+
+  /* O Perfil já aparece na navegação do header. */
+  .profileButton {
+    display: none;
+  }
+
+  .navigation {
+    grid-area: navigation;
+  }
+}
