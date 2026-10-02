@@ -1,0 +1,388 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CartProvider } from '../../features/cart/CartProvider.js';
+import {
+  loadCartItems,
+  saveCartItems,
+} from '../../features/cart/cartStorage.js';
+import { placeOrder } from '../../features/cart/placeOrder.js';
+import type { CatalogProduct } from '../../features/products/types.js';
+import { ROUTE_PATHS } from '../../routePaths.js';
+import { CartPage } from './CartPage.js';
+
+// O envio de verdade é da US-08; aqui só importa com que pedido ele é chamado.
+vi.mock('../../features/cart/placeOrder.js', () => ({
+  placeOrder: vi.fn(() => ({ notice: 'Aviso do envio' })),
+}));
+
+// Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
+const coat: CatalogProduct = {
+  id: '00000000-0000-4000-8000-000000000001',
+  name: 'Casaco de Lã',
+  category: 'Vestuário',
+  sellingPrice: 8990,
+  description: null,
+  imageUrl: 'https://cdn.test/casaco.jpg',
+};
+
+const charger: CatalogProduct = {
+  id: '00000000-0000-4000-8000-000000000002',
+  name: 'Carregador Rápido USB-C',
+  category: 'Eletrônicos',
+  sellingPrice: 3990,
+  description: null,
+  imageUrl: null,
+};
+
+const REMOVED_PRODUCT_ID = '00000000-0000-4000-8000-000000000099';
+
+function mockCatalogResponse(products: CatalogProduct[]) {
+  return vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify(products))),
+    );
+}
+
+function renderCartPage() {
+  const router = createMemoryRouter(
+    [
+      { path: ROUTE_PATHS.cart, element: <CartPage /> },
+      { path: ROUTE_PATHS.home, element: <p>Vitrine</p> },
+      { path: ROUTE_PATHS.productDetails, element: <p>Produto</p> },
+    ],
+    { initialEntries: [ROUTE_PATHS.cart] },
+  );
+  render(<RouterProvider router={router} />, { wrapper: CartProvider });
+  return router;
+}
+
+function getSavedProductIds(): string[] {
+  return loadCartItems().map(({ productId }) => productId);
+}
+
+function getCartLine(productName: string): HTMLElement {
+  return screen.getByRole('link', { name: productName }).closest('li')!;
+}
+
+describe('CartPage', () => {
+  beforeEach(() => {
+    vi.mocked(placeOrder).mockClear();
+  });
+
+  it('lists each item with its price and the estimated total', async () => {
+    saveCartItems([
+      { productId: coat.id, quantity: 1 },
+      { productId: charger.id, quantity: 1 },
+    ]);
+    mockCatalogResponse([coat, charger]);
+
+    renderCartPage();
+
+    expect(
+      await screen.findByRole('link', { name: coat.name }),
+    ).toHaveAttribute('href', `/produtos/${coat.id}`);
+    expect(
+      screen.getByRole('link', { name: charger.name }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: coat.name })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(
+      within(getCartLine(coat.name)).getByText(/R\$\s89,90/),
+    ).toBeInTheDocument();
+    expect(
+      within(getCartLine(charger.name)).getByText(/R\$\s39,90/),
+    ).toBeInTheDocument();
+    // 89,90 + 39,90
+    expect(screen.getByText('Total estimado').parentElement).toHaveTextContent(
+      /Total estimado\s*R\$\s129,80/,
+    );
+    expect(document.title).toBe('Carrinho | Loja ES');
+  });
+
+  it('shows the subtotal of a product added more than once', async () => {
+    saveCartItems([{ productId: coat.id, quantity: 2 }]);
+    mockCatalogResponse([coat]);
+
+    renderCartPage();
+
+    await screen.findByRole('link', { name: coat.name });
+    const coatLine = getCartLine(coat.name);
+    expect(within(coatLine).getByText(/R\$\s179,80/)).toBeInTheDocument();
+    expect(within(coatLine).getByText(/2 ×\sR\$\s89,90/)).toBeInTheDocument();
+    expect(screen.getByText('Total estimado').parentElement).toHaveTextContent(
+      /R\$\s179,80/,
+    );
+  });
+
+  it('removes an item, updating the list and the total', async () => {
+    const user = userEvent.setup();
+    saveCartItems([
+      { productId: coat.id, quantity: 1 },
+      { productId: charger.id, quantity: 1 },
+    ]);
+    mockCatalogResponse([coat, charger]);
+    renderCartPage();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: `Remover ${coat.name} do carrinho`,
+      }),
+    );
+
+    expect(
+      screen.queryByRole('link', { name: coat.name }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Total estimado').parentElement).toHaveTextContent(
+      /R\$\s39,90/,
+    );
+    expect(getSavedProductIds()).toEqual([charger.id]);
+    // O botão sumiu com a linha: o foco vai para o "Remover" da linha que
+    // ficou no lugar dela, e a remoção é anunciada para o leitor de tela.
+    expect(
+      screen.getByRole('button', {
+        name: `Remover ${charger.name} do carrinho`,
+      }),
+    ).toHaveFocus();
+    expect(
+      screen.getByText(`${coat.name} removido do carrinho. Resta 1 item.`),
+    ).toHaveAttribute('role', 'status');
+  });
+
+  it('shows a product that left the catalog apart, out of the total', async () => {
+    const user = userEvent.setup();
+    saveCartItems([
+      { productId: REMOVED_PRODUCT_ID, quantity: 1 },
+      { productId: coat.id, quantity: 1 },
+    ]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+
+    const unavailableItem = (
+      await screen.findByText('Um produto do seu carrinho saiu do catálogo')
+    ).closest('li')!;
+    expect(screen.getByText('Total estimado').parentElement).toHaveTextContent(
+      /R\$\s89,90/,
+    );
+
+    await user.click(
+      within(unavailableItem).getByRole('button', { name: /Remover/ }),
+    );
+
+    expect(
+      screen.queryByText('Um produto do seu carrinho saiu do catálogo'),
+    ).not.toBeInTheDocument();
+    expect(getSavedProductIds()).toEqual([coat.id]);
+  });
+
+  it('sends the assembled order when "Pedir" is used', async () => {
+    const user = userEvent.setup();
+    saveCartItems([
+      { productId: coat.id, quantity: 1 },
+      { productId: charger.id, quantity: 2 },
+    ]);
+    mockCatalogResponse([coat, charger]);
+    renderCartPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+
+    expect(placeOrder).toHaveBeenCalledWith({
+      items: [
+        {
+          productId: coat.id,
+          name: coat.name,
+          quantity: 1,
+          unitPriceInCents: 8990,
+        },
+        {
+          productId: charger.id,
+          name: charger.name,
+          quantity: 2,
+          unitPriceInCents: 3990,
+        },
+      ],
+      // 89,90 + 2 × 39,90
+      totalInCents: 16970,
+    });
+    expect(screen.getByText('Aviso do envio')).toHaveAttribute(
+      'role',
+      'status',
+    );
+  });
+
+  it('leaves the products that left the catalog out of the order', async () => {
+    const user = userEvent.setup();
+    saveCartItems([
+      { productId: REMOVED_PRODUCT_ID, quantity: 1 },
+      { productId: coat.id, quantity: 1 },
+    ]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+
+    expect(placeOrder).toHaveBeenCalledWith({
+      items: [
+        {
+          productId: coat.id,
+          name: coat.name,
+          quantity: 1,
+          unitPriceInCents: 8990,
+        },
+      ],
+      totalInCents: 8990,
+    });
+  });
+
+  it('disables "Pedir" when every product left the catalog', async () => {
+    saveCartItems([{ productId: REMOVED_PRODUCT_ID, quantity: 1 }]);
+    mockCatalogResponse([coat]);
+
+    renderCartPage();
+
+    await screen.findByText('Um produto do seu carrinho saiu do catálogo');
+    expect(screen.getByRole('button', { name: 'Pedir' })).toBeDisabled();
+  });
+
+  it('shows the empty cart message with a way back to the showcase', async () => {
+    mockCatalogResponse([coat]);
+
+    renderCartPage();
+
+    expect(
+      screen.getByRole('heading', { name: 'Carrinho' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Seu carrinho está vazio')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Voltar para a vitrine' }),
+    ).toHaveAttribute('href', ROUTE_PATHS.home);
+    expect(
+      screen.queryByRole('button', { name: 'Pedir' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the empty message after the last item is removed', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: coat.id, quantity: 1 }]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: `Remover ${coat.name} do carrinho`,
+      }),
+    );
+
+    expect(screen.getByText('Seu carrinho está vazio')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Carrinho' })).toHaveFocus();
+    expect(
+      screen.getByText(
+        `${coat.name} removido do carrinho. O carrinho ficou vazio.`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('moves the focus to the next "Remover", or to the previous one after the last item', async () => {
+    const user = userEvent.setup();
+    const products = ['Anel', 'Brinco', 'Colar', 'Pulseira'].map(
+      (name, index): CatalogProduct => ({
+        id: `00000000-0000-4000-8000-00000000001${index}`,
+        name,
+        category: 'Outros',
+        sellingPrice: 1000,
+        description: null,
+        imageUrl: null,
+      }),
+    );
+    saveCartItems(
+      products.map((product) => ({ productId: product.id, quantity: 1 })),
+    );
+    mockCatalogResponse(products);
+    renderCartPage();
+
+    // Tira o do meio: o foco vai para o seguinte (não para o primeiro).
+    await user.click(
+      await screen.findByRole('button', { name: 'Remover Brinco do carrinho' }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remover Colar do carrinho' }),
+    ).toHaveFocus();
+
+    // Tira o último: o foco vai para o anterior.
+    await user.click(
+      screen.getByRole('button', { name: 'Remover Pulseira do carrinho' }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remover Colar do carrinho' }),
+    ).toHaveFocus();
+  });
+
+  it('announces each removal, even of two products that left the catalog', async () => {
+    const user = userEvent.setup();
+    saveCartItems([
+      { productId: REMOVED_PRODUCT_ID, quantity: 1 },
+      { productId: '00000000-0000-4000-8000-000000000098', quantity: 1 },
+      { productId: coat.id, quantity: 1 },
+    ]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+    const removeUnavailableName =
+      'Remover do carrinho o produto que saiu do catálogo';
+
+    await user.click(
+      (
+        await screen.findAllByRole('button', { name: removeUnavailableName })
+      )[0],
+    );
+    expect(
+      screen.getByText(
+        'Produto que saiu do catálogo removido do carrinho. Restam 2 itens.',
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: removeUnavailableName }),
+    );
+    expect(
+      screen.getByText(
+        'Produto que saiu do catálogo removido do carrinho. Resta 1 item.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a loading state while the catalog loads', () => {
+    saveCartItems([{ productId: coat.id, quantity: 1 }]);
+    vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise(() => {}));
+
+    renderCartPage();
+
+    expect(screen.getByText('Carregando carrinho…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pedir' })).toBeDisabled();
+  });
+
+  it('shows an error with a retry, keeping the saved items', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: coat.id, quantity: 1 }]);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(JSON.stringify([coat])));
+    renderCartPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar o carrinho',
+    );
+    expect(getSavedProductIds()).toEqual([coat.id]);
+    expect(screen.getByRole('button', { name: 'Pedir' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(
+      await screen.findByRole('link', { name: coat.name }),
+    ).toBeInTheDocument();
+    // O botão sumiu com a mensagem de erro; o foco ficou no título.
+    expect(screen.getByRole('heading', { name: 'Carrinho' })).toHaveFocus();
+  });
+});

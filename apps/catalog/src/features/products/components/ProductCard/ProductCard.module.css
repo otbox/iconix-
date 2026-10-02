@@ -57,14 +57,74 @@
   outline-offset: 2px;
 }
 
-.card:hover .link {
+/* Hover no link, e não no card: o ::after do link cobre o card (o hover nele
+   conta como hover no link), mas o botão do carrinho fica por cima. Assim o
+   nome não sublinha quando o cursor está no botão, que não abre o produto. */
+.link:hover {
   text-decoration: underline;
 }
 
-.price {
+/* Preço e botão do carrinho na mesma linha, no pé do card (Figma). Com um
+   preço muito longo no celular, o botão desce para a linha de baixo. */
+.priceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
   margin-top: auto;
   padding-top: var(--space-xs);
+}
+
+.price {
   color: var(--color-on-surface);
   font: var(--font-headline-sm);
   font-weight: 700;
+}
+
+.cartButton {
+  /* Fica acima do ::after do link, que cobre o card todo: tocar no botão
+     mexe no carrinho e não abre a página do produto. */
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.cartButton svg {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+}
+
+/* Amplia a área de toque até 44px sem mudar o tamanho visual. */
+.cartButton::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--icon-button-size) - var(--touch-target-min)) / 2);
+}
+
+.cartButton:hover {
+  background: var(--color-surface-container-high);
+}
+
+/* Produto já no carrinho: fundo escuro. O amarelo fica reservado para
+   promoção, como no Figma. */
+.cartButton.inCart {
+  background: var(--color-inverse-surface);
+  color: var(--color-inverse-on-surface);
+}
+
+.cartButton.inCart:hover {
+  background: var(--color-on-surface);
 }

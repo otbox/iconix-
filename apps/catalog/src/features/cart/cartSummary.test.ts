@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import type { CatalogProduct } from '../products/types.js';
+import { buildCartSummary } from './cartSummary.js';
+
+const coat: CatalogProduct = {
+  id: '00000000-0000-4000-8000-000000000001',
+  name: 'Casaco de Lã',
+  category: 'Vestuário',
+  sellingPrice: 8990,
+  description: null,
+  imageUrl: null,
+};
+
+const charger: CatalogProduct = {
+  id: '00000000-0000-4000-8000-000000000002',
+  name: 'Carregador Rápido USB-C',
+  category: 'Eletrônicos',
+  sellingPrice: 3990,
+  description: null,
+  imageUrl: null,
+};
+
+const REMOVED_PRODUCT_ID = '00000000-0000-4000-8000-000000000099';
+
+describe('buildCartSummary', () => {
+  it('uses the current catalog data and keeps the order of the cart', () => {
+    const summary = buildCartSummary(
+      [
+        { productId: charger.id, quantity: 1 },
+        { productId: coat.id, quantity: 1 },
+      ],
+      [coat, charger],
+    );
+
+    expect(summary.lines).toEqual([
+      {
+        status: 'available',
+        product: charger,
+        quantity: 1,
+        subtotalInCents: 3990,
+      },
+      {
+        status: 'available',
+        product: coat,
+        quantity: 1,
+        subtotalInCents: 8990,
+      },
+    ]);
+  });
+
+  it('adds the prices in cents, multiplied by the quantity', () => {
+    const summary = buildCartSummary(
+      [
+        { productId: coat.id, quantity: 2 },
+        { productId: charger.id, quantity: 1 },
+      ],
+      [coat, charger],
+    );
+
+    // 2 × 89,90 + 39,90 = 219,70
+    expect(summary.totalInCents).toBe(21970);
+  });
+
+  it('marks a product that left the catalog and leaves it out of the total', () => {
+    const summary = buildCartSummary(
+      [
+        { productId: REMOVED_PRODUCT_ID, quantity: 1 },
+        { productId: coat.id, quantity: 1 },
+      ],
+      [coat],
+    );
+
+    expect(summary.lines[0]).toEqual({
+      status: 'unavailable',
+      productId: REMOVED_PRODUCT_ID,
+    });
+    expect(summary.totalInCents).toBe(8990);
+  });
+
+  it('returns an empty summary for an empty cart', () => {
+    expect(buildCartSummary([], [coat])).toEqual({
+      lines: [],
+      totalInCents: 0,
+    });
+  });
+});

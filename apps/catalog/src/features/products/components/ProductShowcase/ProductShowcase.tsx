@@ -1,7 +1,8 @@
 import { CloudOff, ShoppingBag, X } from 'lucide-react';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { Button } from '../../../../components/Button/Button.js';
+import { useCart } from '../../../cart/useCart.js';
 import { filterByCategory, listCategories } from '../../filterByCategory.js';
 import {
   shouldFocusSearchResults,
@@ -62,6 +63,21 @@ export function ProductShowcase() {
   const activeFilters = { category, searchTerm };
   const isFiltered = Boolean(category || searchTerm);
   const focusesResults = shouldFocusSearchResults(navigationState);
+  const { items: cartItems, addItem, removeItem } = useCart();
+  const cartProductIds = new Set(cartItems.map((item) => item.productId));
+  // Aviso para o leitor de tela: o foco continua no botão do card, então
+  // sem ele quem não enxerga não saberia que o carrinho mudou.
+  const [cartAnnouncement, setCartAnnouncement] = useState('');
+
+  function toggleCartItem(product: CatalogProduct) {
+    if (cartProductIds.has(product.id)) {
+      removeItem(product.id);
+      setCartAnnouncement(`${product.name} removido do carrinho`);
+    } else {
+      addItem(product.id);
+      setCartAnnouncement(`${product.name} adicionado ao carrinho`);
+    }
+  }
 
   // Busca feita em outra página: a vitrine monta do zero, com o resumo já
   // preenchido, e o leitor de tela não anunciaria nada. O foco no título
@@ -204,8 +220,16 @@ export function ProductShowcase() {
             </div>
           </div>
 
+          <p role="status" className="visually-hidden">
+            {cartAnnouncement}
+          </p>
+
           {visibleProducts.length > 0 ? (
-            <ProductGrid products={visibleProducts} />
+            <ProductGrid
+              products={visibleProducts}
+              cartProductIds={cartProductIds}
+              onToggleCart={toggleCartItem}
+            />
           ) : (
             <ShowcaseMessage
               icon={ShoppingBag}

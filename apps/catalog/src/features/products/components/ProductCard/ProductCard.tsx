@@ -1,3 +1,4 @@
+import { ShoppingCartMinus, ShoppingCartPlus } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import { getProductDetailsPath } from '../../../../routePaths.js';
 import { formatPriceInCents } from '../../formatPrice.js';
@@ -8,9 +9,15 @@ import styles from './ProductCard.module.css';
 
 type ProductCardProps = {
   product: CatalogProduct;
+  isInCart: boolean;
+  onToggleCart: (product: CatalogProduct) => void;
 };
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({
+  product,
+  isInCart,
+  onToggleCart,
+}: ProductCardProps) {
   const { search } = useLocation();
 
   return (
@@ -29,9 +36,30 @@ export function ProductCard({ product }: ProductCardProps) {
             {product.name}
           </Link>
         </h3>
-        <p className={styles.price}>
-          {formatPriceInCents(product.sellingPrice)}
-        </p>
+        <div className={styles.priceRow}>
+          <p className={styles.price}>
+            {formatPriceInCents(product.sellingPrice)}
+          </p>
+          {/* O nome do botão já diz o que o toque faz (adicionar ou remover),
+              por isso não usa aria-pressed: com ele o nome teria que ficar
+              fixo, e o leitor de tela anunciaria "Remover..., pressionado". */}
+          <button
+            type="button"
+            className={
+              isInCart
+                ? `${styles.cartButton} ${styles.inCart}`
+                : styles.cartButton
+            }
+            aria-label={
+              isInCart
+                ? `Remover ${product.name} do carrinho`
+                : `Adicionar ${product.name} ao carrinho`
+            }
+            onClick={() => onToggleCart(product)}
+          >
+            {isInCart ? <ShoppingCartMinus /> : <ShoppingCartPlus />}
+          </button>
+        </div>
       </div>
     </article>
   );

@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROUTE_PATHS } from './routePaths.js';
 import { routes } from './routes.js';
+import { saveCartItems } from './features/cart/cartStorage.js';
 import type { CatalogProduct } from './features/products/types.js';
 
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
@@ -204,6 +205,46 @@ describe('routes', () => {
     expect(screen.getAllByRole('link', { name: 'Vitrine' })).not.toHaveLength(
       0,
     );
+  });
+
+  it('counts different products in the navigation, not the quantities', async () => {
+    saveCartItems([
+      { productId: coat.id, quantity: 2 },
+      { productId: speaker.id, quantity: 1 },
+    ]);
+    mockCatalog([coat, speaker]);
+
+    renderAt(ROUTE_PATHS.home);
+
+    expect(
+      screen.getByRole('link', { name: 'Carrinho, 2 itens' }),
+    ).toBeInTheDocument();
+  });
+
+  it('counts the products added to the cart in the navigation', async () => {
+    const user = userEvent.setup();
+    mockCatalog([coat, speaker]);
+    renderAt(ROUTE_PATHS.home);
+
+    expect(screen.getByRole('link', { name: 'Carrinho' })).toBeInTheDocument();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: `Adicionar ${coat.name} ao carrinho`,
+      }),
+    );
+    expect(
+      screen.getByRole('link', { name: 'Carrinho, 1 item' }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: `Adicionar ${speaker.name} ao carrinho`,
+      }),
+    );
+    expect(
+      screen.getByRole('link', { name: 'Carrinho, 2 itens' }),
+    ).toBeInTheDocument();
   });
 
   it('marks only the current page as active in the navigation', () => {

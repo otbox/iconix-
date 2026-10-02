@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { CartProvider } from '../../../cart/CartProvider.js';
+import { loadCartItems, saveCartItems } from '../../../cart/cartStorage.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductShowcase } from './ProductShowcase.js';
 
@@ -40,8 +42,19 @@ function renderShowcase(initialPath = '/') {
     [{ path: '/', element: <ProductShowcase /> }],
     { initialEntries: [initialPath] },
   );
-  render(<RouterProvider router={router} />);
+  render(<RouterProvider router={router} />, { wrapper: CartProvider });
   return router;
+}
+
+// A vitrine tem duas regiões "status": o resumo da contagem e o aviso do
+// carrinho. O resumo é encontrado pelo texto da contagem.
+function getResultsSummary(): HTMLElement {
+  const summary = screen.getByText(
+    /^\d+ (item|itens|produto encontrado|produtos encontrados)$/,
+  );
+  // Precisa continuar sendo região "status" para o leitor de tela anunciar.
+  expect(summary).toHaveAttribute('role', 'status');
+  return summary;
 }
 
 function getProductNames(): string[] {
@@ -99,7 +112,7 @@ describe('ProductShowcase', () => {
       'Mouse Simples com Fio',
       'Caixinha de Som BT',
     ]);
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(getResultsSummary()).toHaveTextContent(
       '2 produtos encontrados em Eletrônicos',
     );
     expect(screen.getByRole('button', { name: 'Eletrônicos' })).toHaveAttribute(
@@ -158,7 +171,7 @@ describe('ProductShowcase', () => {
       await screen.findByRole('heading', { name: 'Resultados da busca' }),
     ).toBeInTheDocument();
     expect(getProductNames()).toEqual(['Casaco de Lã']);
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(getResultsSummary()).toHaveTextContent(
       '1 produto encontrado para "la"',
     );
   });
@@ -172,7 +185,7 @@ describe('ProductShowcase', () => {
       await screen.findByRole('heading', { name: 'Eletrônicos' }),
     ).toBeInTheDocument();
     expect(getProductNames()).toEqual(['Caixinha de Som BT']);
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(getResultsSummary()).toHaveTextContent(
       '1 produto encontrado para "som" em Eletrônicos',
     );
   });
@@ -196,7 +209,7 @@ describe('ProductShowcase', () => {
     expect(
       await screen.findByRole('heading', { name: 'Todos os produtos' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('4 itens');
+    expect(getResultsSummary()).toHaveTextContent('4 itens');
     expect(
       screen.queryByRole('button', { name: /Remover busca/ }),
     ).not.toBeInTheDocument();
@@ -251,6 +264,70 @@ describe('ProductShowcase', () => {
       'Mouse Simples com Fio',
       'Caixinha de Som BT',
     ]);
+  });
+
+  it('adds a product to the cart from its card and stays on the showcase', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse(catalogProducts);
+    const router = renderShowcase();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Adicionar Caixinha de Som BT ao carrinho',
+      }),
+    );
+
+    expect(router.state.location.pathname).toBe('/');
+    expect(
+      screen.getByRole('button', {
+        name: 'Remover Caixinha de Som BT do carrinho',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Caixinha de Som BT adicionado ao carrinho'),
+    ).toHaveAttribute('role', 'status');
+    expect(loadCartItems()).toEqual([
+      { productId: catalogProducts[2].id, quantity: 1 },
+    ]);
+  });
+
+  it('removes the product when its cart button is used again', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse(catalogProducts);
+    renderShowcase();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Adicionar Anel Dourado ao carrinho',
+      }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Remover Anel Dourado do carrinho' }),
+    );
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Adicionar Anel Dourado ao carrinho',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Anel Dourado removido do carrinho'),
+    ).toHaveAttribute('role', 'status');
+  });
+
+  it('shows the products already in the saved cart as added', async () => {
+    saveCartItems([{ productId: catalogProducts[0].id, quantity: 1 }]);
+    mockCatalogResponse(catalogProducts);
+    renderShowcase();
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Remover Casaco de Lã do carrinho',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('button', { name: /^Adicionar .* ao carrinho$/ }),
+    ).toHaveLength(3);
   });
 
   it('tells the customer when the catalog has no products yet', async () => {

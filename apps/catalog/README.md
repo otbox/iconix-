@@ -13,14 +13,14 @@ A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend 
 
 ## Rotas
 
-| Caminho                | Página               | Situação                      |
-| ---------------------- | -------------------- | ----------------------------- |
-| `/`                    | `HomePage`           | vitrine com filtro e busca    |
-| `/categorias`          | `CategoriesPage`     | em construção                 |
-| `/carrinho`            | `CartPage`           | em construção                 |
-| `/perfil`              | `ProfilePage`        | em construção                 |
-| `/produtos/:productId` | `ProductDetailsPage` | foto, nome, preço e descrição |
-| qualquer outro         | `NotFoundPage`       | 404                           |
+| Caminho                | Página               | Situação                       |
+| ---------------------- | -------------------- | ------------------------------ |
+| `/`                    | `HomePage`           | vitrine com filtro e busca     |
+| `/categorias`          | `CategoriesPage`     | em construção                  |
+| `/carrinho`            | `CartPage`           | resumo do carrinho com o total |
+| `/perfil`              | `ProfilePage`        | em construção                  |
+| `/produtos/:productId` | `ProductDetailsPage` | foto, nome, preço e descrição  |
+| qualquer outro         | `NotFoundPage`       | 404                            |
 
 Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
 
@@ -52,12 +52,26 @@ src/
 ├── index.css         # tokens de design (cores, espaçamentos) e estilos globais
 ├── components/       # componentes genéricos (layout, header, botão, navegação)
 ├── features/         # código de cada domínio do catálogo
+│   ├── cart/         # estado do carrinho (CartProvider e useCart), salvo no navegador
 │   └── products/     # tipos, chamadas à API, hooks e componentes de produto
 ├── pages/            # uma pasta por página/rota; só junta as features
 └── services/         # cliente HTTP do backend
 ```
 
 Cada componente fica na própria pasta, junto com o `.module.css`, o teste e os hooks que só ele usa. Quando um assunto cresce (como produtos), ele ganha uma pasta em `features/` com tudo o que é dele, em vez de espalhar arquivos por `components/` e `services/`.
+
+## Carrinho
+
+O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em volta do header e das páginas, então qualquer um deles pode usar o hook `useCart` (`items`, `addItem`, `removeItem`, `changeItemQuantity`).
+
+- Cada item guarda só o id do produto e a quantidade. Nome, foto e preço vêm sempre da lista atual do catálogo, para não mostrar um preço antigo.
+- O carrinho é salvo no `localStorage` do navegador, na chave `loja-es:carrinho:v1`, e continua lá depois de recarregar a página.
+- Se o valor salvo estiver inválido, o carrinho começa vazio e o valor inválido é substituído. Se o navegador bloquear o `localStorage` (cookies desativados, por exemplo), o carrinho funciona só em memória e se perde ao recarregar.
+- `changeItemQuantity` aceita só números inteiros a partir de 1 e lança `RangeError` na hora para outros valores. Para tirar um produto, use `removeItem`.
+- Adicionar um produto que já está no carrinho não duplica o item.
+- A página `/carrinho` junta os itens com a lista atual do catálogo (`buildCartSummary`) e soma o total estimado em centavos. Um produto que saiu do catálogo aparece numa linha à parte, fora do total, com o botão "Remover".
+- O botão "Pedir" monta o pedido (`CartOrder`, em `cartOrder.ts`: produtos que ainda estão no catálogo, com nome, quantidade e preço em centavos, mais o total) e chama `placeOrder`, o ponto de integração com a US-08. Por enquanto `placeOrder` só devolve um aviso de que o envio pelo WhatsApp está em construção.
+- Nos testes, use `CartProvider` como `wrapper` do Testing Library. Para começar com itens, chame `saveCartItems` antes de renderizar. O `setupTests.ts` limpa o `localStorage` depois de cada teste.
 
 ## Chamando o backend
 
