@@ -206,6 +206,32 @@ describe('routes', () => {
     );
   });
 
+  it('counts the products added to the cart in the navigation', async () => {
+    const user = userEvent.setup();
+    mockCatalog([coat, speaker]);
+    renderAt(ROUTE_PATHS.home);
+
+    expect(screen.getByRole('link', { name: 'Carrinho' })).toBeInTheDocument();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: `Adicionar ${coat.name} ao carrinho`,
+      }),
+    );
+    expect(
+      screen.getByRole('link', { name: 'Carrinho, 1 item' }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: `Adicionar ${speaker.name} ao carrinho`,
+      }),
+    );
+    expect(
+      screen.getByRole('link', { name: 'Carrinho, 2 itens' }),
+    ).toBeInTheDocument();
+  });
+
   it('marks only the current page as active in the navigation', () => {
     renderAt(ROUTE_PATHS.cart);
 

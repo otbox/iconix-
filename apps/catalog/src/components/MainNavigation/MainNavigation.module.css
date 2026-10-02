@@ -52,6 +52,29 @@
   background: var(--color-primary);
 }
 
+/* Base para posicionar o selo no canto do ícone. */
+.icon {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Escuro, como o botão de produto já adicionado no card; o amarelo some no
+   item ativo do computador. */
+.badge {
+  position: absolute;
+  top: calc(-1 * var(--space-2xs));
+  right: calc(-1 * var(--space-xs));
+  display: grid;
+  place-items: center;
+  min-width: var(--badge-size);
+  height: var(--badge-size);
+  padding: 0 var(--space-2xs);
+  border-radius: var(--radius-full);
+  background: var(--color-inverse-surface);
+  color: var(--color-inverse-on-surface);
+  font: var(--font-label-md);
+}
+
 @media (min-width: 1024px) {
   .navigation {
     position: static;

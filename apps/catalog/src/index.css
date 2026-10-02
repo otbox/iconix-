@@ -114,6 +114,8 @@
   /* Botão de ícone do card (carrinho) no Figma; a área de toque também é
      ampliada até --touch-target-min. */
   --icon-button-size: 2rem;
+  /* Selo com o número de itens sobre o ícone do Carrinho na navegação. */
+  --badge-size: 1.125rem;
   /* Largura máxima dos botões empilhados nas mensagens da vitrine. */
   --actions-max-width: 20rem;
   --bottom-navigation-height: 4rem;
