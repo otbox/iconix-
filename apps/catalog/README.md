@@ -26,7 +26,7 @@ Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez
 
 ## Design system
 
-O visual segue o protótipo "Loja ES" do Figma (`material do apoio/figma`). Os tokens ficam em `src/index.css`, com os mesmos nomes do Figma (papéis de cor do Material 3):
+O visual segue o protótipo "Loja ES" do Figma (exportado em PNG na pasta `material do apoio/figma` do grupo, fora deste repositório). Os tokens ficam em `src/index.css`, com os mesmos nomes do Figma (papéis de cor do Material 3):
 
 - **Cores:** `--color-primary-container` (amarelo da marca), `--color-surface-*`, `--color-on-surface`, `--color-error` etc.
 - **Tipografia:** Plus Jakarta Sans (pacote `@fontsource-variable/plus-jakarta-sans`, sem depender do Google Fonts). Use `font: var(--font-headline-md)` e afins.
@@ -54,7 +54,7 @@ Cada componente fica na própria pasta, junto com o `.module.css`, o teste e os 
 
 ## Chamando o backend
 
-Use `requestBackend` de `src/services/backendApi.ts`, passando o caminho exatamente como o backend expõe (ex.: `/api/v1/products`). O prefixo `/backend` e o proxy do Vite (`vite.config.ts`) cuidam de levar a chamada até `VITE_API_URL` sem problema de CORS. Respostas com status de erro viram um `BackendRequestError`.
+Use `requestBackend` de `src/services/backendApi.ts`, passando o caminho exatamente como o backend expõe (ex.: `/api/v1/catalog/products`). O prefixo `/backend` e o proxy do Vite (`vite.config.ts`) cuidam de levar a chamada até `VITE_API_URL` sem problema de CORS. Respostas com status de erro viram um `BackendRequestError`.
 
 ## Scripts
 
