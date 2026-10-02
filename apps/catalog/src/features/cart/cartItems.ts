@@ -22,8 +22,9 @@ export function assertValidCartItemQuantity(quantity: number) {
 // mesma, quando nada muda), como o React espera de um estado.
 
 export function addCartItem(items: CartItem[], productId: string): CartItem[] {
-  // Adicionar de novo não duplica nem soma: a quantidade só muda pelo resumo
-  // do carrinho.
+  // Adicionar de novo não duplica nem soma: no card, o mesmo botão alterna
+  // entre adicionar e remover. A quantidade só muda por changeCartItemQuantity,
+  // que ainda não tem tela.
   if (items.some((item) => item.productId === productId)) {
     return items;
   }
