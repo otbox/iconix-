@@ -41,6 +41,14 @@ Layout responsivo: abaixo de 1024px a navegação principal é a barra de abas f
 
 A exceção são as telas de detalhe (hoje, a página do produto): no celular elas trocam o header pela barra do Figma ("← Vitrine | Detalhes do produto | perfil") e ficam sem a barra de abas. Para uma rota nova ter essa barra, basta declarar `handle: { detailsBarTitle: '...' }` nela (tipo em `src/routeHandle.ts`); o `AppLayout` lê esse valor com `useMatches`. No computador continua o header normal.
 
+## Prévia do link compartilhado e ícones
+
+Quando alguém cola o link do catálogo no WhatsApp, Instagram ou Facebook, a prévia (título, descrição e imagem) vem das tags Open Graph do `index.html`. Os robôs que montam essa prévia não executam JavaScript, por isso as tags ficam no HTML estático. A prévia é a mesma para qualquer link do catálogo; uma prévia diferente por produto exigiria renderização no servidor.
+
+- **`VITE_PUBLIC_URL`** (no `.env` do build de produção): endereço público do catálogo. O plugin `vite.public-url-plugin.ts` usa esse valor para montar as URLs absolutas de `og:url` e `og:image`, que os robôs exigem. Sem a variável, o build avisa e as URLs ficam relativas (a prévia não aparece).
+- **Imagens** em `public/`: `favicon.svg` (símbolo "L" amarelo do Figma), `apple-touch-icon.png` (180×180, ícone de "adicionar à tela inicial" do iPhone) e `og-image-v1.png` (1200×630, imagem da prévia).
+- **Trocar a imagem da prévia:** edite `brand-assets/og-image.html`, gere o PNG com o Chrome (`chrome --headless=new --window-size=1200,630 --screenshot=og-image-v2.png brand-assets/og-image.html`) e **mude o número da versão** no nome do arquivo e no `index.html`: WhatsApp e Facebook guardam a prévia em cache pelo endereço da imagem.
+
 ## Estrutura
 
 ```
