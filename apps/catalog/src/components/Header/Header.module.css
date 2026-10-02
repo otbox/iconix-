@@ -96,12 +96,13 @@
   }
 }
 
-/* Barra de detalhe do Figma (só no celular): voltar | título | perfil. */
+/* Barra de detalhe do Figma (só no celular): voltar | título | compartilhar |
+   perfil. */
 .detailsBar {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   max-width: var(--container-max);
   margin: 0 auto;
   padding: var(--space-xs) max(var(--gutter-mobile), env(safe-area-inset-right))
@@ -116,10 +117,13 @@
   }
 }
 
+/* Um pouco menor que o headline-sm do Figma para "Detalhes do produto" caber
+   ao lado do compartilhar e do perfil em telas de 375px. */
 .detailsTitle {
   overflow: hidden;
   color: var(--color-on-surface);
-  font: var(--font-headline-sm);
+  font: var(--font-body-lg);
+  font-weight: 600;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;

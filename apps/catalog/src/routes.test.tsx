@@ -205,6 +205,23 @@ describe('routes', () => {
     expect(screen.getAllByRole('link', { name: 'Vitrine' })).not.toHaveLength(
       0,
     );
+    expect(
+      screen.getByRole('button', { name: 'Compartilhar produto' }),
+    ).toBeInTheDocument();
+  });
+
+  it('offers to share a loaded product, as in the Figma', async () => {
+    mockCatalog([coat]);
+
+    renderAt(`/produtos/${coat.id}`);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: coat.name }),
+    ).toBeInTheDocument();
+    // Um na barra do celular e outro na linha de cima do computador (CSS).
+    expect(
+      screen.getAllByRole('button', { name: 'Compartilhar produto' }),
+    ).toHaveLength(2);
   });
 
   it('counts different products in the navigation, not the quantities', async () => {

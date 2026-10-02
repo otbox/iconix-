@@ -4,15 +4,18 @@
   gap: var(--space-md);
 }
 
-/* No celular o "← Vitrine" fica na barra de detalhe do header (Figma); aqui
-   ele só aparece no computador, onde o header é o da vitrine. */
-.details .backLink {
+/* No celular o "← Vitrine" e o compartilhar ficam na barra de detalhe do
+   header (Figma); aqui eles só aparecem no computador, onde o header é o da
+   vitrine. */
+.topRow {
   display: none;
 }
 
 @media (min-width: 1024px) {
-  .details .backLink {
-    display: inline-flex;
+  .topRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
 }
 
