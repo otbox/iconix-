@@ -103,6 +103,8 @@
   --control-height: 2.5rem;
   --icon-size-md: 1.25rem;
   --border-width-focus: 1.5px;
+  /* Barra que marca a aba atual da navegação (além da cor). */
+  --active-indicator-height: 0.1875rem;
   /* Largura máxima confortável para textos curtos de aviso. */
   --measure-narrow: 32ch;
   --bottom-navigation-height: 4rem;

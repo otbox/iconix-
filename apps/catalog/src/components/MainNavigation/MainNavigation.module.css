@@ -23,6 +23,7 @@
 }
 
 .link {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -36,6 +37,19 @@
 
 .link.active {
   color: var(--color-primary);
+}
+
+/* Além da cor, a aba atual ganha uma barra no topo: só a cor não basta para
+   quem não distingue bem os tons (WCAG 1.4.1). */
+.link.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 25%;
+  left: 25%;
+  height: var(--active-indicator-height);
+  border-radius: 0 0 var(--radius-full) var(--radius-full);
+  background: var(--color-primary);
 }
 
 @media (min-width: 1024px) {
@@ -69,5 +83,15 @@
   .link.active {
     color: var(--color-on-primary-container);
     background: var(--color-primary-container);
+  }
+
+  /* No computador a barra vai para baixo, dentro do item amarelo. */
+  .link.active::before {
+    top: auto;
+    right: var(--space-sm);
+    bottom: 0;
+    left: var(--space-sm);
+    border-radius: var(--radius-full) var(--radius-full) 0 0;
+    background: var(--color-on-primary-container);
   }
 }
