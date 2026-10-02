@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CatalogProduct } from '../../types.js';
 import { ProductCard } from './ProductCard.js';
 
@@ -14,12 +15,20 @@ const watch: CatalogProduct = {
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
 
-function renderCard(product: CatalogProduct) {
+function renderCard(
+  product: CatalogProduct,
+  { isInCart = false, onToggleCart = vi.fn() } = {},
+) {
   render(
     <MemoryRouter>
-      <ProductCard product={product} />
+      <ProductCard
+        product={product}
+        isInCart={isInCart}
+        onToggleCart={onToggleCart}
+      />
     </MemoryRouter>,
   );
+  return { onToggleCart };
 }
 
 describe('ProductCard', () => {
@@ -42,6 +51,29 @@ describe('ProductCard', () => {
     expect(
       screen.getByRole('link', { name: 'Relógio Simples' }),
     ).toHaveAttribute('href', `/produtos/${watch.id}`);
+  });
+
+  it('asks to add the product to the cart when it is not there yet', async () => {
+    const user = userEvent.setup();
+    const { onToggleCart } = renderCard(watch);
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Adicionar Relógio Simples ao carrinho',
+      }),
+    );
+
+    expect(onToggleCart).toHaveBeenCalledWith(watch);
+  });
+
+  it('offers to remove the product when it is already in the cart', () => {
+    renderCard(watch, { isInCart: true });
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Remover Relógio Simples do carrinho',
+      }),
+    ).toBeInTheDocument();
   });
 
   it('shows the default image for a product without photo', () => {

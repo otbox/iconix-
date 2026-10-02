@@ -111,6 +111,9 @@
      é ampliada até --touch-target-min por CSS, sem mudar o visual. */
   --chip-height: 2.25rem;
   --filter-tag-height: 1.75rem;
+  /* Botão de ícone do card (carrinho) no Figma; a área de toque também é
+     ampliada até --touch-target-min. */
+  --icon-button-size: 2rem;
   /* Largura máxima dos botões empilhados nas mensagens da vitrine. */
   --actions-max-width: 20rem;
   --bottom-navigation-height: 4rem;

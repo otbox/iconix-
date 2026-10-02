@@ -4,14 +4,24 @@ import styles from './ProductGrid.module.css';
 
 type ProductGridProps = {
   products: CatalogProduct[];
+  cartProductIds: ReadonlySet<string>;
+  onToggleCart: (product: CatalogProduct) => void;
 };
 
-export function ProductGrid({ products }: ProductGridProps) {
+export function ProductGrid({
+  products,
+  cartProductIds,
+  onToggleCart,
+}: ProductGridProps) {
   return (
     <ul className={styles.grid}>
       {products.map((product) => (
         <li key={product.id}>
-          <ProductCard product={product} />
+          <ProductCard
+            product={product}
+            isInCart={cartProductIds.has(product.id)}
+            onToggleCart={onToggleCart}
+          />
         </li>
       ))}
     </ul>
