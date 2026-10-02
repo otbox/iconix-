@@ -10,5 +10,8 @@ window.scrollTo = () => {};
 afterEach(() => {
   cleanup();
   clearCatalogProductsCache();
+  // O carrinho fica salvo no localStorage; sem limpar, um teste herdaria o
+  // carrinho do anterior.
+  localStorage.clear();
   vi.restoreAllMocks();
 });

@@ -1,4 +1,5 @@
 import { Outlet, ScrollRestoration, useMatches } from 'react-router';
+import { CartProvider } from '../../features/cart/CartProvider.js';
 import { getDetailsBarTitle } from '../../routeHandle.js';
 import { Header } from '../Header/Header.js';
 import styles from './AppLayout.module.css';
@@ -13,15 +14,19 @@ export function AppLayout() {
     ? `${styles.main} ${styles.withoutBottomNavigation}`
     : styles.main;
 
+  // O carrinho fica acima de todas as páginas (e do header, onde está o
+  // contador), então continua o mesmo ao navegar entre elas.
   return (
-    <div className={styles.layout}>
-      <Header detailsBarTitle={detailsBarTitle} />
-      <main className={mainClassName}>
-        <Outlet />
-      </main>
-      {/* Cada página nova abre no topo; ao voltar, a vitrine reaparece na
-          posição em que o cliente estava. */}
-      <ScrollRestoration />
-    </div>
+    <CartProvider>
+      <div className={styles.layout}>
+        <Header detailsBarTitle={detailsBarTitle} />
+        <main className={mainClassName}>
+          <Outlet />
+        </main>
+        {/* Cada página nova abre no topo; ao voltar, a vitrine reaparece na
+            posição em que o cliente estava. */}
+        <ScrollRestoration />
+      </div>
+    </CartProvider>
   );
 }
