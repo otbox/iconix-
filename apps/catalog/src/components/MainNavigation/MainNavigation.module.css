@@ -76,6 +76,12 @@
 }
 
 @media (min-width: 1024px) {
+  /* No computador o rótulo fica ao lado do ícone: o selo avança menos para
+     não encostar no texto "Carrinho". */
+  .badge {
+    right: calc(-1 * var(--space-2xs));
+  }
+
   .navigation {
     position: static;
     padding: 0;

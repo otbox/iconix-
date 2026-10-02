@@ -37,11 +37,15 @@ describe('MainNavigation', () => {
     },
   );
 
-  it('shows the badge only on the cart link', () => {
-    renderNavigation(2);
+  it.each(['Início', 'Categorias', 'Perfil'])(
+    'shows no badge on the %s link',
+    (label) => {
+      renderNavigation(2);
 
-    expect(screen.getByRole('link', { name: 'Início' })).toHaveTextContent(
-      /^Início$/,
-    );
-  });
+      // O nome exato prova que não há texto oculto; o conteúdo, que não há selo.
+      expect(screen.getByRole('link', { name: label })).toHaveTextContent(
+        new RegExp(`^${label}$`),
+      );
+    },
+  );
 });
