@@ -1,0 +1,51 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.title {
+  color: var(--color-on-surface);
+  font: var(--font-headline-md);
+  letter-spacing: var(--tracking-headline);
+}
+
+.summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-secondary);
+  font: var(--font-body-md);
+}
+
+/* Selo do filtro ativo ("Eletrônicos ×" no Figma); tocar remove o filtro. */
+.activeFilter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: var(--filter-tag-height);
+  padding: 0 var(--space-xs);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font: var(--font-label-lg);
+  cursor: pointer;
+}
+
+/* Amplia a área de toque até 44px de altura sem mudar o tamanho visual. */
+.activeFilter::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--filter-tag-height) - var(--touch-target-min)) / 2) 0;
+}

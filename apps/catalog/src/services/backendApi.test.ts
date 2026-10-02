@@ -2,30 +2,34 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   BACKEND_BASE_PATH,
   BackendRequestError,
-  fetchBackendHealth,
+  requestBackend,
 } from './backendApi.js';
 
-describe('fetchBackendHealth', () => {
-  it('calls the health check endpoint through the backend proxy', async () => {
+describe('requestBackend', () => {
+  it('calls the backend through the dev server proxy prefix', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response('Hello World!'));
+      .mockResolvedValue(new Response('[]'));
+    const controller = new AbortController();
 
-    const message = await fetchBackendHealth();
-
-    expect(fetchSpy).toHaveBeenCalledWith(`${BACKEND_BASE_PATH}/`, {
-      signal: undefined,
+    await requestBackend('/api/v1/catalog/products', {
+      signal: controller.signal,
     });
-    expect(message).toBe('Hello World!');
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      `${BACKEND_BASE_PATH}/api/v1/catalog/products`,
+      { signal: controller.signal },
+    );
   });
 
-  it('throws a BackendRequestError when the backend responds with an error', async () => {
+  it('throws a BackendRequestError with the status when the backend responds with an error', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(null, { status: 503 }),
     );
 
-    await expect(fetchBackendHealth()).rejects.toBeInstanceOf(
-      BackendRequestError,
-    );
+    const request = requestBackend('/api/v1/catalog/products');
+
+    await expect(request).rejects.toBeInstanceOf(BackendRequestError);
+    await expect(request).rejects.toMatchObject({ status: 503 });
   });
 });

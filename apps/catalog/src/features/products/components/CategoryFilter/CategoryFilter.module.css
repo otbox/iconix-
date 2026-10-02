@@ -1,0 +1,59 @@
+/* No celular os chips rolam na horizontal, como no Figma; no computador
+   quebram em várias linhas se não couberem. */
+.chips {
+  display: flex;
+  gap: var(--space-xs);
+  --bleed-left: max(var(--gutter-mobile), env(safe-area-inset-left));
+  --bleed-right: max(var(--gutter-mobile), env(safe-area-inset-right));
+
+  /* Sangra até a borda da tela (como no Figma), respeitando a safe-area. */
+  margin: 0 calc(var(--bleed-right) * -1) 0 calc(var(--bleed-left) * -1);
+  /* O padding vertical precisa caber a área de toque ampliada dos chips,
+     senão o overflow da rolagem horizontal corta. */
+  padding: calc((var(--touch-target-min) - var(--chip-height)) / 2)
+    var(--bleed-right) calc((var(--touch-target-min) - var(--chip-height)) / 2)
+    var(--bleed-left);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  position: relative;
+  flex-shrink: 0;
+  min-height: var(--chip-height);
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-lg);
+  letter-spacing: var(--tracking-label-lg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Amplia a área de toque até 44px de altura sem mudar o tamanho visual. */
+.chip::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--chip-height) - var(--touch-target-min)) / 2) 0;
+}
+
+.chip:hover {
+  background: var(--color-surface-container-low);
+}
+
+.chip.selected {
+  border-color: var(--color-primary-container);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+@media (min-width: 768px) {
+  .chips {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: var(--space-2xs) 0;
+    overflow-x: visible;
+  }
+}

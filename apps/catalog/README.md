@@ -9,20 +9,22 @@ cp .env.example .env   # opcional: só se o backend não estiver em http://local
 pnpm dev:catalog       # na raiz do repo — sobe em http://localhost:5175
 ```
 
-Para a chamada de teste da página inicial funcionar, o backend também precisa estar rodando (`pnpm dev:backend`). Sem ele, a página mostra que não conseguiu conectar.
+A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend também precisa estar rodando (`pnpm dev:backend`). Sem ele, a página mostra uma mensagem de erro com o botão "Tentar novamente".
 
 ## Rotas
 
-| Caminho                | Página               | Situação          |
-| ---------------------- | -------------------- | ----------------- |
-| `/`                    | `HomePage`           | status do backend |
-| `/categorias`          | `CategoriesPage`     | em construção     |
-| `/carrinho`            | `CartPage`           | em construção     |
-| `/perfil`              | `ProfilePage`        | em construção     |
-| `/produtos/:productId` | `ProductDetailsPage` | em construção     |
-| qualquer outro         | `NotFoundPage`       | 404               |
+| Caminho                | Página               | Situação                         |
+| ---------------------- | -------------------- | -------------------------------- |
+| `/`                    | `HomePage`           | vitrine com filtro por categoria |
+| `/categorias`          | `CategoriesPage`     | em construção                    |
+| `/carrinho`            | `CartPage`           | em construção                    |
+| `/perfil`              | `ProfilePage`        | em construção                    |
+| `/produtos/:productId` | `ProductDetailsPage` | em construção                    |
+| qualquer outro         | `NotFoundPage`       | 404                              |
 
 Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
+
+A categoria selecionada na vitrine fica na URL (`/?categoria=Eletrônicos`), para o botão "voltar" funcionar e para dar para compartilhar o link já filtrado.
 
 ## Design system
 
@@ -45,12 +47,14 @@ src/
 ├── routes.tsx        # árvore de rotas (reaproveitada nos testes)
 ├── routePaths.ts     # caminhos de cada página
 ├── index.css         # tokens de design (cores, espaçamentos) e estilos globais
-├── components/       # componentes reutilizáveis (layout, header, status do backend)
-├── pages/            # uma pasta por página/rota
-└── services/         # comunicação com o backend
+├── components/       # componentes genéricos (layout, header, botão, navegação)
+├── features/         # código de cada domínio do catálogo
+│   └── products/     # tipos, chamadas à API, hooks e componentes de produto
+├── pages/            # uma pasta por página/rota; só junta as features
+└── services/         # cliente HTTP do backend
 ```
 
-Cada componente fica na própria pasta, junto com o `.module.css`, o teste e os hooks que só ele usa.
+Cada componente fica na própria pasta, junto com o `.module.css`, o teste e os hooks que só ele usa. Quando um assunto cresce (como produtos), ele ganha uma pasta em `features/` com tudo o que é dele, em vez de espalhar arquivos por `components/` e `services/`.
 
 ## Chamando o backend
 
