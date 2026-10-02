@@ -44,7 +44,7 @@ Este MR não muda o backend. O backend que ainda está na branch principal pode 
 | Campo | Regra |
 | --- | --- |
 | `name` | Obrigatório, até 150 caracteres |
-| `category` | Obrigatória, uma das categorias aceitas pela API |
+| `category` | Enviada sempre; `Outros` é o padrão, podendo ser alterado no formulário |
 | `sellingPrice` | Obrigatório, inteiro positivo em centavos |
 | `costPrice` | Opcional, inteiro em centavos maior ou igual a zero; vazio é omitido |
 | `description` | Opcional, até 2.000 caracteres |

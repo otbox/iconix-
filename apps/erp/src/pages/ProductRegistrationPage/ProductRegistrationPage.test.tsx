@@ -66,6 +66,7 @@ describe('ProductRegistrationPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Produto cadastrado com sucesso',
     );
+    expect(screen.getByLabelText('Categoria')).toHaveValue('Outros');
   });
 
   it.each(['', '0,00'])('accepts an optional cost of "%s"', async (cost) => {
@@ -73,7 +74,6 @@ describe('ProductRegistrationPage', () => {
     createProductMock.mockResolvedValue({ name: 'Café' });
     renderPage();
     await user.type(screen.getByLabelText('Nome do produto'), 'Café');
-    await user.selectOptions(screen.getByLabelText('Categoria'), 'Alimentos');
     await user.type(screen.getByLabelText('Preço de venda'), '10,00');
     if (cost) await user.type(screen.getByLabelText(/Preço de custo/), cost);
     await user.upload(
@@ -84,9 +84,10 @@ describe('ProductRegistrationPage', () => {
     await waitFor(() => expect(createProductMock).toHaveBeenCalledOnce());
     const data = createProductMock.mock.calls[0][0] as FormData;
     expect(data.get('costPrice')).toBe(cost ? '0' : null);
+    expect(data.get('category')).toBe('Outros');
   });
 
-  it('requires category and image before calling the API', async () => {
+  it('requires an image before calling the API', async () => {
     renderPage();
     fireEvent.change(screen.getByLabelText('Preço de venda'), {
       target: { value: '19,90' },
@@ -94,13 +95,6 @@ describe('ProductRegistrationPage', () => {
     const form = screen
       .getByRole('button', { name: 'Cadastrar produto' })
       .closest('form')!;
-    fireEvent.submit(form);
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Selecione uma categoria',
-    );
-    fireEvent.change(screen.getByLabelText('Categoria'), {
-      target: { value: 'Alimentos' },
-    });
     fireEvent.submit(form);
     expect(screen.getByRole('alert')).toHaveTextContent('Selecione uma imagem');
     expect(createProductMock).not.toHaveBeenCalled();

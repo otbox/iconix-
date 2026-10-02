@@ -185,8 +185,12 @@ export function ProductRegistrationPage() {
 
             <div className={styles.field}>
               <label htmlFor="category">Categoria</label>
-              <select id="category" name="category" defaultValue="" required>
-                <option value="">Selecione uma categoria</option>
+              <select
+                id="category"
+                name="category"
+                defaultValue="Outros"
+                required
+              >
                 {PRODUCT_CATEGORIES.map((category) => (
                   <option key={category} value={category}>
                     {category}
