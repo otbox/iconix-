@@ -6,6 +6,11 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "build/**"]
     },
+    "catalog#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**"]
+    },
     "pdv#build": {
       "dependsOn": ["^build", "pdv-local-api#build"],
       "outputs": ["dist/**", "src-tauri/target/**"]
