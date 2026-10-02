@@ -13,6 +13,14 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd());
   const backendUrl = env.VITE_API_URL || DEFAULT_BACKEND_URL;
 
+  // No build de produção o catálogo chama o backend direto pela VITE_API_URL
+  // (ver src/services/backendApi.ts). Sem ela, as chamadas vão para /backend.
+  if (mode === 'production' && !env.VITE_API_URL) {
+    console.warn(
+      'VITE_API_URL não definida: o catálogo publicado vai chamar /backend, que só funciona se a hospedagem repassar esse caminho para o backend.',
+    );
+  }
+
   return {
     plugins: [react()],
     server: {
