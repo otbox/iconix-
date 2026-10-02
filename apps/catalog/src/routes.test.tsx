@@ -6,6 +6,31 @@ import { ROUTE_PATHS } from './routePaths.js';
 import { routes } from './routes.js';
 import type { CatalogProduct } from './features/products/types.js';
 
+// Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
+const coat: CatalogProduct = {
+  id: '00000000-0000-4000-8000-000000000001',
+  name: 'Casaco de Lã',
+  category: 'Vestuário',
+  sellingPrice: 8990,
+  description: null,
+  imageUrl: null,
+};
+
+const speaker: CatalogProduct = {
+  id: '00000000-0000-4000-8000-000000000002',
+  name: 'Caixinha de Som BT',
+  category: 'Eletrônicos',
+  sellingPrice: 9990,
+  description: null,
+  imageUrl: null,
+};
+
+function mockCatalog(products: CatalogProduct[]) {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+    Promise.resolve(new Response(JSON.stringify(products))),
+  );
+}
+
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<RouterProvider router={router} />);
@@ -23,6 +48,7 @@ describe('routes', () => {
 
   it('searching from another page opens the showcase with the results', async () => {
     const user = userEvent.setup();
+    mockCatalog([coat, speaker]);
     const router = renderAt(ROUTE_PATHS.cart);
 
     await user.type(
@@ -33,8 +59,42 @@ describe('routes', () => {
     expect(router.state.location.pathname).toBe(ROUTE_PATHS.home);
     expect(router.state.location.search).toBe('?busca=casaco');
     expect(
+      await screen.findByRole('heading', { name: 'Resultados da busca' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: coat.name })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: speaker.name }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the focus in the search field while the term is erased', async () => {
+    const user = userEvent.setup();
+    mockCatalog([coat, speaker]);
+    renderAt('/?busca=som');
+    const searchField = screen.getByRole('searchbox', {
+      name: 'Buscar produto',
+    });
+
+    await user.click(searchField);
+    await user.keyboard('{Backspace}{Backspace}{Backspace}');
+
+    expect(searchField).toHaveFocus();
+    await user.keyboard('casaco');
+    expect(searchField).toHaveValue('casaco');
+  });
+
+  it('clears the search field when "Limpar busca" is used', async () => {
+    const user = userEvent.setup();
+    mockCatalog([coat, speaker]);
+    renderAt('/?busca=perfume');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Limpar busca' }),
+    );
+
+    expect(
       screen.getByRole('searchbox', { name: 'Buscar produto' }),
-    ).toHaveValue('casaco');
+    ).toHaveValue('');
   });
 
   it('renders the showcase as the home page inside the layout', async () => {

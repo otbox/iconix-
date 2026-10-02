@@ -118,15 +118,21 @@ export function ProductShowcase() {
               </button>
             )}
             {category && (
-              <button
-                type="button"
-                className={styles.activeFilter}
-                aria-label={`Remover filtro ${category}`}
-                onClick={() => selectCategory(null)}
-              >
-                {category}
-                <X size={14} />
-              </button>
+              <>
+                {/* Conector visível como no Figma ('N produtos encontrados em
+                    [Eletrônicos ×]'); o leitor de tela já ouve a frase
+                    completa na região status. */}
+                <span aria-hidden="true">em</span>
+                <button
+                  type="button"
+                  className={styles.activeFilter}
+                  aria-label={`Remover filtro ${category}`}
+                  onClick={() => selectCategory(null)}
+                >
+                  {category}
+                  <X size={14} />
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -148,7 +154,7 @@ export function ProductShowcase() {
             )}
             {category && (
               <Button
-                variant={searchTerm ? 'outline' : 'primary'}
+                variant={searchTerm ? 'tonal' : 'primary'}
                 onClick={() => selectCategory(null)}
               >
                 Ver todas as categorias

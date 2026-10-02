@@ -22,6 +22,32 @@ describe('SearchBar', () => {
     expect(onSearch).toHaveBeenCalledWith('caixinha');
   });
 
+  it('keeps what was typed after erasing while the URL catches up', async () => {
+    const user = userEvent.setup();
+    const onSearch = vi.fn();
+    const { rerender } = render(
+      <SearchBar searchTerm="som" onSearch={onSearch} />,
+    );
+    const searchField = screen.getByRole('searchbox');
+
+    await user.clear(searchField);
+    await user.type(searchField, 'mouse');
+    // Só agora a URL (e a prop) refletem a busca limpa.
+    rerender(<SearchBar searchTerm="" onSearch={onSearch} />);
+
+    expect(searchField).toHaveValue('mouse');
+  });
+
+  it('follows the URL when the search changes from outside', () => {
+    const { rerender } = render(
+      <SearchBar searchTerm="som" onSearch={vi.fn()} />,
+    );
+
+    rerender(<SearchBar searchTerm="" onSearch={vi.fn()} />);
+
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+  });
+
   it('clears the search as soon as the field is emptied', async () => {
     const user = userEvent.setup();
     const onSearch = vi.fn();

@@ -178,10 +178,46 @@ describe('ProductShowcase', () => {
     mockCatalogResponse(catalogProducts);
     const router = renderShowcase('/?busca=o');
 
-    await user.click(await screen.findByRole('button', { name: 'Bijuterias' }));
+    await user.click(await screen.findByRole('button', { name: 'Outros' }));
 
     expect(getProductNames()).toEqual(['Anel Dourado']);
-    expect(router.state.location.search).toBe('?busca=o&categoria=Bijuterias');
+    expect(router.state.location.search).toBe('?busca=o&categoria=Outros');
+  });
+
+  it('ignores a search made only of spaces in the URL', async () => {
+    mockCatalogResponse(catalogProducts);
+
+    renderShowcase('/?busca=%20%20');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Todos os produtos' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('4 itens');
+    expect(
+      screen.queryByRole('button', { name: /Remover busca/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not add a history entry when the active filter is chosen again', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse(catalogProducts);
+    const router = renderShowcase();
+    const initialKey = router.state.location.key;
+
+    await user.click(await screen.findByRole('button', { name: 'Todos' }));
+
+    expect(router.state.location.key).toBe(initialKey);
+  });
+
+  it('shows the "em" connector before the category badge, as in the Figma', async () => {
+    mockCatalogResponse(catalogProducts);
+
+    renderShowcase('/?categoria=Eletr%C3%B4nicos');
+
+    const badge = await screen.findByRole('button', {
+      name: 'Remover filtro Eletrônicos',
+    });
+    expect(badge.previousElementSibling).toHaveTextContent('em');
   });
 
   it('offers "Limpar busca" when the search finds nothing', async () => {
