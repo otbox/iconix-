@@ -13,14 +13,14 @@ A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend 
 
 ## Rotas
 
-| Caminho                | Página               | Situação                      |
-| ---------------------- | -------------------- | ----------------------------- |
-| `/`                    | `HomePage`           | vitrine com filtro e busca    |
-| `/categorias`          | `CategoriesPage`     | em construção                 |
-| `/carrinho`            | `CartPage`           | em construção                 |
-| `/perfil`              | `ProfilePage`        | em construção                 |
-| `/produtos/:productId` | `ProductDetailsPage` | foto, nome, preço e descrição |
-| qualquer outro         | `NotFoundPage`       | 404                           |
+| Caminho                | Página               | Situação                       |
+| ---------------------- | -------------------- | ------------------------------ |
+| `/`                    | `HomePage`           | vitrine com filtro e busca     |
+| `/categorias`          | `CategoriesPage`     | em construção                  |
+| `/carrinho`            | `CartPage`           | resumo do carrinho com o total |
+| `/perfil`              | `ProfilePage`        | em construção                  |
+| `/produtos/:productId` | `ProductDetailsPage` | foto, nome, preço e descrição  |
+| qualquer outro         | `NotFoundPage`       | 404                            |
 
 Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
 
@@ -69,6 +69,7 @@ O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em 
 - Se o valor salvo estiver inválido, o carrinho começa vazio e o valor inválido é substituído. Se o navegador bloquear o `localStorage` (cookies desativados, por exemplo), o carrinho funciona só em memória e se perde ao recarregar.
 - `changeItemQuantity` aceita só números inteiros a partir de 1 e lança `RangeError` na hora para outros valores. Para tirar um produto, use `removeItem`.
 - Adicionar um produto que já está no carrinho não duplica o item.
+- A página `/carrinho` junta os itens com a lista atual do catálogo (`buildCartSummary`) e soma o total estimado em centavos. Um produto que saiu do catálogo aparece numa linha à parte, fora do total, com o botão "Remover".
 - Nos testes, use `CartProvider` como `wrapper` do Testing Library. Para começar com itens, chame `saveCartItems` antes de renderizar. O `setupTests.ts` limpa o `localStorage` depois de cada teste.
 
 ## Chamando o backend
