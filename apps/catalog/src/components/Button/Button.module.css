@@ -49,3 +49,12 @@
 .outline:hover:not(:disabled) {
   background: var(--color-surface-container-low);
 }
+
+.tonal {
+  background: var(--color-surface-container);
+  color: var(--color-on-surface);
+}
+
+.tonal:hover:not(:disabled) {
+  background: var(--color-surface-container-high);
+}

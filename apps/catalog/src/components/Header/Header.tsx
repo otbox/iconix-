@@ -1,5 +1,6 @@
 import { User } from 'lucide-react';
 import { Link } from 'react-router';
+import { useCatalogFilters } from '../../features/products/hooks/useCatalogFilters.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
 import { MainNavigation } from '../MainNavigation/MainNavigation.js';
 import { SearchBar } from '../SearchBar/SearchBar.js';
@@ -13,6 +14,7 @@ type HeaderProps = {
 };
 
 export function Header({ detailsBarTitle }: HeaderProps) {
+  const { searchTerm, search } = useCatalogFilters();
   const contentClassName = detailsBarTitle
     ? `${styles.content} ${styles.desktopOnly}`
     : styles.content;
@@ -34,7 +36,7 @@ export function Header({ detailsBarTitle }: HeaderProps) {
         </Link>
 
         <div className={styles.search}>
-          <SearchBar />
+          <SearchBar searchTerm={searchTerm} onSearch={search} />
         </div>
 
         <MainNavigation className={styles.navigation} />
