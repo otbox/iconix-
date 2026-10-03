@@ -29,11 +29,19 @@ services:
       - '${MINIO_CONSOLE_PORT:-9001}:9001'
     volumes:
       - minio_data:/data
-    healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
-      interval: 5s
-      timeout: 5s
-      retries: 5
+
+  # Cria o bucket na subida. A imagem da Chainguard não tem shell nem curl, então
+  # o alias do mc vem de MC_HOST_local e, em vez de healthcheck, o serviço
+  # tenta de novo (on-failure) até o MinIO aceitar conexões.
+  minio-init:
+    image: cgr.dev/chainguard/minio-client:latest
+    depends_on:
+      - minio
+    restart: on-failure
+    environment:
+      MC_HOST_local: http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@minio:9000
+    entrypoint: ['mc']
+    command: ['mb', '--ignore-existing', 'local/${MINIO_BUCKET}']
 
 volumes:
   postgres_data:
