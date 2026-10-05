@@ -28,3 +28,14 @@ export function parsePriceToCents(value: string): number | undefined {
   const cents = Math.round(amount * 100);
   return Number.isSafeInteger(cents) ? cents : undefined;
 }
+
+/**
+ * Centavos no formato que o campo de preço aceita de volta ("1.234,56"),
+ * para a edição abrir com o preço atual do produto.
+ */
+export function formatCentsForInput(cents: number): string {
+  return (cents / 100).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}

@@ -2,16 +2,30 @@ import { useEffect, useRef } from 'react';
 import styles from './DiscardConfirmDialog.module.css';
 
 interface DiscardConfirmDialogProps {
+  // Na edição, o que se perde são as alterações, não o produto.
+  editing: boolean;
   // A foto é o que mais custa refazer: o aviso diz quando ela vai junto.
   hasPhoto: boolean;
   onKeepEditing: () => void;
   onDiscard: () => void;
 }
 
-// Pergunta, por cima do formulário de cadastro, se a pessoa quer mesmo
+function describeLoss(editing: boolean, hasPhoto: boolean): string {
+  if (editing) {
+    return hasPhoto
+      ? 'As alterações e a foto nova serão perdidas. O produto continua como estava.'
+      : 'As alterações serão perdidas. O produto continua como estava.';
+  }
+  return hasPhoto
+    ? 'Os dados preenchidos e a foto do produto serão perdidos.'
+    : 'Os dados preenchidos serão perdidos.';
+}
+
+// Pergunta, por cima do formulário do produto, se a pessoa quer mesmo
 // fechar e perder o que preencheu. O Esc é tratado pelo ProductModal, que
 // já escuta o teclado.
 export function DiscardConfirmDialog({
+  editing,
   hasPhoto,
   onKeepEditing,
   onDiscard,
@@ -50,12 +64,10 @@ export function DiscardConfirmDialog({
         onKeyDown={handleKeyDown}
       >
         <h2 id="discard-confirm-title" className={styles.title}>
-          Descartar o cadastro?
+          {editing ? 'Descartar as alterações?' : 'Descartar o cadastro?'}
         </h2>
         <p id="discard-confirm-description" className={styles.description}>
-          {hasPhoto
-            ? 'Os dados preenchidos e a foto do produto serão perdidos.'
-            : 'Os dados preenchidos serão perdidos.'}
+          {describeLoss(editing, hasPhoto)}
         </p>
         <div className={styles.actions}>
           <button

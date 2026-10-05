@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePriceToCents } from './priceInput.js';
+import { formatCentsForInput, parsePriceToCents } from './priceInput.js';
 
 describe('parsePriceToCents', () => {
   it.each([
@@ -29,5 +29,17 @@ describe('parsePriceToCents', () => {
     '99999999999999999999',
   ])('rejects invalid money: %s', (value) => {
     expect(parsePriceToCents(value)).toBeUndefined();
+  });
+});
+
+describe('formatCentsForInput', () => {
+  it.each([
+    [1990, '19,90'],
+    [5, '0,05'],
+    [123456, '1.234,56'],
+    [2147483647, '21.474.836,47'],
+  ])('mostra %i centavos como %s, que o campo lê de volta', (cents, text) => {
+    expect(formatCentsForInput(cents)).toBe(text);
+    expect(parsePriceToCents(text)).toBe(cents);
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useProducts } from '../../../application/product/useProducts.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { ProductModal } from '../../components/ProductModal/ProductModal.js';
@@ -165,9 +165,10 @@ function IconImage() {
 
 interface ProductRowProps {
   product: Product;
+  onEdit: (product: Product) => void;
 }
 
-function ProductRow({ product }: ProductRowProps) {
+function ProductRow({ product, onEdit }: ProductRowProps) {
   return (
     <tr className={styles.tableRow}>
       <td className={styles.checkboxCell}>
@@ -244,10 +245,13 @@ function ProductRow({ product }: ProductRowProps) {
       {/* Ações */}
       <td>
         <div className={styles.actions}>
+          {/* O nome do produto no rótulo diz ao leitor de tela qual linha o
+              botão edita. */}
           <button
             className={styles.actionBtn}
             title="Editar"
-            aria-label="Editar produto"
+            aria-label={`Editar ${product.name}`}
+            onClick={() => onEdit(product)}
           >
             <IconEdit />
           </button>
@@ -267,26 +271,51 @@ function ProductRow({ product }: ProductRowProps) {
 export function ProductsPage() {
   const { products, loading, error, refetch } = useProducts();
   const [showModal, setShowModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [feedback, setFeedback] = useState<ToastMessage | null>(null);
   // Estável: o aviso reinicia a contagem para sumir se ela mudar.
   const dismissFeedback = useCallback(() => setFeedback(null), []);
 
   // O formulário fecha ao salvar; sem o aviso, não fica claro que deu certo.
-  function handleProductCreated() {
+  function handleProductSaved(text: string) {
     refetch();
     setFeedback((prev) => ({
       id: (prev?.id ?? 0) + 1,
-      text: 'Produto cadastrado',
+      text,
     }));
   }
 
+  // O produto novo entra no topo da lista: a página volta para a primeira,
+  // onde ele aparece junto com o aviso.
+  function handleProductCreated() {
+    setPage(1);
+    handleProductSaved('Produto cadastrado');
+  }
+
+  // O produto em edição foi excluído (em outra aba ou por outra pessoa): a
+  // lista recarrega sem ele. O foco vai para o título, porque o "Editar"
+  // que abriu o formulário sai da lista junto com o produto.
+  function handleEditedProductGone() {
+    refetch();
+    titleRef.current?.focus();
+  }
+
+  // A categoria filtrada continua entre as opções mesmo quando nenhum
+  // produto a tem mais (o último mudou de categoria ou saiu da lista). Fora
+  // das opções, o campo mostraria "Todas as categorias" com a lista vazia.
   const categories = useMemo(
-    () => Array.from(new Set(products.map((p) => p.category))).sort(),
-    [products],
+    () =>
+      Array.from(
+        new Set(
+          [...products.map((p) => p.category), categoryFilter].filter(Boolean),
+        ),
+      ).sort(),
+    [products, categoryFilter],
   );
 
   const filtered = useMemo(() => {
@@ -301,6 +330,10 @@ export function ProductsPage() {
   }, [products, search, categoryFilter, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  // A lista encolhe quando um produto editado sai do filtro ou da lista: a
+  // página guardada acompanha a última que sobrou, para "Anterior" e um novo
+  // crescimento da lista não partirem de uma página que não existe mais.
+  if (page > totalPages) setPage(totalPages);
   const currentPage = Math.min(page, totalPages);
   const pageItems = filtered.slice(
     (currentPage - 1) * PAGE_SIZE,
@@ -344,7 +377,7 @@ export function ProductsPage() {
         <button
           className={styles.pageBtn}
           disabled={currentPage === 1}
-          onClick={() => setPage((p) => p - 1)}
+          onClick={() => setPage(currentPage - 1)}
         >
           Anterior
         </button>
@@ -366,7 +399,7 @@ export function ProductsPage() {
         <button
           className={styles.pageBtn}
           disabled={currentPage === totalPages}
-          onClick={() => setPage((p) => p + 1)}
+          onClick={() => setPage(currentPage + 1)}
         >
           Próxima
         </button>
@@ -379,7 +412,7 @@ export function ProductsPage() {
       {/* ── Cabeçalho ── */}
       <div className={styles.header}>
         <div className={styles.headerLeft}>
-          <h1 className={styles.pageTitle}>
+          <h1 ref={titleRef} className={styles.pageTitle} tabIndex={-1}>
             Catálogo de Produtos
             <br />& Gestão de Preços
           </h1>
@@ -568,7 +601,11 @@ export function ProductsPage() {
             {!loading &&
               !error &&
               pageItems.map((product) => (
-                <ProductRow key={product.id} product={product} />
+                <ProductRow
+                  key={product.id}
+                  product={product}
+                  onEdit={setEditingProduct}
+                />
               ))}
           </tbody>
         </table>
@@ -629,6 +666,17 @@ export function ProductsPage() {
         <ProductModal
           onClose={() => setShowModal(false)}
           onSuccess={handleProductCreated}
+        />
+      )}
+      {/* A key remonta o formulário quando outro produto é aberto: os campos
+          começam com os dados dele, e não com os do produto anterior. */}
+      {editingProduct && (
+        <ProductModal
+          key={editingProduct.id}
+          product={editingProduct}
+          onClose={() => setEditingProduct(null)}
+          onSuccess={() => handleProductSaved('Produto atualizado')}
+          onProductGone={handleEditedProductGone}
         />
       )}
 
