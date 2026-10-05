@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useCreateProduct } from '../../../application/product/useCreateProduct.js';
+import { useUpdateProduct } from '../../../application/product/useUpdateProduct.js';
+import type { Product } from '../../../domain/product/product.types.js';
 import { CategoryField } from './CategoryField.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
 import { parsePriceToCents } from './priceInput.js';
+import { buildProductChanges, toProductFormText } from './productEdit.js';
 import {
   PRODUCT_FORM_FIELDS,
   validateProductField,
@@ -21,6 +24,9 @@ import {
 import styles from './ProductModal.module.css';
 
 interface ProductModalProps {
+  // Com um produto, o formulário edita esse produto; sem ele, cadastra um
+  // novo.
+  product?: Product;
   onClose: () => void;
   onSuccess: () => void;
 }
@@ -66,18 +72,32 @@ const IMAGE_STATUS_TEXT: Record<ImageStatus, string> = {
   ready: 'Foto pronta.',
 };
 
-export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
-  const { create, loading, error } = useCreateProduct();
+export function ProductModal({
+  product,
+  onClose,
+  onSuccess,
+}: ProductModalProps) {
+  const isEditing = product !== undefined;
+  const creation = useCreateProduct();
+  const edition = useUpdateProduct();
+  const { loading, error } = isEditing ? edition : creation;
   const dialogRef = useRef<HTMLDivElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const formErrorRef = useRef<HTMLDivElement>(null);
 
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState('');
-  const [sellingPrice, setSellingPrice] = useState('');
-  const [costPrice, setCostPrice] = useState('');
-  const [description, setDescription] = useState('');
+  // O que os campos mostram ao abrir: vazios no cadastro, os dados do
+  // produto na edição. Também é a referência para saber se algo mudou.
+  const [initial] = useState(() => toProductFormText(product));
+  const [name, setName] = useState(initial.name);
+  const [category, setCategory] = useState(initial.category);
+  const [sellingPrice, setSellingPrice] = useState(initial.sellingPrice);
+  const [costPrice, setCostPrice] = useState(initial.costPrice);
+  const [description, setDescription] = useState(initial.description);
+  const [isActiveInCatalog, setIsActiveInCatalog] = useState(
+    initial.isActiveInCatalog,
+  );
+  // Só a foto escolhida agora. Na edição, sem foto nova, fica a atual.
   const [image, setImage] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [imageStatus, setImageStatus] = useState<ImageStatus>('idle');
@@ -100,21 +120,23 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     sellingPrice,
     costPrice,
   };
-  // Algo se perde ao fechar: um campo preenchido ou uma foto, mesmo que
-  // ainda em preparo.
+  // Algo se perde ao fechar: um campo diferente de como abriu (preenchido,
+  // no cadastro; alterado, na edição) ou uma foto, mesmo que ainda em
+  // preparo.
   const hasUnsavedData = Boolean(
-    name.trim() ||
-    category ||
-    sellingPrice.trim() ||
-    costPrice.trim() ||
-    description.trim() ||
+    name.trim() !== initial.name.trim() ||
+    category !== initial.category ||
+    sellingPrice.trim() !== initial.sellingPrice ||
+    costPrice.trim() !== initial.costPrice ||
+    description.trim() !== initial.description.trim() ||
+    isActiveInCatalog !== initial.isActiveInCatalog ||
     image ||
     preparingImage,
   );
 
   // Ao abrir, o foco vai para o diálogo e não para um campo, para o teclado
   // do celular não cobrir o formulário logo de cara. Ao fechar, ele volta
-  // para quem abriu (o botão "Novo Produto").
+  // para quem abriu (o botão "Novo Produto" ou o "Editar" da linha).
   useEffect(() => {
     const trigger = document.activeElement;
     dialogRef.current?.focus();
@@ -243,7 +265,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (preparingImage) return;
-    const errors = validateProductForm(values);
+    const errors = validateProductForm(values, { requireImage: !isEditing });
     // O campo precisa já estar marcado como inválido, e ligado à mensagem,
     // quando o foco chegar nele; senão o leitor de tela o lê sem o erro.
     flushSync(() => setFieldErrors(errors));
@@ -256,16 +278,39 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     }
 
     const sellingCents = parsePriceToCents(sellingPrice);
-    if (!image || !category || sellingCents === undefined) return;
+    const costCents = costPrice.trim()
+      ? parsePriceToCents(costPrice)
+      : undefined;
+    if (!category || sellingCents === undefined) return;
 
-    const ok = await create({
-      name: name.trim(),
-      category,
-      sellingPrice: sellingCents,
-      costPrice: costPrice.trim() ? parsePriceToCents(costPrice) : undefined,
-      description: description.trim() || undefined,
-      image,
-    });
+    let ok: boolean;
+    if (product) {
+      const changes = buildProductChanges(product, {
+        name: name.trim(),
+        category,
+        sellingPrice: sellingCents,
+        costPrice: costCents ?? 0,
+        description: description.trim(),
+        isActiveInCatalog,
+        image,
+      });
+      // Sem nada alterado, salvar é o mesmo que fechar.
+      if (Object.keys(changes).length === 0) {
+        onClose();
+        return;
+      }
+      ok = await edition.update(product.id, changes);
+    } else {
+      if (!image) return;
+      ok = await creation.create({
+        name: name.trim(),
+        category,
+        sellingPrice: sellingCents,
+        costPrice: costCents,
+        description: description.trim() || undefined,
+        image,
+      });
+    }
 
     if (ok) {
       onSuccess();
@@ -293,7 +338,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
         {/* Header */}
         <div className={styles.modalHeader}>
           <h2 className={styles.modalTitle} id="modal-title">
-            Novo Produto
+            {isEditing ? 'Editar produto' : 'Novo Produto'}
           </h2>
           <button
             className={styles.closeBtn}
@@ -319,6 +364,8 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             >
               {imagePreviewUrl ? (
                 <img src={imagePreviewUrl} alt="Prévia da foto do produto" />
+              ) : product ? (
+                <img src={product.imageUrl} alt="Foto atual do produto" />
               ) : (
                 <span className={styles.imagePreviewIcon}>
                   <svg
@@ -344,6 +391,11 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
               <span className={styles.imageHint}>
                 JPG, PNG ou WEBP · fotos grandes são reduzidas
               </span>
+              {isEditing && (
+                <span className={styles.imageHint}>
+                  Opcional: sem foto nova, fica a atual.
+                </span>
+              )}
               {/* A região fica sempre na página e só o texto muda: leitores
                   de tela (o VoiceOver do iPhone, sobretudo) costumam calar
                   uma região que já entra preenchida ou que some. */}
@@ -548,25 +600,58 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             </span>
           </div>
 
-          {/* Nota informativa — status só editável após criação */}
-          <div className={styles.infoNote}>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            Produto criado como <strong>ativo</strong> por padrão. O status pode
-            ser alterado após o cadastro.
-          </div>
+          {isEditing ? (
+            // A linha toda é o rótulo: tocar em qualquer parte dela liga ou
+            // desliga, um alvo bem maior que a chave no celular.
+            <label className={styles.toggleRow}>
+              <span className={styles.toggleLabel}>
+                <span
+                  id="product-active-in-catalog-label"
+                  className={styles.toggleTitle}
+                >
+                  Aparece no catálogo
+                </span>
+                <span
+                  id="product-active-in-catalog-hint"
+                  className={styles.toggleDesc}
+                >
+                  Desligado, o produto sai do catálogo público e continua aqui
+                  no ERP.
+                </span>
+              </span>
+              <span className={styles.toggle}>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={isActiveInCatalog}
+                  onChange={(e) => setIsActiveInCatalog(e.target.checked)}
+                  aria-labelledby="product-active-in-catalog-label"
+                  aria-describedby="product-active-in-catalog-hint"
+                />
+                <span className={styles.toggleSlider} aria-hidden="true" />
+              </span>
+            </label>
+          ) : (
+            // No cadastro o produto entra no catálogo; a chave fica na edição.
+            <div className={styles.infoNote}>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              Produto criado como <strong>ativo</strong> por padrão. O status
+              pode ser alterado após o cadastro.
+            </div>
+          )}
 
           {/* Erro global */}
           {error && (
@@ -608,7 +693,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                 >
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                Salvar produto
+                {isEditing ? 'Salvar alterações' : 'Salvar produto'}
               </>
             )}
           </button>
@@ -617,6 +702,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
 
       {confirmingDiscard && (
         <DiscardConfirmDialog
+          editing={isEditing}
           hasPhoto={Boolean(image) || preparingImage}
           onKeepEditing={() => setConfirmingDiscard(false)}
           onDiscard={onClose}

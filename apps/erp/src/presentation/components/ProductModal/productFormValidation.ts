@@ -72,11 +72,14 @@ export function validateProductField(
   }
 }
 
+// Na edição a foto é opcional: sem foto nova, fica a atual.
 export function validateProductForm(
   values: ProductFormValues,
+  { requireImage = true }: { requireImage?: boolean } = {},
 ): ProductFormErrors {
   const errors: ProductFormErrors = {};
   for (const field of PRODUCT_FORM_FIELDS) {
+    if (field === 'image' && !requireImage) continue;
     const message = validateProductField(field, values);
     if (message) errors[field] = message;
   }
