@@ -1,8 +1,25 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductsPage } from './ProductsPage.js';
 import { mockProductsBackend } from './productsTestBackend.js';
+
+// O leitor manda os dígitos quase juntos (menos de 50ms entre eles). Disparar as
+// teclas de uma vez imita isso sem depender do tempo da máquina, que com
+// muitos testes rodando juntos passava do limite e fazia o teste falhar.
+function scanBarcode(code: string) {
+  act(() => {
+    for (const key of code) fireEvent.keyDown(document.body, { key });
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+  });
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -209,7 +226,7 @@ describe('Produtos & Preços — teclas', () => {
     // O leitor manda os dígitos e o Enter de uma vez, fora de um campo.
     (document.activeElement as HTMLElement).blur();
 
-    await user.keyboard('7891033481023{Enter}');
+    scanBarcode('7891033481023');
 
     expect(
       screen.getByRole('textbox', { name: 'Buscar produtos' }),
@@ -230,10 +247,10 @@ describe('Produtos & Preços — teclas', () => {
 
   it('avisa quando o leitor lê um EAN que não está cadastrado', async () => {
     mockProductsBackend();
-    const user = await renderPage();
+    await renderPage();
     (document.activeElement as HTMLElement).blur();
 
-    await user.keyboard('7890000000000{Enter}');
+    scanBarcode('7890000000000');
 
     expect(screen.getByRole('status')).toHaveTextContent(
       'Nenhum produto com o EAN 7890000000000.',
