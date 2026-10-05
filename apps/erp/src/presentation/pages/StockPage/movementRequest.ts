@@ -7,12 +7,11 @@ import type {
   StockMovementType,
 } from '../../../domain/stock/stock.types.js';
 import { getQuantityToIdeal } from '../../../domain/stock/stockRules.js';
-
-/** As duas abas do painel: "Entrada por NF/Compra" e "Ajuste Manual / Balanço". */
-export type MovementPanelTab = 'entry' | 'adjustment';
+import type { StockPanelTab } from '../../components/StockMovementPanel/StockMovementPanel.js';
 
 export interface MovementPanelRequest {
-  tab: MovementPanelTab;
+  /** "Entrada por NF/Compra" ou "Ajuste Manual / Balanço". */
+  tab: StockPanelTab;
   /** Tipo de Operação já escolhido no painel. */
   operation: StockMovementType;
   /** Produto já escolhido; null abre o painel com o campo do código vazio. */
@@ -64,18 +63,4 @@ export function inventoryRequest(): MovementPanelRequest {
     productId: null,
     quantity: null,
   };
-}
-
-/** O que o pedido faria, para o aviso "Em breve" enquanto o painel não entra. */
-export function describeMovementRequest(
-  request: MovementPanelRequest,
-  productName: string | null,
-): string {
-  if (request.operation === 'inventory') return 'Balanço (Inventário Geral)';
-  if (!productName) return 'Nova Entrada / Ajuste';
-  if (request.operation === 'adjustment') return `Ajuste de ${productName}`;
-  if (request.quantity) {
-    return `Repor ${productName} com +${request.quantity} até o ideal`;
-  }
-  return `Entrada de ${productName}`;
 }

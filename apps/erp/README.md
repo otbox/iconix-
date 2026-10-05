@@ -182,9 +182,34 @@ A página `/estoque` segue o Figma "Gestão & Cadastro de Estoque": o que está 
 - **Movimentações (botão e F7):** lista as movimentações registradas (`GET /api/v1/stock/movements`), da mais nova para a mais antiga; pelo ⋮, só as do produto, com a última entrada. O Figma não desenha essa lista.
 - **Celular:** abaixo de 768px, os cards empilham, os filtros ficam um por linha com 44px de toque, cada produto vira um cartão (nome, SKU, situação, estoque, local, "Repor" ou "+ Entrada", "Ajuste" e ⋮) e a barra de atalhos sai. Em 360px não há rolagem lateral; os testes não medem isso (o jsdom não calcula layout), então confira no navegador.
 
-**Ligação com o painel Nova Entrada & Movimentação (#134).** Os botões que registram movimentação ("Nova Entrada / Ajuste" e F6, "Repor", "+ Entrada", "Ajuste", "Balanço" e F8) chamam uma função só, `openMovementPanel` em `StockPage.tsx`, com o pedido montado em `movementRequest.ts`: aba, tipo de operação, produto e quantidade ("Repor" pede o que falta até o ideal, +56 un na Pilha AA). Por enquanto ela só avisa "Em breve". O painel entra trocando o corpo dessa função por um estado com o pedido; ele grava pelo `registerMovement` do `useStock`, que já atualiza a linha e os cards.
+**Ligação com o painel Nova Entrada & Movimentação (#134).** Os botões que registram movimentação ("Nova Entrada / Ajuste" e F6, "Repor", "+ Entrada", "Ajuste", "Balanço" e F8) chamam uma função só, `openMovementPanel` em `StockPage.tsx`, com o pedido montado em `movementRequest.ts`: aba, tipo de operação, produto e quantidade ("Repor" pede o que falta até o ideal, +56 un na Pilha AA). A função guarda o pedido e abre o `StockMovementPanel` com ele (veja "Painel Nova Entrada & Movimentação" abaixo). O painel grava pelo `registerMovement` do `useStock` da página, então a linha e os cards mudam na hora, e o aviso ("Entrada registrada", "Ajuste registrado") sai no `StatusToast` da página.
 
 **Fixo por enquanto:** o "v2.4" da trilha, porque o ERP ainda não publica uma versão. A acurácia (98,4%) e a última contagem vêm do `stockApi`, como o resto do estoque. As categorias "Eletro", "Informática" e "Acessórios" do Figma não existem no backend, então a linha mostra a categoria real do produto.
+
+## Painel Nova Entrada & Movimentação
+
+`StockMovementPanel` (`src/presentation/components/StockMovementPanel`) é o painel lateral do Figma (frame "Html → Body") em que se registra a chegada de mercadoria por NF ou se corrige o estoque. Ele grava pelo `useStock`, então, até o backend ter o módulo de estoque, as movimentações ficam no navegador (veja "Dados provisórios").
+
+- **Abas:** "Entrada por NF/Compra" (Compra com NF-e e Devolução, que somam) e "Ajuste Manual / Balanço" (Ajuste / Quebra, que tira, e Inventário Geral, em que a quantidade é a contada). A aba acompanha a operação: escolher na grade 2×2 uma operação do outro grupo troca a aba. O Figma só desenha o nome da segunda aba; o conteúdo dela foi deduzido (os mesmos blocos, motivo no lugar da NF e "Confirmar Ajuste").
+- **1. Identificação do produto:** o campo "Código de Barras (EAN) ou SKU" sugere produtos pelo nome, pelo SKU ou pelo EAN, e o Enter escolhe (a leitura do leitor termina com Enter). Um código que não existe mostra "Produto não encontrado". O cartão mostra foto, SKU, categoria, local e a situação ("4 UN (CRÍTICO)").
+- **2. Dados da movimentação:** na compra, o número da NF-e e o fornecedor são obrigatórios; o fornecedor já vem o da última entrada do produto. A data começa em hoje e não aceita data futura. A quantidade tem − e +, e o resultado aparece ao vivo ("Estoque: 04 un + 56 un = 60 un"), com "Meta Ideal Atingida", "Acima do mínimo" ou "Ainda abaixo do mínimo". No inventário, a quantidade começa no estoque que o sistema tem.
+- **3. Custos & Precificação:** o custo unitário e o preço sugerido começam com os preços reais do produto. O custo do lote é unitário × quantidade, e a margem bruta é (preço − custo) ÷ preço. O preço sugerido serve só para a margem: o painel não muda o produto e não grava esse preço. Lote e validade (mês/ano) são opcionais.
+- **Rodapé:** com "Imprimir etiquetas térmicas..." marcada (o padrão na entrada), o navegador abre a impressão da etiqueta do produto (nome, preço, SKU e EAN) depois de gravar e de o painel fechar. A folha é a `LabelSheet` de Produtos & Preços (`presentation/components/LabelSheet`), então as duas telas imprimem a mesma etiqueta.
+- **Teclado e acessibilidade:** F6 e Enter confirmam, L e F2 levam ao código, e Esc, "ESC ×", "Cancelar" e o clique fora fecham, perguntando antes se há dados preenchidos. O foco fica preso no painel e volta para o botão que o abriu; aberto por uma tecla (F6, F8) ou com a linha fora da tela depois de gravar (filtro "Críticos"), vai para o `fallbackFocusRef`, o título da página. Sem produto escolhido, o foco já começa no código, pronto para o leitor. No celular (abaixo de 768px), o painel ocupa a tela toda, com o rodapé fixo e alvos de 44px.
+
+| Prop | Para quê |
+| --- | --- |
+| `open` | Mostra o painel. Cada abertura começa do zero e busca os produtos de novo |
+| `initialTab` | `"entry"` (padrão) ou `"adjustment"` |
+| `initialOperation` | Quando a operação não é a padrão da aba, como `"inventory"` no "Balanço" e no F8. Quando vem, decide a aba |
+| `initialProductId` | Produto já escolhido ("Repor", "+ Entrada", "Ajuste") |
+| `initialQuantity` | Quantidade já preenchida; no "Repor", `getQuantityToIdeal` (`domain/stock/stockRules.ts`), o "+56 un" da Pilha AA |
+| `stock` | O `useStock()` da página. Com ele, a linha e os cards mudam na hora em que o painel grava. Sem ele, o painel carrega o estoque sozinho e a página atualiza o dela no `onSaved` |
+| `onClose` | Fechar, gravando ou não |
+| `onSaved` | Recebe `{ item, movement, message }` antes de fechar: o estoque atualizado do produto, o que foi gravado e o aviso que a página mostra no `StatusToast` ("Entrada registrada", "Ajuste registrado") |
+| `fallbackFocusRef` | Recebe o foco ao fechar quando não há botão para onde voltar (opcional; na tela de Estoque, o título) |
+
+Na tela de Estoque: F6 e "Nova Entrada / Ajuste" abrem sem produto; "Repor" passa o produto e a quantidade até o ideal; "+ Entrada" passa o produto; "Ajuste" passa o produto e `initialTab="adjustment"`; "Balanço" e F8 passam `initialTab="adjustment"` e `initialOperation="inventory"`. Com o painel aberto, os atalhos da página ficam quietos (ele é um diálogo modal), o F6 de dentro dele confirma e o L leva ao código do painel, e não à busca da página. O painel fica sempre montado na página, com `open`, porque a etiqueta é impressa depois que ele fecha.
 
 ## Backend hospedado futuramente
 
@@ -205,7 +230,7 @@ O build fica em `apps/erp/dist`. Configure o servidor web para servir `index.htm
 | `/caixa-pdv` | Em construção: o caixa funciona no app PDV, no computador do balcão |
 | `/historico-de-vendas` | Em construção |
 | `/produtos` | Listagem, cadastro, edição e exclusão de produtos |
-| `/estoque` | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão e planilha |
+| `/estoque` | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão, planilha e o painel Nova Entrada & Movimentação |
 | `/fechamento-de-caixa` | Em construção |
 | `/configuracoes` | Em construção |
 

@@ -3,9 +3,13 @@ import styles from './DiscardConfirmDialog.module.css';
 
 interface DiscardConfirmDialogProps {
   // Na edição, o que se perde são as alterações, não o produto.
-  editing: boolean;
+  editing?: boolean;
   // A foto é o que mais custa refazer: o aviso diz quando ela vai junto.
-  hasPhoto: boolean;
+  hasPhoto?: boolean;
+  // Pergunta e aviso de outro formulário (o painel de estoque, por
+  // exemplo); sem eles, valem os do cadastro de produto.
+  title?: string;
+  description?: string;
   onKeepEditing: () => void;
   onDiscard: () => void;
 }
@@ -25,8 +29,10 @@ function describeLoss(editing: boolean, hasPhoto: boolean): string {
 // fechar e perder o que preencheu. O Esc é tratado pelo ProductModal, que
 // já escuta o teclado.
 export function DiscardConfirmDialog({
-  editing,
-  hasPhoto,
+  editing = false,
+  hasPhoto = false,
+  title,
+  description,
   onKeepEditing,
   onDiscard,
 }: DiscardConfirmDialogProps) {
@@ -64,10 +70,11 @@ export function DiscardConfirmDialog({
         onKeyDown={handleKeyDown}
       >
         <h2 id="discard-confirm-title" className={styles.title}>
-          {editing ? 'Descartar as alterações?' : 'Descartar o cadastro?'}
+          {title ??
+            (editing ? 'Descartar as alterações?' : 'Descartar o cadastro?')}
         </h2>
         <p id="discard-confirm-description" className={styles.description}>
-          {describeLoss(editing, hasPhoto)}
+          {description ?? describeLoss(editing, hasPhoto)}
         </p>
         <div className={styles.actions}>
           <button

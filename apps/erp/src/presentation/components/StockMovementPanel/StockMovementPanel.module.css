@@ -1,0 +1,1005 @@
+/* Painel "Nova Entrada & Movimentação" (frame Html → Body do Figma): gaveta
+   de 530px à direita, sobre a página escurecida, com cabeçalho e abas
+   fixos, corpo que rola e rodapé fixo. No celular, tela cheia. */
+
+/* ── Fundo ── */
+.overlay {
+  /* Campos do painel: 40px no Figma, um pouco acima dos filtros da tela. */
+  --field-height: 2.5rem;
+  --panel-width: 530px;
+  --thumb-size: 3.5rem;
+
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: flex-end;
+  background: var(--color-scrim);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(var(--panel-width), 100%);
+  height: 100%;
+  background: var(--color-surface-container-low);
+  box-shadow: var(--shadow-overlay);
+}
+
+/* O foco vai para o painel ao abrir; o contorno ficaria em volta dele todo. */
+.panel:focus {
+  outline: none;
+}
+
+/* ── Cabeçalho ── */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+}
+
+.headerTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-headline-sm);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: var(--tracking-headline);
+  color: var(--color-on-surface);
+}
+
+.titleText {
+  min-width: 0;
+}
+
+/* Ponto amarelo com contorno, antes do título. */
+.titleDot {
+  flex-shrink: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1.5px solid var(--color-primary);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+}
+
+/* "F6" no amarelo da marca, como no Figma. */
+.titleKey kbd {
+  background: var(--color-primary-container);
+}
+
+.closeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  flex-shrink: 0;
+  min-height: var(--button-height);
+  padding: 0 var(--space-xs);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
+}
+
+.closeBtn:hover:not(:disabled) {
+  border-color: var(--color-outline);
+}
+
+.closeBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.closeKey {
+  font: var(--font-label-sm);
+  font-weight: 700;
+}
+
+.subtitle {
+  max-width: 36ch;
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+/* ── Abas ── */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2xs);
+  margin-top: var(--space-xs);
+  padding: var(--space-2xs);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-high);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: var(--field-height);
+  padding: var(--space-2xs) var(--space-sm);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font: var(--font-label-lg);
+  color: var(--color-on-surface-variant);
+  text-align: center;
+}
+
+.tab:hover:not([aria-selected='true']) {
+  background: var(--color-surface-container-highest);
+}
+
+.tab[aria-selected='true'] {
+  background: var(--color-primary-container);
+  font-weight: 700;
+  color: var(--color-on-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+/* ── Corpo e cartões ── */
+.form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: 0 var(--space-lg) var(--space-lg);
+  overflow-y: auto;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px solid var(--color-surface-container);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.cardTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-label-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
+}
+
+.cardTitle svg {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.label {
+  padding: 0;
+  font: var(--font-body-md);
+  font-weight: 500;
+  color: var(--color-on-surface);
+}
+
+/* A legenda do fieldset não entra no gap do flex: o espaço até o campo
+   vem da margem, igual ao dos rótulos. */
+.legend {
+  margin-bottom: var(--space-xs);
+}
+
+.labelNote {
+  font-weight: 400;
+  color: var(--color-on-surface-variant);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-md);
+}
+
+/* Também é o fieldset de "NF-e / Fornecedor": sem a borda e o recuo dele. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.fieldError {
+  font: var(--font-body-sm);
+  color: var(--color-error);
+}
+
+.fieldHint {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+/* Campos cinza sem borda, como no Figma. A borda aparece no foco (amarela
+   no código e na quantidade, como desenhado) e no erro. */
+.input,
+.codeBox,
+.invoiceBox,
+.dateBox,
+.moneyBox {
+  display: flex;
+  align-items: center;
+  min-height: var(--field-height);
+  border: var(--border-width-focus) solid transparent;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.input {
+  width: 100%;
+  padding: 0 var(--space-sm);
+}
+
+.input:focus-visible,
+.invoiceBox:focus-within,
+.dateBox:focus-within,
+.moneyBox:focus-within {
+  outline: none;
+  border-color: var(--color-on-surface);
+}
+
+.invalid,
+.invalid:focus-within {
+  border-color: var(--color-error);
+}
+
+/* Os campos de dentro das caixas não têm fundo nem borda próprios: a caixa
+   é que mostra o foco. */
+.codeInput,
+.invoiceInput,
+.supplierSelect,
+.dateInput,
+.moneyInput,
+.quantityInput,
+.traceabilityInput {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+.codeInput:focus,
+.invoiceInput:focus,
+.supplierSelect:focus,
+.dateInput:focus,
+.moneyInput:focus,
+.quantityInput:focus,
+.traceabilityInput:focus {
+  outline: none;
+}
+
+/* ── 1. Código do produto ── */
+.codeField {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.codeBox {
+  gap: var(--space-xs);
+  padding: 0 var(--space-xs) 0 var(--space-sm);
+}
+
+.codeBox:focus-within {
+  border-color: var(--color-primary-container);
+}
+
+.codeIcon {
+  display: inline-flex;
+  color: var(--color-on-surface-variant);
+}
+
+.codeInput {
+  flex: 1;
+  height: calc(var(--field-height) - 2 * var(--border-width-focus));
+  font-weight: 500;
+}
+
+.codeKeys {
+  display: inline-flex;
+  gap: var(--space-2xs);
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(var(--field-height) + var(--space-2xs));
+  right: 0;
+  left: 0;
+  z-index: 1;
+  max-height: 18rem;
+  margin: 0;
+  padding: var(--space-2xs);
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-overlay);
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--field-height);
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.suggestion[aria-selected='true'] {
+  background: var(--color-attention-container);
+}
+
+.suggestionThumb,
+.productThumb {
+  display: inline-flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+}
+
+.suggestionThumb {
+  width: 2rem;
+  height: 2rem;
+}
+
+.suggestionThumb img,
+.productThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.suggestionText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.suggestionName {
+  overflow: hidden;
+  font: var(--font-label-lg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestionCodes {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+/* Vazia, a região de status sai do fluxo para não somar um espaço do gap,
+   mas continua na árvore de acessibilidade. */
+.loadStatus {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.loadStatus:empty {
+  position: absolute;
+}
+
+.loadError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+  color: var(--color-error);
+}
+
+.retryBtn {
+  min-height: var(--button-height);
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+  font: var(--font-label-md);
+}
+
+/* Foto, dados e o selo no alto à direita; no celular o selo desce para
+   baixo dos dados (ver o fim do arquivo). */
+.productCard {
+  display: grid;
+  grid-template-columns: var(--thumb-size) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  padding: var(--space-sm);
+  border: 1px solid var(--color-surface-container);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+
+.productThumb {
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  border: 1px solid var(--color-surface-container-high);
+  background: var(--color-surface-container-lowest);
+}
+
+.productInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.productName {
+  font: var(--font-label-lg);
+  font-size: 1rem;
+  color: var(--color-on-surface);
+}
+
+.productMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-xs);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+/* No painel o Figma escreve o SKU em negrito oliva, sem a monoespaçada. */
+.productSku {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+/* "4 UN (CRÍTICO)" no alto do cartão, como no Figma. */
+.productBadge {
+  align-self: flex-start;
+  white-space: nowrap;
+}
+
+/* ── 2. Dados da movimentação ── */
+.operationGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.operationGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.operation {
+  position: relative;
+  display: flex;
+}
+
+/* O rádio fica invisível sobre o botão inteiro: as setas, o Espaço e o
+   leitor de tela continuam sendo os do rádio. */
+.operationInput {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.operationTile {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: var(--button-height);
+  padding: var(--space-2xs) var(--space-xs);
+  border: 2px solid transparent;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+  text-align: center;
+}
+
+.operationInput:hover + .operationTile {
+  background: var(--color-surface-container);
+}
+
+.operationInput:checked + .operationTile {
+  border-color: var(--color-primary);
+  background: var(--color-surface-container-high);
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+.operationInput:focus-visible + .operationTile {
+  outline: 2px solid var(--color-on-surface);
+  outline-offset: 2px;
+}
+
+/* NF-e/Fornecedor e data: a primeira coluna é mais larga, para o nome do
+   fornecedor caber ao lado do número, como no Figma. */
+.invoiceRow {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+
+/* NF-e e fornecedor numa caixa só, como "NF-e 004812 - Distrib. Elétrica". */
+.invoiceBox {
+  gap: var(--space-2xs);
+  padding: 0 var(--space-xs);
+}
+
+.invoicePrefix,
+.invoiceDash {
+  flex-shrink: 0;
+}
+
+/* Do tamanho do número (6 dígitos no mínimo), para sobrar espaço ao
+   fornecedor. */
+.invoiceInput {
+  flex: none;
+  width: calc(max(var(--digits), 6) * 1ch);
+  height: calc(var(--field-height) - 2 * var(--border-width-focus));
+}
+
+.supplierSelect {
+  flex: 1;
+  height: calc(var(--field-height) - 2 * var(--border-width-focus));
+  cursor: pointer;
+}
+
+.dateBox {
+  gap: var(--space-2xs);
+  padding: 0 var(--space-xs);
+}
+
+.datePrefix {
+  flex-shrink: 0;
+}
+
+.dateInput {
+  flex: 1;
+  height: calc(var(--field-height) - 2 * var(--border-width-focus));
+}
+
+/* ── Quantidade: "−  [ +56 un ]  +" ── */
+.stepper {
+  display: grid;
+  grid-template-columns: var(--field-height) minmax(0, 1fr) var(--field-height);
+  gap: var(--space-sm);
+}
+
+.stepBtn {
+  min-height: var(--field-height);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-high);
+  font: var(--font-headline-sm);
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+.stepBtn:hover {
+  background: var(--color-surface-container-highest);
+}
+
+.stepBtnPrimary {
+  background: var(--color-primary-container);
+}
+
+.stepBtnPrimary:hover {
+  background: var(--color-inverse-primary);
+}
+
+/* Sinal colado no número e a unidade logo depois: "+56 un". */
+.quantityBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--field-height);
+  border: var(--border-width-focus) solid var(--color-primary-container);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  font: var(--font-headline-md);
+  font-weight: 700;
+  color: var(--color-on-surface);
+  cursor: text;
+}
+
+.quantityBox:focus-within {
+  border-color: var(--color-on-surface);
+}
+
+/* Do tamanho do número, para o sinal e a unidade ficarem colados nele. */
+.quantityInput {
+  width: calc(var(--digits) * 1ch);
+  max-width: 100%;
+  text-align: center;
+}
+
+.quantityUnit {
+  margin-left: 0.3em;
+}
+
+/* ── Resultado ao vivo ── */
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  padding: var(--space-sm);
+  border: 1px solid;
+  border-radius: var(--radius-sm);
+}
+
+.ok {
+  border-color: var(--color-goal-container);
+  background: var(--color-success-container);
+}
+
+.warning {
+  border-color: var(--color-error-container);
+  background: var(--color-danger-container);
+}
+
+.resultIcon {
+  display: inline-flex;
+}
+
+.ok .resultIcon,
+.ok .resultDelta,
+.ok .resultTotal {
+  color: var(--color-on-goal-container);
+}
+
+.warning .resultIcon,
+.warning .resultDelta,
+.warning .resultTotal {
+  color: var(--color-on-danger-container);
+}
+
+.resultText {
+  flex: 1;
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.resultTotal {
+  font: var(--font-headline-sm);
+  font-weight: 700;
+}
+
+.resultBadge {
+  white-space: nowrap;
+}
+
+.resultHint {
+  padding: var(--space-sm);
+  border: 1px dashed var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+/* ── 3. Custos & precificação ── */
+.moneyBox {
+  gap: var(--space-xs);
+  padding: 0 var(--space-sm);
+}
+
+.moneyPrefix {
+  flex-shrink: 0;
+  font: var(--font-label-lg);
+  color: var(--color-on-surface-variant);
+}
+
+.moneyInput {
+  flex: 1;
+  height: calc(var(--field-height) - 2 * var(--border-width-focus));
+  font-weight: 600;
+}
+
+.readOnlyBox {
+  background: var(--color-surface-container-high);
+}
+
+.divider {
+  width: 100%;
+  margin: 0;
+  border: none;
+  border-top: 1px solid var(--color-surface-container);
+}
+
+/* "Margem Bruta: 48,4%", alinhada com o campo do preço sugerido. */
+.margin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  min-height: var(--field-height);
+  margin-top: calc(1.25rem + var(--space-xs));
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.margin strong {
+  font: var(--font-label-lg);
+  font-size: 1rem;
+  color: var(--color-primary);
+}
+
+.margin .negative {
+  color: var(--color-error);
+}
+
+/* "Rastreabilidade: Lote: L-2024A • Val: 12/2026" numa faixa cinza. */
+.traceability {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+}
+
+/* A legenda do fieldset fica na linha, à esquerda. */
+.traceabilityLegend {
+  float: left;
+  padding: 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.traceabilityFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-xs);
+  font: var(--font-label-lg);
+}
+
+.traceabilityItem {
+  font: var(--font-label-lg);
+}
+
+.traceabilityInput {
+  width: 5.5rem;
+  min-height: var(--button-height);
+  padding: 0 var(--space-2xs);
+  border-bottom: 1px dashed var(--color-outline-variant);
+  font-weight: 600;
+}
+
+.traceabilityInput:focus-visible {
+  border-bottom: var(--border-width-focus) solid var(--color-on-surface);
+}
+
+.formError {
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-error-container);
+  font: var(--font-body-md);
+  color: var(--color-on-error-container);
+}
+
+/* ── Rodapé fixo ── */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+  padding: var(--space-sm) var(--space-lg) var(--space-md);
+  border-top: 1px solid var(--color-surface-container-high);
+  background: var(--color-surface-container-low);
+}
+
+.printOption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.printOption input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--color-primary);
+}
+
+.footerActions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.cancelBtn,
+.confirmBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: var(--field-height);
+  padding: 0 var(--space-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+}
+
+.cancelBtn {
+  border-color: var(--color-surface-container-high);
+  background: var(--color-surface-container-lowest);
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
+}
+
+.cancelBtn:hover:not(:disabled) {
+  border-color: var(--color-outline);
+}
+
+.cancelKey {
+  margin-left: calc(-1 * var(--space-2xs));
+}
+
+.confirmBtn {
+  flex: 1;
+  background: var(--color-primary-container);
+  font: var(--font-label-lg);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+.confirmBtn:hover:not(:disabled) {
+  background: var(--color-inverse-primary);
+}
+
+.cancelBtn:disabled,
+.confirmBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.confirmKey {
+  display: inline-flex;
+}
+
+/* ── Celular (abaixo de 768px): tela cheia, alvos de 44px, sem as teclas ── */
+@media (max-width: 767px) {
+  .overlay {
+    --field-height: var(--touch-target-min);
+  }
+
+  .panel {
+    width: 100%;
+    box-shadow: none;
+  }
+
+  .header {
+    padding: var(--space-sm) var(--gutter-mobile);
+  }
+
+  .closeBtn {
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+    justify-content: center;
+  }
+
+  .titleKey,
+  .closeKey,
+  .codeKeys,
+  .cancelKey,
+  .confirmKey {
+    display: none;
+  }
+
+  .body {
+    padding: 0 var(--gutter-mobile) var(--space-md);
+  }
+
+  .card {
+    padding: var(--space-sm);
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .margin {
+    margin-top: 0;
+  }
+
+  .productCard {
+    grid-template-columns: var(--thumb-size) minmax(0, 1fr);
+  }
+
+  .productThumb {
+    grid-row: span 2;
+  }
+
+  .productBadge {
+    justify-self: start;
+  }
+
+  /* O campo inteiro é o alvo de toque, não só a caixa em volta dele. */
+  .codeInput,
+  .invoiceInput,
+  .supplierSelect,
+  .dateInput,
+  .moneyInput,
+  .quantityInput {
+    height: var(--touch-target-min);
+  }
+
+  .operationTile,
+  .traceabilityInput {
+    min-height: var(--touch-target-min);
+  }
+
+  /* Abaixo de 16px o iPhone dá zoom na página ao tocar no campo. */
+  .input,
+  .codeInput,
+  .invoiceInput,
+  .supplierSelect,
+  .dateInput,
+  .moneyInput,
+  .traceabilityInput {
+    font-size: 1rem;
+  }
+
+  /* O rodapé fica acima da barra de gestos do iPhone. */
+  .footer {
+    padding: var(--space-sm) var(--gutter-mobile)
+      max(var(--space-sm), env(safe-area-inset-bottom));
+  }
+
+  .printOption {
+    min-height: var(--touch-target-min);
+  }
+}
