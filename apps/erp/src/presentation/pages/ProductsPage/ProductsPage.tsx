@@ -7,6 +7,9 @@ import {
   StatusToast,
   type ToastMessage,
 } from '../../components/StatusToast/StatusToast.js';
+import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
+import { ProductCardList } from './ProductCardList.js';
+import { matchesProductSearch } from './productSearch.js';
 import styles from './ProductsPage.module.css';
 import { useProductDeletion } from './useProductDeletion.js';
 
@@ -311,6 +314,7 @@ export function ProductsPage() {
     titleRef.current?.focus();
   }
 
+  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
   const deletion = useProductDeletion({
     onDeleted: () => handleProductChanged('Produto excluído'),
     focusAfterDeleteRef: titleRef,
@@ -330,9 +334,8 @@ export function ProductsPage() {
   );
 
   const filtered = useMemo(() => {
-    const q = search.toLowerCase();
     return products.filter((p) => {
-      if (q && !p.name.toLowerCase().includes(q)) return false;
+      if (!matchesProductSearch(p, search)) return false;
       if (categoryFilter && p.category !== categoryFilter) return false;
       if (statusFilter === 'ativo' && !p.isActiveInCatalog) return false;
       if (statusFilter === 'inativo' && p.isActiveInCatalog) return false;
@@ -350,6 +353,11 @@ export function ProductsPage() {
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE,
   );
+
+  // No celular, os produtos aparecem em cartões. Com eles na tela, a tabela
+  // só fica escondida: é ela que mostra os avisos de carregando, erro e lista
+  // vazia, no celular e no computador.
+  const showCards = isPhone && !loading && !error && pageItems.length > 0;
 
   const activeCount = products.filter((p) => p.isActiveInCatalog).length;
   const inactiveCount = products.length - activeCount;
@@ -517,6 +525,8 @@ export function ProductsPage() {
       </div>
 
       {/* ── Filtros ── */}
+      {/* Sem rótulo visível, cada campo tem nome para o leitor de tela: depois
+          de escolher, ele leria só "Ativo", que parece o status de um produto. */}
       <div className={styles.filters}>
         <div className={styles.searchWrap}>
           <span className={styles.searchIcon}>
@@ -525,6 +535,7 @@ export function ProductsPage() {
           <input
             type="text"
             className={styles.searchInput}
+            aria-label="Buscar produtos"
             placeholder="Buscar por nome, descrição ou categoria... [F2]"
             value={search}
             onChange={(e) => handleSearch(e.target.value)}
@@ -536,6 +547,7 @@ export function ProductsPage() {
 
         <select
           className={styles.filterSelect}
+          aria-label="Filtrar por categoria"
           value={categoryFilter}
           onChange={(e) => {
             setCategoryFilter(e.target.value);
@@ -552,6 +564,7 @@ export function ProductsPage() {
 
         <select
           className={styles.filterSelect}
+          aria-label="Filtrar por status"
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);
@@ -566,7 +579,14 @@ export function ProductsPage() {
 
       {/* ── Tabela ── */}
       <div className={styles.tableWrapper}>
-        <table className={styles.table}>
+        {showCards && (
+          <ProductCardList
+            products={pageItems}
+            onEdit={setEditingProduct}
+            onDelete={deletion.open}
+          />
+        )}
+        <table className={styles.table} hidden={showCards}>
           <thead>
             <tr>
               <th className={styles.checkboxCell}></th>

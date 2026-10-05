@@ -216,6 +216,30 @@
   flex-shrink: 0;
 }
 
+/* Celular (abaixo de 768px, o corte do resto do ERP): um card de resumo por
+   linha, com a descrição inteira. */
+@media (max-width: 767px) {
+  .alertCards {
+    grid-template-columns: 1fr;
+  }
+
+  .alertCard {
+    padding: var(--space-4);
+  }
+
+  .alertMeta {
+    flex-wrap: wrap;
+  }
+
+  .alertDesc {
+    white-space: normal;
+  }
+
+  .alertAction {
+    min-height: var(--touch-target-min);
+  }
+}
+
 /* ── Barra de filtros ── */
 .filters {
   display: flex;
@@ -294,12 +318,45 @@
   border-color: var(--color-primary);
 }
 
+/* Celular: busca e filtros empilhados na largura toda, com 44px de altura e
+   fonte de 16px (abaixo disso o iPhone dá zoom ao focar o campo). O atalho
+   F2 não serve sem teclado. */
+@media (max-width: 767px) {
+  .filters {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .searchWrap {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  .searchInput {
+    min-width: 0;
+    min-height: var(--touch-target-min);
+    font-size: 1rem;
+  }
+
+  .searchBadge,
+  .filterDivider {
+    display: none;
+  }
+
+  .filterSelect {
+    flex: 1 1 100%;
+    min-height: var(--touch-target-min);
+    font-size: 1rem;
+  }
+}
+
 /* ── Tabela ── */
 .tableWrapper {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  overflow: hidden;
+  /* Em telas estreitas que ainda mostram a tabela (tablet, janela pequena),
+     as colunas que não cabem rolam dentro do quadro em vez de sumir. */
+  overflow-x: auto;
 }
 
 .table {
@@ -503,6 +560,14 @@
   color: #d1d5db;
 }
 
+/* No celular a tabela só aparece com esses avisos (os produtos viram
+   cartões), então o cabeçalho das 8 colunas sai. */
+@media (max-width: 767px) {
+  .table thead {
+    display: none;
+  }
+}
+
 /* ── Rodapé: paginação ── */
 .tableFooter {
   display: flex;
@@ -513,6 +578,9 @@
   background: #fafafa;
   flex-wrap: wrap;
   gap: var(--space-3);
+  /* Fica parado quando a tabela rola de lado dentro do quadro. */
+  position: sticky;
+  left: 0;
 }
 
 .footerInfo {
@@ -578,6 +646,27 @@
   padding: 0 var(--space-1);
 }
 
+/* Celular: contagem e paginação centralizadas, quebrando linha quando há
+   muitas páginas, e botões com área de toque de 44px. */
+@media (max-width: 767px) {
+  .tableFooter {
+    flex-direction: column;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .footerInfo,
+  .pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .pageBtn {
+    min-width: var(--touch-target-min);
+    height: var(--touch-target-min);
+  }
+}
+
 /* ── Barra de atalhos ── */
 .shortcutsBar {
   display: flex;
@@ -641,6 +730,14 @@
   background: #16a34a;
 }
 
+/* Atalhos de teclado e leitor EAN são do balcão; no celular só ocupam
+   espaço. */
+@media (max-width: 767px) {
+  .shortcutsBar {
+    display: none;
+  }
+}
+
 /* ── Checkbox ── */
 .checkbox {
   width: 16px;
@@ -649,9 +746,9 @@
   cursor: pointer;
 }
 
-/* ── Celular ── */
-/* Só o cabeçalho é tratado aqui; cartões, filtros e tabela no celular são
-   da listagem (#118). */
+/* ── Celular: cabeçalho ── */
+/* Os outros ajustes de celular (resumo, filtros, tabela e paginação) ficam
+   ao lado da seção de cada um. */
 @media (max-width: 767px) {
   .headerActions {
     flex-wrap: wrap;
