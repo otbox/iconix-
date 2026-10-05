@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePriceToCents } from './productForm.js';
+import { parsePriceToCents } from './priceInput.js';
 
 describe('parsePriceToCents', () => {
   it.each([
