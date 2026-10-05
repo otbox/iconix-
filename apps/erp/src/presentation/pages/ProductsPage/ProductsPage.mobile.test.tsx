@@ -178,6 +178,25 @@ describe('ProductsPage — listagem no celular', () => {
     expect(deleteButton).toHaveFocus();
   });
 
+  it('names the search and the filters for screen readers', async () => {
+    const { user, list } = await renderOnPhone();
+    const categoryFilter = screen.getByRole('combobox', {
+      name: 'Filtrar por categoria',
+    });
+
+    await user.selectOptions(categoryFilter, 'Bebidas');
+
+    // Depois de escolher, o leitor de tela ainda diz qual filtro é.
+    expect(categoryFilter).toHaveValue('Bebidas');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(
+      screen.getByRole('combobox', { name: 'Filtrar por status' }),
+    ).toHaveValue('');
+    expect(
+      screen.getByRole('textbox', { name: 'Buscar produtos' }),
+    ).toBeInTheDocument();
+  });
+
   it('keeps the empty search message when no card matches', async () => {
     const { user } = await renderOnPhone();
 

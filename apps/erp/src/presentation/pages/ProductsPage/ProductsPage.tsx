@@ -525,6 +525,8 @@ export function ProductsPage() {
       </div>
 
       {/* ── Filtros ── */}
+      {/* Sem rótulo visível, cada campo tem nome para o leitor de tela: depois
+          de escolher, ele leria só "Ativo", que parece o status de um produto. */}
       <div className={styles.filters}>
         <div className={styles.searchWrap}>
           <span className={styles.searchIcon}>
@@ -533,6 +535,7 @@ export function ProductsPage() {
           <input
             type="text"
             className={styles.searchInput}
+            aria-label="Buscar produtos"
             placeholder="Buscar por nome, descrição ou categoria... [F2]"
             value={search}
             onChange={(e) => handleSearch(e.target.value)}
@@ -544,6 +547,7 @@ export function ProductsPage() {
 
         <select
           className={styles.filterSelect}
+          aria-label="Filtrar por categoria"
           value={categoryFilter}
           onChange={(e) => {
             setCategoryFilter(e.target.value);
@@ -560,6 +564,7 @@ export function ProductsPage() {
 
         <select
           className={styles.filterSelect}
+          aria-label="Filtrar por status"
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);
