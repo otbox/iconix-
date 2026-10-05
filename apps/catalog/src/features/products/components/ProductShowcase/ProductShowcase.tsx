@@ -1,8 +1,10 @@
-import { CloudOff, ShoppingBag, X } from 'lucide-react';
+import { CloudOff, Flame, ShoppingBag, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { Button } from '../../../../components/Button/Button.js';
 import { useCart } from '../../../cart/useCart.js';
+import { StoreStatusBanner } from '../../../store/components/StoreStatusBanner/StoreStatusBanner.js';
+import { WarrantyCard } from '../../../store/components/WarrantyCard/WarrantyCard.js';
 import { filterByCategory, listCategories } from '../../filterByCategory.js';
 import {
   shouldFocusSearchResults,
@@ -47,7 +49,9 @@ function describeFilters({ category, searchTerm }: ActiveFilters): string {
 function getSectionTitle({ category, searchTerm }: ActiveFilters): string {
   if (category) return category;
   if (searchTerm) return 'Resultados da busca';
-  return 'Todos os produtos';
+  // Dado provisório: ainda não há marcação de produto em destaque (ex.:
+  // isFeatured), então os "Destaques da Semana" são todos os produtos.
+  return 'Destaques da Semana';
 }
 
 export function ProductShowcase() {
@@ -103,6 +107,13 @@ export function ProductShowcase() {
     retry();
   }
 
+  // A faixa da loja, o título "Destaques da Semana" e o card de garantia são
+  // só da vitrine sem filtro, como no Figma. A faixa já aparece enquanto os
+  // produtos carregam, para a grade não pular quando eles chegam.
+  const storeBanner = !isFiltered && (
+    <StoreStatusBanner className={styles.storeBanner} />
+  );
+
   function renderContent() {
     if (state.status === 'loading') {
       // Mesma estrutura da vitrine carregada (chips, cabeçalho e grade), para
@@ -110,6 +121,7 @@ export function ProductShowcase() {
       return (
         <>
           <CategoryFilterSkeleton />
+          {storeBanner}
           <div className={styles.section}>
             <div className={styles.sectionHeader} aria-hidden="true">
               <p className={`${styles.title} ${styles.skeletonTitle}`}>
@@ -164,15 +176,23 @@ export function ProductShowcase() {
           selectedCategory={category}
           onSelectCategory={selectCategory}
         />
+        {storeBanner}
 
         <section aria-labelledby={titleId} className={styles.section}>
-          <div className={styles.sectionHeader}>
+          <div
+            className={
+              isFiltered
+                ? styles.sectionHeader
+                : `${styles.sectionHeader} ${styles.highlightsHeader}`
+            }
+          >
             <h2
               id={titleId}
               ref={titleRef}
               tabIndex={-1}
               className={styles.title}
             >
+              {!isFiltered && <Flame className={styles.titleIcon} size={20} />}
               {getSectionTitle(activeFilters)}
             </h2>
             {/* O resumo é uma região "status": o leitor de tela anuncia o
@@ -250,6 +270,8 @@ export function ProductShowcase() {
             </ShowcaseMessage>
           )}
         </section>
+
+        {!isFiltered && <WarrantyCard className={styles.warranty} />}
       </>
     );
   }

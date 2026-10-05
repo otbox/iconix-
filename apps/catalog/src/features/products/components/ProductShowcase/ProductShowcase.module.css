@@ -48,6 +48,46 @@
   font: var(--font-body-md);
 }
 
+/* No celular a faixa da loja cola nos chips, que fazem parte do topo fixo
+   do Figma: cancela o espaço da vitrine entre os dois. A partir de 768px os
+   chips rolam com a página e a faixa fica com o espaço normal. */
+@media (max-width: 767px) {
+  .storeBanner {
+    margin-top: calc(-1 * var(--space-sm));
+  }
+}
+
+/* Vitrine sem filtro ("Destaques da Semana" no Figma): título de 18px com o
+   ícone de fogo, contagem de 12px no meio da altura do título e 20px até a
+   grade (16px do espaço da seção + 4px). */
+.highlightsHeader {
+  align-items: center;
+  padding-bottom: var(--space-2xs);
+}
+
+.highlightsHeader .title {
+  display: flex;
+  align-items: center;
+  font: var(--font-headline-sm);
+}
+
+.highlightsHeader .summary {
+  font: var(--font-body-sm);
+}
+
+/* Sem espaço entre o ícone e o texto: o próprio desenho do ícone tem
+   respiro, e o espaço visível fica nos ~5px do Figma. */
+.titleIcon {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+/* "Garantia Loja ES" 28px abaixo da grade no celular, como no Figma (12px
+   do espaço da vitrine + 16px). */
+.warranty {
+  margin-top: var(--space-md);
+}
+
 /* Selo do filtro ativo ("Eletrônicos ×" no Figma); tocar remove o filtro. */
 .activeFilter {
   position: relative;
