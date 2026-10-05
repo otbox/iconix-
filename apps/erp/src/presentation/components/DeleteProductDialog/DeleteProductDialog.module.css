@@ -1,0 +1,145 @@
+/* Mesmo fundo e cantos do ProductModal; o Figma não tem esta confirmação. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: var(--space-4);
+}
+
+.dialog {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 440px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fef2f2;
+  color: var(--color-danger);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Nomes longos quebram em vez de alargar a caixa no celular. */
+.title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.hint {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  font-size: 0.8125rem;
+  color: #1d4ed8;
+  line-height: 1.5;
+}
+
+.error {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  font-size: 0.875rem;
+  color: var(--color-danger);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.cancelBtn,
+.confirmBtn {
+  padding: 9px var(--space-5);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  transition:
+    background 0.12s,
+    opacity 0.12s;
+}
+
+.cancelBtn {
+  border: 1px solid var(--color-border);
+  background: none;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.cancelBtn:hover:not([aria-disabled='true']) {
+  background: #f3f4f6;
+}
+
+.confirmBtn {
+  border: 1px solid var(--color-danger);
+  background: var(--color-danger);
+  font-weight: 600;
+  color: #fff;
+}
+
+.confirmBtn:hover:not([aria-disabled='true']) {
+  background: #b91c1c;
+}
+
+.cancelBtn[aria-disabled='true'],
+.confirmBtn[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Celular: botões empilhados na largura toda, com área de toque de 44px. O
+   "Cancelar" fica embaixo, mais perto do polegar, e a exclusão por cima. */
+@media (max-width: 640px) {
+  .dialog {
+    padding: var(--space-5);
+  }
+
+  .footer {
+    flex-direction: column-reverse;
+  }
+
+  .cancelBtn,
+  .confirmBtn {
+    width: 100%;
+    min-height: 44px;
+  }
+}
