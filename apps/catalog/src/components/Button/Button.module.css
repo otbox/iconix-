@@ -6,7 +6,7 @@
   min-height: var(--touch-target-min);
   padding: 0 var(--space-lg);
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   font: var(--font-label-lg);
   letter-spacing: var(--tracking-label-lg);
   /* Para links (<Link>) com cara de botão não aparecerem sublinhados. */

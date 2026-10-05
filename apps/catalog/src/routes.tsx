@@ -24,7 +24,8 @@ export const routes: RouteObject[] = [
         path: ROUTE_PATHS.productDetails,
         element: <ProductDetailsPage />,
         handle: {
-          detailsBarTitle: 'Detalhes do produto',
+          // Texto do Figma, com o "Do" maiúsculo.
+          detailsBarTitle: 'Detalhes Do Produto',
         } satisfies AppRouteHandle,
       },
       { path: '*', element: <NotFoundPage /> },

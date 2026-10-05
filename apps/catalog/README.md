@@ -24,7 +24,9 @@ A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend 
 
 Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
 
-Os filtros da vitrine ficam na URL (`/?categoria=Eletrônicos&busca=som`), para o botão "voltar" funcionar e para dar para compartilhar o link já filtrado. Quem cuida disso é o hook `useCatalogFilters` (`features/products/hooks`), usado pela vitrine e pela busca do header. A busca é pelo nome do produto e ignora acento e maiúscula ("relogio" encontra "Relógio").
+Os filtros da vitrine ficam na URL (`/?categoria=Eletrônicos&busca=som`), para o botão "voltar" funcionar e para dar para compartilhar o link já filtrado. Quem cuida disso é o hook `useCatalogFilters` (`features/products/hooks`), usado pela vitrine e pela busca do header. A busca é pelo nome do produto e ignora acento e maiúscula ("relogio" encontra "Relógio"). Trocar a categoria ou a busca volta para o topo da vitrine, para o cliente ver o começo dos resultados: no celular, busca e chips ficam grudados no topo e podem ser usados de qualquer ponto da rolagem. O "voltar" do navegador devolve a posição de antes.
+
+Os chips de categoria seguem a ordem do Figma ("Todos", "Roupas", "Eletrônicos", "Bijuterias", "Relógios"), guardada em `features/products/placeholders/categoryOrder.ts`; as categorias fora dessa lista vêm depois, em ordem alfabética. É um dado provisório: quando a API de categorias informar a ordem de exibição (#92), o arquivo sai. O backend ainda não tem "Roupas", "Bijuterias" nem "Relógios", então os chips mostram só as categorias que vierem nos produtos.
 
 ## Design system
 
@@ -33,13 +35,17 @@ O visual segue o protótipo "Loja ES" do Figma (exportado em PNG na pasta `mater
 - **Cores:** `--color-primary-container` (amarelo da marca), `--color-surface-*`, `--color-on-surface`, `--color-error` etc.
 - **Tipografia:** Plus Jakarta Sans (pacote `@fontsource-variable/plus-jakarta-sans`, sem depender do Google Fonts). Use `font: var(--font-headline-md)` e afins.
 - **Espaçamento:** `--space-2xs` (4px) até `--space-3xl` (64px); margens laterais `--gutter-mobile` e `--gutter-desktop`; conteúdo até `--container-max` (1200px).
+- **Topo da página:** `--header-height` (altura do header grudado no topo) e `--page-top-spacing` (espaço entre o header e o conteúdo: 12px no celular, como no Figma, e 32px a partir de 768px).
+- **Faixa de ponta a ponta:** a classe global `full-bleed` (`index.css`) leva um elemento de dentro do `<main>` de uma borda à outra da tela e devolve a margem lateral como recuo, então o conteúdo dele continua alinhado com o resto. Para colar a faixa no header, adicione `margin-top: calc(-1 * var(--page-top-spacing))`. Não mude a margem nem o recuo laterais do mesmo elemento.
 - **Ícones:** [lucide-react](https://lucide.dev/).
 
 Nos CSS Modules, use só os tokens, nunca cores ou tamanhos soltos.
 
 Layout responsivo: abaixo de 1024px a navegação principal é a barra de abas fixa no rodapé (como no Figma); a partir de 1024px ela sobe para o header, ao lado da busca.
 
-A exceção são as telas de detalhe (hoje, a página do produto): no celular elas trocam o header pela barra do Figma ("← Vitrine | Detalhes do produto | compartilhar | perfil") e ficam sem a barra de abas. Para uma rota nova ter essa barra, basta declarar `handle: { detailsBarTitle: '...' }` nela (tipo em `src/routeHandle.ts`); o `AppLayout` lê esse valor com `useMatches`. No computador continua o header normal. Abaixo de 390px (inclusive nos 375px do Figma) o título da barra fica menor e, em 320px, quebra em até duas linhas em vez de ser cortado.
+No celular, a vitrine tem o topo fixo do Figma, com 144px: marca e perfil, busca e a faixa dos chips de categoria. Os chips continuam sendo renderizados pela vitrine (`CategoryFilter`, com as categorias que ela já carregou, sem outra chamada ao backend), mas a faixa deles gruda logo abaixo da busca, sobe sobre os 12px de baixo do header e cobre a sombra dele. Nas páginas sem chips, o header tem 104px. A partir de 768px os chips voltam a rolar com a página, e em telas muito baixas (até 480px de altura: celular deitado, zoom alto) header e chips rolam juntos com ela.
+
+A exceção são as telas de detalhe (hoje, a página do produto): no celular elas trocam o header pela barra do Figma ("← Vitrine | Detalhes Do Produto | compartilhar | perfil", com o texto do Figma) e ficam sem a barra de abas. Para uma rota nova ter essa barra, basta declarar `handle: { detailsBarTitle: '...' }` nela (tipo em `src/routeHandle.ts`); o `AppLayout` lê esse valor com `useMatches`. No computador continua o header normal. A barra tem 64px e o título usa 18px, como no Figma, a partir de 390px; abaixo disso ele fica menor (16px nos 375px do Figma, 14px nos 360px dos Androids) e, em 320px, quebra em até duas linhas em vez de ser cortado.
 
 ## Compartilhar o produto
 
@@ -118,7 +124,7 @@ O coração sobre a foto do card (`FavoriteButton`, em `features/favorites`) mar
 
 O Figma mostra dados que o backend ainda não manda (hoje o `GET /api/v1/catalog/products` só tem id, name, category, sellingPrice, description e imageUrl). Para o catálogo já ficar igual ao Figma, esses dados vêm de módulos isolados, feitos para serem apagados:
 
-- **`features/products/placeholders/`**: `getProductExtras(produto)` devolve código de referência, coleção, estoque, preço original (promoção), destaques e galeria. Os produtos do Figma, cadastrados no ERP com o mesmo nome, recebem os valores das telas (`exampleProducts.ts`): Relógio Simples (#RL-065, Coleção Essencial), Caixinha de Som BT (#EL-099, de R$ 119,90, 3 destaques e galeria), Carregador Rápido (de R$ 49,90) e Casaco de Lã (#LJ-4491, esgotado). Os demais ficam em estoque, sem promoção e com uma referência derivada da categoria e do id. A promoção só aparece quando o preço original é maior que o `sellingPrice`, que continua sendo o preço real. `getMostSearchedProducts(produtos, n)` devolve os primeiros produtos da lista até existir um ranking de buscas.
+- **`features/products/placeholders/`**: `getProductExtras(produto)` devolve código de referência, coleção, estoque, preço original (promoção), destaques e galeria. Os produtos do Figma, cadastrados no ERP com o mesmo nome, recebem os valores das telas (`exampleProducts.ts`): Relógio Simples (#RL-065, Coleção Essencial), Caixinha de Som BT (#EL-099, de R$ 119,90, 3 destaques e galeria), Carregador Rápido (de R$ 49,90) e Casaco de Lã (#LJ-4491, esgotado). Os demais ficam em estoque, sem promoção e com uma referência derivada da categoria e do id. A promoção só aparece quando o preço original é maior que o `sellingPrice`, que continua sendo o preço real. `getMostSearchedProducts(produtos, n)` devolve os primeiros produtos da lista até existir um ranking de buscas. `sortCategories` (`categoryOrder.ts`) põe os chips de categoria na ordem do Figma até a API de categorias informar a ordem (#92).
 - **`features/store/storeInfo.ts`**: dados da loja num lugar só (horário de atendimento e de hoje, área de entrega, retirada, garantia, parcelas, "Estoque Central" e o aviso de novidades). Os textos seguem o Figma; o PO confirma e troca ali.
 
 Cada uso nos componentes leva o comentário `// Dado provisório` (procure com `grep -rn "Dado provisório" src`). Quando o backend mandar um campo, ele entra no `CatalogProduct` (`types.ts`), `getProductExtras` passa a ler o campo e o exemplo sai de `exampleProducts.ts`. Quando todos chegarem, apague a pasta `placeholders/` e troque cada uso pela leitura direta do produto.

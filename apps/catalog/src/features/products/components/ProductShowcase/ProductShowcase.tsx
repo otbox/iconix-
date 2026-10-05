@@ -11,7 +11,10 @@ import {
 import { useCatalogProducts } from '../../hooks/useCatalogProducts.js';
 import { filterBySearchTerm } from '../../searchProducts.js';
 import type { CatalogProduct } from '../../types.js';
-import { CategoryFilter } from '../CategoryFilter/CategoryFilter.js';
+import {
+  CategoryFilter,
+  CategoryFilterSkeleton,
+} from '../CategoryFilter/CategoryFilter.js';
 import {
   ProductGrid,
   ProductGridSkeleton,
@@ -23,9 +26,6 @@ type ActiveFilters = {
   category: string | null;
   searchTerm: string;
 };
-
-// Chips de mentira no esqueleto, para reservar a linha dos filtros.
-const SKELETON_CHIP_COUNT = 3;
 
 function describeCount(productCount: number, isFiltered: boolean): string {
   if (!isFiltered) {
@@ -109,11 +109,7 @@ export function ProductShowcase() {
       // a grade não pular para baixo quando os produtos chegam.
       return (
         <>
-          <div className={styles.skeletonChips} aria-hidden="true">
-            {Array.from({ length: SKELETON_CHIP_COUNT }, (_, index) => (
-              <span key={index} className={styles.skeletonChip} />
-            ))}
-          </div>
+          <CategoryFilterSkeleton />
           <div className={styles.section}>
             <div className={styles.sectionHeader} aria-hidden="true">
               <p className={`${styles.title} ${styles.skeletonTitle}`}>

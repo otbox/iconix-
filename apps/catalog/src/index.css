@@ -71,6 +71,8 @@
   --tracking-label-lg: 0.01em;
   --tracking-label-md: 0.02em;
   --tracking-label-sm: 0.03em;
+  /* Marca "Loja ES" no header, mais justa que os títulos (medida no Figma). */
+  --tracking-brand: -0.04em;
 
   /* Espaçamento — ritmo de 8px com micro-incrementos de 4px */
   --space-2xs: 0.25rem;
@@ -109,15 +111,14 @@
   --measure-narrow: 32ch;
   /* Tamanho visual dos chips e dos selos de filtro do Figma; a área de toque
      é ampliada até --touch-target-min por CSS, sem mudar o visual. */
-  --chip-height: 2.25rem;
+  --chip-height: 1.75rem;
   --filter-tag-height: 1.75rem;
   /* Botão de ícone do card (carrinho) no Figma; a área de toque também é
      ampliada até --touch-target-min. */
   --icon-button-size: 2rem;
-  /* Coração de favoritar e selo "Promo" sobre a foto do card (Figma). A área
-     de toque do coração também é ampliada até --touch-target-min. */
+  /* Coração de favoritar sobre a foto do card (Figma). A área de toque
+     também é ampliada até --touch-target-min. */
   --favorite-button-size: 1.75rem;
-  --promo-tag-height: 1.125rem;
   /* Selo com o número de itens sobre o ícone do Carrinho na navegação. */
   --badge-size: 1.125rem;
   /* Largura máxima das páginas de uma coluna só (ex.: o carrinho). */
@@ -129,8 +130,23 @@
   /* Largura das caixas que abrem sobre a página (ex.: "Copie o link"). */
   --popover-width: 18rem;
   --bottom-navigation-height: 4rem;
-  /* Altura do header grudado no topo: 2 linhas no celular (marca + busca). */
-  --header-height: 8.25rem;
+  /* Altura do header grudado no topo. No celular, as medidas do Figma: 8px,
+     linha da marca e do perfil (32px), 12px, busca (40px) e 12px. */
+  --header-height: 6.5rem;
+  /* Espaço entre o header e o conteúdo da página (12px no celular, como no
+     Figma). Uma faixa colada no header sobe esse valor com margem negativa. */
+  --page-top-spacing: 0.75rem;
+  /* Faixa dos chips de categoria, que no celular gruda logo abaixo da busca:
+     14px acima dos chips e 10px abaixo. Ela sobe sobre os 12px de baixo do
+     header, então os dois somam os 144px do topo da vitrine no Figma. */
+  --category-bar-height: 3.25rem;
+  --category-bar-padding-top: 0.875rem;
+  /* Barra das telas de detalhe no celular ("← Vitrine | Detalhes Do
+     Produto"). */
+  --details-bar-height: 4rem;
+  /* Selos pequenos do Figma, como o "Variedades" do header e o "Promo" do
+     card. */
+  --tag-height: 1.125rem;
 
   font: var(--font-body-lg);
   color: var(--color-on-background);
@@ -147,6 +163,22 @@ html {
   scroll-padding-bottom: calc(
     var(--bottom-navigation-height) + env(safe-area-inset-bottom)
   );
+}
+
+/* Na vitrine do celular os chips de categoria também ficam grudados, logo
+   abaixo da busca (ver CategoryFilter). */
+@media (max-width: 767px) {
+  html:has([data-sticky-category-bar]) {
+    scroll-padding-top: calc(
+      var(--header-height) - var(--space-sm) + var(--category-bar-height)
+    );
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-top-spacing: var(--space-xl);
+  }
 }
 
 @media (min-width: 1024px) {
@@ -194,6 +226,27 @@ input {
 :focus-visible {
   outline: 2px solid var(--color-on-surface);
   outline-offset: 2px;
+}
+
+/* Faixa de ponta a ponta, como as do Figma (ex.: a dos chips de categoria).
+   Dentro do <main>, cancela a margem lateral da página e a devolve como
+   recuo: o fundo vai até a borda da tela e o conteúdo continua alinhado com o
+   resto. Em telas mais largas que --container-max, vai até a borda do
+   conteúdo. Não mexa na margem nem no recuo laterais do mesmo elemento. */
+.full-bleed {
+  --full-bleed-left: max(
+    var(--gutter, var(--gutter-mobile)),
+    env(safe-area-inset-left)
+  );
+  --full-bleed-right: max(
+    var(--gutter, var(--gutter-mobile)),
+    env(safe-area-inset-right)
+  );
+
+  margin-right: calc(-1 * var(--full-bleed-right));
+  margin-left: calc(-1 * var(--full-bleed-left));
+  padding-right: var(--full-bleed-right);
+  padding-left: var(--full-bleed-left);
 }
 
 /* Esconde da tela, mas mantém para leitores de tela. */

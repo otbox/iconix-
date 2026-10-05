@@ -39,7 +39,7 @@ export function HeaderDetailsBar({ title }: HeaderDetailsBarProps) {
         className={`${styles.profileButton} ${styles.detailsProfileButton}`}
         aria-label="Abrir perfil"
       >
-        <User size={20} />
+        <User size={16} />
       </Link>
     </div>
   );

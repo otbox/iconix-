@@ -19,7 +19,7 @@
   left: var(--space-xs);
   display: inline-flex;
   align-items: center;
-  min-height: var(--promo-tag-height);
+  min-height: var(--tag-height);
   padding: 0 var(--space-xs);
   border-radius: var(--radius-full);
   background: var(--color-primary-container);
