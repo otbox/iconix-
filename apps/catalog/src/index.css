@@ -141,6 +141,11 @@
      header, então os dois somam os 144px do topo da vitrine no Figma. */
   --category-bar-height: 3.25rem;
   --category-bar-padding-top: 0.875rem;
+  /* Faixa amarela da loja na vitrine sem filtro, logo abaixo dos chips. */
+  --store-banner-height: 2.5rem;
+  /* Caixa quadrada com o ícone dos cards informativos do Figma (ex.:
+     "Garantia Loja ES"). */
+  --icon-box-size: 2.5rem;
   /* Barra das telas de detalhe no celular ("← Vitrine | Detalhes Do
      Produto"). */
   --details-bar-height: 4rem;

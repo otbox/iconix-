@@ -1,0 +1,29 @@
+/* 40px de altura, como no Figma, com o status e a entrega à esquerda e o
+   horário de hoje à direita. Os dois lados quebram linha quando não cabem
+   (no Figma, em 390px, cada um ocupa duas linhas) e, em telas de 320px, a
+   faixa cresce em vez de cortar o texto. O "Hoje até 19h" do Figma tem 80%
+   de opacidade, mas assim o contraste com o amarelo cai para 3,2:1, abaixo
+   dos 4,5:1 que o texto pequeno pede (WCAG 1.4.3): fica com a cor cheia. */
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: var(--store-banner-height);
+  padding-top: var(--space-2xs);
+  padding-bottom: var(--space-2xs);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.icon {
+  flex-shrink: 0;
+}
