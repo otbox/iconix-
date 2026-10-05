@@ -55,7 +55,7 @@ A exceção são as telas de detalhe (hoje, a página do produto): no celular el
 
 ## Compartilhar o produto
 
-O botão de compartilhar (`components/ShareButton`) fica na barra de detalhe do celular e, no computador, ao lado do "← Vitrine" da página do produto. Ele compartilha o endereço do produto (origem do site + `/produtos/<id>`, sem a query) com o título da aba, em três níveis (`shareLink.ts`): o compartilhamento do próprio celular (`navigator.share`); se o navegador não tiver, copia o link e mostra "Link copiado"; se nem isso funcionar, abre uma caixa com o link para copiar à mão, que fecha no X, no Esc ou num novo toque no botão. Cancelar o compartilhamento não mostra erro.
+O botão de compartilhar (`components/ShareButton`) fica na barra de detalhe do celular e, no computador, ao lado do "← Vitrine" da página do produto. Ele compartilha o endereço do produto (origem do site + `/produtos/<id>`, sem a query) com o título da aba, em três níveis (`shareLink.ts`): o compartilhamento do próprio celular (`navigator.share`); se o navegador não tiver, copia o link (`copyText`, de `components/CopyButton`) e mostra "Link copiado"; se nem isso funcionar, abre uma caixa com o link para copiar à mão, que fecha no X, no Esc ou num novo toque no botão. Cancelar o compartilhamento não mostra erro.
 
 - Compartilhar e copiar só funcionam em HTTPS (ou `localhost`). No celular, confira com o catálogo publicado.
 - Quem abre o link cai direto em `/produtos/<id>`: a hospedagem precisa devolver o `index.html` para qualquer caminho (fallback de SPA), senão dá 404 antes de o React carregar.
@@ -64,20 +64,31 @@ O botão de compartilhar (`components/ShareButton`) fica na barra de detalhe do 
 
 A página do produto (`features/products/components/ProductDetails`) segue as duas telas do Figma, e quem escolhe a tela é o preço "de" do produto (`getProductExtras`). As duas são montadas com os mesmos blocos, em cards brancos:
 
-- **Sem promoção** ("Detalhe do Produto: Relógio Simples"): pílula de entrega, selo "Em Estoque" na foto, categoria e coleção com a referência ("Ref: #RL-065"), preço com o parcelamento ao lado, descrição na caixa cinza, cards de garantia e de retirada e o rodapé de atendimento.
-- **Em promoção** ("Detalhe: Caixinha de Som BT (Promoção)"): faixa de entrega de ponta a ponta, selo "Oferta Ativa" e botão de ampliar a foto, miniaturas (quando há mais de uma foto), "Promoção" com o preço antigo riscado, a economia, a descrição, os destaques e, no fim, o card da garantia.
+- **Sem promoção** ("Detalhe do Produto: Relógio Simples"): pílula de entrega, selo "Em Estoque" na foto, categoria e coleção com a referência ("Ref: #RL-065"), preço com o parcelamento ao lado, descrição na caixa cinza, cards de garantia e de retirada, o card "Falar sobre este produto" e o rodapé de atendimento.
+- **Em promoção** ("Detalhe: Caixinha de Som BT (Promoção)"): faixa de entrega de ponta a ponta, selo "Oferta Ativa" e botão de ampliar a foto, miniaturas (quando há mais de uma foto), "Promoção" com o preço antigo riscado, a economia, a descrição, os destaques, o card "Atendimento Imediato Loja ES" e, no fim, o card da garantia.
 
-No computador, a foto fica numa coluna e as informações na outra. O card "Falar sobre este produto" do Figma é da US-08.
+No computador, a foto fica numa coluna e as informações na outra; o card "Falar sobre este produto" fica embaixo da coluna das informações.
 
 - O parcelamento ("em até 2× de R$ 32,50") usa `getInstallmentPriceInCents` (`formatPrice.ts`): o preço dividido pelo número de parcelas de `storeInfo.ts`, arredondado para cima em centavos, para a soma das parcelas nunca ficar abaixo do preço.
 - O ERP ainda aceita uma foto só por produto. Para mostrar as miniaturas do Figma, o exemplo provisório da Caixinha repete a mesma foto 3 vezes.
 - Os ícones dos destaques saem de palavras do texto ("bluetooth", "bateria", "água"); os outros destaques ganham um ✓.
 - A foto ampliada abre em tela cheia (`Dialog`, abaixo) e fecha no X ou no Esc, com o foco de volta no botão de ampliar.
 
+## Falar sobre este produto
+
+O card de atendimento da página do produto (`ProductInquiryCard`, em `ProductDetails`) segue as duas telas do Figma: no produto normal, o botão "Falar sobre este produto", a prévia da mensagem numa linha e "Copiar referência (#RL-065)"; na promoção, "Atendimento Imediato Loja ES", o aviso com o produto e a referência e "Copiar código #EL-099". Nos dois, o botão abre a folha "Iniciar Atendimento" (`features/whatsapp/components/StartChatSheet`), com a mensagem pronta, "Enviar Mensagem", "Copiar referência do produto" e o horário de atendimento.
+
+- A mensagem é `buildProductInquiryMessage` (`features/whatsapp/productInquiryMessage.ts`): "Olá, Loja ES! Gostaria de tirar dúvidas sobre o produto: Relógio Simples (Ref: #RL-065).". A prévia do card mostra o começo dela. No Figma a prévia diz "Olá! Tenho interesse no produto…"; vale a da folha, que é a enviada.
+- "Enviar Mensagem" chama `openWhatsAppChat` (`features/whatsapp/whatsAppLink.ts`), que abre a conversa numa aba nova no próprio toque, como o "Pedir" do carrinho: `wa.me` no celular e WhatsApp Web no computador. A folha continua aberta, com o aviso e o link "Abrir o WhatsApp", para o caso de o navegador bloquear a aba.
+- Os botões de copiar (`components/CopyButton`) copiam a referência com o "#" (ex.: "#RL-065") e trocam o rótulo por "Referência copiada" por 3 segundos, também anunciado ao leitor de tela. Sem área de transferência (fora do HTTPS), mostram "Não foi possível copiar #RL-065".
+- A folha fecha no X, num toque fora dela e no Esc, com o foco de volta no "Falar sobre este produto".
+- Dados provisórios: a referência vem de `getProductExtras` e o horário de atendimento, de `storeInfo.ts`.
+
 ## Caixas sobre a página (`Dialog`)
 
 `components/Dialog` abre um `<dialog>` nativo com `showModal()`: o resto da página fica inerte (o Tab não chega nela), o foco vai para o primeiro controle da caixa, e o Esc ou um toque no fundo escurecido fecham. Ao fechar, o foco volta para o botão que abriu a caixa: passe esse botão em `returnFocusRef`, porque no Safari tocar num botão não dá foco a ele. A caixa é controlada (`open` e `onClose`), o visual de cada uso vai na `className` e, com ela aberta, a página de trás não rola.
 
+- Com `variant="sheet"`, a caixa vira a folha presa ao rodapé do Figma: largura toda no celular (no computador, até `--sheet-max-width`, centralizada embaixo), cantos de cima arredondados, página atrás escurecida e desfocada, e sobe do rodapé ao abrir (menos com "reduzir movimento"). A alça e o recuo vão num elemento de dentro, como em `StartChatSheet`, para só um toque no fundo fechar a folha.
 - O jsdom não implementa `showModal`. O `src/test/dialogPolyfill.ts`, carregado pelo `setupTests.ts`, imita o que os componentes usam: abrir, focar o primeiro controle, fechar com o Esc e disparar o evento `close`.
 
 ## Prévia do link compartilhado e ícones
@@ -110,13 +121,14 @@ src/
 ├── routePaths.ts     # caminhos de cada página
 ├── routeHandle.ts    # dados extras das rotas (ex.: barra de detalhe no celular)
 ├── index.css         # tokens de design (cores, espaçamentos) e estilos globais
-├── components/       # componentes genéricos (layout, header, botão, navegação, caixa modal)
+├── components/       # componentes genéricos (layout, header, botão, navegação, caixa modal, copiar)
 ├── features/         # código de cada domínio do catálogo
 │   ├── cart/         # estado do carrinho (CartProvider e useCart), salvo no navegador
 │   ├── favorites/    # coração de favoritar (useFavoriteProduct), salvo no navegador
 │   ├── products/     # tipos, chamadas à API, hooks e componentes de produto
 │   │   └── placeholders/  # PROVISÓRIO: dados que o backend ainda não manda
-│   └── store/        # faixa da loja e card de garantia; dados da loja PROVISÓRIOS (storeInfo.ts)
+│   ├── store/        # faixa da loja e card de garantia; dados da loja PROVISÓRIOS (storeInfo.ts)
+│   └── whatsapp/     # conversa com a loja: link do WhatsApp, mensagem do produto e a folha "Iniciar Atendimento"
 ├── pages/            # uma pasta por página/rota; só junta as features
 ├── services/         # cliente HTTP do backend
 └── test/             # apoio aos testes (ex.: polyfill do <dialog> para o jsdom)
@@ -134,8 +146,8 @@ O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em 
 - `changeItemQuantity` aceita só números inteiros a partir de 1 e lança `RangeError` na hora para outros valores. Para tirar um produto, use `removeItem`.
 - Adicionar um produto que já está no carrinho não duplica o item.
 - A página `/carrinho` junta os itens com a lista atual do catálogo (`buildCartSummary`) e soma o total estimado em centavos. Um produto que saiu do catálogo aparece numa linha à parte, fora do total, com o botão "Remover".
-- O botão "Pedir" monta o pedido (`CartOrder`, em `cartOrder.ts`: produtos que ainda estão no catálogo, com nome, quantidade e preço em centavos, mais o total) e chama `placeOrder`, que abre o WhatsApp da loja numa aba nova com a mensagem já escrita: saudação, uma linha por produto (quantidade, nome e valor) e o total estimado. Falta só o cliente tocar em enviar. No celular abre o aplicativo (`wa.me`); no computador, o WhatsApp Web (`web.whatsapp.com`). A mensagem, os links e a detecção do aparelho ficam em `whatsAppOrder.ts`.
-- O número da loja (WhatsApp do Sergio, +55 11 97327-0076) é fixo, na constante `STORE_WHATSAPP_NUMBER` de `features/cart/whatsAppOrder.ts`, no formato internacional só com dígitos (`5511973270076`). Para trocar o número, mude só ela.
+- O botão "Pedir" monta o pedido (`CartOrder`, em `cartOrder.ts`: produtos que ainda estão no catálogo, com nome, quantidade e preço em centavos, mais o total) e chama `placeOrder`, que abre o WhatsApp da loja numa aba nova com a mensagem já escrita: saudação, uma linha por produto (quantidade, nome e valor) e o total estimado. Falta só o cliente tocar em enviar. No celular abre o aplicativo (`wa.me`); no computador, o WhatsApp Web (`web.whatsapp.com`). A mensagem fica em `whatsAppOrder.ts`; o link, a detecção do aparelho e a abertura da conversa (`openWhatsAppChat`), em `features/whatsapp/whatsAppLink.ts`, que a página do produto também usa.
+- O número da loja (WhatsApp do Sergio, +55 11 97327-0076) é fixo, na constante `STORE_WHATSAPP_NUMBER` de `features/whatsapp/whatsAppLink.ts`, no formato internacional só com dígitos (`5511973270076`). Para trocar o número, mude só ela.
 - Depois de tocar em "Pedir", a página mostra um aviso e o link "Abrir o WhatsApp", para o caso de o navegador não abrir a aba sozinho. O carrinho não é esvaziado, porque o cliente pode voltar sem ter enviado a mensagem; se ele remover um item, o link some até ele tocar em "Pedir" de novo.
 - Nos testes, use `CartProvider` como `wrapper` do Testing Library. Para começar com itens, chame `saveCartItems` antes de renderizar. O `setupTests.ts` limpa o `localStorage` depois de cada teste.
 

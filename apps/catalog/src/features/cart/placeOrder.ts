@@ -1,9 +1,6 @@
+import { openWhatsAppChat } from '../whatsapp/whatsAppLink.js';
 import type { CartOrder } from './cartOrder.js';
-import {
-  buildOrderMessage,
-  buildWhatsAppUrl,
-  isMobileDevice,
-} from './whatsAppOrder.js';
+import { buildOrderMessage } from './whatsAppOrder.js';
 
 export type PlaceOrderResult = {
   /** Aviso para mostrar ao cliente depois de tocar em "Pedir". */
@@ -19,14 +16,6 @@ const ORDER_SENT_NOTICE =
 // cliente tocar em enviar. Precisa ser chamada direto no clique do "Pedir":
 // fora de um gesto do cliente, o navegador bloqueia a aba nova.
 export function placeOrder(order: CartOrder): PlaceOrderResult {
-  const whatsAppUrl = buildWhatsAppUrl(buildOrderMessage(order), {
-    mobile: isMobileDevice(),
-  });
-
-  // noopener: a aba do WhatsApp não ganha acesso a esta (window.opener). Com
-  // ele, window.open sempre devolve null, então não dá para saber se o
-  // navegador bloqueou a aba; por isso o link volta para a página mostrar.
-  window.open(whatsAppUrl, '_blank', 'noopener,noreferrer');
-
+  const whatsAppUrl = openWhatsAppChat(buildOrderMessage(order));
   return { notice: ORDER_SENT_NOTICE, whatsAppUrl };
 }

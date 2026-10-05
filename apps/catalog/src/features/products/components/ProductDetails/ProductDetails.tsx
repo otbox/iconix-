@@ -16,6 +16,7 @@ import { DeliveryStrip } from './DeliveryStrip.js';
 import styles from './ProductDetails.module.css';
 import { ProductGallery } from './ProductGallery.js';
 import { ProductHighlights } from './ProductHighlights.js';
+import { ProductInquiryCard } from './ProductInquiryCard.js';
 import { StoreBenefitTiles, WarrantyCard } from './StoreBenefits.js';
 
 type ProductDetailsProps = {
@@ -76,8 +77,9 @@ type ProductLayoutProps = {
   extras: ProductExtras;
 };
 
-// Tela do Relógio Simples: um card só, com a foto, as informações e os
-// cards de garantia e retirada, e o rodapé de atendimento fora dele.
+// Tela do Relógio Simples: um card com a foto, as informações e os cards de
+// garantia e retirada, o card "Falar sobre este produto" e o rodapé de
+// atendimento fora deles.
 function RegularProductLayout({ product, extras }: ProductLayoutProps) {
   const { installments } = STORE_INFO;
 
@@ -138,6 +140,13 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
         </div>
       </div>
 
+      {/* No computador, fica embaixo da coluna das informações. */}
+      <ProductInquiryCard
+        product={getInquiryProduct(product, extras)}
+        variant="regular"
+        className={`${styles.card} ${styles.regularInquiryCard}`}
+      />
+
       <p className={styles.serviceNote}>
         <MapPin size={16} className={styles.serviceNoteIcon} />
         Atendimento humanizado • Ateliê Loja ES
@@ -152,8 +161,8 @@ type OnSaleProductLayoutProps = ProductLayoutProps & {
 };
 
 // Tela da Caixinha de Som BT: um card para as fotos, outro para as
-// informações e, no fim, o card pequeno da garantia. No computador, as fotos
-// ficam numa coluna e o resto na outra.
+// informações, o de atendimento e, no fim, o card pequeno da garantia. No
+// computador, as fotos ficam numa coluna e o resto na outra.
 function OnSaleProductLayout({
   product,
   extras,
@@ -212,10 +221,22 @@ function OnSaleProductLayout({
           )}
         </div>
 
+        <ProductInquiryCard
+          product={getInquiryProduct(product, extras)}
+          variant="onSale"
+          className={styles.card}
+        />
+
         <WarrantyCard />
       </div>
     </div>
   );
+}
+
+// Nome e referência para a mensagem do WhatsApp e o botão de copiar.
+// Dado provisório: a referência vem de getProductExtras.
+function getInquiryProduct(product: CatalogProduct, extras: ProductExtras) {
+  return { name: product.name, referenceCode: extras.referenceCode };
 }
 
 // Categoria (e coleção) com a referência à direita, e o nome embaixo.

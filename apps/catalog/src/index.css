@@ -145,6 +145,20 @@
   --actions-max-width: 20rem;
   /* Largura das caixas que abrem sobre a página (ex.: "Copie o link"). */
   --popover-width: 18rem;
+  /* Folha presa ao rodapé (Figma "Iniciar Atendimento"): largura máxima no
+     computador (no celular ocupa a largura toda), alça de 48x4 no topo e
+     desfoque da página atrás dela. */
+  --sheet-max-width: 30rem;
+  --sheet-handle-width: 3rem;
+  --sheet-handle-height: 0.25rem;
+  --backdrop-blur: 2px;
+  /* Card de atendimento da página do produto: quadrado do ícone (32px),
+     botão "Falar sobre este produto" da promoção (48px) e botão de copiar
+     do produto normal (32px; a área de toque é ampliada até
+     --touch-target-min). */
+  --icon-tile-size: 2rem;
+  --control-height-lg: 3rem;
+  --compact-button-height: 2rem;
   --bottom-navigation-height: 4rem;
   /* Altura do header grudado no topo. No celular, as medidas do Figma: 8px,
      linha da marca e do perfil (32px), 12px, busca (40px) e 12px. */

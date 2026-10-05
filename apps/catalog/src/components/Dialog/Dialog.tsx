@@ -19,7 +19,13 @@ type DialogProps = {
    * num botão não dá foco a ele.
    */
   returnFocusRef?: RefObject<HTMLElement | null>;
-  /** Visual de cada uso (tela cheia, folha presa ao rodapé...). */
+  /**
+   * "sheet": folha presa ao rodapé, com os cantos de cima arredondados e a
+   * página atrás desfocada (folha "Iniciar Atendimento" do Figma). O recuo
+   * vai num elemento de dentro, como nos outros usos.
+   */
+  variant?: 'default' | 'sheet';
+  /** Visual de cada uso (tela cheia, conteúdo da folha...). */
   className?: string;
   children: ReactNode;
 };
@@ -33,6 +39,7 @@ export function Dialog({
   onClose,
   label,
   returnFocusRef,
+  variant = 'default',
   className,
   children,
 }: DialogProps) {
@@ -71,9 +78,13 @@ export function Dialog({
     }
   }
 
-  const dialogClassName = className
-    ? `${styles.dialog} ${className}`
-    : styles.dialog;
+  const dialogClassName = [
+    styles.dialog,
+    variant === 'sheet' && styles.sheet,
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <dialog
