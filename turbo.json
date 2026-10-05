@@ -8,6 +8,7 @@
       "outputs": ["dist/**", "build/**"]
     },
     "catalog#build": {
+      "env": ["VITE_API_URL"],
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**"]
