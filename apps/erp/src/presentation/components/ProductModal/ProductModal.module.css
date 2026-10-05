@@ -60,7 +60,7 @@
     color 0.12s;
 }
 
-.closeBtn:hover {
+.closeBtn:hover:not(:disabled) {
   background: #f3f4f6;
   color: var(--color-text);
 }
@@ -425,8 +425,15 @@
   transition: background 0.12s;
 }
 
-.cancelBtn:hover {
+.cancelBtn:hover:not(:disabled) {
   background: #f3f4f6;
+}
+
+/* Fechar espera o envio terminar. */
+.closeBtn:disabled,
+.cancelBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .submitBtn {

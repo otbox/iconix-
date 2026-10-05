@@ -128,8 +128,10 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
 
   // Esc, clique fora, "✕" e "Cancelar" passam por aqui. Com dados
   // preenchidos, um Esc ou um toque fora sem querer apagaria tudo, inclusive
-  // a foto: antes de fechar, a pessoa confirma.
+  // a foto: antes de fechar, a pessoa confirma. Durante o envio não fecha:
+  // o cadastro chegaria ao servidor mesmo depois de "descartado".
   const requestClose = useCallback(() => {
+    if (loading) return;
     if (!hasUnsavedData) {
       onClose();
       return;
@@ -140,7 +142,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
         ? active
         : dialogRef.current;
     setConfirmingDiscard(true);
-  }, [hasUnsavedData, onClose]);
+  }, [loading, hasUnsavedData, onClose]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -300,6 +302,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             className={styles.closeBtn}
             onClick={requestClose}
             aria-label="Fechar"
+            disabled={loading}
           >
             ✕
           </button>
@@ -603,6 +606,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             type="button"
             className={styles.cancelBtn}
             onClick={requestClose}
+            disabled={loading}
           >
             Cancelar
           </button>

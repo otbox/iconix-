@@ -634,6 +634,32 @@ describe('ProductModal — descartar o cadastro', () => {
     },
   );
 
+  it('durante o envio não oferece descartar nem fecha', async () => {
+    let finishSaving!: () => void;
+    vi.mocked(createProduct).mockReturnValue(
+      new Promise((resolve) => {
+        finishSaving = () => resolve({} as never);
+      }),
+    );
+    const { user, container, onClose, onSuccess } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    // O cadastro já está a caminho: "descartar" seria uma promessa falsa.
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('dialog').parentElement!);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => finishSaving());
+
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('sem nada preenchido, fecha direto', async () => {
     const { user, onClose } = renderModal();
 
