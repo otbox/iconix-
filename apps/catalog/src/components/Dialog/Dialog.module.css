@@ -18,3 +18,34 @@
 :global(html):has(.dialog[open]) {
   overflow: hidden;
 }
+
+/* Folha presa ao rodapé (variant="sheet"): largura toda no celular e, no
+   computador, centralizada embaixo com largura de folha. Sobra um espaço em
+   cima para a página continuar aparecendo; um conteúdo mais alto que a tela
+   rola dentro da folha. */
+.sheet {
+  width: 100%;
+  max-width: var(--sheet-max-width);
+  max-height: calc(100% - var(--space-2xl));
+  margin: auto auto 0;
+  overflow-y: auto;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+/* No Figma a página atrás da folha fica escurecida e desfocada. */
+.sheet::backdrop {
+  backdrop-filter: blur(var(--backdrop-blur));
+}
+
+/* Sobe do rodapé ao abrir, menos para quem pediu menos movimento. */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: slide-up 0.2s ease-out;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
