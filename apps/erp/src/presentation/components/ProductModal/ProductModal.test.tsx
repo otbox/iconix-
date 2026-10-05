@@ -468,6 +468,40 @@ describe('ProductModal — campos obrigatórios e preço', () => {
     );
     expect(createProduct).not.toHaveBeenCalled();
   });
+
+  it('avisa o limite do preço em vez de deixar o backend responder 500', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço de venda/), '21.474.836,48');
+    await user.type(screen.getByLabelText(/Preço de custo/), '30.000.000');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    for (const label of [/Preço de venda/, /Preço de custo/]) {
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
+        'O preço máximo é R$ 21.474.836,47',
+      );
+    }
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
+  it('envia o preço no limite em centavos e omite o custo vazio', async () => {
+    const { user, container, onSuccess } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço de venda/), '21.474.836,47');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    expect(createProduct).toHaveBeenCalledWith({
+      name: 'Café',
+      category: 'Alimentos',
+      sellingPrice: 2147483647,
+      costPrice: undefined,
+      description: undefined,
+      image: expect.any(File),
+    });
+    expect(onSuccess).toHaveBeenCalled();
+  });
 });
 
 describe('ProductModal — erro some ao corrigir', () => {

@@ -5,7 +5,16 @@ const PT_BR_PRICE = /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/;
 // 2 casas não se confunde com milhar ("1.234").
 const DOT_DECIMAL_PRICE = /^\d+\.\d{1,2}$/;
 
-/** Converte o texto do campo de preço em centavos; inválido vira undefined. */
+// Os preços são persistidos pelo backend como inteiros de 32 bits. Acima
+// disso ele responde com erro 500 em vez de recusar o valor, então o limite
+// é conferido no formulário (R$ 21.474.836,47).
+export const MAX_PRICE_CENTS = 2_147_483_647;
+
+/**
+ * Converte o texto do campo de preço em centavos; inválido vira undefined.
+ * O limite MAX_PRICE_CENTS fica com a validação do formulário, que avisa
+ * com uma mensagem própria em vez de "preço inválido".
+ */
 export function parsePriceToCents(value: string): number | undefined {
   const normalized = value.trim().replace(/^R\$\s*/, '');
   let amount: number;
@@ -17,8 +26,5 @@ export function parsePriceToCents(value: string): number | undefined {
     return undefined;
   }
   const cents = Math.round(amount * 100);
-  // Os preços são persistidos pelo backend como inteiros de 32 bits.
-  return Number.isSafeInteger(cents) && cents <= 2_147_483_647
-    ? cents
-    : undefined;
+  return Number.isSafeInteger(cents) ? cents : undefined;
 }

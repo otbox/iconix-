@@ -1,5 +1,5 @@
 import type { ProductCategory } from '../../../domain/product/product.types.js';
-import { parsePriceToCents } from './priceInput.js';
+import { MAX_PRICE_CENTS, parsePriceToCents } from './priceInput.js';
 
 export interface ProductFormValues {
   image: File | null;
@@ -22,6 +22,10 @@ export const PRODUCT_FORM_FIELDS = [
 export type ProductFormField = (typeof PRODUCT_FORM_FIELDS)[number];
 export type ProductFormErrors = Partial<Record<ProductFormField, string>>;
 
+export const MAX_PRICE_MESSAGE = `O preço máximo é R$ ${(
+  MAX_PRICE_CENTS / 100
+).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+
 // "-5" não chega a ser um preço para o conversor, mas a pessoa quis dizer um
 // valor: o aviso explica o que falta em vez de dizer só "inválido".
 function isNegative(value: string): boolean {
@@ -35,6 +39,7 @@ function validateSellingPrice(value: string): string | undefined {
   if (cents === undefined)
     return 'Informe um preço de venda válido, como 19,90';
   if (cents <= 0) return 'O preço de venda precisa ser maior que zero';
+  if (cents > MAX_PRICE_CENTS) return MAX_PRICE_MESSAGE;
   return undefined;
 }
 
@@ -45,6 +50,7 @@ function validateCostPrice(value: string): string | undefined {
   const cents = parsePriceToCents(value);
   if (cents === undefined)
     return 'Informe um preço de custo válido, como 12,50';
+  if (cents > MAX_PRICE_CENTS) return MAX_PRICE_MESSAGE;
   return undefined;
 }
 
