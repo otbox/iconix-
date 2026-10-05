@@ -54,6 +54,21 @@
   overflow-wrap: anywhere;
 }
 
+/* SKU, categoria e estoque numa linha, quebrando quando não cabem. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-xs);
+}
+
+.sku {
+  font-family: var(--font-family-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
 .category {
   padding: 0 var(--space-xs);
   border-radius: var(--radius-xs);
@@ -67,6 +82,12 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2xs) var(--space-sm);
+}
+
+.originalPrice {
+  flex-basis: 100%;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
 }
 
 .price {

@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { Product } from '../../../domain/product/product.types.js';
+import { formatSku } from '../../../domain/product/productCodes.js';
 import styles from './ProductCardList.module.css';
+import type { ProductListItem } from './productListItem.js';
+import { ProductStockPill } from './ProductStockPill.js';
 
 const priceFormatter = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -90,22 +93,34 @@ function ProductPhoto({ imageUrl }: { imageUrl: string }) {
 }
 
 interface ProductCardProps {
-  product: Product;
+  item: ProductListItem;
   onEdit: (product: Product) => void;
   onDelete: (product: Product, trigger: HTMLElement) => void;
 }
 
 // Os botões levam o nome do produto no nome acessível: numa lista de
-// cartões, "Excluir" sozinho não diz qual produto sai.
-function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
+// cartões, "Excluir" sozinho não diz qual produto sai. Da tabela, o cartão
+// traz também o SKU, a pílula de estoque e o preço "de" da promoção.
+function ProductCard({ item, onEdit, onDelete }: ProductCardProps) {
+  const { product, extras } = item;
   return (
     <li className={styles.card}>
       <ProductPhoto key={product.imageUrl} imageUrl={product.imageUrl} />
 
       <div className={styles.info}>
         <h2 className={styles.name}>{product.name}</h2>
-        <span className={styles.category}>{product.category}</span>
+        <div className={styles.tags}>
+          <span className={styles.sku}>{formatSku(extras.sku)}</span>
+          <span className={styles.category}>{product.category}</span>
+          <ProductStockPill item={item} />
+        </div>
         <div className={styles.priceRow}>
+          {extras.originalPrice !== null && (
+            <s className={styles.originalPrice}>
+              <span className="visually-hidden">Preço anterior: </span>
+              {priceFormatter.format(extras.originalPrice / 100)}
+            </s>
+          )}
           <span className={styles.price}>
             {priceFormatter.format(product.sellingPrice / 100)}
           </span>
@@ -142,25 +157,25 @@ function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
 }
 
 interface ProductCardListProps {
-  products: Product[];
+  items: ProductListItem[];
   onEdit: (product: Product) => void;
   onDelete: (product: Product, trigger: HTMLElement) => void;
 }
 
-// No celular a tabela de 8 colunas não cabe: cada produto vira um cartão com
-// o que importa na loja (foto, nome, categoria, preço e se está no catálogo)
-// e os mesmos botões de editar e excluir da linha da tabela.
+// No celular a tabela de 9 colunas não cabe: cada produto vira um cartão com
+// o que importa na loja (foto, nome, SKU, categoria, estoque, preço e se está
+// no catálogo) e os mesmos botões de editar e excluir do menu ⋮ da tabela.
 export function ProductCardList({
-  products,
+  items,
   onEdit,
   onDelete,
 }: ProductCardListProps) {
   return (
     <ul className={styles.list} aria-label="Produtos">
-      {products.map((product) => (
+      {items.map((item) => (
         <ProductCard
-          key={product.id}
-          product={product}
+          key={item.product.id}
+          item={item}
           onEdit={onEdit}
           onDelete={onDelete}
         />

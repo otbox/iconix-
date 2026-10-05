@@ -1,0 +1,192 @@
+/* Linha da tabela de Produtos & Preços. O espaçamento das células e o
+   cabeçalho ficam com a tabela (ProductsPage.module.css). */
+.row {
+  /* Tons só desta tela, medidos no Figma: a linha em promoção é amarelada
+     e a em reposição, rosada. */
+  --row-promotion: #fffdf2;
+  --row-restock: #fffcfb;
+  outline: none;
+}
+
+.row > td {
+  background: var(--row-background, var(--color-surface-container-lowest));
+  transition: background-color 0.12s;
+}
+
+.promotion {
+  --row-background: var(--row-promotion);
+}
+
+.restock {
+  --row-background: var(--row-restock);
+}
+
+.row:hover > td {
+  background: var(--color-surface-bright);
+}
+
+/* A linha em foco (clique ou leitor de código) é a que o Espaço marca: uma
+   faixa grafite à esquerda mostra qual é. */
+.row:focus > td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-on-surface);
+}
+
+/* Produto lido pelo leitor de código de barras. */
+.highlighted > td {
+  background: var(--color-attention-container);
+}
+
+.highlighted:hover > td {
+  background: var(--color-attention-container);
+}
+
+.checkboxCell {
+  width: 2.25rem;
+}
+
+.checkbox {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+/* ── Produto & marca ── */
+.productCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.thumb,
+.thumbPlaceholder {
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+}
+
+.thumb {
+  object-fit: cover;
+}
+
+.thumbPlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-on-surface-variant);
+}
+
+/* Nome e marca quebram linha, como "Fazenda Caparaó • 100% Arábica" no
+   Figma, em vez de alargar a coluna. */
+.productText {
+  max-width: 13.5rem;
+  min-width: 7rem;
+}
+
+.productName {
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.productBrand {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+/* ── SKU / EAN ── */
+.sku,
+.barcode {
+  font-family: var(--font-family-mono);
+  white-space: nowrap;
+}
+
+.sku {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+.barcode {
+  font-size: 0.75rem;
+  color: var(--color-on-surface-variant);
+}
+
+/* Categoria: chip cinza de cantos quase retos. */
+.category {
+  display: inline-flex;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  white-space: nowrap;
+}
+
+.center {
+  text-align: center;
+}
+
+.missing {
+  color: var(--color-on-surface-variant);
+}
+
+/* ── Preços: alinhados à direita, o "R$" numa linha e o valor na outra ── */
+.end {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.currency,
+.cost {
+  display: block;
+  font-family: var(--font-family-mono);
+  font-size: 0.8125rem;
+  color: var(--color-on-surface-variant);
+}
+
+.originalPrice {
+  display: block;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.saleCurrency,
+.salePrice {
+  display: block;
+  font: var(--font-body-lg);
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+/* ── Ações: ícones sem borda ── */
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2xs);
+}
+
+.actionBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--button-height);
+  height: var(--button-height);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--color-on-surface-variant);
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.actionBtn:hover,
+.actionBtn[aria-expanded='true'] {
+  background: var(--color-surface-container);
+  color: var(--color-on-surface);
+}

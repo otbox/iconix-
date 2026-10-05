@@ -63,17 +63,20 @@ function deleteCalls(fetchSpy: ReturnType<typeof mockBackend>) {
   return fetchSpy.mock.calls.filter(([, init]) => init?.method === 'DELETE');
 }
 
+// "Excluir" fica no menu ⋮ da linha, como no Figma. O foco volta ao ⋮
+// quando a confirmação é cancelada.
 async function openDeleteDialog(productName: string) {
   const user = userEvent.setup();
   render(<ProductsPage />);
   const row = (await screen.findByText(productName)).closest('tr')!;
-  const trashButton = within(row).getByRole('button', {
-    name: `Excluir ${productName}`,
+  const moreButton = within(row).getByRole('button', {
+    name: `Mais ações para ${productName}`,
   });
 
-  await user.click(trashButton);
+  await user.click(moreButton);
+  await user.click(screen.getByRole('menuitem', { name: 'Excluir' }));
 
-  return { user, trashButton, dialog: screen.getByRole('alertdialog') };
+  return { user, moreButton, dialog: screen.getByRole('alertdialog') };
 }
 
 describe('ProductsPage — excluir produto', () => {
@@ -126,7 +129,7 @@ describe('ProductsPage — excluir produto', () => {
       `${BACKEND_BASE_PATH}/api/v1/products/cafe-id`,
       { method: 'DELETE' },
     );
-    // A lixeira sumiu com a linha: o foco vai para o título da página.
+    // O ⋮ sumiu com a linha: o foco vai para o título da página.
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   });
 
@@ -160,7 +163,7 @@ describe('ProductsPage — excluir produto', () => {
     ['Escape', 'escape'],
   ])('changes nothing when cancelled with %s', async (_, action) => {
     const fetchSpy = mockBackend();
-    const { user, dialog, trashButton } =
+    const { user, dialog, moreButton } =
       await openDeleteDialog('Café Especial');
 
     if (action === 'cancel') {
@@ -175,7 +178,7 @@ describe('ProductsPage — excluir produto', () => {
     expect(screen.getByText('Café Especial')).toBeInTheDocument();
     expect(deleteCalls(fetchSpy)).toHaveLength(0);
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
-    expect(trashButton).toHaveFocus();
+    expect(moreButton).toHaveFocus();
   });
 
   it('shows the error and keeps the product in the list when the backend fails', async () => {

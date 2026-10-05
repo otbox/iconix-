@@ -1,4 +1,6 @@
 /* ── Layout da página ── */
+/* Cabeçalho, cards, filtros, linha e barra de atalhos têm o módulo do
+   próprio componente; aqui ficam a tabela e o rodapé dela. */
 .page {
   display: flex;
   flex-direction: column;
@@ -6,346 +8,12 @@
   min-height: 100%;
 }
 
-/* ── Cabeçalho ── */
-.header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-md);
-  /* Sem espaço para título e botões lado a lado, os botões descem de linha
-     em vez de sair da tela. Com espaço (computador), nada muda. */
-  flex-wrap: wrap;
-}
-
-.headerLeft {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-
-.pageTitle {
-  font: var(--font-headline-md);
-  font-weight: 700;
-  letter-spacing: var(--tracking-headline);
-  color: var(--color-on-surface);
-}
-
-.pageStats {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
-  flex-wrap: wrap;
-}
-
-.statDot {
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: var(--radius-full);
-  background: var(--color-primary-container);
-}
-
-.statSep {
-  color: var(--color-on-surface-variant);
-  user-select: none;
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  flex-shrink: 0;
-}
-
-/* Mesmas formas do componente Button (contorno e primário). */
-.btnSecondary,
-.btnPrimary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-height: var(--button-height);
-  padding: 0 var(--space-md);
-  border: 1px solid transparent;
-  border-radius: var(--radius-xs);
-  font: var(--font-label-lg);
-  letter-spacing: var(--tracking-label-lg);
-  color: var(--color-on-surface);
-  white-space: nowrap;
-  transition:
-    background-color 0.12s,
-    border-color 0.12s;
-}
-
-.btnSecondary {
-  border-color: var(--color-surface-container-high);
-  background: var(--color-surface-container-lowest);
-}
-
-.btnSecondary:hover {
-  border-color: var(--color-outline);
-  background: var(--color-surface-container-low);
-}
-
-.btnPrimary {
-  background: var(--color-primary-container);
-}
-
-.btnPrimary:hover {
-  background: var(--color-inverse-primary);
-}
-
-/* ── Cards de alerta ── */
-.alertCards {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-md);
-}
-
-.alertCard {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-container-lowest);
-  box-shadow: var(--shadow-raised);
-}
-
-.alertIconWrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--radius-xs);
-}
-
-.alertCard.yellow .alertIconWrap {
-  background: var(--color-best-seller-container);
-  color: var(--color-primary);
-}
-
-.alertCard.red .alertIconWrap {
-  background: var(--color-error-container);
-  color: var(--color-on-error-container);
-}
-
-.alertContent {
-  flex: 1;
-  min-width: 0;
-}
-
-.alertMeta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-2xs);
-}
-
-.alertType {
-  font: var(--font-label-sm);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-on-surface);
-}
-
-.alertCard.red .alertType {
-  color: var(--color-error);
-}
-
-.alertBadge {
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-xs);
-  font: var(--font-label-md);
-}
-
-.alertBadge.yellow {
-  background: var(--color-highlight-container);
-  color: var(--color-on-primary-container);
-}
-
-.alertBadge.red {
-  background: var(--color-error-container);
-  color: var(--color-on-error-container);
-}
-
-.alertValue {
-  font: var(--font-headline-md);
-  color: var(--color-on-surface);
-}
-
-.alertCard.red .alertValue {
-  color: var(--color-error);
-}
-
-.alertDesc {
-  margin-top: var(--space-2xs);
-  overflow: hidden;
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.alertAction {
-  flex-shrink: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  font: var(--font-label-md);
-  color: var(--color-primary);
-  white-space: nowrap;
-}
-
-.alertCard.red .alertAction {
-  color: var(--color-error);
-}
-
-/* Celular (abaixo de 768px, o corte do resto do ERP): um card de resumo por
-   linha, com a descrição inteira. */
-@media (max-width: 767px) {
-  .alertCards {
-    grid-template-columns: 1fr;
-  }
-
-  .alertCard {
-    padding: var(--space-md);
-  }
-
-  .alertMeta {
-    flex-wrap: wrap;
-  }
-
-  .alertDesc {
-    white-space: normal;
-  }
-
-  .alertAction {
-    min-height: var(--touch-target-min);
-  }
-}
-
-/* ── Barra de filtros ── */
-/* No Figma a busca e os filtros são campos cinza, sem borda, dentro de um
-   card branco. */
-.filters {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-sm);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-container-lowest);
-  box-shadow: var(--shadow-raised);
-  flex-wrap: wrap;
-}
-
-.searchWrap {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  flex: 1;
-  min-width: 240px;
-  min-height: var(--control-height);
-  padding: 0 var(--space-sm);
-  border: var(--border-width-focus) solid transparent;
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-container-low);
-}
-
-/* Foco do painel de componentes: borda grafite de 1,5px, sem brilho. */
-.searchWrap:focus-within {
-  border-color: var(--color-on-surface);
-}
-
-.searchIcon {
-  display: flex;
-  flex-shrink: 0;
-  color: var(--color-on-surface-variant);
-}
-
-.searchInput {
-  flex: 1;
-  border: none;
-  outline: none;
-  background: transparent;
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
-}
-
-.searchInput::placeholder {
-  color: var(--color-on-surface-variant);
-}
-
-.searchBadge {
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-container);
-  font: var(--font-label-sm);
-  font-weight: 700;
-  color: var(--color-on-surface-variant);
-}
-
-.filterDivider {
-  display: none;
-}
-
-.filterSelect {
-  min-height: var(--control-height);
-  padding: 0 var(--space-xl) 0 var(--space-sm);
-  border: var(--border-width-focus) solid transparent;
-  border-radius: var(--radius-xs);
-  background-color: var(--color-surface-container-low);
-  /* Seta do select na cor --color-on-surface-variant (#4d4732). */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234d4732' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right var(--space-sm) center;
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
-  appearance: none;
-  cursor: pointer;
-  outline: none;
-  white-space: nowrap;
-}
-
-.filterSelect:focus-visible {
-  border-color: var(--color-on-surface);
-}
-
-/* Celular: busca e filtros empilhados na largura toda, com 44px de altura e
-   fonte de 16px (abaixo disso o iPhone dá zoom ao focar o campo). O atalho
-   F2 não serve sem teclado. */
-@media (max-width: 767px) {
-  .filters {
-    padding: var(--space-xs);
-  }
-
-  .searchWrap {
-    flex-basis: 100%;
-    min-width: 0;
-    min-height: var(--touch-target-min);
-  }
-
-  .searchInput {
-    min-width: 0;
-    min-height: var(--touch-target-min);
-    font: var(--font-body-lg);
-  }
-
-  .searchBadge {
-    display: none;
-  }
-
-  .filterSelect {
-    flex: 1 1 100%;
-    min-height: var(--touch-target-min);
-    font: var(--font-body-lg);
-  }
-}
-
 /* ── Tabela ── */
 .tableWrapper {
+  /* Os textos só para leitor de tela (.visually-hidden, em posição
+     absoluta) ficam presos no quadro: sem isso, numa tela estreita eles
+     escapariam da rolagem da tabela e fariam a página toda rolar de lado. */
+  position: relative;
   border-radius: var(--radius-sm);
   background: var(--color-surface-container-lowest);
   box-shadow: var(--shadow-raised);
@@ -360,11 +28,11 @@
 }
 
 /* Respiro lateral menor que o dos cards e títulos que quebram em duas
-   linhas quando falta espaço ("PREÇO DE / VENDA", como no Figma): as 8
+   linhas quando falta espaço ("PREÇO DE / VENDA", como no Figma): as 9
    colunas cabem de 1280px para cima sem rolar de lado, mesmo com a barra de
    rolagem de 15px do Windows. */
 .table th {
-  padding: var(--space-sm);
+  padding: var(--space-sm) var(--space-xs);
   border-bottom: 1px solid var(--color-surface-container);
   background: var(--color-surface-container-low);
   font: var(--font-label-md);
@@ -374,168 +42,47 @@
   color: var(--color-on-surface-variant);
 }
 
-.table th.center,
-.table td.center {
-  text-align: center;
-}
-
-.checkboxCell {
-  width: 2.25rem;
-  padding-left: var(--space-md) !important;
-}
-
 .table td {
-  padding: var(--space-sm);
+  padding: var(--space-sm) var(--space-xs);
   border-bottom: 1px solid var(--color-surface-container);
   vertical-align: middle;
 }
 
-.tableRow:last-child td {
+.table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.tableRow:hover td {
-  background: var(--color-surface-bright);
+.table th:first-child,
+.table td:first-child {
+  padding-left: var(--space-md);
 }
 
-/* Produto & marca */
-.productCell {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
+.table th:last-child,
+.table td:last-child {
+  padding-right: var(--space-md);
 }
 
-.productThumb,
-.productThumbPlaceholder {
-  flex-shrink: 0;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-container);
+.table th.center {
+  text-align: center;
 }
 
-.productThumb {
-  object-fit: cover;
+.table th.end {
+  text-align: right;
 }
 
-.productThumbPlaceholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-on-surface-variant);
+.checkboxCell {
+  width: 2.25rem;
 }
 
-.productName {
-  max-width: 200px;
-  overflow: hidden;
-  font: var(--font-label-lg);
-  color: var(--color-on-surface);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.checkbox {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-on-surface);
+  cursor: pointer;
 }
 
-.productDesc {
-  max-width: 200px;
-  overflow: hidden;
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* SKU */
-.skuPrimary {
-  font: var(--font-label-md);
-  color: var(--color-on-surface);
-}
-
-.skuSecondary {
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-}
-
-/* Categoria: chip cinza de cantos quase retos, como no Figma. */
-.categoryPill {
-  display: inline-flex;
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-container);
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-  white-space: nowrap;
-}
-
-/* Preço */
-.priceMain {
-  font: var(--font-label-lg);
-  font-weight: 700;
-  color: var(--color-on-surface);
-  white-space: nowrap;
-}
-
-/* O preço de venda é o destaque da linha. */
-.priceSale {
-  font: var(--font-body-lg);
-  font-weight: 700;
-}
-
-.priceSub {
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-  white-space: nowrap;
-}
-
-/* Status: selo do Figma ("Ativo" cinza). */
-.statusBadge {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tag-height);
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-xs);
-  font: var(--font-label-md);
-  white-space: nowrap;
-}
-
-.statusBadge.active {
-  background: var(--color-surface-container-high);
-  color: var(--color-on-surface);
-}
-
-.statusBadge.inactive {
-  background: var(--color-surface-container-low);
-  color: var(--color-on-surface-variant);
-}
-
-/* Ações */
-.actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
-}
-
-.actionBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--button-height);
-  height: var(--button-height);
-  border: none;
-  border-radius: var(--radius-xs);
-  background: none;
-  color: var(--color-on-surface-variant);
-  transition:
-    background-color 0.12s,
-    color 0.12s;
-}
-
-.actionBtn:hover {
-  background: var(--color-surface-container);
-  color: var(--color-on-surface);
-}
-
-.actionBtn.danger:hover {
-  background: var(--color-error-container);
-  color: var(--color-error);
+.checkbox:disabled {
+  cursor: not-allowed;
 }
 
 /* ── Estado vazio / carregando ── */
@@ -546,6 +93,10 @@
   text-align: center;
 }
 
+.stateRow td.errorText {
+  color: var(--color-error);
+}
+
 .emptyIcon {
   display: flex;
   justify-content: center;
@@ -554,14 +105,14 @@
 }
 
 /* No celular a tabela só aparece com esses avisos (os produtos viram
-   cartões), então o cabeçalho das 8 colunas sai. */
+   cartões), então o cabeçalho das 9 colunas sai. */
 @media (max-width: 767px) {
   .table thead {
     display: none;
   }
 }
 
-/* ── Rodapé: paginação ── */
+/* ── Rodapé: contagem, aviso do PDV e paginação ── */
 .tableFooter {
   display: flex;
   align-items: center;
@@ -578,13 +129,18 @@
 .footerInfo {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  flex-wrap: wrap;
+  gap: var(--space-xs);
   font: var(--font-body-md);
   color: var(--color-on-surface-variant);
 }
 
+.footerSep {
+  user-select: none;
+}
+
 .syncBadge {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);
   font: var(--font-body-sm);
@@ -595,168 +151,15 @@
   color: var(--color-primary);
 }
 
-.pagination {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
-}
-
-/* Mesmas formas do componente Pagination. */
-.pageBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--chip-height);
-  height: var(--chip-height);
-  padding: 0 var(--space-xs);
-  border: none;
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-container-lowest);
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
-  transition: background-color 0.12s;
-}
-
-.pageBtn:hover:not(:disabled, .active) {
-  background: var(--color-surface-container-high);
-}
-
-.pageBtn.active {
-  background: var(--color-primary-container);
-  font-weight: 600;
-}
-
-.pageBtn:disabled {
-  background: var(--color-surface-container-low);
-  color: var(--color-on-surface-variant);
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.pageDots {
-  padding: 0 var(--space-2xs);
-  font: var(--font-body-md);
-  color: var(--color-on-surface-variant);
-}
-
 /* Celular: contagem e paginação centralizadas, quebrando linha quando há
-   muitas páginas, e botões com área de toque de 44px. */
+   muitas páginas. */
 @media (max-width: 767px) {
   .tableFooter {
     flex-direction: column;
-    padding: var(--space-sm) var(--space-md);
   }
 
-  .footerInfo,
-  .pagination {
-    flex-wrap: wrap;
+  .footerInfo {
     justify-content: center;
     text-align: center;
-  }
-
-  .pageBtn {
-    min-width: var(--touch-target-min);
-    height: var(--touch-target-min);
-  }
-}
-
-/* ── Barra de atalhos ── */
-.shortcutsBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-container-lowest);
-  box-shadow: var(--shadow-raised);
-  flex-wrap: wrap;
-}
-
-.shortcutsLabel {
-  flex-shrink: 0;
-  font: var(--font-label-md);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-on-surface);
-}
-
-/* Os chips vêm logo depois do rótulo; "Leitor EAN pronto" fica na ponta. */
-.shortcutsList {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
-}
-
-.shortcutItem {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-container);
-  font: var(--font-label-md);
-  font-family: var(--font-family-mono);
-  font-weight: 700;
-  color: var(--color-primary);
-}
-
-.kbd {
-  font: inherit;
-}
-
-.eanStatus {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
-}
-
-.eanDot {
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: var(--radius-full);
-  background: var(--color-primary);
-}
-
-/* Atalhos de teclado e leitor EAN são do balcão; no celular só ocupam
-   espaço. */
-@media (max-width: 767px) {
-  .shortcutsBar {
-    display: none;
-  }
-}
-
-/* ── Checkbox ── */
-.checkbox {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--color-on-surface);
-  cursor: pointer;
-}
-
-/* ── Celular: cabeçalho ── */
-/* Os outros ajustes de celular (resumo, filtros, tabela e paginação) ficam
-   ao lado da seção de cada um. */
-@media (max-width: 767px) {
-  .headerActions {
-    flex-wrap: wrap;
-    flex-shrink: 1;
-    width: 100%;
-  }
-
-  .btnPrimary,
-  .btnSecondary {
-    flex: 1 1 auto;
-    justify-content: center;
-    min-height: var(--touch-target-min);
-  }
-
-  /* Atalho de teclado não serve no celular. */
-  .shortcutHint {
-    display: none;
   }
 }
