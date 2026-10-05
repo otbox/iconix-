@@ -1,0 +1,37 @@
+/* Aviso no canto de baixo, acima do conteúdo; não bloqueia cliques na tela. */
+.region {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: 110;
+  pointer-events: none;
+}
+
+/* Fundo escuro, como o botão secundário do design system, com o ✓ verde de
+   "deu certo". */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-text);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.toast svg {
+  color: #4ade80;
+  flex-shrink: 0;
+}
+
+/* Celular (abaixo de 768px): ocupa a largura entre as margens laterais. */
+@media (max-width: 767px) {
+  .region {
+    left: var(--gutter-mobile);
+    right: var(--gutter-mobile);
+    bottom: var(--gutter-mobile);
+  }
+}
