@@ -4,6 +4,7 @@ import {
   PRODUCT_CATEGORIES,
   type ProductCategory,
 } from '../../../domain/product/product.types.js';
+import { keepTabInside } from './keepTabInside.js';
 import { parsePriceToCents } from './priceInput.js';
 import styles from './ProductModal.module.css';
 
@@ -125,6 +126,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     >
       <div
         ref={dialogRef}
+        onKeyDown={(e) => keepTabInside(e, e.currentTarget)}
         className={styles.modal}
         role="dialog"
         aria-modal="true"

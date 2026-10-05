@@ -110,6 +110,25 @@ describe('ProductModal — foco e erros', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('mantém o Tab dentro do formulário, sem chegar à página atrás dele', async () => {
+    const user = userEvent.setup();
+    render(<ModalWithTrigger />);
+    await user.click(screen.getByRole('button', { name: 'Abrir formulário' }));
+    const dialog = screen.getByRole('dialog', { name: 'Novo Produto' });
+    const save = screen.getByRole('button', { name: /Salvar produto/ });
+
+    // Logo depois de abrir, o foco está no próprio diálogo.
+    await user.tab({ shift: true });
+    expect(save).toHaveFocus();
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Fechar' })).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(save).toHaveFocus();
+    expect(dialog).toContainElement(save);
+  });
+
   it('leva o foco ao botão da imagem quando só a foto falta', async () => {
     const { user } = renderModal();
     await user.type(screen.getByLabelText(/Nome/), 'Café');
