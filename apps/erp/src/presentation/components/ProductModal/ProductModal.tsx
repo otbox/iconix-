@@ -6,6 +6,11 @@ import {
 } from '../../../domain/product/product.types.js';
 import { keepTabInside } from './keepTabInside.js';
 import { parsePriceToCents } from './priceInput.js';
+import {
+  prepareProductImage,
+  ProductImageError,
+  UNREADABLE_IMAGE_MESSAGE,
+} from './productImage.js';
 import styles from './ProductModal.module.css';
 
 interface ProductModalProps {
@@ -15,9 +20,10 @@ interface ProductModalProps {
 
 // Campos validados, na ordem em que aparecem na tela, com o elemento que
 // recebe o foco quando o campo tem erro. A imagem não tem campo visível: o
-// foco vai para o botão que a escolhe.
+// foco vai para "Escolher da galeria", que aparece em qualquer tela ("Tirar
+// foto" some no computador).
 const FIELD_FOCUS_IDS = {
-  image: 'product-image-button',
+  image: 'product-image-gallery-button',
   name: 'product-name',
   category: 'product-category',
   sellingPrice: 'product-selling-price',
@@ -27,10 +33,20 @@ const FIELD_FOCUS_IDS = {
 type ProductFormField = keyof typeof FIELD_FOCUS_IDS;
 type FieldErrors = Partial<Record<ProductFormField, string>>;
 
+// O que a região de status diz sobre a foto. A recusa não entra aqui: ela
+// vai pelo alerta do campo.
+type ImageStatus = 'idle' | 'preparing' | 'ready';
+const IMAGE_STATUS_TEXT: Record<ImageStatus, string> = {
+  idle: '',
+  preparing: 'Preparando a foto...',
+  ready: 'Foto pronta.',
+};
+
 export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   const { create, loading, error } = useCreateProduct();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
   const formErrorRef = useRef<HTMLDivElement>(null);
 
   const [name, setName] = useState('');
@@ -40,7 +56,14 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   const [description, setDescription] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const [imageStatus, setImageStatus] = useState<ImageStatus>('idle');
+  const preparingImage = imageStatus === 'preparing';
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  // URL da prévia atual, para liberá-la ao trocar de foto ou ao fechar.
+  const previewUrlRef = useRef<string | null>(null);
+  // Conta as fotos escolhidas: se outra chega enquanto a anterior ainda é
+  // preparada, o resultado da anterior é descartado.
+  const imageRequestRef = useRef(0);
 
   // Ao abrir, o foco vai para o diálogo e não para um campo, para o teclado
   // do celular não cobrir o formulário logo de cara. Ao fechar, ele volta
@@ -61,17 +84,59 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     return () => document.removeEventListener('keydown', handleKey);
   }, [onClose]);
 
+  // Ao fechar, libera a prévia e descarta uma foto ainda em preparo.
+  useEffect(() => {
+    return () => {
+      imageRequestRef.current += 1;
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    };
+  }, []);
+
   // O erro do backend fica no fim do formulário; no celular, com a tela
   // rolada para cima, ele apareceria fora da vista.
   useEffect(() => {
     if (error) formErrorRef.current?.scrollIntoView({ block: 'nearest' });
   }, [error]);
 
-  function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  // Cada prévia ocupa memória até ser liberada, e uma foto de celular pesa
+  // vários MB: a anterior sai assim que outra entra.
+  function showPreview(file: File | null) {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = file ? URL.createObjectURL(file) : null;
+    setImagePreviewUrl(previewUrlRef.current);
+  }
+
+  async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    // Limpa o campo para que escolher de novo a mesma foto avise de novo.
+    input.value = '';
     if (!file) return;
-    setImage(file);
-    setImagePreviewUrl(URL.createObjectURL(file));
+
+    const request = ++imageRequestRef.current;
+    setImageStatus('preparing');
+    try {
+      const prepared = await prepareProductImage(file);
+      if (request !== imageRequestRef.current) return;
+      setImage(prepared);
+      showPreview(prepared);
+      setFieldErrors((prev) => ({ ...prev, image: undefined }));
+      setImageStatus('ready');
+    } catch (err) {
+      if (request !== imageRequestRef.current) return;
+      // A foto recusada não fica como escolhida: a prévia some e o aviso
+      // diz o que fazer, antes de qualquer envio.
+      setImage(null);
+      showPreview(null);
+      setFieldErrors((prev) => ({
+        ...prev,
+        image:
+          err instanceof ProductImageError
+            ? err.message
+            : UNREADABLE_IMAGE_MESSAGE,
+      }));
+      setImageStatus('idle');
+    }
   }
 
   function validate(): FieldErrors {
@@ -90,6 +155,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (preparingImage) return;
     // Com o formulário rolado (celular), o erro pode estar fora da tela: o
     // foco leva o usuário até o primeiro campo errado e a tela rola junto.
     const errors = validate();
@@ -157,10 +223,10 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
           <div className={styles.imageUpload}>
             <div
               className={styles.imagePreview}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => galleryInputRef.current?.click()}
             >
               {imagePreviewUrl ? (
-                <img src={imagePreviewUrl} alt="Preview" />
+                <img src={imagePreviewUrl} alt="Prévia da foto do produto" />
               ) : (
                 <span className={styles.imagePreviewIcon}>
                   <svg
@@ -184,41 +250,86 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             <div className={styles.imageInfo}>
               <span className={styles.imageLabel}>Foto do produto</span>
               <span className={styles.imageHint}>
-                JPG, PNG ou WEBP · máx. 5 MB
+                JPG, PNG ou WEBP · fotos grandes são reduzidas
               </span>
+              {/* A região fica sempre na página e só o texto muda: leitores
+                  de tela (o VoiceOver do iPhone, sobretudo) costumam calar
+                  uma região que já entra preenchida ou que some. */}
+              <span
+                className={`${styles.imageHint} ${styles.imageStatus}`}
+                role="status"
+              >
+                {IMAGE_STATUS_TEXT[imageStatus]}
+              </span>
+              {/* A foto é conferida assim que escolhida, sem esperar o envio:
+                  o alerta avisa o leitor de tela na hora. */}
               {fieldErrors.image && (
                 <span
+                  role="alert"
                   style={{ fontSize: '0.75rem', color: 'var(--color-danger)' }}
                 >
                   {fieldErrors.image}
                 </span>
               )}
-              <button
-                id={FIELD_FOCUS_IDS.image}
-                type="button"
-                className={styles.imageBrowseBtn}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+              <div className={styles.imageActions}>
+                <button
+                  type="button"
+                  className={`${styles.imageBrowseBtn} ${styles.cameraBtn}`}
+                  onClick={() => cameraInputRef.current?.click()}
                 >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-                {image ? 'Trocar imagem' : 'Selecionar imagem'}
-              </button>
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                  Tirar foto
+                </button>
+                <button
+                  id={FIELD_FOCUS_IDS.image}
+                  type="button"
+                  className={styles.imageBrowseBtn}
+                  onClick={() => galleryInputRef.current?.click()}
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  Escolher da galeria
+                </button>
+              </div>
+              {/* image/* e não só os formatos do backend: o que o navegador
+                  conseguir abrir é convertido para JPEG antes do envio. O
+                  capture abre direto a câmera traseira no celular. */}
               <input
-                ref={fileInputRef}
+                ref={cameraInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*"
+                capture="environment"
+                className={styles.fileInput}
+                onChange={handleImageChange}
+              />
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*"
                 className={styles.fileInput}
                 onChange={handleImageChange}
               />
@@ -399,7 +510,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             type="submit"
             form="product-form"
             className={styles.submitBtn}
-            disabled={loading}
+            disabled={loading || preparingImage}
           >
             {loading ? (
               'Salvando...'
