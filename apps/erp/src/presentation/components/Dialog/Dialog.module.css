@@ -1,0 +1,85 @@
+/* Mesmo fundo, cantos e sombra da confirmação de exclusão. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  background: var(--color-scrim);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: 480px;
+  max-height: 100%;
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-overlay);
+}
+
+.dialog:focus-visible {
+  outline: none;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+/* Nomes longos de produto quebram em vez de alargar a caixa no celular. */
+.title {
+  font: var(--font-headline-sm);
+  font-weight: 700;
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+/* A lista (prévia do reajuste, histórico) rola dentro da caixa; o título e
+   os botões ficam sempre à vista. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
+/* Celular (abaixo de 768px): margens do gutter e botões empilhados na
+   largura toda, a ação principal por cima. */
+@media (max-width: 767px) {
+  .overlay {
+    padding: var(--gutter-mobile);
+  }
+
+  .dialog {
+    padding: var(--space-lg) var(--gutter-mobile);
+  }
+
+  .footer {
+    flex-direction: column-reverse;
+  }
+
+  .footer > * {
+    width: 100%;
+  }
+}
