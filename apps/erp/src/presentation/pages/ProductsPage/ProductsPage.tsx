@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useProducts } from '../../../application/product/useProducts.js';
 import type { Product } from '../../../domain/product/product.types.js';
+import { DeleteProductDialog } from '../../components/DeleteProductDialog/DeleteProductDialog.js';
 import { ProductModal } from '../../components/ProductModal/ProductModal.js';
 import {
   StatusToast,
   type ToastMessage,
 } from '../../components/StatusToast/StatusToast.js';
 import styles from './ProductsPage.module.css';
+import { useProductDeletion } from './useProductDeletion.js';
 
 const PAGE_SIZE = 6;
 
@@ -166,9 +168,10 @@ function IconImage() {
 interface ProductRowProps {
   product: Product;
   onEdit: (product: Product) => void;
+  onDelete: (product: Product, trigger: HTMLElement) => void;
 }
 
-function ProductRow({ product, onEdit }: ProductRowProps) {
+function ProductRow({ product, onEdit, onDelete }: ProductRowProps) {
   return (
     <tr className={styles.tableRow}>
       <td className={styles.checkboxCell}>
@@ -246,7 +249,7 @@ function ProductRow({ product, onEdit }: ProductRowProps) {
       <td>
         <div className={styles.actions}>
           {/* O nome do produto no rótulo diz ao leitor de tela qual linha o
-              botão edita. */}
+              botão edita ou exclui. */}
           <button
             className={styles.actionBtn}
             title="Editar"
@@ -258,7 +261,8 @@ function ProductRow({ product, onEdit }: ProductRowProps) {
           <button
             className={`${styles.actionBtn} ${styles.danger}`}
             title="Excluir"
-            aria-label="Excluir produto"
+            aria-label={`Excluir ${product.name}`}
+            onClick={(e) => onDelete(product, e.currentTarget)}
           >
             <IconTrash />
           </button>
@@ -281,8 +285,10 @@ export function ProductsPage() {
   // Estável: o aviso reinicia a contagem para sumir se ela mudar.
   const dismissFeedback = useCallback(() => setFeedback(null), []);
 
-  // O formulário fecha ao salvar; sem o aviso, não fica claro que deu certo.
-  function handleProductSaved(text: string) {
+  // O formulário e a confirmação de exclusão fecham ao terminar; sem o
+  // aviso, não fica claro que deu certo. Cadastro, edição e exclusão usam o
+  // mesmo aviso, e um novo substitui o anterior.
+  function handleProductChanged(text: string) {
     refetch();
     setFeedback((prev) => ({
       id: (prev?.id ?? 0) + 1,
@@ -294,7 +300,7 @@ export function ProductsPage() {
   // onde ele aparece junto com o aviso.
   function handleProductCreated() {
     setPage(1);
-    handleProductSaved('Produto cadastrado');
+    handleProductChanged('Produto cadastrado');
   }
 
   // O produto em edição foi excluído (em outra aba ou por outra pessoa): a
@@ -304,6 +310,11 @@ export function ProductsPage() {
     refetch();
     titleRef.current?.focus();
   }
+
+  const deletion = useProductDeletion({
+    onDeleted: () => handleProductChanged('Produto excluído'),
+    focusAfterDeleteRef: titleRef,
+  });
 
   // A categoria filtrada continua entre as opções mesmo quando nenhum
   // produto a tem mais (o último mudou de categoria ou saiu da lista). Fora
@@ -605,6 +616,7 @@ export function ProductsPage() {
                   key={product.id}
                   product={product}
                   onEdit={setEditingProduct}
+                  onDelete={deletion.open}
                 />
               ))}
           </tbody>
@@ -675,8 +687,16 @@ export function ProductsPage() {
           key={editingProduct.id}
           product={editingProduct}
           onClose={() => setEditingProduct(null)}
-          onSuccess={() => handleProductSaved('Produto atualizado')}
+          onSuccess={() => handleProductChanged('Produto atualizado')}
           onProductGone={handleEditedProductGone}
+        />
+      )}
+
+      {deletion.productToDelete && (
+        <DeleteProductDialog
+          product={deletion.productToDelete}
+          onCancel={deletion.cancel}
+          onDeleted={deletion.finish}
         />
       )}
 
