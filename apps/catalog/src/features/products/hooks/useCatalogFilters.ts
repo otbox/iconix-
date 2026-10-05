@@ -62,17 +62,14 @@ export function useCatalogFilters() {
     // selecionado) não cria uma entrada nova igual no histórico do navegador.
     if (isOnShowcase && search === searchParams.toString()) return;
 
-    // Trocar a categoria (chips e selos, que ficam no topo da vitrine) não
-    // volta para o topo. A busca vem do header, que fica grudado no topo em
-    // qualquer ponto da rolagem: ela sempre mostra o resultado do começo.
-    const keepsScroll = isOnShowcase && changes.searchTerm === undefined;
-
+    // Toda troca de filtro volta para o topo e mostra o resultado do começo.
+    // A busca e, no celular, os chips ficam grudados no topo e podem ser
+    // usados de qualquer ponto da rolagem: mantendo a posição, o cliente
+    // cairia no meio (ou no fim) da lista nova, sem ver o título nem a
+    // contagem. Sem preventScrollReset, o ScrollRestoration rola para o topo.
     navigate(
       { pathname: ROUTE_PATHS.home, search: search ? `?${search}` : '' },
-      {
-        preventScrollReset: keepsScroll,
-        state: isOnShowcase ? undefined : SEARCH_RESULTS_NAVIGATION_STATE,
-      },
+      { state: isOnShowcase ? undefined : SEARCH_RESULTS_NAVIGATION_STATE },
     );
   }
 

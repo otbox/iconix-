@@ -83,21 +83,28 @@ describe('routes', () => {
     expect(router.state.location.search).toBe('?busca=casaco');
   });
 
-  it('keeps the scroll when a category chip is used, but not on a search', async () => {
+  it('returns to the top of the results on a category chip and on a search', async () => {
     const user = userEvent.setup();
     mockCatalog([coat, speaker]);
     renderAt(ROUTE_PATHS.home);
     await screen.findByRole('link', { name: coat.name });
+    // No celular os chips ficam grudados no topo: o cliente pode tocar em um
+    // deles com a vitrine rolada até o fim.
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(1600);
     const scrollTo = vi.spyOn(window, 'scrollTo');
 
     await user.click(screen.getByRole('button', { name: 'Eletrônicos' }));
-    expect(scrollTo).not.toHaveBeenCalledWith(0, 0);
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+    expect(
+      screen.queryByRole('link', { name: coat.name }),
+    ).not.toBeInTheDocument();
 
+    scrollTo.mockClear();
     await user.type(
       screen.getByRole('searchbox', { name: 'Buscar produto' }),
       'caixinha{Enter}',
     );
-    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
   });
 
   it('keeps the focus in the search field while the term is erased', async () => {

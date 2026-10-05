@@ -19,10 +19,13 @@
 }
 
 /* Como o header (Header.module.css): em telas muito baixas (celular
-   deitado, zoom alto), a faixa rola junto com a página. */
+   deitado, zoom alto), a faixa rola junto com a página. O relative mantém o
+   z-index sobre a sombra do header; o top: auto desfaz o top do sticky, que
+   no relative empurraria a faixa para baixo, por cima do conteúdo. */
 @media (max-width: 767px) and (max-height: 30rem) {
   .bar {
     position: relative;
+    top: auto;
   }
 }
 
