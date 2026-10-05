@@ -280,9 +280,12 @@ export function StockMovementDialog({
   const [codeQuery, setCodeQuery] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   // Null segue a quantidade padrão: 1, ou no inventário o estoque que o
-  // sistema tem, que a pessoa corrige com o que contou.
+  // sistema tem, que a pessoa corrige com o que contou. Um "Repor" sem nada
+  // a repor (quantidade zero) também abre no padrão.
   const [typedQuantity, setTypedQuantity] = useState<string | null>(
-    initialQuantity !== null ? String(initialQuantity) : null,
+    initialQuantity !== null && initialQuantity > 0
+      ? String(initialQuantity)
+      : null,
   );
   const [initialTypedQuantity] = useState(typedQuantity);
   const [invoiceNumber, setInvoiceNumber] = useState('');

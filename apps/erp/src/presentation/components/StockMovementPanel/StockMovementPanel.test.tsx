@@ -374,9 +374,8 @@ describe('StockMovementPanel — ajuste e inventário', () => {
     await user.type(within(dialog).getByLabelText(/Motivo/), 'Quebra');
     expect(getResultText()).toBe('Estoque: 04 un − 2 un = 02 un');
 
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar Ajuste' }),
-    );
+    // O Enter num campo confirma, como o "F6 / ↵" do botão.
+    await user.keyboard('{Enter}');
 
     await waitFor(() =>
       expect(screen.getByTestId('row')).toHaveTextContent('2 un critical'),
@@ -394,6 +393,18 @@ describe('StockMovementPanel — ajuste e inventário', () => {
     );
     // No ajuste a caixa das etiquetas vem desmarcada.
     expect(window.print).not.toHaveBeenCalled();
+  });
+
+  it('abre com 1 un. quando o "Repor" não tem nada a repor', async () => {
+    backendWithoutStock();
+    const { dialog } = await openPanel({
+      initialProductId: 'pilha',
+      initialQuantity: 0,
+    });
+
+    expect(within(dialog).getByLabelText('Quantidade a Adicionar')).toHaveValue(
+      '1',
+    );
   });
 
   it('não deixa o ajuste tirar mais do que o estoque', async () => {
