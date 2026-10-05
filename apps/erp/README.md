@@ -186,6 +186,30 @@ A página `/estoque` segue o Figma "Gestão & Cadastro de Estoque": o que está 
 
 **Fixo por enquanto:** o "v2.4" da trilha, porque o ERP ainda não publica uma versão. A acurácia (98,4%) e a última contagem vêm do `stockApi`, como o resto do estoque. As categorias "Eletro", "Informática" e "Acessórios" do Figma não existem no backend, então a linha mostra a categoria real do produto.
 
+## Painel Nova Entrada & Movimentação
+
+`StockMovementPanel` (`src/presentation/components/StockMovementPanel`) é o painel lateral do Figma (frame "Html → Body") em que se registra a chegada de mercadoria por NF ou se corrige o estoque. Ele grava pelo `useStock`, então, até o backend ter o módulo de estoque, as movimentações ficam no navegador (veja "Dados provisórios").
+
+- **Abas:** "Entrada por NF/Compra" (Compra com NF-e e Devolução, que somam) e "Ajuste Manual / Balanço" (Ajuste / Quebra, que tira, e Inventário Geral, em que a quantidade é a contada). A aba acompanha a operação: escolher na grade 2×2 uma operação do outro grupo troca a aba. O Figma só desenha o nome da segunda aba; o conteúdo dela foi deduzido (os mesmos blocos, motivo no lugar da NF e "Confirmar Ajuste").
+- **1. Identificação do produto:** o campo "Código de Barras (EAN) ou SKU" sugere produtos pelo nome, pelo SKU ou pelo EAN, e o Enter escolhe (a leitura do leitor termina com Enter). Um código que não existe mostra "Produto não encontrado". O cartão mostra foto, SKU, categoria, local e a situação ("4 UN (CRÍTICO)").
+- **2. Dados da movimentação:** na compra, o número da NF-e e o fornecedor são obrigatórios; o fornecedor já vem o da última entrada do produto. A data começa em hoje e não aceita data futura. A quantidade tem − e +, e o resultado aparece ao vivo ("Estoque: 04 un + 56 un = 60 un"), com "Meta Ideal Atingida", "Acima do mínimo" ou "Ainda abaixo do mínimo". No inventário, a quantidade começa no estoque que o sistema tem.
+- **3. Custos & Precificação:** o custo unitário e o preço sugerido começam com os preços reais do produto. O custo do lote é unitário × quantidade, e a margem bruta é (preço − custo) ÷ preço. O preço sugerido serve só para a margem: o painel não muda o produto e não grava esse preço. Lote e validade (mês/ano) são opcionais.
+- **Rodapé:** com "Imprimir etiquetas térmicas..." marcada (o padrão na entrada), o navegador abre a impressão da etiqueta do produto (nome, preço, SKU e EAN) depois de gravar. Quando a #132 entrar, a folha de etiquetas do painel (`ShelfLabelSheet`) dá lugar à etiqueta de lá.
+- **Teclado e acessibilidade:** F6 e Enter confirmam, L e F2 levam ao código, e Esc, "ESC ×", "Cancelar" e o clique fora fecham, perguntando antes se há dados preenchidos. O foco fica preso no painel e volta para o botão que o abriu. Sem produto escolhido, o foco já começa no código, pronto para o leitor. No celular (abaixo de 768px), o painel ocupa a tela toda, com o rodapé fixo e alvos de 44px.
+
+| Prop | Para quê |
+| --- | --- |
+| `open` | Mostra o painel. Cada abertura começa do zero e busca os produtos de novo |
+| `initialTab` | `"entry"` (padrão) ou `"adjustment"` |
+| `initialOperation` | Quando a operação não é a padrão da aba, como `"inventory"` no "Balanço" e no F8. Quando vem, decide a aba |
+| `initialProductId` | Produto já escolhido ("Repor", "+ Entrada", "Ajuste") |
+| `initialQuantity` | Quantidade já preenchida; no "Repor", `getQuantityToIdeal` (`domain/stock/stockRules.ts`), o "+56 un" da Pilha AA |
+| `stock` | O `useStock()` da página. Com ele, a linha e os cards mudam na hora em que o painel grava. Sem ele, o painel carrega o estoque sozinho e a página atualiza o dela no `onSaved` |
+| `onClose` | Fechar, gravando ou não |
+| `onSaved` | Recebe `{ item, movement, message }` antes de fechar: o estoque atualizado do produto, o que foi gravado e o aviso que a página mostra no `StatusToast` ("Entrada registrada", "Ajuste registrado") |
+
+Na tela de Estoque: F6 e "Nova Entrada / Ajuste" abrem sem produto; "Repor" passa o produto e a quantidade até o ideal; "+ Entrada" passa o produto; "Ajuste" passa o produto e `initialTab="adjustment"`; "Balanço" e F8 passam `initialTab="adjustment"` e `initialOperation="inventory"`. Com o painel aberto, os atalhos da página ficam quietos (ele é um diálogo modal), e o F6 de dentro dele confirma.
+
 ## Backend hospedado futuramente
 
 Troque `VITE_API_URL` pela URL HTTPS do backend. Em desenvolvimento, o proxy do Vite encaminha `/backend/*` para esse endereço. O build web usa a URL diretamente; a equipe do backend deve permitir a origem do ERP em `CORS_ORIGINS`.
