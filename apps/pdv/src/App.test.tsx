@@ -1,17 +1,376 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import App from './App.js';
 
-describe('App', () => {
-  it('renders the welcome heading and both action buttons', () => {
-    render(<App />);
+type StoredSale = {
+  id: string;
+  items: string;
+  total: number;
+  synced: boolean;
+  createdAt: string;
+};
+
+function jsonResponse(body: unknown, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  } as Response;
+}
+
+/** pdv-local-api de mentira: POST /sales guarda, GET /sales lista. */
+function mockLocalApi({ online = true } = {}) {
+  const sales: StoredSale[] = [];
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (!online) throw new TypeError('Failed to fetch');
+    if (url.endsWith('/sales') && init?.method === 'POST') {
+      const body = JSON.parse(init.body as string);
+      const sale: StoredSale = {
+        id: `uuid-${sales.length + 1}`,
+        items: body.items,
+        total: body.total,
+        synced: false,
+        createdAt: new Date().toISOString(),
+      };
+      sales.unshift(sale);
+      return jsonResponse(sale, 201);
+    }
+    if (url.endsWith('/sales')) return jsonResponse(sales);
+    return jsonResponse({ message: 'Not Found' }, 404);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return { fetchMock, sales };
+}
+
+function renderApp() {
+  const user = userEvent.setup();
+  render(<App />);
+  return { user, main: screen.getByRole('main') };
+}
+
+function searchBox() {
+  return screen.getByRole('combobox', {
+    name: 'Buscar item por nome, SKU ou código de barras',
+  });
+}
+
+function cartList() {
+  return screen.getByRole('list', { name: 'Itens na sacola' });
+}
+
+type User = ReturnType<typeof userEvent.setup>;
+
+/** O leitor de código de barras "digita" o EAN e aperta Enter. */
+async function scan(user: User, barcode: string) {
+  await user.type(searchBox(), `${barcode}{Enter}`);
+}
+
+// A venda do Figma: Tricô, 2 Cafés, Caixinha, 2 Pilhas e Mouse Pad.
+async function addFigmaSale(user: User) {
+  for (const barcode of [
+    '7894321908221',
+    '7898877112040',
+    '7898877112040',
+    '7893322119011',
+    '7891033481023',
+    '7891033481023',
+    '7896655443210',
+  ]) {
+    await scan(user, barcode);
+  }
+}
+
+async function pay(user: User, { received = '', discount = '' }) {
+  const dialog = screen.getByRole('dialog', { name: 'Pagamento' });
+  if (received) {
+    await user.type(
+      within(dialog).getByLabelText('Valor recebido (R$)'),
+      received,
+    );
+  }
+  if (discount) {
+    await user.type(
+      within(dialog).getByLabelText('Desconto em R$ (opcional)'),
+      discount,
+    );
+  }
+  return dialog;
+}
+
+describe('Caixa PDV', () => {
+  it('mostra a moldura do Figma no lugar do modelo do Tauri', async () => {
+    mockLocalApi();
+    renderApp();
+
+    expect(screen.queryByText(/Welcome to Tauri/)).not.toBeInTheDocument();
+    expect(screen.getByText('Loja ES')).toBeInTheDocument();
+    expect(screen.getByText('TERMINAL #01')).toBeInTheDocument();
+    expect(screen.getByText('Caixa Aberto')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Caixa PDV' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Atalhos rápidos' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Loja Principal - Centro')).toBeInTheDocument();
+    expect(screen.getByText('Operador Carlos')).toBeInTheDocument();
+    expect(await screen.findByText('0 pendentes')).toBeInTheDocument();
+    expect(searchBox()).toHaveFocus();
+  });
+
+  it('busca "pilha", adiciona 1x R$ 15,90 e, de novo, vira 2x R$ 31,80', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+
+    await user.type(searchBox(), 'pilha');
+    await user.click(
+      screen.getByRole('option', { name: /Pilha AA Alcalina 4un/ }),
+    );
+
+    let line = within(cartList()).getByRole('listitem');
+    expect(line).toHaveTextContent('Pilha AA Alcalina 4un');
+    expect(line).toHaveTextContent('#EL-012 • Duracell / Loja ES');
+    expect(within(line).getByText('R$ 15,90')).toBeInTheDocument();
+    expect(within(line).getByText('1x R$ 15,90')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+
+    await user.type(searchBox(), 'pilha{Enter}');
+
+    line = within(cartList()).getByRole('listitem');
+    expect(within(line).getByText('R$ 31,80')).toBeInTheDocument();
+    expect(within(line).getByText('2x R$ 15,90')).toBeInTheDocument();
+    expect(
+      screen.getByText('1 item na sacola (2 unidades)'),
+    ).toBeInTheDocument();
+  });
+
+  it('avisa quando a busca não acha nada', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+
+    await user.type(searchBox(), 'geladeira');
 
     expect(
-      screen.getByRole('heading', { name: 'Welcome to Tauri + React' }),
+      screen.getByText('Nenhum produto encontrado para “geladeira”.'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Greet' })).toBeInTheDocument();
+  });
+
+  it('muda a quantidade com − e + e tira o item selecionado com ESC', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    await scan(user, '7896655443210');
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Aumentar quantidade de Pilha AA Alcalina 4un',
+      }),
+    );
     expect(
-      screen.getByRole('button', { name: 'Call local API' }),
+      screen.getByText('2 itens na sacola (3 unidades)'),
+    ).toBeInTheDocument();
+
+    // A Pilha ficou selecionada pelo clique: o ESC tira ela, não a última.
+    await user.keyboard('{Escape}');
+    expect(
+      screen.getByText('Item cancelado: Pilha AA Alcalina 4un'),
+    ).toBeInTheDocument();
+    expect(cartList()).not.toHaveTextContent('Pilha AA');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remover Mouse Pad Ergonômico' }),
+    );
+    expect(
+      screen.queryByRole('list', { name: 'Itens na sacola' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText('0 itens na sacola (0 unidades)'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Finalizar Venda/ }),
+    ).toBeDisabled();
+  });
+
+  it('registra a venda do Figma: R$ 330,00 com troco de R$ 20,00', async () => {
+    const { fetchMock } = mockLocalApi();
+    const { user, main } = renderApp();
+    await addFigmaSale(user);
+
+    expect(
+      screen.getByText('5 itens na sacola (7 unidades)'),
+    ).toBeInTheDocument();
+    expect(within(main).getByText('R$ 351,50')).toBeInTheDocument();
+
+    await user.keyboard('{F4}');
+    const dialog = await pay(user, { received: '350,00', discount: '21,50' });
+    expect(within(dialog).getByText('R$ 330,00')).toBeInTheDocument();
+    expect(within(dialog).getByText('Troco')).toBeInTheDocument();
+    expect(within(dialog).getByText('R$ 20,00')).toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole('button', { name: /Confirmar Venda/ }),
+    );
+
+    const heading = await screen.findByRole('heading', {
+      name: 'Venda #OFF-0001 Registrada com Sucesso!',
+    });
+    expect(heading).toHaveFocus();
+    const receipt = screen.getByRole('region', { name: 'Comprovante digital' });
+    expect(receipt).toHaveTextContent('Dinheiro (Recebido R$ 350,00)');
+    expect(receipt).toHaveTextContent('Subtotal (5 itens):R$ 351,50');
+    expect(receipt).toHaveTextContent('- R$ 21,50');
+    expect(receipt).toHaveTextContent('Pendente de Envio');
+    expect(within(receipt).getByText('R$ 330,00')).toBeInTheDocument();
+    expect(receipt).toHaveTextContent(
+      'Troco devolvido: R$ 20,00 • Sem pendência',
+    );
+    expect(
+      screen.getByRole('region', { name: 'Itens registrados' }),
+    ).toHaveTextContent('5 itens na sacola (7 unidades)');
+    expect(
+      screen.getByText('Caixa Livre • Pronto para Próximo Cliente'),
+    ).toBeInTheDocument();
+
+    const post = fetchMock.mock.calls.find(
+      ([, init]) => init?.method === 'POST',
+    );
+    expect(JSON.parse(post![1]!.body as string).total).toBe(330);
+    expect(await screen.findByText('1 pendente')).toBeInTheDocument();
+  });
+
+  it('bloqueia a confirmação e diz quanto falta com o recebido menor que o total', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await addFigmaSale(user);
+
+    await user.click(screen.getByRole('button', { name: /Finalizar Venda/ }));
+    const dialog = await pay(user, { received: '300', discount: '21,50' });
+
+    expect(
+      within(dialog).getByRole('button', { name: /Confirmar Venda/ }),
+    ).toBeDisabled();
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'Falta receberR$ 30,00',
+    );
+
+    // O Enter no campo também não fecha a venda.
+    await user.type(
+      within(dialog).getByLabelText('Valor recebido (R$)'),
+      '{Enter}',
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Pagamento' }),
+    ).toBeInTheDocument();
+  });
+
+  it('ESC fecha o pagamento e volta para a sacola', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+
+    await user.keyboard('{F4}');
+    expect(
+      screen.getByRole('dialog', { name: 'Pagamento' }),
+    ).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(cartList()).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('ENTER na venda registrada começa uma venda nova com a sacola vazia', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    await user.keyboard('{F4}');
+    await pay(user, { received: '20' });
+    await user.keyboard('{Enter}');
+    await screen.findByRole('heading', { name: /Registrada com Sucesso/ });
+
+    await user.keyboard('{Enter}');
+
+    expect(
+      screen.getByRole('heading', { name: 'Venda em andamento' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('0 itens na sacola (0 unidades)'),
+    ).toBeInTheDocument();
+    expect(searchBox()).toHaveFocus();
+  });
+
+  it('F8 imprime o cupom e o WhatsApp abre com o texto da venda', async () => {
+    mockLocalApi();
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    await user.keyboard('{F4}');
+    await pay(user, { received: '20' });
+    await user.keyboard('{Enter}');
+    await screen.findByRole('heading', { name: /Registrada com Sucesso/ });
+
+    await user.keyboard('{F8}');
+    expect(print).toHaveBeenCalledTimes(1);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Enviar por WhatsApp' }),
+    );
+    expect(open).toHaveBeenCalledWith(
+      expect.stringContaining('https://wa.me/?text='),
+      '_blank',
+      'noopener,noreferrer',
+    );
+    const url = open.mock.calls[0][0] as string;
+    expect(decodeURIComponent(url)).toContain('Venda #OFF-0001');
+  });
+
+  it('sem a API local, guarda a venda no navegador e avisa', async () => {
+    mockLocalApi({ online: false });
+    const { user } = renderApp();
+    expect(
+      await screen.findByText(
+        'API local fora do ar: vendas só neste computador',
+      ),
+    ).toBeInTheDocument();
+
+    await scan(user, '7891033481023');
+    await user.keyboard('{F4}');
+    await pay(user, { received: '20' });
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A API local (pdv-local-api) não respondeu. A venda ficou guardada só neste navegador',
+    );
+    expect(
+      JSON.parse(window.localStorage.getItem('pdv.browserSales')!),
+    ).toHaveLength(1);
+    expect(await screen.findByText('1 pendente')).toBeInTheDocument();
+  });
+
+  it('itens do menu sem tela mostram "Em construção" e a sacola continua', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Histórico de Vendas' }),
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Histórico de Vendas' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Em construção')).toBeInTheDocument();
+
+    // F2 em outra página volta ao caixa, com a busca pronta.
+    await user.keyboard('{F2}');
+    expect(screen.getByRole('button', { name: 'Caixa PDV' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(searchBox()).toHaveFocus();
+    expect(
+      within(cartList()).getByText('Pilha AA Alcalina 4un'),
     ).toBeInTheDocument();
   });
 });

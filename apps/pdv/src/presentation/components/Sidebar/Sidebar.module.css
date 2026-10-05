@@ -1,0 +1,153 @@
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  height: var(--topbar-height);
+  padding: 0 var(--space-md);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+}
+
+.brandName {
+  font: var(--font-headline-sm);
+  letter-spacing: var(--tracking-headline);
+}
+
+.brandSub {
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+  text-transform: uppercase;
+}
+
+.terminal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-md);
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+}
+
+.terminalRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.terminalName {
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+}
+
+.connection,
+.shift {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  color: var(--color-on-surface);
+  font: var(--font-label-md);
+}
+
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+}
+
+.dotOffline {
+  background: var(--color-error);
+}
+
+.nav {
+  flex: 1;
+  padding: var(--space-md) var(--space-sm);
+  overflow-y: auto;
+}
+
+.navList,
+.shortcutList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navList {
+  gap: var(--space-2xs);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-lg);
+  text-align: left;
+}
+
+.navItem:hover {
+  background: var(--color-surface-container-low);
+}
+
+.active,
+.active:hover {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font-weight: 600;
+}
+
+.shortcuts {
+  margin: var(--space-md);
+  padding: var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+}
+
+.shortcutsTitle {
+  margin-bottom: var(--space-xs);
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+  text-transform: uppercase;
+}
+
+.shortcutList {
+  gap: var(--space-xs);
+}
+
+.shortcutItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  color: var(--color-on-surface);
+  font: var(--font-body-sm);
+  font-weight: 500;
+}
