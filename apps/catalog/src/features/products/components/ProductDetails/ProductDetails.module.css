@@ -250,6 +250,16 @@
   }
 }
 
+/* No computador, o card "Falar sobre este produto" do produto normal fica
+   embaixo da coluna das informações: com metade da largura, o conteúdo dele
+   alinha com o dessa coluna, em vez de esticar o botão pela página toda. */
+@media (min-width: 768px) {
+  .regularInquiryCard {
+    align-self: flex-end;
+    width: 50%;
+  }
+}
+
 .skeletonBlock,
 .skeletonLine {
   background: var(--color-surface-container);
