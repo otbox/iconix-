@@ -114,6 +114,10 @@
   /* Botão de ícone do card (carrinho) no Figma; a área de toque também é
      ampliada até --touch-target-min. */
   --icon-button-size: 2rem;
+  /* Coração de favoritar e selo "Promo" sobre a foto do card (Figma). A área
+     de toque do coração também é ampliada até --touch-target-min. */
+  --favorite-button-size: 1.75rem;
+  --promo-tag-height: 1.125rem;
   /* Selo com o número de itens sobre o ícone do Carrinho na navegação. */
   --badge-size: 1.125rem;
   /* Largura máxima das páginas de uma coluna só (ex.: o carrinho). */

@@ -81,7 +81,10 @@ src/
 ├── components/       # componentes genéricos (layout, header, botão, navegação)
 ├── features/         # código de cada domínio do catálogo
 │   ├── cart/         # estado do carrinho (CartProvider e useCart), salvo no navegador
-│   └── products/     # tipos, chamadas à API, hooks e componentes de produto
+│   ├── favorites/    # coração de favoritar (useFavoriteProduct), salvo no navegador
+│   ├── products/     # tipos, chamadas à API, hooks e componentes de produto
+│   │   └── placeholders/  # PROVISÓRIO: dados que o backend ainda não manda
+│   └── store/        # PROVISÓRIO: dados da loja (storeInfo.ts)
 ├── pages/            # uma pasta por página/rota; só junta as features
 └── services/         # cliente HTTP do backend
 ```
@@ -102,6 +105,23 @@ O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em 
 - O número da loja (WhatsApp do Sergio, +55 11 97327-0076) é fixo, na constante `STORE_WHATSAPP_NUMBER` de `features/cart/whatsAppOrder.ts`, no formato internacional só com dígitos (`5511973270076`). Para trocar o número, mude só ela.
 - Depois de tocar em "Pedir", a página mostra um aviso e o link "Abrir o WhatsApp", para o caso de o navegador não abrir a aba sozinho. O carrinho não é esvaziado, porque o cliente pode voltar sem ter enviado a mensagem; se ele remover um item, o link some até ele tocar em "Pedir" de novo.
 - Nos testes, use `CartProvider` como `wrapper` do Testing Library. Para começar com itens, chame `saveCartItems` antes de renderizar. O `setupTests.ts` limpa o `localStorage` depois de cada teste.
+
+## Favoritos
+
+O coração sobre a foto do card (`FavoriteButton`, em `features/favorites`) marca e desmarca o produto (`aria-pressed`). Ainda não há tela de favoritos nem conta de cliente, então a lista fica só no navegador e não depende do backend.
+
+- A lista de ids é salva no `localStorage`, na chave `loja-es:favoritos:v1`, com o mesmo cuidado do carrinho: valor inválido vira lista vazia e, com o `localStorage` bloqueado, o coração funciona só até recarregar a página.
+- Não há provider: o hook `useFavoriteProduct(productId)` lê uma lista em memória compartilhada (`useSyncExternalStore`), carregada do `localStorage` no primeiro uso. Marcar um produto renderiza de novo só o card dele.
+- Nos testes, o `setupTests.ts` chama `clearFavoritesCache` depois de cada teste. Para simular uma página recarregada no meio do teste, chame `clearFavoritesCache` e renderize de novo.
+
+## Dados provisórios
+
+O Figma mostra dados que o backend ainda não manda (hoje o `GET /api/v1/catalog/products` só tem id, name, category, sellingPrice, description e imageUrl). Para o catálogo já ficar igual ao Figma, esses dados vêm de módulos isolados, feitos para serem apagados:
+
+- **`features/products/placeholders/`**: `getProductExtras(produto)` devolve código de referência, coleção, estoque, preço original (promoção), destaques e galeria. Os produtos do Figma, cadastrados no ERP com o mesmo nome, recebem os valores das telas (`exampleProducts.ts`): Relógio Simples (#RL-065, Coleção Essencial), Caixinha de Som BT (#EL-099, de R$ 119,90, 3 destaques e galeria), Carregador Rápido (de R$ 49,90) e Casaco de Lã (#LJ-4491, esgotado). Os demais ficam em estoque, sem promoção e com uma referência derivada da categoria e do id. A promoção só aparece quando o preço original é maior que o `sellingPrice`, que continua sendo o preço real. `getMostSearchedProducts(produtos, n)` devolve os primeiros produtos da lista até existir um ranking de buscas.
+- **`features/store/storeInfo.ts`**: dados da loja num lugar só (horário de atendimento e de hoje, área de entrega, retirada, garantia, parcelas, "Estoque Central" e o aviso de novidades). Os textos seguem o Figma; o PO confirma e troca ali.
+
+Cada uso nos componentes leva o comentário `// Dado provisório` (procure com `grep -rn "Dado provisório" src`). Quando o backend mandar um campo, ele entra no `CatalogProduct` (`types.ts`), `getProductExtras` passa a ler o campo e o exemplo sai de `exampleProducts.ts`. Quando todos chegarem, apague a pasta `placeholders/` e troque cada uso pela leitura direta do produto.
 
 ## Chamando o backend
 
