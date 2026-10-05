@@ -151,6 +151,20 @@ describe('ProductModal — foco e erros', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('devolve o foco ao botão que o abriu também no StrictMode do pnpm dev', async () => {
+    const user = userEvent.setup();
+    // O StrictMode monta o efeito do foco duas vezes, como no main.tsx.
+    render(<ModalWithTrigger />, { reactStrictMode: true });
+    const trigger = screen.getByRole('button', { name: 'Abrir formulário' });
+
+    await user.click(trigger);
+    expect(screen.getByRole('dialog', { name: 'Novo Produto' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
   it('mantém o Tab dentro do formulário, sem chegar à página atrás dele', async () => {
     const user = userEvent.setup();
     render(<ModalWithTrigger />);

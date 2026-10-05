@@ -140,20 +140,24 @@ export function ProductModal({
     preparingImage,
   );
 
+  // Quem abriu o formulário (o botão "Novo Produto" ou o "Editar" da
+  // linha), guardado na primeira renderização, antes de o foco ir para o
+  // diálogo. Guardado no efeito, o StrictMode do `pnpm dev`, que roda o
+  // efeito duas vezes, guardaria o próprio diálogo na segunda.
+  const [trigger] = useState(() => document.activeElement);
+
   // Ao abrir, o foco vai para o diálogo e não para um campo, para o teclado
   // do celular não cobrir o formulário logo de cara. Ao fechar, ele volta
-  // para quem abriu (o botão "Novo Produto" ou o "Editar" da linha), a não
-  // ser que a página já o tenha levado para outro lugar: o "Editar" de um
-  // produto excluído sai da lista junto com ele.
+  // para quem abriu, a não ser que a página já o tenha levado para outro
+  // lugar: o "Editar" de um produto excluído sai da lista junto com ele.
   useEffect(() => {
-    const trigger = document.activeElement;
     dialogRef.current?.focus();
     return () => {
       const focusWasLost =
         !document.activeElement || document.activeElement === document.body;
       if (focusWasLost && trigger instanceof HTMLElement) trigger.focus();
     };
-  }, []);
+  }, [trigger]);
 
   // Esc, clique fora, "✕" e "Cancelar" passam por aqui. Com dados
   // preenchidos, um Esc ou um toque fora sem querer apagaria tudo, inclusive
