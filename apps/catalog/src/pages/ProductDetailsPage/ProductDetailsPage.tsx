@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '../../components/Button/Button.js';
 import { getButtonClassName } from '../../components/Button/buttonClassName.js';
+import { OutOfStockDetails } from '../../features/products/components/OutOfStockDetails/OutOfStockDetails.js';
 import {
   ProductDetails,
   ProductDetailsSkeleton,
@@ -10,6 +11,7 @@ import {
 import { ShowcaseMessage } from '../../features/products/components/ShowcaseMessage/ShowcaseMessage.js';
 import { useBackToShowcase } from '../../features/products/hooks/useBackToShowcase.js';
 import { useCatalogProducts } from '../../features/products/hooks/useCatalogProducts.js';
+import { getProductExtras } from '../../features/products/placeholders/productExtras.js';
 import styles from './ProductDetailsPage.module.css';
 
 export function ProductDetailsPage() {
@@ -61,6 +63,14 @@ export function ProductDetailsPage() {
             Voltar para a vitrine
           </Link>
         </ShowcaseMessage>
+      );
+    }
+
+    // Dado provisório: o estoque vem de placeholders/ até o backend mandar o
+    // stockStatus e devolver os produtos esgotados.
+    if (getProductExtras(product).stockStatus === 'out_of_stock') {
+      return (
+        <OutOfStockDetails product={product} catalogProducts={state.products} />
       );
     }
 
