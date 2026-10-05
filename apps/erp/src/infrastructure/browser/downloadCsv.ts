@@ -5,7 +5,7 @@ export type CsvRow = readonly CsvValue[];
 // casa decimal) e só reconhece os acentos com o BOM do UTF-8 no começo.
 const SEPARATOR = ';';
 const LINE_BREAK = '\r\n';
-const UTF8_BOM = '﻿';
+const UTF8_BOM = '\uFEFF';
 
 // Texto que começa com = + - @ vira fórmula no Excel; o apóstrofo o mantém
 // como texto. Até "-2+3" é fórmula, então o "-" só passa sem apóstrofo
