@@ -58,6 +58,10 @@ O botão de editar de cada linha abre o mesmo formulário, com o título "Editar
 
 O backend devolve os produtos sem ordem definida. A listagem os ordena no front, dos cadastrados mais recentemente para os mais antigos, para que um produto editado não troque de posição nem de página.
 
+### Exclusão
+
+A lixeira de cada linha abre uma confirmação com o nome do produto. `DELETE /api/v1/products/:id` apaga o produto e a foto de vez, então a confirmação avisa que não dá para desfazer e, se o produto aparece no catálogo, sugere desligar "Aparece no catálogo" na edição, que só o tira da loja. Ao confirmar, a lista é buscada de novo e aparece o aviso "Produto excluído", o mesmo do cadastro e da edição. Se o backend falhar, a mensagem aparece na própria confirmação e o produto continua na lista. Um 404 (produto já excluído em outra aba ou aparelho) conta como exclusão feita.
+
 ### Categorias
 
 O campo Categoria do formulário carrega a lista de `GET /api/v1/categories`, em ordem alfabética. A última opção, "+ Nova categoria", abre um campo para o nome: "Criar categoria" (ou Enter) cria pela API (`POST /api/v1/categories`) e já deixa a categoria selecionada; Esc ou "Cancelar" desiste só da categoria nova. Antes de criar, o formulário confere se o nome já existe com outra grafia, ignorando acentos, maiúsculas e espaços ("Tenis" = "Tênis"), e sugere a existente.
@@ -82,7 +86,7 @@ O build fica em `apps/erp/dist`. Configure o servidor web para servir `index.htm
 | Caminho | Página |
 | --- | --- |
 | `/` | Estado da conexão com o backend |
-| `/produtos` | Listagem, cadastro e edição de produtos |
+| `/produtos` | Listagem, cadastro, edição e exclusão de produtos |
 | `/fechamento-de-caixa` | Em construção |
 
 ```sh
