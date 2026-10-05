@@ -20,7 +20,8 @@
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding-top: var(--space-lg);
+  /* 12px no celular, como no Figma (ver --page-top-spacing). */
+  padding-top: var(--page-top-spacing);
   padding-bottom: calc(var(--bottom-navigation-clearance) + var(--space-lg));
   /* max() com a safe-area: no iPhone deitado, o conteúdo não fica embaixo
      do recorte da câmera (o viewport-fit=cover libera essa área). */
@@ -32,7 +33,6 @@
   .main {
     --gutter: var(--gutter-desktop);
 
-    padding-top: var(--space-xl);
     padding-bottom: calc(var(--bottom-navigation-clearance) + var(--space-xl));
   }
 }

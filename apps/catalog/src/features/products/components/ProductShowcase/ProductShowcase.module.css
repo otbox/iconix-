@@ -1,8 +1,15 @@
-/* Mesmo espaçamento que o <main> dá entre os chips e a seção. */
+/* Entre os chips e a seção: 12px no celular, como no Figma, e o mesmo
+   espaçamento do <main> a partir de 768px. */
 .showcase {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
+}
+
+@media (min-width: 768px) {
+  .showcase {
+    gap: var(--space-md);
+  }
 }
 
 /* O foco por código (no "Tentar novamente" e ao remover um filtro) não
@@ -69,21 +76,8 @@
   inset: calc((var(--filter-tag-height) - var(--touch-target-min)) / 2) 0;
 }
 
-/* Esqueleto: a linha de chips tem a mesma altura da de verdade (a área de
-   toque dos chips), e o título usa a mesma linha de texto. */
-.skeletonChips {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-height: var(--touch-target-min);
-}
-
-.skeletonChip {
-  flex: 0 0 20%;
-  height: var(--chip-height);
-  border-radius: var(--radius-full);
-}
-
+/* Esqueleto: o título usa a mesma linha de texto do de verdade (os chips
+   ficam no CategoryFilterSkeleton). */
 .skeletonTitle {
   flex: 1;
 }
@@ -96,7 +90,6 @@
   vertical-align: middle;
 }
 
-.skeletonChip,
 .skeletonLine {
   background: var(--color-surface-container);
   animation: pulse 1.4s ease-in-out infinite;
@@ -109,7 +102,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeletonChip,
   .skeletonLine {
     animation: none;
   }

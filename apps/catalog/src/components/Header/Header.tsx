@@ -34,7 +34,7 @@ export function Header({ detailsBarTitle }: HeaderProps) {
           className={styles.profileButton}
           aria-label="Abrir perfil"
         >
-          <User size={20} />
+          <User size={16} />
         </Link>
 
         <div className={styles.search}>

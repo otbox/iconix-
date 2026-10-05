@@ -7,7 +7,7 @@
 .icon {
   position: absolute;
   left: var(--space-sm);
-  color: var(--color-on-surface-variant);
+  color: var(--color-secondary);
   pointer-events: none;
 }
 
@@ -17,8 +17,9 @@
   padding: 0 var(--space-md) 0 calc(var(--space-sm) * 2 + var(--icon-size-md));
   border: var(--border-width-focus) solid transparent;
   border-radius: var(--radius-md);
+  /* Sem sombra nem borda, como no Figma: a lupa e o texto de exemplo
+     identificam o campo. */
   background: var(--color-surface-container-lowest);
-  box-shadow: var(--shadow-raised);
   color: var(--color-on-surface);
   /* 16px no mínimo: abaixo disso o Safari do iPhone dá zoom ao focar. */
   font: var(--font-body-lg);

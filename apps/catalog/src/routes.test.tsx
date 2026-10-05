@@ -138,8 +138,12 @@ describe('routes', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Loja ES/ })).toBeInTheDocument();
     expect(screen.getByRole('search')).toBeInTheDocument();
+    // No computador a navegação fica no header; no celular o CSS a leva para
+    // a barra de abas no rodapé.
     expect(
-      screen.getByRole('navigation', { name: 'Navegação principal' }),
+      within(screen.getByRole('banner')).getByRole('navigation', {
+        name: 'Navegação principal',
+      }),
     ).toBeInTheDocument();
     expect(
       await screen.findByText('Ainda não há produtos no catálogo'),
@@ -201,13 +205,22 @@ describe('routes', () => {
     renderAt('/produtos/00000000-0000-4000-8000-000000000001');
 
     // No celular ela substitui o header da vitrine (a troca é feita por CSS).
-    expect(await screen.findByText('Detalhes do produto')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Vitrine' })).not.toHaveLength(
-      0,
-    );
+    const header = screen.getByRole('banner');
     expect(
-      screen.getByRole('button', { name: 'Compartilhar produto' }),
+      await within(header).findByText('Detalhes Do Produto'),
     ).toBeInTheDocument();
+    expect(
+      within(header).getByRole('link', { name: 'Vitrine' }),
+    ).toBeInTheDocument();
+    expect(
+      within(header).getByRole('button', { name: 'Compartilhar produto' }),
+    ).toBeInTheDocument();
+    // Um na barra do celular e outro no header do computador (CSS).
+    for (const profileLink of within(header).getAllByRole('link', {
+      name: 'Abrir perfil',
+    })) {
+      expect(profileLink).toHaveAttribute('href', ROUTE_PATHS.profile);
+    }
   });
 
   it('offers to share a loaded product, as in the Figma', async () => {
