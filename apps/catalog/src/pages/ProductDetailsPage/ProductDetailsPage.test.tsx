@@ -296,4 +296,32 @@ describe('ProductDetailsPage', () => {
       await screen.findByRole('heading', { level: 1, name: 'Relógio Simples' }),
     ).toBeInTheDocument();
   });
+
+  it('shows the out-of-stock page for a sold-out product', async () => {
+    // Dado provisório: "Casaco de Lã" é o exemplo de produto esgotado.
+    const coat: CatalogProduct = {
+      id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+      name: 'Casaco de Lã',
+      category: 'Vestuário',
+      sellingPrice: 8990,
+      description: 'Casaco de lã batida, forrado.',
+      imageUrl: 'https://cdn.test/casaco.jpg',
+    };
+    mockCatalogResponse([watch, coat]);
+
+    renderDetailsPage(coat.id);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Casaco de Lã' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Status: Esgotado')).toBeInTheDocument();
+    expect(screen.getByText('Item Fora de Estoque')).toBeInTheDocument();
+    expect(screen.getByText('(Valor de referência)')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Casaco de lã batida, forrado.'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Falar sobre este produto/ }),
+    ).not.toBeInTheDocument();
+  });
 });

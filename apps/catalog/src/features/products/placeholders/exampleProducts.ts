@@ -48,6 +48,8 @@ const EXAMPLE_PRODUCTS = new Map<string, ExampleProduct>([
       stockQuantity: 0,
     },
   ],
+  // Sugestão da mesma tela, com o selo "Últimas 2 un."
+  ['sueter trico grafite', { stockStatus: 'low_stock', stockQuantity: 2 }],
 ]);
 
 export function findExampleProduct(

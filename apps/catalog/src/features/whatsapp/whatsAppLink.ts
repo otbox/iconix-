@@ -1,5 +1,6 @@
 // Conversa com a loja pelo WhatsApp: número, link e abertura da conversa.
-// Usado pelo pedido do carrinho e pelo "Falar sobre este produto".
+// Usado pelo pedido do carrinho, pelo "Falar sobre este produto" e pelo
+// "Avise-me quando chegar" do produto esgotado.
 
 // WhatsApp do Sergio, dono da loja, que recebe os pedidos (definido na
 // US-08). Fica no formato internacional, só com dígitos (+55 11 97327-0076),

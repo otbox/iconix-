@@ -85,6 +85,13 @@ export function useCatalogFilters() {
   };
 }
 
+// Link para a vitrine já filtrada por uma categoria, para links fora dela
+// (ex.: "Ver todas" das sugestões do produto esgotado).
+export function getShowcaseCategoryPath(category: string) {
+  const params = new URLSearchParams({ [FILTER_PARAMS.category]: category });
+  return { pathname: ROUTE_PATHS.home, search: `?${params}` };
+}
+
 function setOrDelete(
   params: URLSearchParams,
   name: string,

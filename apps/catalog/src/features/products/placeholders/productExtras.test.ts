@@ -105,6 +105,17 @@ describe('getProductExtras', () => {
       stockQuantity: 0,
     });
   });
+
+  it('leaves the last 2 units of the "Suéter Tricô Grafite"', () => {
+    const extras = getProductExtras(
+      createProduct({ name: 'Suéter Tricô Grafite', category: 'Vestuário' }),
+    );
+
+    expect(extras).toMatchObject({
+      stockStatus: 'low_stock',
+      stockQuantity: 2,
+    });
+  });
 });
 
 describe('getMostSearchedProducts', () => {
