@@ -7,6 +7,8 @@ import {
   StatusToast,
   type ToastMessage,
 } from '../../components/StatusToast/StatusToast.js';
+import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
+import { ProductCardList } from './ProductCardList.js';
 import { matchesProductSearch } from './productSearch.js';
 import styles from './ProductsPage.module.css';
 import { useProductDeletion } from './useProductDeletion.js';
@@ -312,6 +314,7 @@ export function ProductsPage() {
     titleRef.current?.focus();
   }
 
+  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
   const deletion = useProductDeletion({
     onDeleted: () => handleProductChanged('Produto excluído'),
     focusAfterDeleteRef: titleRef,
@@ -350,6 +353,11 @@ export function ProductsPage() {
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE,
   );
+
+  // No celular, os produtos aparecem em cartões. Com eles na tela, a tabela
+  // só fica escondida: é ela que mostra os avisos de carregando, erro e lista
+  // vazia, no celular e no computador.
+  const showCards = isPhone && !loading && !error && pageItems.length > 0;
 
   const activeCount = products.filter((p) => p.isActiveInCatalog).length;
   const inactiveCount = products.length - activeCount;
@@ -566,7 +574,14 @@ export function ProductsPage() {
 
       {/* ── Tabela ── */}
       <div className={styles.tableWrapper}>
-        <table className={styles.table}>
+        {showCards && (
+          <ProductCardList
+            products={pageItems}
+            onEdit={setEditingProduct}
+            onDelete={deletion.open}
+          />
+        )}
+        <table className={styles.table} hidden={showCards}>
           <thead>
             <tr>
               <th className={styles.checkboxCell}></th>
