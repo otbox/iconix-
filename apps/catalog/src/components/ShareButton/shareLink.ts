@@ -1,3 +1,5 @@
+import { copyText } from '../CopyButton/copyText.js';
+
 export type ShareLinkData = {
   title: string;
   url: string;
@@ -30,14 +32,7 @@ export async function shareLink(data: ShareLinkData): Promise<ShareLinkResult> {
     }
   }
 
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(data.url);
-      return { outcome: 'copied' };
-    } catch (error) {
-      console.error('Falha ao copiar o link', { error });
-    }
-  }
+  if (await copyText(data.url)) return { outcome: 'copied' };
 
   return { outcome: 'manual', url: data.url };
 }
