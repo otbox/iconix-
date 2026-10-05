@@ -26,6 +26,8 @@ export const STORE_INFO = {
   },
   /** Parcelas sem juros ("em até 2× de R$ 32,50"). */
   installments: 2,
+  /** Formas de pagamento, no produto em promoção ("Pagamento via Pix ou Cartão na entrega"). */
+  paymentMethods: 'Pix ou Cartão na entrega',
   /** Local do estoque, na página do produto esgotado ("Loja ES • Estoque Central"). */
   stockLocation: 'Estoque Central',
   /** Card "Procurando mais?" da vitrine filtrada. */

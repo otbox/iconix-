@@ -1,23 +1,45 @@
+import { MapPin, Zap } from 'lucide-react';
 import { ShareButton } from '../../../../components/ShareButton/ShareButton.js';
 import { getProductDetailsPath } from '../../../../routePaths.js';
-import { formatPriceInCents } from '../../formatPrice.js';
+import { STORE_INFO } from '../../../store/storeInfo.js';
+import {
+  formatPriceInCents,
+  getInstallmentPriceInCents,
+} from '../../formatPrice.js';
+import {
+  getProductExtras,
+  type ProductExtras,
+} from '../../placeholders/productExtras.js';
 import type { CatalogProduct } from '../../types.js';
 import { BackToShowcaseLink } from '../BackToShowcaseLink/BackToShowcaseLink.js';
-import { ProductImage } from '../ProductImage/ProductImage.js';
+import { DeliveryStrip } from './DeliveryStrip.js';
 import styles from './ProductDetails.module.css';
+import { ProductGallery } from './ProductGallery.js';
+import { ProductHighlights } from './ProductHighlights.js';
+import { StoreBenefitTiles, WarrantyCard } from './StoreBenefits.js';
 
 type ProductDetailsProps = {
   product: CatalogProduct;
 };
 
+// Página do produto com as duas telas do Figma: "Detalhe do Produto: Relógio
+// Simples" (produto normal) e "Detalhe: Caixinha de Som BT (Promoção)". O
+// preço "de" escolhe a tela; as duas são montadas com os mesmos blocos.
 export function ProductDetails({ product }: ProductDetailsProps) {
   // Também é o título compartilhado, igual ao que a barra do celular usa.
   const pageTitle = `${product.name} | Loja ES`;
+  // Dado provisório: referência, coleção, estoque, preço "de", destaques e
+  // galeria vêm de placeholders/ até o backend mandar esses campos.
+  const extras = getProductExtras(product);
+  const { originalPriceInCents } = extras;
+  const isOnSale = originalPriceInCents !== null;
 
   return (
     <article className={styles.details}>
       {/* O React 19 move este <title> para o <head>: a aba mostra o produto. */}
       <title>{pageTitle}</title>
+
+      <DeliveryStrip variant={isOnSale ? 'band' : 'pill'} />
 
       <div className={styles.topRow}>
         <BackToShowcaseLink />
@@ -30,51 +52,218 @@ export function ProductDetails({ product }: ProductDetailsProps) {
         />
       </div>
 
-      <div className={styles.layout}>
-        <ProductImage
-          src={product.imageUrl}
-          alt={product.name}
-          className={styles.image}
+      {/* A key zera a foto escolhida na galeria ao trocar de produto. */}
+      {isOnSale ? (
+        <OnSaleProductLayout
+          key={product.id}
+          product={product}
+          extras={extras}
+          originalPriceInCents={originalPriceInCents}
         />
-
-        <div className={styles.info}>
-          <p className={styles.category}>{product.category}</p>
-          <h1 className={styles.name}>{product.name}</h1>
-          <p className={styles.price}>
-            {formatPriceInCents(product.sellingPrice)}
-          </p>
-
-          {/* A descrição é opcional no cadastro (US-01): sem ela, a seção
-              não aparece, em vez de mostrar uma caixa vazia. */}
-          {product.description && (
-            <section className={styles.description}>
-              <h2 className={styles.descriptionTitle}>Descrição</h2>
-              <p className={styles.descriptionText}>{product.description}</p>
-            </section>
-          )}
-        </div>
-      </div>
+      ) : (
+        <RegularProductLayout
+          key={product.id}
+          product={product}
+          extras={extras}
+        />
+      )}
     </article>
   );
 }
 
-// Mesma estrutura da página carregada (com o link de voltar, que não depende
-// dos dados), para o conteúdo não pular quando o produto aparece.
+type ProductLayoutProps = {
+  product: CatalogProduct;
+  extras: ProductExtras;
+};
+
+// Tela do Relógio Simples: um card só, com a foto, as informações e os
+// cards de garantia e retirada, e o rodapé de atendimento fora dele.
+function RegularProductLayout({ product, extras }: ProductLayoutProps) {
+  const { installments } = STORE_INFO;
+
+  return (
+    <>
+      <div className={`${styles.card} ${styles.regularCard}`}>
+        <ProductGallery
+          productName={product.name}
+          images={extras.gallery}
+          canZoom={false}
+        >
+          {/* Sem estoque, o selo não aparece (a tela do produto esgotado
+              é a da #129). */}
+          {extras.stockStatus !== 'out_of_stock' && (
+            <span className={styles.stockTag}>
+              <span className={styles.stockDot} />
+              Em Estoque
+            </span>
+          )}
+        </ProductGallery>
+
+        <div className={styles.info}>
+          <div className={styles.summary}>
+            <ProductHeading product={product} extras={extras} />
+
+            <div className={styles.priceRow}>
+              <p className={styles.price}>
+                {formatPriceInCents(product.sellingPrice)}
+              </p>
+              {/* Dado provisório: o número de parcelas vem de storeInfo.ts. */}
+              {installments > 1 && (
+                <p className={styles.installments}>
+                  em até {installments}× de{' '}
+                  {formatPriceInCents(
+                    getInstallmentPriceInCents(
+                      product.sellingPrice,
+                      installments,
+                    ),
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* A descrição é opcional no cadastro (US-01): sem ela, a caixa
+              não aparece. */}
+          {product.description && (
+            <p className={`${styles.description} ${styles.descriptionBox}`}>
+              {product.description}
+            </p>
+          )}
+
+          {extras.highlights.length > 0 && (
+            <ProductHighlights highlights={extras.highlights} />
+          )}
+
+          <StoreBenefitTiles />
+        </div>
+      </div>
+
+      <p className={styles.serviceNote}>
+        <MapPin size={16} className={styles.serviceNoteIcon} />
+        Atendimento humanizado • Ateliê Loja ES
+      </p>
+    </>
+  );
+}
+
+type OnSaleProductLayoutProps = ProductLayoutProps & {
+  /** Preço "de", já conferido como maior que o de venda. */
+  originalPriceInCents: number;
+};
+
+// Tela da Caixinha de Som BT: um card para as fotos, outro para as
+// informações e, no fim, o card pequeno da garantia. No computador, as fotos
+// ficam numa coluna e o resto na outra.
+function OnSaleProductLayout({
+  product,
+  extras,
+  originalPriceInCents,
+}: OnSaleProductLayoutProps) {
+  const savingsInCents = originalPriceInCents - product.sellingPrice;
+
+  return (
+    <div className={styles.onSaleLayout}>
+      <div className={styles.card}>
+        <ProductGallery
+          productName={product.name}
+          images={extras.gallery}
+          canZoom
+        >
+          <span className={styles.offerTag}>
+            <Zap size={14} />
+            Oferta Ativa
+          </span>
+        </ProductGallery>
+      </div>
+
+      <div className={styles.onSaleColumn}>
+        <div className={`${styles.card} ${styles.info} ${styles.onSaleInfo}`}>
+          <div className={styles.summary}>
+            <ProductHeading product={product} extras={extras} />
+
+            <div className={styles.onSalePrice}>
+              {/* Nem todo leitor de tela avisa que um texto está riscado: o
+                "de ... por ..." escondido faz ele ler os dois preços certo. */}
+              <p className={styles.priceRow}>
+                <span className={styles.saleTag}>Promoção</span>
+                <span className="visually-hidden"> de </span>
+                <s className={styles.originalPrice}>
+                  {formatPriceInCents(originalPriceInCents)}
+                </s>
+                <span className="visually-hidden"> por </span>
+                <span className={styles.price}>
+                  {formatPriceInCents(product.sellingPrice)}
+                </span>
+              </p>
+              {/* Dado provisório: as formas de pagamento vêm de storeInfo.ts. */}
+              <p className={styles.savings}>
+                Economia de {formatPriceInCents(savingsInCents)} • Pagamento via{' '}
+                {STORE_INFO.paymentMethods}
+              </p>
+            </div>
+          </div>
+
+          {product.description && (
+            <p className={styles.description}>{product.description}</p>
+          )}
+
+          {extras.highlights.length > 0 && (
+            <ProductHighlights highlights={extras.highlights} />
+          )}
+        </div>
+
+        <WarrantyCard />
+      </div>
+    </div>
+  );
+}
+
+// Categoria (e coleção) com a referência à direita, e o nome embaixo.
+function ProductHeading({ product, extras }: ProductLayoutProps) {
+  const { collection, referenceCode } = extras;
+
+  return (
+    <div className={styles.heading}>
+      <div className={styles.overline}>
+        <p className={styles.category}>
+          {collection
+            ? `${product.category} • ${collection}`
+            : product.category}
+        </p>
+        <p className={styles.reference}>Ref: #{referenceCode}</p>
+      </div>
+      <h1 className={styles.name}>{product.name}</h1>
+    </div>
+  );
+}
+
+// Mesma estrutura da tela do produto normal (com o link de voltar, que não
+// depende dos dados), para o conteúdo não pular quando o produto aparece.
 export function ProductDetailsSkeleton() {
   return (
     <div className={styles.details}>
       <p role="status" className="visually-hidden">
         Carregando produto…
       </p>
+      <div
+        className={`${styles.skeletonStrip} ${styles.skeletonBlock}`}
+        aria-hidden="true"
+      />
       <div className={styles.topRow}>
         <BackToShowcaseLink />
       </div>
-      <div className={styles.layout} aria-hidden="true">
-        <div className={`${styles.image} ${styles.skeletonBlock}`} />
+      <div
+        className={`${styles.card} ${styles.regularCard}`}
+        aria-hidden="true"
+      >
+        <div className={`${styles.skeletonPhoto} ${styles.skeletonBlock}`} />
         <div className={styles.info}>
           <div className={`${styles.skeletonLine} ${styles.short}`} />
-          <div className={styles.skeletonLine} />
-          <div className={`${styles.skeletonLine} ${styles.short}`} />
+          <div className={`${styles.skeletonLine} ${styles.tall}`} />
+          <div
+            className={`${styles.skeletonLine} ${styles.tall} ${styles.short}`}
+          />
+          <div className={`${styles.skeletonBlock} ${styles.skeletonText}`} />
         </div>
       </div>
     </div>

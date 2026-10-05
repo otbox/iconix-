@@ -62,6 +62,8 @@
   --font-headline-sm: 600 1.125rem / 1.625rem var(--font-family-base);
   --font-body-lg: 400 1rem / 1.5rem var(--font-family-base);
   --font-body-md: 400 0.875rem / 1.25rem var(--font-family-base);
+  /* Descrição da página do produto: 14px com a entrelinha de 23px do Figma. */
+  --font-body-md-relaxed: 400 0.875rem / 1.4375rem var(--font-family-base);
   --font-body-sm: 400 0.75rem / 1.125rem var(--font-family-base);
   --font-label-lg: 600 0.875rem / 1.25rem var(--font-family-base);
   --font-label-md: 600 0.75rem / 1rem var(--font-family-base);
@@ -124,6 +126,21 @@
   --content-narrow: 40rem;
   /* Foto de cada produto no resumo do carrinho. */
   --cart-thumbnail-size: 4.5rem;
+  /* Página do produto (Figma "Detalhe do Produto" e "Detalhe: Caixinha de
+     Som BT"): selos sobre a foto e pílula de entrega (22px), selo
+     "Promoção" (24px), bolinha do "Em Estoque", faixa de entrega de ponta a
+     ponta, miniaturas da galeria, botão de ampliar a foto (a área de toque é
+     ampliada até --touch-target-min), círculo dos ícones de garantia e
+     retirada e largura mínima de cada card desses dois (abaixo dela, eles
+     ficam um embaixo do outro). */
+  --status-tag-height: 1.375rem;
+  --price-tag-height: 1.5rem;
+  --status-dot-size: 0.5rem;
+  --delivery-strip-height: 2rem;
+  --gallery-thumbnail-size: 3rem;
+  --icon-button-size-lg: 2.25rem;
+  --icon-circle-size: 1.75rem;
+  --info-tile-min-width: 9rem;
   /* Largura máxima dos botões empilhados nas mensagens da vitrine. */
   --actions-max-width: 20rem;
   /* Largura das caixas que abrem sobre a página (ex.: "Copie o link"). */

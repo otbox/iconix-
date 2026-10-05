@@ -1,0 +1,138 @@
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Foto com os selos e o botão de ampliar por cima, nos cantos (Figma). */
+.media {
+  position: relative;
+}
+
+.photo {
+  border-radius: var(--radius-sm);
+}
+
+.zoomButton {
+  position: absolute;
+  right: var(--space-sm);
+  bottom: var(--space-sm);
+  display: grid;
+  place-items: center;
+  width: var(--icon-button-size-lg);
+  height: var(--icon-button-size-lg);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  /* Branco quase opaco, como no Figma. */
+  background: color-mix(
+    in srgb,
+    var(--color-surface-container-lowest) 97%,
+    transparent
+  );
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+/* Amplia a área de toque até 44px sem mudar o tamanho visual. */
+.zoomButton::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--icon-button-size-lg) - var(--touch-target-min)) / 2);
+}
+
+.zoomButton:hover {
+  background: var(--color-surface-container-lowest);
+}
+
+/* Como no coração do card: colado no botão branco, o anel de foco contrasta
+   com qualquer foto (2px fora dele, sumiria numa foto escura). */
+.zoomButton:focus-visible {
+  outline-offset: 0;
+}
+
+.thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thumbnail {
+  display: block;
+  width: var(--gallery-thumbnail-size);
+  height: var(--gallery-thumbnail-size);
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  cursor: pointer;
+}
+
+/* No Figma a miniatura escolhida tem borda #eeeeee, que quase não aparece
+   sobre a foto; a borda escura mostra qual foto está aberta. */
+.thumbnail[aria-pressed='true'] {
+  border-color: var(--color-on-surface);
+}
+
+.thumbnailImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Foto ampliada em tela cheia, sobre fundo escuro. O display só vale com a
+   caixa aberta, para não desfazer o display: none da caixa fechada. A célula
+   do grid tem o tamanho da tela: numa linha de altura automática, a altura
+   da foto viria da largura dela, e a foto vazaria da tela deitada ou do
+   computador. */
+.viewer {
+  width: 100%;
+  height: 100%;
+  background: var(--color-inverse-surface);
+}
+
+.viewer[open] {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+
+/* Ocupa a tela toda, mas inteira: sobra faixa escura nas laterais ou em
+   cima e embaixo, conforme o formato da foto. */
+.viewerImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.closeButton {
+  position: absolute;
+  z-index: 1;
+  top: max(var(--space-md), env(safe-area-inset-top));
+  right: max(var(--space-md), env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  background: var(--color-surface-container);
+}
+
+/* O anel escuro do foco global sumiria sobre o fundo escuro da foto. */
+.closeButton:focus-visible {
+  outline-color: var(--color-inverse-on-surface);
+}

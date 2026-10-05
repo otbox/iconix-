@@ -1,0 +1,42 @@
+/* Texto à esquerda e situação à direita. Em telas estreitas (320px), a
+   frase quebra em duas linhas em vez de empurrar a situação para fora. */
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font: var(--font-label-md);
+  font-weight: 500;
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.highlight {
+  font-weight: 700;
+}
+
+.pill {
+  min-height: var(--status-tag-height);
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-sm);
+}
+
+/* Colada no header: sobe o espaço entre o header e o conteúdo (ver
+   .full-bleed no index.css). Até o primeiro card são 24px no Figma. */
+.band {
+  min-height: var(--delivery-strip-height);
+  margin-top: calc(-1 * var(--page-top-spacing));
+  margin-bottom: var(--space-xs);
+  padding-top: var(--space-2xs);
+  padding-bottom: var(--space-2xs);
+}
