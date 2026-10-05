@@ -145,17 +145,36 @@ function applyMovement(item: StockItem, movement: StockMovement): StockItem {
   };
 }
 
+// PROVISÓRIO: exemplo ou padrão do produto, com as movimentações dele
+// refeitas na ordem em que entraram. A data da última entrada do exemplo
+// anda com o dia ("Hoje, 07:45" volta a ser hoje amanhã) e passaria na
+// frente de uma compra registrada ontem: com alguma compra registrada, a
+// última entrada sai só das compras.
+function buildProductStock(
+  product: Product,
+  movements: readonly StockMovement[],
+  now: Date,
+): StockItem {
+  const productMovements = movements.filter(
+    (movement) => movement.productId === product.id,
+  );
+  const base = getBaseStockItem(product, now);
+  const hasPurchase = productMovements.some(
+    (movement) => movement.type === 'purchase',
+  );
+  return productMovements.reduce(
+    applyMovement,
+    hasPurchase ? { ...base, lastEntry: null } : base,
+  );
+}
+
 // PROVISÓRIO: exemplos e padrões sobre os produtos reais, com as
-// movimentações guardadas no navegador refeitas na ordem em que entraram.
+// movimentações guardadas no navegador.
 async function buildProvisionalStock(): Promise<StockItem[]> {
   const products = await fetchProducts();
   const movements = readStoredMovements();
   const now = new Date();
-  return products.map((product) =>
-    movements
-      .filter((movement) => movement.productId === product.id)
-      .reduce(applyMovement, getBaseStockItem(product, now)),
-  );
+  return products.map((product) => buildProductStock(product, movements, now));
 }
 
 // PROVISÓRIO: os indicadores do Figma, mais os críticos contados na lista e
@@ -177,15 +196,17 @@ function buildProvisionalSummary(
       movement.invoiceNumber ? [movement.invoiceNumber] : [],
     ),
   ]);
-  const counts = [
-    resolveExampleDate(EXAMPLE_SUMMARY.lastCountAt, now),
-    ...movements
-      .filter((movement) => movement.type === 'inventory')
-      .map((movement) => movement.createdAt),
-  ];
-  const lastCountAt = counts.reduce((latest, date) =>
-    Date.parse(date) > Date.parse(latest) ? date : latest,
-  );
+  // Como na última entrada: o "Hoje, 08:30" do exemplo anda com o dia, então
+  // só vale enquanto nenhum inventário foi registrado neste navegador.
+  const counts = movements
+    .filter((movement) => movement.type === 'inventory')
+    .map((movement) => movement.createdAt);
+  const lastCountAt =
+    counts.length > 0
+      ? counts.reduce((latest, date) =>
+          Date.parse(date) > Date.parse(latest) ? date : latest,
+        )
+      : resolveExampleDate(EXAMPLE_SUMMARY.lastCountAt, now);
 
   return {
     critical: items.filter((item) => getStockSituation(item) === 'critical')
@@ -245,16 +266,19 @@ export async function fetchStockOverview(): Promise<StockOverview> {
 async function registerProvisionalMovement(
   input: StockMovementInput,
 ): Promise<StockItem> {
-  const item = (await buildProvisionalStock()).find(
-    (stockItem) => stockItem.productId === input.productId,
+  const product = (await fetchProducts()).find(
+    (candidate) => candidate.id === input.productId,
   );
-  if (!item) {
+  if (!product) {
     throw new BackendRequestError(
       HTTP_STATUS.NOT_FOUND,
       STOCK_MOVEMENTS_PATH,
       'Produto não encontrado.',
     );
   }
+  const movements = readStoredMovements();
+  const now = new Date();
+  const item = buildProductStock(product, movements, now);
   if (validateStockMovement(item.currentStock, input.type, input.quantity)) {
     throw new BackendRequestError(
       HTTP_STATUS.BAD_REQUEST,
@@ -267,12 +291,14 @@ async function registerProvisionalMovement(
   const movement: StockMovement = {
     ...input,
     id: createMovementId(),
-    createdAt: new Date().toISOString(),
+    createdAt: now.toISOString(),
     previousStock: item.currentStock,
     resultingStock: item.currentStock + delta,
   };
   saveStoredMovement(movement);
-  return applyMovement(item, movement);
+  // Refaz o produto com a movimentação nova, como na próxima carga: a
+  // primeira compra também tira a última entrada do exemplo.
+  return buildProductStock(product, [...movements, movement], now);
 }
 
 /** Registra a movimentação e devolve o estoque do produto atualizado. */

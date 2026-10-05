@@ -16,6 +16,7 @@ import {
 
 const STORAGE_KEY = 'iconix.erp.movimentacoesEstoqueProvisorias';
 const TODAY = '2026-10-05';
+const YESTERDAY = '2026-10-04';
 
 function makeProduct(overrides: Partial<Product>): Product {
   return {
@@ -40,6 +41,12 @@ const PILHA = makeProduct({
   category: 'Eletrônicos',
   sellingPrice: 1590,
   costPrice: 820,
+});
+// Exemplo do Figma com a última entrada "Hoje, 07:45".
+const CAFE = makeProduct({
+  id: 'cafe',
+  name: 'Café Especial Moído 500g',
+  category: 'Alimentos',
 });
 const CANETA = makeProduct({
   id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
@@ -137,9 +144,15 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
 
     const updated = await registerStockMovement(PILHA_ENTRY);
     expect(updated.currentStock).toBe(60);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')).toEqual([
+      expect.objectContaining({ productId: 'pilha', quantity: 56 }),
+    ]);
 
-    // Recarregar a página é buscar a lista de novo.
-    const [pilha] = await fetchStockItems();
+    // Recarregar a página é um módulo novo, sem as movimentações que só
+    // ficaram na memória: os 60 un. têm de vir do localStorage.
+    vi.resetModules();
+    const reloaded = await import('./stockApi.js');
+    const [pilha] = await reloaded.fetchStockItems();
     expect(pilha.currentStock).toBe(60);
     expect(pilha.lastEntry).toEqual({
       date: new Date(`${TODAY}T15:00:00`).toISOString(),
@@ -147,6 +160,73 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
       invoiceNumber: '004812',
     });
     expect(getStockSituation(pilha)).toBe('normal');
+  });
+
+  it('a compra registrada continua como última entrada no dia seguinte', async () => {
+    backendWithoutStock([CAFE]);
+    vi.setSystemTime(new Date(`${YESTERDAY}T15:00:00`));
+    const cafeEntry: StockMovementInput = {
+      productId: 'cafe',
+      type: 'purchase',
+      quantity: 15,
+      date: YESTERDAY,
+      supplierId: 'torrefacao',
+      invoiceNumber: '4500',
+    };
+    const purchase = {
+      date: new Date(`${YESTERDAY}T15:00:00`).toISOString(),
+      supplierName: 'Torrefação',
+      invoiceNumber: '4500',
+    };
+
+    const updated = await registerStockMovement(cafeEntry);
+    expect(updated.lastEntry).toEqual(purchase);
+
+    // No dia seguinte, o "Hoje, 07:45" do exemplo seria mais novo que ela.
+    vi.setSystemTime(new Date(`${TODAY}T09:00:00`));
+    const [cafe] = await fetchStockItems();
+    expect(cafe.currentStock).toBe(60);
+    expect(cafe.lastEntry).toEqual(purchase);
+  });
+
+  it('a compra com data passada também tira a última entrada do exemplo', async () => {
+    backendWithoutStock([CAFE]);
+
+    const updated = await registerStockMovement({
+      productId: 'cafe',
+      type: 'purchase',
+      quantity: 5,
+      date: YESTERDAY,
+      supplierId: 'torrefacao',
+    });
+    const [cafe] = await fetchStockItems();
+
+    expect(cafe.lastEntry).toEqual({
+      date: `${YESTERDAY}T12:00:00`,
+      supplierName: 'Torrefação',
+      invoiceNumber: null,
+    });
+    // A resposta do registro já é a mesma da próxima carga.
+    expect(updated).toEqual(cafe);
+  });
+
+  it('o inventário registrado continua como última contagem no dia seguinte', async () => {
+    backendWithoutStock();
+    vi.setSystemTime(new Date(`${YESTERDAY}T15:00:00`));
+    await registerStockMovement({
+      productId: 'pilha',
+      type: 'inventory',
+      quantity: 10,
+      date: YESTERDAY,
+    });
+
+    // No dia seguinte, o "Hoje, 08:30" do exemplo seria mais novo que ele.
+    vi.setSystemTime(new Date(`${TODAY}T09:00:00`));
+    const summary = await fetchStockSummary(await fetchStockItems());
+
+    expect(summary.lastCountAt).toBe(
+      new Date(`${YESTERDAY}T15:00:00`).toISOString(),
+    );
   });
 
   it('refaz ajuste e inventário na ordem em que foram registrados', async () => {
