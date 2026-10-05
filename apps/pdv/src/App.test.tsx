@@ -157,6 +157,24 @@ describe('Caixa PDV', () => {
     ).toBeInTheDocument();
   });
 
+  it('depois de um código desconhecido, a próxima leitura do leitor funciona', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+
+    // O leitor não clica na busca: só digita o EAN e aperta Enter.
+    await user.keyboard('7890000000000{Enter}');
+    expect(
+      screen.getByText('Nenhum produto encontrado para “7890000000000”.'),
+    ).toBeInTheDocument();
+
+    await user.keyboard('7891033481023{Enter}');
+
+    expect(searchBox()).toHaveValue('');
+    const line = within(cartList()).getByRole('listitem');
+    expect(line).toHaveTextContent('Pilha AA Alcalina 4un');
+    expect(within(line).getByText('1x R$ 15,90')).toBeInTheDocument();
+  });
+
   it('muda a quantidade com − e + e tira o item selecionado com ESC', async () => {
     mockLocalApi();
     const { user } = renderApp();

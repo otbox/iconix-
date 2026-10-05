@@ -25,6 +25,7 @@
 
 .cardHeader {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-md);
@@ -119,4 +120,29 @@
 
 .finish {
   min-width: 15rem;
+}
+
+/* Celular: menos respiro e a barra do subtotal quebra em duas linhas, com os
+   botões ocupando a largura toda. */
+@media (max-width: 767px) {
+  .card {
+    padding: var(--space-md);
+  }
+
+  .bar {
+    flex-wrap: wrap;
+    padding: var(--space-md);
+  }
+
+  .actions {
+    flex: 1 1 100%;
+  }
+
+  .actions > button {
+    flex: 1 1 auto;
+  }
+
+  .finish {
+    min-width: 0;
+  }
 }

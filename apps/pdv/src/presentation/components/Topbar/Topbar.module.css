@@ -21,8 +21,19 @@
   min-width: 0;
 }
 
+/* Quando falta espaço, quem encolhe é o aviso da API local (com reticências);
+   os atalhos, o contador e o operador ficam inteiros. */
+.left {
+  flex: 1 1 auto;
+}
+
+.right {
+  flex-shrink: 0;
+}
+
 .store {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-xs);
   padding: var(--space-2xs) var(--space-xs);
@@ -36,6 +47,7 @@
 
 .pending {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-2xs);
   color: var(--color-on-surface);
@@ -52,13 +64,24 @@
 }
 
 .apiWarning {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
   min-width: 0;
-  overflow: hidden;
   padding: var(--space-2xs) var(--space-xs);
   border-radius: var(--radius-xs);
   background: var(--color-error-container);
   color: var(--color-on-error-container);
   font: var(--font-label-sm);
+}
+
+.apiWarning svg {
+  flex-shrink: 0;
+}
+
+.apiWarningText {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -128,4 +151,70 @@
   border-radius: var(--radius-full);
   background: var(--color-primary);
   color: var(--color-on-primary);
+}
+
+/* Janelas menores, como a do Tauri (800 x 600): os textos que já estão no
+   title (loja, operador e aviso da API local) viram só ícone, para o
+   contador de pendentes e os atalhos F2 e F4 continuarem visíveis. O texto
+   fica para os leitores de tela. */
+@media (max-width: 1280px) {
+  .storeName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1100px) {
+  .operator {
+    padding-left: var(--space-sm);
+  }
+
+  .operatorText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar,
+  .left,
+  .right {
+    gap: var(--space-sm);
+  }
+
+  .topbar {
+    padding: 0 var(--space-md);
+  }
+
+  .apiWarning {
+    flex-shrink: 0;
+    padding: var(--space-2xs);
+  }
+
+  .apiWarningText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+/* Celular: sem teclas F, os atalhos do topo saem; a busca e o
+   "Finalizar Venda" continuam na própria tela. */
+@media (max-width: 767px) {
+  .shortcuts {
+    display: none;
+  }
+
+  .operator {
+    padding-left: 0;
+    border-left: 0;
+  }
 }

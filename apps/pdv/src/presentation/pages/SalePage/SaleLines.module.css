@@ -136,3 +136,21 @@
   background: var(--color-error-container);
   color: var(--color-on-error-container);
 }
+
+/* Celular: nome e código ficam numa linha só deles; a quantidade, o valor e
+   a lixeira descem para a linha de baixo. */
+@media (max-width: 767px) {
+  .row {
+    flex-wrap: wrap;
+    row-gap: var(--space-xs);
+  }
+
+  .info {
+    flex-basis: 100%;
+    order: -1;
+  }
+
+  .amounts {
+    margin-left: auto;
+  }
+}

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { TERMINAL_SESSION } from '../../../infrastructure/api/terminalSession.js';
+import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
 import { SECTION_LABELS, type SectionId } from '../../navigation.js';
 import {
   IconArchive,
@@ -32,15 +32,15 @@ type SidebarProps = {
   activeSection: SectionId;
   onSelectSection: (section: SectionId) => void;
   online: boolean;
+  session: TerminalSession;
 };
 
 export function Sidebar({
   activeSection,
   onSelectSection,
   online,
+  session,
 }: SidebarProps) {
-  const session = TERMINAL_SESSION;
-
   return (
     <aside className={styles.sidebar}>
       <div className={styles.brand}>

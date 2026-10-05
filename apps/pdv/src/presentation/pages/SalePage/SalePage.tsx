@@ -5,6 +5,7 @@ import {
   useState,
   type Ref,
 } from 'react';
+import { shareReceiptOnWhatsApp } from '../../../application/sale/shareReceipt.js';
 import { useCart } from '../../../application/sale/useCart.js';
 import { useProducts } from '../../../application/sale/useProducts.js';
 import { useRegisterSale } from '../../../application/sale/useRegisterSale.js';
@@ -14,13 +15,8 @@ import {
   describeLineCount,
 } from '../../../domain/sale/cart.js';
 import type { PdvProduct } from '../../../domain/sale/product.types.js';
-import {
-  buildReceiptText,
-  buildWhatsAppShareUrl,
-} from '../../../domain/sale/receipt.js';
 import type { RegisteredSale } from '../../../domain/sale/sale.types.js';
-import { TERMINAL_SESSION } from '../../../infrastructure/api/terminalSession.js';
-import { openExternalUrl } from '../../../infrastructure/browser/openExternalUrl.js';
+import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
 import { Button } from '../../components/Button/Button.js';
 import { IconArrowRight } from '../../components/icons.js';
 import { Kbd } from '../../components/Kbd/Kbd.js';
@@ -43,6 +39,7 @@ type SalePageProps = {
   ref?: Ref<SalePageHandle>;
   /** Escondida (não desmontada) quando o menu mostra outra página: a sacola não se perde. */
   hidden: boolean;
+  session: TerminalSession;
   onSaleRegistered: () => void;
 };
 
@@ -60,7 +57,12 @@ function isInteractiveTarget(target: EventTarget | null | undefined) {
   );
 }
 
-export function SalePage({ ref, hidden, onSaleRegistered }: SalePageProps) {
+export function SalePage({
+  ref,
+  hidden,
+  session,
+  onSaleRegistered,
+}: SalePageProps) {
   const products = useProducts();
   const cart = useCart();
   const { register, saving, error: saveError, clearError } = useRegisterSale();
@@ -140,7 +142,7 @@ export function SalePage({ ref, hidden, onSaleRegistered }: SalePageProps) {
       paymentMethod: 'cash',
       receivedInCents,
       changeInCents: result.changeInCents,
-      operatorName: TERMINAL_SESSION.operatorName,
+      operatorName: session.operatorName,
     });
     if (!sale) return;
     cart.clear();
@@ -156,11 +158,6 @@ export function SalePage({ ref, hidden, onSaleRegistered }: SalePageProps) {
 
   function printReceipt() {
     window.print();
-  }
-
-  function shareReceipt(sale: RegisteredSale) {
-    const text = buildReceiptText(sale, TERMINAL_SESSION.storeBrand);
-    void openExternalUrl(buildWhatsAppShareUrl(text));
   }
 
   function showReceipt() {
@@ -221,10 +218,11 @@ export function SalePage({ ref, hidden, onSaleRegistered }: SalePageProps) {
       <div className={styles.page} hidden={hidden}>
         <SaleSuccess
           sale={sale}
+          session={session}
           headingRef={successHeadingRef}
           receiptRef={receiptRef}
           onPrint={printReceipt}
-          onShare={() => shareReceipt(sale)}
+          onShare={() => void shareReceiptOnWhatsApp(sale, session.storeBrand)}
           onShowReceipt={showReceipt}
           onNewSale={startNewSale}
         />

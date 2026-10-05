@@ -81,6 +81,7 @@
 
 .saleNumber {
   color: var(--color-primary);
+  white-space: nowrap;
   font-family: var(--font-family-mono);
   font-weight: 700;
 }
@@ -106,7 +107,7 @@
 
 .panels {
   display: grid;
-  grid-template-columns: minmax(16rem, 2fr) 3fr;
+  grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr);
   gap: var(--space-md);
   align-items: start;
 }
@@ -297,7 +298,43 @@
     flex-wrap: wrap;
   }
 
+  /* minmax(0, ...): o código dos itens (sem quebra) não alarga a coluna. */
   .panels {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Celular: menos respiro, título menor e os botões ocupando a largura toda. */
+@media (max-width: 767px) {
+  .card,
+  .nextBar {
+    padding: var(--space-md);
+  }
+
+  .featureIcon {
+    margin-top: 0;
+  }
+
+  .title {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+
+  .headerActions,
+  .nextActions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    max-width: none;
+  }
+
+  .headerActions > button,
+  .nextActions > button {
+    flex: 1 1 8rem;
+    max-width: none;
+  }
+
+  .nextActions > .newSale {
+    flex-basis: 100%;
+    min-width: 0;
   }
 }

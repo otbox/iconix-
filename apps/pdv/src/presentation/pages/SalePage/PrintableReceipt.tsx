@@ -9,27 +9,32 @@ import {
   formatSaleDateTime,
 } from '../../../domain/sale/receipt.js';
 import type { RegisteredSale } from '../../../domain/sale/sale.types.js';
-import { TERMINAL_SESSION } from '../../../infrastructure/api/terminalSession.js';
+import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
 import styles from './PrintableReceipt.module.css';
+
+type PrintableReceiptProps = {
+  sale: RegisteredSale;
+  session: TerminalSession;
+};
 
 /**
  * Cupom não fiscal da impressão (F8). Fica fora do #root e só aparece no
  * window.print(): a folha sai só com o cupom, sem a moldura do caixa.
  */
-export function PrintableReceipt({ sale }: { sale: RegisteredSale }) {
+export function PrintableReceipt({ sale, session }: PrintableReceiptProps) {
   return (
     <div className={`print-only ${styles.receipt}`} aria-hidden="true">
       <p className={styles.center}>
-        <strong>{TERMINAL_SESSION.storeBrand}</strong>
+        <strong>{session.storeBrand}</strong>
         <br />
-        {TERMINAL_SESSION.storeName}
+        {session.storeName}
         <br />
         CUPOM NÃO FISCAL
       </p>
       <p>
         Venda #{sale.number}
         <br />
-        {formatSaleDateTime(sale.createdAt)} • {TERMINAL_SESSION.terminalLabel}
+        {formatSaleDateTime(sale.createdAt)} • {session.terminalLabel}
         <br />
         Operador: {sale.operatorName}
       </p>

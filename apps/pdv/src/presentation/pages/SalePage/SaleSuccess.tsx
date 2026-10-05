@@ -12,6 +12,7 @@ import {
   formatSaleDateTime,
 } from '../../../domain/sale/receipt.js';
 import type { RegisteredSale } from '../../../domain/sale/sale.types.js';
+import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
 import { Button } from '../../components/Button/Button.js';
 import {
   IconArrowRight,
@@ -30,6 +31,7 @@ import styles from './SaleSuccess.module.css';
 
 type SaleSuccessProps = {
   sale: RegisteredSale;
+  session: TerminalSession;
   headingRef: Ref<HTMLHeadingElement>;
   receiptRef: Ref<HTMLElement>;
   onPrint: () => void;
@@ -41,6 +43,7 @@ type SaleSuccessProps = {
 /** "Venda #OFF-1042 Registrada com Sucesso!", igual ao frame do Figma. */
 export function SaleSuccess({
   sale,
+  session,
   headingRef,
   receiptRef,
   onPrint,
@@ -212,7 +215,10 @@ export function SaleSuccess({
         </div>
       </section>
 
-      {createPortal(<PrintableReceipt sale={sale} />, document.body)}
+      {createPortal(
+        <PrintableReceipt sale={sale} session={session} />,
+        document.body,
+      )}
     </>
   );
 }

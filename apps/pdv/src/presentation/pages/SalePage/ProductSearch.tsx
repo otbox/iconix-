@@ -58,7 +58,13 @@ export function ProductSearch({
       event.preventDefault();
       const product =
         findProductByCode(products, query) ?? results[activeIndex];
-      if (product) add(product);
+      if (product) {
+        add(product);
+      } else {
+        // Código desconhecido: o texto fica selecionado e a próxima leitura
+        // do leitor o substitui, em vez de se juntar a ele.
+        event.currentTarget.select();
+      }
     } else if (event.key === 'Escape' && query !== '') {
       // Com texto na busca, o ESC só limpa a busca; não cancela item.
       event.preventDefault();

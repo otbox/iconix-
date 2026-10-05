@@ -22,7 +22,7 @@ Abra http://localhost:1420. Não precisa de Rust nem de Tauri para usar no naveg
 ## Como funciona o caixa
 
 1. **Busca (F2)**: digite o nome, o SKU (com ou sem `#`) ou o EAN. Não diferencia acentos. Enter ou clique adiciona o produto destacado; as setas mudam o destaque.
-2. **Leitor de código de barras**: o leitor "digita" o EAN e aperta Enter na busca, então o produto entra direto na sacola.
+2. **Leitor de código de barras**: o leitor "digita" o EAN e aperta Enter na busca, então o produto entra direto na sacola. Se o código não existir, a busca avisa e o texto fica selecionado: a próxima leitura substitui o código errado em vez de se juntar a ele.
 3. **Sacola**: passar o mesmo produto de novo soma a quantidade. − e + mudam a quantidade (− na última unidade tira a linha) e a lixeira remove. O item que acabou de entrar, ou a linha clicada, fica selecionado. O resumo mostra "N itens na sacola (M unidades)" e o subtotal.
 4. **Pagamento (F4 "Finalizar Venda")**: só Dinheiro, como no Figma. O operador informa o valor recebido e, se quiser, um desconto em R$. Total = subtotal − desconto; troco = recebido − total. "Confirmar Venda" fica bloqueado enquanto o recebido não cobre o total, e a tela mostra quanto falta.
 5. **Gravação**: a venda vai para `POST /sales` na API local. Se ela não responder (ou recusar), a venda fica guardada no navegador e a tela avisa.
@@ -31,6 +31,8 @@ Abra http://localhost:1420. Não precisa de Rust nem de Tauri para usar no naveg
 8. **ENTER ou F2** começam uma venda nova, com a sacola vazia e a busca pronta.
 
 O topo mostra "N pendente": as vendas com `synced` falso no `GET /sales` da API local mais as que ficaram só no navegador.
+
+A tela foi conferida a partir de 360 px de largura. Na janela do Tauri (800 x 600), o topo mostra a loja, o aviso da API local e o operador só com ícone (o texto aparece ao passar o mouse). Abaixo de 768 px, o menu lateral vira uma faixa no topo, sem o terminal e os ATALHOS RÁPIDOS, e os atalhos F2 e F4 do topo saem (o celular não tem teclas F).
 
 ### Atalhos
 
@@ -77,7 +79,7 @@ Tudo o que é provisório está marcado com o comentário `PROVISÓRIO` no códi
 | O quê | Onde | Troca por |
 | --- | --- | --- |
 | Produtos: os 6 do Figma, com os mesmos SKU, EAN e preços do ERP (Tricô Acolhedor, Café Especial Moído 500g, Caixinha de Som BT Portátil, Pilha AA Alcalina 4un, Mouse Pad Ergonômico, Relógio Simples Minimalista) | `src/infrastructure/api/provisional/exampleProducts.ts`, lidos por `productCatalogApi.ts` | `GET /products` na `pdv-local-api` (cópia local do catálogo: id, name, sku, barcode, variant e sellingPrice em centavos). Basta trocar o corpo de `listProducts()` e apagar a pasta `provisional/` |
-| Loja, terminal, turno, caixa aberto, operador e matrícula | `src/infrastructure/api/terminalSession.ts` | Login do operador e sessão de caixa (ex.: `GET /api/v1/me` e `GET /api/v1/cash-sessions/current`) |
+| Loja, terminal, turno, caixa aberto, operador e matrícula | `src/infrastructure/api/terminalSession.ts`, lido pelo hook `useTerminalSession` (as telas recebem a sessão por props) | Login do operador e sessão de caixa (ex.: `GET /api/v1/me` e `GET /api/v1/cash-sessions/current`) |
 | Número OFF-NNNN, forma de pagamento, recebido, troco, desconto e operador da venda | `src/infrastructure/api/salesApi.ts` (guardados no navegador, pelo id da venda) | Campos `number`, `paymentMethod`, `receivedAmount`, `changeAmount`, `discount` e `operatorId` na venda da `pdv-local-api` |
 | "Pendente de Envio" e "Buffer de Saída: Aguardando ping" | Seguem o `synced` da venda, que hoje nunca muda | Sincronização das vendas com o backend principal |
 
@@ -99,10 +101,12 @@ Em camadas, como o ERP:
 ```
 src/
 ├── domain/           # regras sem React: sacola, busca, pagamento, cupom, valores em centavos
-├── application/      # hooks que as telas usam (useCart, useProducts, useRegisterSale, usePendingSales)
+├── application/      # o que as telas usam (useCart, useProducts, useRegisterSale, usePendingSales, useTerminalSession, shareReceiptOnWhatsApp)
 ├── infrastructure/   # API local (localApi, salesApi, productCatalogApi), dados provisórios e navegador
 └── presentation/     # moldura (Sidebar, Topbar, PdvLayout), componentes e páginas
 ```
+
+As telas (`presentation`) não importam a `infrastructure`: passam sempre pela `application`, como no ERP.
 
 Os tokens de cor, texto e espaço são os do design system Loja ES, copiados de `apps/catalog/src/index.css` (o repositório não tem um pacote compartilhado). A fonte é a Plus Jakarta Sans (`@fontsource-variable/plus-jakarta-sans`), e códigos e valores usam fonte monoespaçada.
 

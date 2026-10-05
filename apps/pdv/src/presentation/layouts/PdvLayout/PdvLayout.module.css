@@ -14,3 +14,15 @@
   flex: 1;
   padding: var(--space-xl) var(--space-lg);
 }
+
+/* Celular: o menu lateral vira uma faixa no topo e o conteúdo usa a largura
+   toda, com respiro menor. */
+@media (max-width: 767px) {
+  .root {
+    flex-direction: column;
+  }
+
+  .main {
+    padding: var(--space-md);
+  }
+}

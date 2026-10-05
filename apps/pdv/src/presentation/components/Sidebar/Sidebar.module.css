@@ -151,3 +151,53 @@
   font: var(--font-body-sm);
   font-weight: 500;
 }
+
+/* Celular: o menu vira uma faixa no topo, com a marca só em ícone e os itens
+   lado a lado (a faixa rola de lado se não couberem). O terminal e os
+   ATALHOS RÁPIDOS saem: o celular não tem teclas F. */
+@media (max-width: 767px) {
+  .sidebar {
+    position: static;
+    flex-direction: row;
+    width: auto;
+    height: auto;
+  }
+
+  .brand {
+    flex-shrink: 0;
+    height: auto;
+    padding: 0 var(--space-sm);
+  }
+
+  .brandText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .terminal,
+  .shortcuts {
+    display: none;
+  }
+
+  .nav {
+    min-width: 0;
+    padding: var(--space-xs);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+
+  .navList {
+    flex-direction: row;
+  }
+
+  .navItem {
+    width: auto;
+    font: var(--font-body-md);
+    white-space: nowrap;
+  }
+}

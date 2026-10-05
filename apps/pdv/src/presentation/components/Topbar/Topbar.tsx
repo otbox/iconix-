@@ -1,9 +1,10 @@
-import { TERMINAL_SESSION } from '../../../infrastructure/api/terminalSession.js';
+import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
 import type { ShortcutKey } from '../../navigation.js';
-import { IconStore, IconSync, IconUser } from '../icons.js';
+import { IconCloudOff, IconStore, IconSync, IconUser } from '../icons.js';
 import styles from './Topbar.module.css';
 
 type TopbarProps = {
+  session: TerminalSession;
   pendingCount: number;
   localApiAvailable: boolean;
   /** Os chips F2 e F4 fazem o mesmo que as teclas. */
@@ -11,19 +12,19 @@ type TopbarProps = {
 };
 
 export function Topbar({
+  session,
   pendingCount,
   localApiAvailable,
   onShortcut,
 }: TopbarProps) {
-  const session = TERMINAL_SESSION;
   const pendingLabel = `${pendingCount} ${pendingCount === 1 ? 'pendente' : 'pendentes'}`;
 
   return (
     <header className={styles.topbar}>
       <div className={styles.left}>
-        <span className={styles.store}>
+        <span className={styles.store} title={session.storeName}>
           <IconStore size={18} />
-          {session.storeName}
+          <span className={styles.storeName}>{session.storeName}</span>
         </span>
         <span
           className={styles.pending}
@@ -38,7 +39,10 @@ export function Topbar({
             className={styles.apiWarning}
             title="A pdv-local-api não respondeu. As vendas novas ficam guardadas só neste navegador."
           >
-            API local fora do ar: vendas só neste computador
+            <IconCloudOff size={16} />
+            <span className={styles.apiWarningText}>
+              API local fora do ar: vendas só neste computador
+            </span>
           </span>
         )}
       </div>
@@ -60,7 +64,10 @@ export function Topbar({
             <span className={styles.shortcutKey}>F4</span> Pagamento
           </button>
         </div>
-        <div className={styles.operator}>
+        <div
+          className={styles.operator}
+          title={`Operador ${session.operatorName} • Matrícula ${session.operatorRegistration}`}
+        >
           <div className={styles.operatorText}>
             <span className={styles.operatorName}>
               Operador {session.operatorName}

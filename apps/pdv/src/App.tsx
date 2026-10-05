@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePendingSales } from './application/sale/usePendingSales.js';
 import { useOnlineStatus } from './application/terminal/useOnlineStatus.js';
+import { useTerminalSession } from './application/terminal/useTerminalSession.js';
 import { Sidebar } from './presentation/components/Sidebar/Sidebar.js';
 import { Topbar } from './presentation/components/Topbar/Topbar.js';
 import { PdvLayout } from './presentation/layouts/PdvLayout/PdvLayout.js';
@@ -22,6 +23,7 @@ function App() {
   const queuedShortcut = useRef<ShortcutKey | null>(null);
   const pendingSales = usePendingSales();
   const online = useOnlineStatus();
+  const session = useTerminalSession();
 
   const requestShortcut = useCallback(
     (key: ShortcutKey, event?: KeyboardEvent): boolean => {
@@ -64,10 +66,12 @@ function App() {
           activeSection={section}
           onSelectSection={setSection}
           online={online}
+          session={session}
         />
       }
       topbar={
         <Topbar
+          session={session}
           pendingCount={pendingSales.count}
           localApiAvailable={pendingSales.localApiAvailable}
           onShortcut={(key) => requestShortcut(key)}
@@ -77,6 +81,7 @@ function App() {
       <SalePage
         ref={salePageRef}
         hidden={section !== 'sale'}
+        session={session}
         onSaleRegistered={pendingSales.refresh}
       />
       {section !== 'sale' && (
