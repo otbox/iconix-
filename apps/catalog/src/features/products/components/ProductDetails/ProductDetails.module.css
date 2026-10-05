@@ -19,27 +19,144 @@
   }
 }
 
-/* Celular: foto em cima, informações embaixo. Computador: lado a lado. */
-.layout {
+/* Cards brancos do Figma sobre o fundo da página. */
+.card {
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+/* Produto normal: foto em cima e informações embaixo, no mesmo card. No
+   computador, lado a lado. */
+.regularCard {
   display: grid;
+  gap: var(--space-md);
+}
+
+/* Produto em promoção: card das fotos, card das informações e o da
+   garantia, 24px entre eles. No computador, as fotos ficam numa coluna e o
+   resto na outra. */
+.onSaleLayout,
+.onSaleColumn {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-lg);
 }
 
-.image {
-  border-radius: var(--radius-md);
+@media (min-width: 768px) {
+  .regularCard,
+  .onSaleLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-xl);
+  }
 }
 
 .info {
   display: flex;
   flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Na tela da Caixinha a descrição fica solta no card, com mais espaço. */
+.onSaleInfo {
+  gap: var(--space-lg);
+}
+
+/* Selo "Em Estoque": pílula branca no canto direito da foto. */
+.stockTag {
+  position: absolute;
+  top: var(--space-xs);
+  right: var(--space-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: var(--status-tag-height);
+  padding: 0 var(--space-2xs);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
+  font: var(--font-label-md);
+  font-weight: 500;
+}
+
+.stockDot {
+  width: var(--status-dot-size);
+  height: var(--status-dot-size);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+}
+
+/* Selo "Oferta Ativa": amarelo, no canto esquerdo da foto. */
+.offerTag {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: var(--status-tag-height);
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font: var(--font-label-md);
+  font-weight: 500;
+}
+
+/* Categoria, nome e preço, mais juntos que o resto do card. */
+.summary {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-xs);
 }
 
-.category {
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+/* Na tela da Caixinha, o nome e o preço ficam mais espaçados. */
+.onSaleInfo .summary {
+  gap: var(--space-md);
+}
+
+.onSaleInfo .heading {
+  gap: var(--space-xs);
+}
+
+/* Categoria à esquerda e referência à direita. Se não couberem juntas, a
+   referência desce para a linha de baixo. */
+.overline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-sm);
   color: var(--color-on-surface-variant);
   font: var(--font-label-md);
+  font-weight: 500;
+}
+
+.category {
   letter-spacing: var(--tracking-label-md);
   text-transform: uppercase;
+}
+
+.reference {
+  white-space: nowrap;
+}
+
+/* Na tela da Caixinha, categoria e referência ficam acinzentadas. */
+.onSaleInfo .category {
+  color: var(--color-secondary);
+}
+
+.onSaleInfo .reference {
+  color: var(--color-tertiary);
 }
 
 .name {
@@ -47,51 +164,89 @@
   letter-spacing: var(--tracking-headline);
 }
 
-.price {
-  color: var(--color-on-surface);
-  font: var(--font-display-lg-mobile);
+/* Preço com o parcelamento (ou com o selo e o preço antigo) na mesma linha,
+   alinhados pela base do texto. Em telas estreitas, quebram para baixo. */
+.priceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-xs);
 }
 
-.description {
+.price {
+  color: var(--color-on-surface);
+  font: var(--font-headline-lg);
+}
+
+.installments {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+.onSalePrice {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  margin-top: var(--space-sm);
-  padding: var(--space-md);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-container-low);
-  color: var(--color-on-surface-variant);
+}
+
+.saleTag {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--price-tag-height);
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font: var(--font-label-md);
+  font-weight: 500;
+}
+
+.originalPrice {
+  color: var(--color-tertiary);
+  font: var(--font-body-md);
+}
+
+.savings {
+  color: var(--color-on-surface);
+  font: var(--font-label-md);
 }
 
 /* A descrição é digitada num campo de várias linhas no ERP: as quebras de
    linha (listas, parágrafos) são mantidas, e um link longo quebra em vez de
    passar da tela. */
-.descriptionText {
+.description {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md-relaxed);
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
 
-.descriptionTitle {
-  color: var(--color-on-surface);
-  font: var(--font-label-md);
-  letter-spacing: var(--tracking-label-md);
-  text-transform: uppercase;
+/* Na tela do Relógio, a descrição fica numa caixa cinza. */
+.descriptionBox {
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+
+/* Rodapé de atendimento, fora dos cards. */
+.serviceNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  margin-top: var(--space-2xs);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+  text-align: center;
+}
+
+.serviceNoteIcon {
+  flex-shrink: 0;
 }
 
 @media (min-width: 768px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-2xl);
-  }
-
   .name {
     font: var(--font-headline-lg);
-  }
-
-  .price {
-    font: var(--font-display-lg);
-    letter-spacing: var(--tracking-display-lg);
   }
 }
 
@@ -101,8 +256,14 @@
   animation: pulse 1.4s ease-in-out infinite;
 }
 
-.skeletonBlock {
+.skeletonStrip {
+  height: var(--status-tag-height);
+  border-radius: var(--radius-sm);
+}
+
+.skeletonPhoto {
   aspect-ratio: 1;
+  border-radius: var(--radius-sm);
 }
 
 .skeletonLine {
@@ -110,8 +271,17 @@
   border-radius: var(--radius-xs);
 }
 
+.tall {
+  height: var(--space-xl);
+}
+
 .short {
   width: 50%;
+}
+
+.skeletonText {
+  height: var(--space-3xl);
+  border-radius: var(--radius-sm);
 }
 
 @keyframes pulse {
