@@ -5,7 +5,9 @@ import { copyText } from './copyText.js';
 // Tempo que o aviso fica no lugar do rótulo do botão.
 const FEEDBACK_DURATION_MS = 3000;
 
-type CopyStatus = 'idle' | 'copied' | 'failed';
+// Um objeto novo a cada toque (e não só o texto): copiar de novo com o aviso
+// ainda na tela muda o estado e reinicia o prazo, mesmo que o aviso seja igual.
+type CopyResult = { status: 'copied' | 'failed' } | null;
 
 type CopyButtonProps = {
   /** O que vai para a área de transferência (ex.: "#RL-065"). */
@@ -29,33 +31,37 @@ export function CopyButton({
   className,
   children,
 }: CopyButtonProps) {
-  const [status, setStatus] = useState<CopyStatus>('idle');
+  const [result, setResult] = useState<CopyResult>(null);
 
   useEffect(() => {
-    if (status === 'idle') return;
+    if (!result) return;
 
-    const timeoutId = setTimeout(() => setStatus('idle'), FEEDBACK_DURATION_MS);
+    const timeoutId = setTimeout(() => setResult(null), FEEDBACK_DURATION_MS);
     return () => clearTimeout(timeoutId);
-  }, [status]);
+  }, [result]);
 
   async function handleClick() {
-    setStatus((await copyText(text)) ? 'copied' : 'failed');
+    // Esvazia a região de status antes de copiar: assim o leitor de tela
+    // anuncia de novo o mesmo aviso num segundo toque (como no ShareButton).
+    setResult(null);
+    setResult({ status: (await copyText(text)) ? 'copied' : 'failed' });
   }
 
-  const feedback = {
-    idle: '',
-    copied: copiedMessage,
-    failed: `Não foi possível copiar ${text}`,
-  }[status];
+  const feedback = result
+    ? {
+        copied: copiedMessage,
+        failed: `Não foi possível copiar ${text}`,
+      }[result.status]
+    : '';
 
   return (
     <>
       <button type="button" className={className} onClick={handleClick}>
-        {status === 'idle' ? (
+        {!result ? (
           children
         ) : (
           <>
-            {status === 'copied' && <Check size={16} />}
+            {result.status === 'copied' && <Check size={16} />}
             {feedback}
           </>
         )}

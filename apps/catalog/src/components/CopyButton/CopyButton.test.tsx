@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CopyButton } from './CopyButton.js';
@@ -12,6 +12,7 @@ function setClipboard(value: unknown) {
 
 afterEach(() => {
   setClipboard(undefined);
+  vi.useRealTimers();
 });
 
 function renderCopyButton() {
@@ -37,6 +38,30 @@ describe('CopyButton', () => {
     expect(
       screen.getByRole('button', { name: 'Referência copiada' }),
     ).toBeInTheDocument();
+  });
+
+  it('keeps the notice for another 3 seconds when tapped again', async () => {
+    // Relógio falso para contar os 3 segundos. Aqui o toque é com fireEvent:
+    // o userEvent espera num setTimeout, que trava com o relógio parado.
+    vi.useFakeTimers();
+    setClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
+    const button = renderCopyButton();
+
+    async function tap() {
+      await act(async () => {
+        fireEvent.click(button);
+      });
+    }
+
+    await tap();
+    act(() => vi.advanceTimersByTime(2000));
+    await tap();
+    act(() => vi.advanceTimersByTime(2000));
+
+    // 4 segundos depois do primeiro toque, mas só 2 depois do segundo.
+    expect(button).toHaveAccessibleName('Referência copiada');
+    act(() => vi.advanceTimersByTime(1000));
+    expect(button).toHaveAccessibleName('Copiar referência');
   });
 
   it('shows the text to write down when the browser cannot copy', async () => {
