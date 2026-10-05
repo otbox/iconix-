@@ -43,6 +43,12 @@
   --radius-md: 10px;
   --radius-lg: 14px;
 
+  /* Celular (abaixo de 768px): alvo mínimo de toque e respiro lateral do
+     design system (gutter-mobile). O breakpoint em si não pode ser token,
+     porque var() não funciona dentro de @media; ele se repete nos módulos. */
+  --touch-target-min: 44px;
+  --gutter-mobile: 1rem;
+
   font-family: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   color: var(--color-text);

@@ -1,4 +1,25 @@
+import type { Ref } from 'react';
+import { SIDEBAR_ID } from '../Sidebar/Sidebar.js';
 import styles from './Navbar.module.css';
+
+function IconMenu() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <line x1="3" y1="6" x2="21" y2="6" />
+      <line x1="3" y1="12" x2="21" y2="12" />
+      <line x1="3" y1="18" x2="21" y2="18" />
+    </svg>
+  );
+}
 
 function IconStore() {
   return (
@@ -55,9 +76,29 @@ function IconUser() {
   );
 }
 
-export function Navbar() {
+type NavbarProps = {
+  menuOpen: boolean;
+  onMenuClick: () => void;
+  /** O AppLayout devolve o foco a este botão quando a gaveta fecha. */
+  menuButtonRef: Ref<HTMLButtonElement>;
+};
+
+export function Navbar({ menuOpen, onMenuClick, menuButtonRef }: NavbarProps) {
   return (
     <header className={styles.navbar}>
+      {/* Só aparece no celular, onde o menu lateral vira gaveta */}
+      <button
+        ref={menuButtonRef}
+        type="button"
+        className={styles.menuBtn}
+        onClick={onMenuClick}
+        aria-label="Abrir menu"
+        aria-expanded={menuOpen}
+        aria-controls={SIDEBAR_ID}
+      >
+        <IconMenu />
+      </button>
+
       {/* Esquerda */}
       <div className={styles.left}>
         <div className={styles.storeBlock}>
