@@ -28,7 +28,7 @@ export function ProductGrid({
           />
         </li>
       ))}
-      {extraItem && <li>{extraItem}</li>}
+      {extraItem && <li className={styles.extraItem}>{extraItem}</li>}
     </ul>
   );
 }

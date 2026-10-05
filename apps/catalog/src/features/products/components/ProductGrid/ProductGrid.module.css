@@ -16,6 +16,16 @@
   }
 }
 
+/* A célula a mais (o card "Procurando mais?") entra para fechar a última
+   linha das 2 colunas do celular. Nas 3 colunas do tablet ela pode cair
+   sozinha numa linha nova (ex.: com 3 produtos); aí fica escondida. Com 4
+   colunas isso não acontece, porque ela só aparece com número ímpar. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .extraItem:nth-child(3n + 1) {
+    display: none;
+  }
+}
+
 @media (min-width: 1024px) {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));

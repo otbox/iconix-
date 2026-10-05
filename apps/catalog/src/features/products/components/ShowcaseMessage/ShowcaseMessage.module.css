@@ -33,8 +33,8 @@
 
 /* Painel da vitrine (Figma "Nenhum Produto Encontrado"): branco, de ponta a
    ponta, com linha e sombra embaixo. Medidas do Figma: 32px até o ícone
-   (desenho de 72px de altura), 16px até o título, 4px até a descrição de 14px, 24px até os botões
-   (8px entre eles) e 32px embaixo. */
+   (desenho de 72px de altura), 16px até o título, 4px até a descrição de
+   14px, 24px até os botões (8px entre eles) e 32px embaixo. */
 .panel {
   padding-top: var(--space-xl);
   padding-bottom: var(--space-xl);
