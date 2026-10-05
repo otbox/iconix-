@@ -1,6 +1,11 @@
-// Toda chamada ao backend passa por este prefixo, que o dev server do Vite
-// repassa para o backend real (ver `server.proxy` em vite.config.ts).
-export const BACKEND_BASE_PATH = '/backend';
+import { resolveBackendBaseUrl } from './backendBaseUrl.js';
+
+// Proxy do Vite em desenvolvimento, VITE_API_URL no build de produção (regras
+// em backendBaseUrl.ts).
+export const BACKEND_BASE_PATH = resolveBackendBaseUrl({
+  isDev: import.meta.env.DEV,
+  configuredUrl: import.meta.env.VITE_API_URL,
+});
 
 export class BackendRequestError extends Error {
   readonly status: number;

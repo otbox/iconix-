@@ -7,6 +7,12 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "build/**"]
     },
+    "catalog#build": {
+      "env": ["VITE_API_URL"],
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**"]
+    },
     "pdv#build": {
       "dependsOn": ["^build", "pdv-local-api#build"],
       "outputs": ["dist/**", "src-tauri/target/**"]
