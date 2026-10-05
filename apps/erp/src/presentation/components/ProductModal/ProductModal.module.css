@@ -134,11 +134,17 @@
   color: var(--color-text-muted);
 }
 
+.imageActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
 .imageBrowseBtn {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-2);
   padding: 6px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
@@ -151,6 +157,14 @@
 
 .imageBrowseBtn:hover {
   background: #f3f4f6;
+}
+
+/* No computador o capture é ignorado: "Tirar foto" abriria o mesmo seletor
+   de arquivos da galeria, então ele só aparece em telas de toque. */
+@media (hover: hover) and (pointer: fine) {
+  .cameraBtn {
+    display: none;
+  }
 }
 
 .fileInput {
@@ -470,6 +484,18 @@
   .pricePrefix,
   .imageBrowseBtn {
     min-height: var(--touch-target-min);
+  }
+
+  /* Os dois botões da foto dividem a largura; sem espaço, um fica embaixo
+     do outro. */
+  .imageInfo {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .imageBrowseBtn {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .priceInput {
