@@ -169,6 +169,23 @@ Os adaptadores ficam em `src/infrastructure/api`. As telas não leem os exemplos
 
 **Como apagar.** Quando uma rota passa a responder, o 404 deixa de acontecer e os dados reais entram sem mudar as telas. Aí basta apagar o trecho marcado "PROVISÓRIO" do adaptador e, quando tudo tiver chegado, a pasta `provisional/`. As rotas de leitura e de gravação do estoque precisam chegar juntas: com o `GET` real e o `POST` provisório, a entrada ficaria só no navegador. No `POST` de movimentações e no histórico de preço, o 404 também quer dizer "produto não encontrado", então só a resposta do NestJS para rota desconhecida ("Cannot POST ...") conta como rota que não existe.
 
+## Gestão & Estoque
+
+A página `/estoque` segue o Figma "Gestão & Cadastro de Estoque": o que está acabando, o que chegou hoje e onde cada produto fica. Nome, foto, categoria e preços são os reais (`GET /api/v1/products`); estoque, SKU e EAN vêm do `useStock` e do `useProductExtras` (veja "Dados provisórios" acima). Entram os produtos com estoque controlado, os "monitorados"; sem a rota de estoque, são todos. O código fica em `src/presentation/pages/StockPage`.
+
+- **Cabeçalho:** trilha "Catálogo › Gestão de Estoque" (o "Catálogo" leva a Produtos & Preços) com o chip "v2.4", e "N monitorados • N críticos • Última contagem". O "N críticos" liga o filtro de críticos.
+- **Cards:** Reposição urgente (os críticos, com os nomes e "Filtrar →"), Entradas do dia (unidades e NFs de hoje) e Acurácia de inventário (anel de progresso; "Ver Relatório" avisa "Em breve").
+- **Filtros:** busca por SKU (com ou sem "#"), EAN ou nome, sem diferenciar acentos; Categoria; Situação (Crítico, Atenção ou Normal); Local (as áreas de `GET /api/v1/stock/locations`); o chip "Críticos (N)", que é o mesmo filtro da Situação "Crítico"; e o recarregar, que busca produtos e estoque de novo e limpa os filtros (a marcação fica). Todo filtro volta para a página 1.
+- **Tabela:** as colunas do Figma. O selo e a legenda da pílula seguem o `stockRules.ts` (veja "Regras" acima): "-16 un p/ mín" no CRÍTICO, "+2 un p/ mín" no ATENÇÃO e "Acima do mín", "Regular" ou "Saudável" no NORMAL. "Repor" aparece só na linha crítica; nas outras, "+ Entrada". O ⋮ tem "Editar produto" (o formulário de Produtos) e "Ver movimentações". O rodapé tem "Itens por pág" (6, 15 ou 30) e a paginação com setas.
+- **Atalhos:** F2 vai para a busca (pela moldura), F6 é a Nova Entrada, F7 abre as movimentações, F8 é o Balanço, Espaço marca a linha em foco (ou o único produto na tela, depois de ler o EAN) e L leva o foco à busca, pronta para o leitor. Uma leitura do leitor fora de um campo também vai para a busca.
+- **Imprimir e Exportar:** usam as linhas marcadas, mesmo as escondidas pelos filtros; sem marcação, as filtradas. Imprimir abre a janela de impressão só com uma folha simples (`StockPrintSheet`); Exportar baixa `estoque-AAAA-MM-DD.csv` pelo `downloadCsv`.
+- **Movimentações (botão e F7):** lista as movimentações registradas (`GET /api/v1/stock/movements`), da mais nova para a mais antiga; pelo ⋮, só as do produto, com a última entrada. O Figma não desenha essa lista.
+- **Celular:** abaixo de 768px, os cards empilham, os filtros ficam um por linha com 44px de toque, cada produto vira um cartão (nome, SKU, situação, estoque, local, "Repor" ou "+ Entrada", "Ajuste" e ⋮) e a barra de atalhos sai. Em 360px não há rolagem lateral; os testes não medem isso (o jsdom não calcula layout), então confira no navegador.
+
+**Ligação com o painel Nova Entrada & Movimentação (#134).** Os botões que registram movimentação ("Nova Entrada / Ajuste" e F6, "Repor", "+ Entrada", "Ajuste", "Balanço" e F8) chamam uma função só, `openMovementPanel` em `StockPage.tsx`, com o pedido montado em `movementRequest.ts`: aba, tipo de operação, produto e quantidade ("Repor" pede o que falta até o ideal, +56 un na Pilha AA). Por enquanto ela só avisa "Em breve". O painel entra trocando o corpo dessa função por um estado com o pedido; ele grava pelo `registerMovement` do `useStock`, que já atualiza a linha e os cards.
+
+**Fixo por enquanto:** o "v2.4" da trilha, porque o ERP ainda não publica uma versão. A acurácia (98,4%) e a última contagem vêm do `stockApi`, como o resto do estoque. As categorias "Eletro", "Informática" e "Acessórios" do Figma não existem no backend, então a linha mostra a categoria real do produto.
+
 ## Backend hospedado futuramente
 
 Troque `VITE_API_URL` pela URL HTTPS do backend. Em desenvolvimento, o proxy do Vite encaminha `/backend/*` para esse endereço. O build web usa a URL diretamente; a equipe do backend deve permitir a origem do ERP em `CORS_ORIGINS`.
@@ -188,7 +205,7 @@ O build fica em `apps/erp/dist`. Configure o servidor web para servir `index.htm
 | `/caixa-pdv` | Em construção: o caixa funciona no app PDV, no computador do balcão |
 | `/historico-de-vendas` | Em construção |
 | `/produtos` | Listagem, cadastro, edição e exclusão de produtos |
-| `/estoque` | Em construção (Gestão & Estoque) |
+| `/estoque` | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão e planilha |
 | `/fechamento-de-caixa` | Em construção |
 | `/configuracoes` | Em construção |
 
