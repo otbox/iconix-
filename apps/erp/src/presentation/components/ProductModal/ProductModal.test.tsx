@@ -1,8 +1,9 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackendRequestError } from '../../../infrastructure/api/backendApi.js';
+import { fetchCategories } from '../../../infrastructure/api/categoryApi.js';
 import { createProduct } from '../../../infrastructure/api/productApi.js';
 import { ProductModal } from './ProductModal.js';
 import {
@@ -16,6 +17,12 @@ vi.mock('../../../infrastructure/api/productApi.js', () => ({
   createProduct: vi.fn(),
 }));
 
+// A criação de categoria é testada em ProductModal.category.test.tsx.
+vi.mock('../../../infrastructure/api/categoryApi.js', () => ({
+  fetchCategories: vi.fn(),
+  createCategory: vi.fn(),
+}));
+
 // O jsdom não decodifica imagens: aqui a foto passa como veio, e a redução
 // em si é testada em productImage.test.ts.
 vi.mock('./productImage.js', async (importOriginal) => ({
@@ -24,6 +31,9 @@ vi.mock('./productImage.js', async (importOriginal) => ({
 }));
 
 beforeEach(() => {
+  vi.mocked(fetchCategories)
+    .mockReset()
+    .mockResolvedValue(['Alimentos', 'Bebidas']);
   vi.mocked(createProduct)
     .mockReset()
     .mockResolvedValue({} as never);
@@ -208,6 +218,14 @@ describe('ProductModal — foco e erros', () => {
 describe('ProductModal — foto do produto', () => {
   const previewName = 'Prévia da foto do produto';
 
+  // A categoria tem a própria região de status: esta é a que fica junto da
+  // foto.
+  function getPhotoStatus() {
+    return within(screen.getByText('Foto do produto').parentElement!).getByRole(
+      'status',
+    );
+  }
+
   it('"Tirar foto" abre a câmera traseira e a foto aparece na prévia', async () => {
     const { user, container } = renderModal();
     const { camera, gallery } = getFileInputs(container);
@@ -272,7 +290,7 @@ describe('ProductModal — foto do produto', () => {
     const { user, container } = renderModal();
     // A região de status já existe, vazia, antes da foto: o leitor de tela
     // só anuncia a mudança de texto de uma região que ele já conhece.
-    const status = screen.getByRole('status');
+    const status = getPhotoStatus();
     expect(status).toBeEmptyDOMElement();
     await user.type(screen.getByLabelText(/Nome/), 'Café');
     await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
@@ -287,7 +305,7 @@ describe('ProductModal — foto do produto', () => {
     await act(async () => finishPreparing(photo));
 
     expect(submit).toBeEnabled();
-    expect(screen.getByRole('status')).toBe(status);
+    expect(getPhotoStatus()).toBe(status);
     expect(status).toHaveTextContent('Foto pronta.');
   });
 
@@ -339,7 +357,7 @@ describe('ProductModal — foto do produto', () => {
       UNREADABLE_IMAGE_MESSAGE,
     );
     // "Foto pronta." da foto anterior não pode ficar valendo.
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(getPhotoStatus()).toBeEmptyDOMElement();
     expect(
       screen.queryByRole('img', { name: previewName }),
     ).not.toBeInTheDocument();

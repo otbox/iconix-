@@ -1,20 +1,7 @@
-export const PRODUCT_CATEGORIES = [
-  'Alimentos',
-  'Bebidas',
-  'Limpeza',
-  'Higiene e Beleza',
-  'Vestuário',
-  'Eletrônicos',
-  'Papelaria',
-  'Outros',
-] as const;
-
-export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
-
 export interface Product {
   id: string;
   name: string;
-  category: ProductCategory;
+  category: string; // nome da categoria
   sellingPrice: number; // centavos
   costPrice: number; // centavos
   description: string | null;
@@ -27,7 +14,7 @@ export interface Product {
 
 export interface CreateProductPayload {
   name: string;
-  category: ProductCategory;
+  category: string; // nome da categoria
   sellingPrice: number; // centavos
   costPrice?: number; // centavos
   description?: string;
@@ -36,7 +23,7 @@ export interface CreateProductPayload {
 
 export interface UpdateProductPayload {
   name?: string;
-  category?: ProductCategory;
+  category?: string; // nome da categoria
   sellingPrice?: number; // centavos
   costPrice?: number; // centavos
   description?: string;
