@@ -77,3 +77,51 @@ describe('ProductModal — preço no celular', () => {
     expect(createProduct).not.toHaveBeenCalled();
   });
 });
+
+describe('ProductModal — foco e erros', () => {
+  it('leva o foco ao botão da imagem quando só a foto falta', async () => {
+    const { user } = renderModal();
+    await user.type(screen.getByLabelText(/Nome/), 'Café');
+    await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
+    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.type(screen.getByLabelText(/Descrição/), 'Torra média');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    expect(
+      screen.getByRole('button', { name: 'Selecionar imagem' }),
+    ).toHaveFocus();
+    expect(screen.getByText('Imagem é obrigatória')).toBeInTheDocument();
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
+  it('leva o foco ao primeiro campo com erro, na ordem da tela', async () => {
+    const { user, container } = renderModal();
+    const fileInput =
+      container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(
+      fileInput,
+      new File(['foto'], 'cafe.png', { type: 'image/png' }),
+    );
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    // Nome, categoria e preço estão vazios; o nome vem primeiro na tela.
+    expect(screen.getByLabelText(/Nome/)).toHaveFocus();
+  });
+
+  it('anuncia o erro do backend e rola a tela até ele', async () => {
+    vi.mocked(createProduct).mockRejectedValue(new Error('500'));
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const { user, container, onSuccess } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Erro ao cadastrar produto');
+    expect(scrollIntoView.mock.contexts).toContain(alert);
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+});
