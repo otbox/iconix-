@@ -111,6 +111,41 @@ Contrato esperado da task #92 ("[Back] Cadastro de categorias no backend"): `GET
 
 **Provisório até a #92:** o backend ainda não tem essas rotas. Enquanto elas respondem 404, `src/infrastructure/api/categoryApi.ts` usa a lista fixa que o cadastro de produto aceita hoje (a mesma de `apps/backend/src/common/constants/product-categories.constant.ts`) e guarda as categorias criadas só no navegador (`localStorage`). O backend recusa um produto com uma categoria criada assim: o formulário avisa que a categoria ainda não está disponível no servidor e pede outra da lista, sem perder o que foi preenchido. Quando a #92 entrar, o 404 deixa de acontecer, as categorias guardadas no navegador deixam de aparecer e o trecho provisório do adaptador pode ser apagado.
 
+## Dados provisórios
+
+As telas Produtos & Preços e Gestão & Estoque do Figma mostram campos que o backend ainda não tem: marca, detalhe, SKU, EAN, preço "de" da promoção, "Mais Vendido", histórico de preço e todo o estoque (quantidade, mínimo, ideal, local, última entrada, movimentações, fornecedores e indicadores). Até as rotas existirem, esses dados vêm de uma camada provisória, no mesmo padrão das categorias: cada adaptador tenta a rota real e, enquanto ela responde 404 (rota que não existe), usa dados de exemplo. Nome, categoria, foto, preços e "Aparece no catálogo" continuam vindo do backend, e o preço de venda é sempre o real.
+
+| O quê | Adaptador | Rota que substitui o provisório |
+| --- | --- | --- |
+| Marca, detalhe, SKU, EAN, preço "de" e Mais Vendido | `productExtrasApi.ts` | campos novos no produto (`GET/POST/PATCH /api/v1/products`) |
+| Histórico de preço | `productExtrasApi.ts` | `GET /api/v1/products/:id/price-history` |
+| Estoque de cada produto | `stockApi.ts` | `GET /api/v1/stock` |
+| Compra, devolução, ajuste e inventário | `stockApi.ts` | `POST /api/v1/stock/movements` e `GET /api/v1/stock/movements` |
+| Críticos, entradas do dia, acurácia e última contagem | `stockApi.ts` | `GET /api/v1/stock/summary` |
+| Fornecedores e locais | `stockApi.ts` | `GET /api/v1/suppliers` e `GET /api/v1/stock/locations` |
+
+Os adaptadores ficam em `src/infrastructure/api`. As telas não leem os exemplos direto: usam os hooks `useProductExtras` e `usePriceHistory` (`src/application/product`) e `useStock` (`src/application/stock`), que devolvem os tipos do domínio (`src/domain/product/productExtras.types.ts` e `src/domain/stock/stock.types.ts`). As regras ficam no domínio, sem React: o selo da linha (`productBadge.ts`), o SKU com "#" e o EAN que falta como "—" (`productCodes.ts`), e a situação do estoque, as distâncias até o mínimo e o ideal, o resultado de uma movimentação, o custo do lote e a margem bruta (`stockRules.ts`).
+
+**Exemplos.** `src/infrastructure/api/provisional/figmaExamples.ts` tem os 6 produtos do Figma, achados pelo nome sem diferença de acento, maiúscula ou espaço. Para vê-los na tela, cadastre produtos com esses nomes. Os nomes que mudam entre as telas valem os dois: "Tricô Acolhedor" e "Tricô Acolhedor Tam M/G", "Relógio Simples Minimalista" e "Relógio Minimalista Couro", "Caixinha de Som BT" e "Caixinha de Som BT Portátil". Os outros produtos recebem padrões fixos, iguais a cada carga (`provisional/defaults.ts`): SKU com a sigla da categoria e 3 números tirados do id, a mesma regra do catálogo; EAN "—"; sem marca nem promoção; e 30 un. no "Depósito", com mínimo 10, ideal 40 e sem última entrada.
+
+**Movimentações no navegador.** Sem o `POST`, as movimentações ficam no `localStorage` (`iconix.erp.movimentacoesEstoqueProvisorias`) e são refeitas sobre os exemplos a cada carga: uma entrada de 56 un. na Pilha AA (4 un.) continua em 60 un. depois de recarregar a página. Cada navegador tem as suas. Na navegação privada, ou com os dados do site bloqueados, elas valem até recarregar. As entradas de hoje somam às do Figma no card "Entradas do dia" (+84 unidades, NF-e #4412 e #4409); a acurácia (98,4%) e o último balanço (há 3 dias) são fixos. Sem a rota de estoque, o adaptador busca `GET /api/v1/products` para montar o estoque, então uma página que também lista os produtos faz essa busca duas vezes até a rota existir.
+
+**Regras.** CRÍTICO é abaixo do mínimo, ou sem nada em estoque. ATENÇÃO vai do mínimo até um quarto do caminho para o ideal. Acima disso é NORMAL, com as legendas "Acima do mín" (até a metade do caminho), "Regular" (até 80%) e "Saudável". O selo da linha de Produtos & Preços segue a prioridade Inativo, Reposição (estoque CRÍTICO), Promoção, Mais Vendido e Ativo, e o desconto é calculado pelos preços.
+
+**Divergências do Figma resolvidas.** O mesmo produto aparece com EANs diferentes nas duas telas: ficam os da tela de Estoque, que também aparecem no painel Nova Entrada. O "-16 un p/ ideal" da Pilha AA é a distância até o mínimo (4 − 20) e vira "p/ mín". De R$ 119,90 por R$ 99,90 o desconto é de 17%, e não os -15% do Figma. A Caixinha é #EL-890 no ERP, como no Figma, mas EL-099 nos dados provisórios do catálogo.
+
+**Contrato esperado.** Preços em centavos e datas em ISO 8601.
+
+- Produto: os campos opcionais `brand`, `variant` (detalhe), `sku` (único), `barcode` (EAN-13, único), `originalPrice` (preço "de", só em promoção) e `isBestSeller`. Cada campo que o backend mandar, mesmo `null`, já vale no lugar do provisório.
+- `GET /api/v1/products/:id/price-history` devolve `[{ "sellingPrice", "costPrice", "changedAt" }]`.
+- `GET /api/v1/stock` devolve `[{ "productId", "currentStock", "minStock", "idealStock", "unit": "un", "locationId", "location": "Corredor A-02", "sublocation": "Gaveta 01 (Balcão)", "lastEntry": { "date", "supplierName", "invoiceNumber" } }]`, com `lastEntry` nulo quando não houve entrada.
+- `POST /api/v1/stock/movements` recebe, em JSON, `{ "productId", "type": "purchase" | "return" | "adjustment" | "inventory", "quantity", "date": "AAAA-MM-DD", "supplierId", "invoiceNumber", "unitCost", "lot", "expiresAt", "reason" }`, com os seis últimos opcionais, e devolve o item de estoque atualizado. A quantidade é sempre positiva: o ajuste tira e o inventário troca o estoque pela quantidade contada. Responde 400 para quantidade inválida ou ajuste maior que o estoque, e 404 para produto inexistente.
+- `GET /api/v1/stock/movements` devolve as movimentações, com `id`, `createdAt`, `previousStock` e `resultingStock`.
+- `GET /api/v1/stock/summary` devolve `{ "critical", "todayEntries": { "units", "invoiceNumbers" }, "inventoryAccuracy", "lastCountAt", "lastInventoryAt" }`, com a acurácia de 0 a 100.
+- `GET /api/v1/suppliers` e `GET /api/v1/stock/locations` devolvem `[{ "id", "name" }]`.
+
+**Como apagar.** Quando uma rota passa a responder, o 404 deixa de acontecer e os dados reais entram sem mudar as telas. Aí basta apagar o trecho marcado "PROVISÓRIO" do adaptador e, quando tudo tiver chegado, a pasta `provisional/`. As rotas de leitura e de gravação do estoque precisam chegar juntas: com o `GET` real e o `POST` provisório, a entrada ficaria só no navegador. No `POST` de movimentações e no histórico de preço, o 404 também quer dizer "produto não encontrado", então só a resposta do NestJS para rota desconhecida ("Cannot POST ...") conta como rota que não existe.
+
 ## Backend hospedado futuramente
 
 Troque `VITE_API_URL` pela URL HTTPS do backend. Em desenvolvimento, o proxy do Vite encaminha `/backend/*` para esse endereço. O build web usa a URL diretamente; a equipe do backend deve permitir a origem do ERP em `CORS_ORIGINS`.
