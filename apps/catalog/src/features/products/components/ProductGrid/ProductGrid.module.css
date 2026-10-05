@@ -1,8 +1,9 @@
-/* 2 colunas no celular (como no Figma), 3 no tablet e 4 no computador. */
+/* 2 colunas no celular, com 12px entre os cards (como no Figma), 3 no
+   tablet e 4 no computador. */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-md);
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
   list-style: none;

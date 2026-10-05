@@ -6,7 +6,36 @@
   overflow: hidden;
   border-radius: var(--radius-sm);
   background: var(--color-surface-container-lowest);
-  box-shadow: var(--shadow-raised);
+}
+
+/* Foto com o selo "Promo" e o coração por cima, nos cantos (Figma). */
+.media {
+  position: relative;
+}
+
+.saleTag {
+  position: absolute;
+  top: var(--space-xs);
+  left: var(--space-xs);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--promo-tag-height);
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+}
+
+/* Fica acima do ::after do link, como o botão do carrinho: tocar no
+   coração favorita e não abre a página do produto. */
+.favorite {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-xs);
+  right: var(--space-xs);
+  display: flex;
 }
 
 .info {
@@ -18,9 +47,9 @@
 }
 
 .category {
-  color: var(--color-on-surface-variant);
-  font: var(--font-label-md);
-  letter-spacing: var(--tracking-label-md);
+  color: var(--color-secondary);
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
   text-transform: uppercase;
 }
 
@@ -32,7 +61,7 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   color: var(--color-on-surface);
-  font: var(--font-body-lg);
+  font: var(--font-body-md);
   font-weight: 500;
 }
 
@@ -65,11 +94,12 @@
 }
 
 /* Preço e botão do carrinho na mesma linha, no pé do card (Figma). Com um
-   preço muito longo no celular, o botão desce para a linha de baixo. */
+   preço muito longo no celular, o botão desce para a linha de baixo. Na
+   promoção, o preço antigo fica acima e o botão acompanha o preço atual. */
 .priceRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-xs);
   margin-top: auto;
@@ -77,6 +107,20 @@
 }
 
 .price {
+  display: flex;
+  flex-direction: column;
+}
+
+.originalPrice {
+  color: var(--color-secondary);
+  font: var(--font-body-sm);
+}
+
+/* Mesma altura do botão, para o preço ficar centralizado com ele. */
+.currentPrice {
+  display: flex;
+  align-items: center;
+  min-height: var(--icon-button-size);
   color: var(--color-on-surface);
   font: var(--font-headline-sm);
   font-weight: 700;
@@ -96,15 +140,10 @@
   margin-left: auto;
   padding: 0;
   border: none;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-md);
   background: var(--color-surface-container);
   color: var(--color-on-surface);
   cursor: pointer;
-}
-
-.cartButton svg {
-  width: var(--icon-size-md);
-  height: var(--icon-size-md);
 }
 
 /* Amplia a área de toque até 44px sem mudar o tamanho visual. */
@@ -118,8 +157,19 @@
   background: var(--color-surface-container-high);
 }
 
-/* Produto já no carrinho: fundo escuro. O amarelo fica reservado para
-   promoção, como no Figma. */
+/* Produto em promoção: botão amarelo, como no Figma. No hover o texto
+   escurece para manter o contraste (igual ao Button primário). */
+.cartButton.onSale {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.cartButton.onSale:hover {
+  background: var(--color-inverse-primary);
+  color: var(--color-on-surface);
+}
+
+/* Produto já no carrinho: fundo escuro, com ou sem promoção. */
 .cartButton.inCart {
   background: var(--color-inverse-surface);
   color: var(--color-inverse-on-surface);
