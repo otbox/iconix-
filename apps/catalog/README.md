@@ -39,7 +39,7 @@ Nos CSS Modules, use só os tokens, nunca cores ou tamanhos soltos.
 
 Layout responsivo: abaixo de 1024px a navegação principal é a barra de abas fixa no rodapé (como no Figma); a partir de 1024px ela sobe para o header, ao lado da busca.
 
-A exceção são as telas de detalhe (hoje, a página do produto): no celular elas trocam o header pela barra do Figma ("← Vitrine | Detalhes do produto | compartilhar | perfil") e ficam sem a barra de abas. Para uma rota nova ter essa barra, basta declarar `handle: { detailsBarTitle: '...' }` nela (tipo em `src/routeHandle.ts`); o `AppLayout` lê esse valor com `useMatches`. No computador continua o header normal. Abaixo de 375px o título da barra fica menor e, em 320px, quebra em até duas linhas em vez de ser cortado.
+A exceção são as telas de detalhe (hoje, a página do produto): no celular elas trocam o header pela barra do Figma ("← Vitrine | Detalhes do produto | compartilhar | perfil") e ficam sem a barra de abas. Para uma rota nova ter essa barra, basta declarar `handle: { detailsBarTitle: '...' }` nela (tipo em `src/routeHandle.ts`); o `AppLayout` lê esse valor com `useMatches`. No computador continua o header normal. Abaixo de 390px (inclusive nos 375px do Figma) o título da barra fica menor e, em 320px, quebra em até duas linhas em vez de ser cortado.
 
 ## Compartilhar o produto
 

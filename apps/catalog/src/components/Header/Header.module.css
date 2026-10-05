@@ -124,7 +124,7 @@
 }
 
 /* Um pouco menor que o headline-sm do Figma para "Detalhes do produto" caber
-   ao lado do compartilhar e do perfil a partir de 375px. */
+   ao lado do compartilhar e do perfil a partir de 390px. */
 .detailsTitle {
   overflow: hidden;
   color: var(--color-on-surface);
@@ -135,12 +135,13 @@
   white-space: nowrap;
 }
 
-/* Abaixo de 375px (Androids de 360px, os mais comuns), mais um passo menor
-   para o título continuar inteiro. Em 320px nem assim ele cabe numa linha ao
-   lado dos botões: quebra em até duas em vez de ser cortado. Duas linhas do
-   label-lg (40px) cabem na altura dos botões (44px), então a barra não
-   cresce. */
-@media (max-width: 374px) {
+/* Abaixo de 390px, mais um passo menor para o título continuar inteiro. O
+   limite inclui os 375px do frame do Figma (iPhone SE/mini), onde o título em
+   16px passa da coluna por menos de 1px e seria cortado, e os Androids de
+   360px, os mais comuns. Em 320px nem assim ele cabe numa linha ao lado dos
+   botões: quebra em até duas em vez de ser cortado. Duas linhas do label-lg
+   (40px) cabem na altura dos botões (44px), então a barra não cresce. */
+@media (max-width: 389px) {
   .detailsTitle {
     display: -webkit-box;
     -webkit-box-orient: vertical;
