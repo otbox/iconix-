@@ -1,5 +1,5 @@
 export const ROUTE_PATHS = {
   home: '/',
   products: '/produtos',
-  productRegistration: '/produtos/novo',
+  cashRegister: '/fechamento-de-caixa',
 } as const;
