@@ -557,3 +557,117 @@ describe('ProductModal — descrição', () => {
     );
   });
 });
+
+describe('ProductModal — descartar o cadastro', () => {
+  const confirmName = 'Descartar o cadastro?';
+
+  it('com dados preenchidos, o Esc pergunta antes de descartar', async () => {
+    const { user, onClose } = renderModal();
+    const name = screen.getByLabelText(/Nome/);
+    await user.type(name, 'Café');
+
+    await user.keyboard('{Escape}');
+
+    expect(
+      screen.getByRole('alertdialog', { name: confirmName }),
+    ).toHaveAccessibleDescription('Os dados preenchidos serão perdidos.');
+    // O foco começa na opção que não perde nada.
+    const keepEditing = screen.getByRole('button', {
+      name: 'Continuar editando',
+    });
+    expect(keepEditing).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(keepEditing);
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(name).toHaveValue('Café');
+    expect(name).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('um segundo Esc fecha só a pergunta', async () => {
+    const { user, onClose } = renderModal();
+    await user.type(screen.getByLabelText(/Nome/), 'Café');
+
+    await user.keyboard('{Escape}');
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: 'Novo Produto' }),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('o clique fora também pergunta e avisa que a foto vai junto', async () => {
+    const { user, container, onClose } = renderModal();
+    await user.upload(
+      getFileInputs(container).gallery,
+      new File(['foto'], 'cafe.png', { type: 'image/png' }),
+    );
+    const overlay = screen.getByRole('dialog').parentElement!;
+
+    await user.click(overlay);
+
+    expect(
+      screen.getByRole('alertdialog', { name: confirmName }),
+    ).toHaveAccessibleDescription(
+      'Os dados preenchidos e a foto do produto serão perdidos.',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['Cancelar', 'Fechar'])(
+    '"%s" também pergunta quando há dados',
+    async (button) => {
+      const { user, onClose } = renderModal();
+      await user.type(screen.getByLabelText(/Descrição/), 'Torra média');
+
+      await user.click(screen.getByRole('button', { name: button }));
+
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    },
+  );
+
+  it('sem nada preenchido, fecha direto', async () => {
+    const { user, onClose } = renderModal();
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('o Tab fica entre os dois botões da pergunta', async () => {
+    const { user } = renderModal();
+    await user.type(screen.getByLabelText(/Nome/), 'Café');
+    await user.keyboard('{Escape}');
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Descartar' })).toHaveFocus();
+    await user.tab();
+    expect(
+      screen.getByRole('button', { name: 'Continuar editando' }),
+    ).toHaveFocus();
+  });
+
+  it('ao descartar, o foco volta para quem abriu o formulário', async () => {
+    const user = userEvent.setup();
+    render(<ModalWithTrigger />);
+    const trigger = screen.getByRole('button', { name: 'Abrir formulário' });
+    await user.click(trigger);
+    await user.type(screen.getByLabelText(/Nome/), 'Café');
+
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+});

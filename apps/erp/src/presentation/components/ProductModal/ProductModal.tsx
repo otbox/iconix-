@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useCreateProduct } from '../../../application/product/useCreateProduct.js';
 import {
   PRODUCT_CATEGORIES,
   type ProductCategory,
 } from '../../../domain/product/product.types.js';
+import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
 import { parsePriceToCents } from './priceInput.js';
 import {
@@ -85,11 +86,15 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   const [imageStatus, setImageStatus] = useState<ImageStatus>('idle');
   const preparingImage = imageStatus === 'preparing';
   const [fieldErrors, setFieldErrors] = useState<ProductFormErrors>({});
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   // URL da prévia atual, para liberá-la ao trocar de foto ou ao fechar.
   const previewUrlRef = useRef<string | null>(null);
   // Conta as fotos escolhidas: se outra chega enquanto a anterior ainda é
   // preparada, o resultado da anterior é descartado.
   const imageRequestRef = useRef(0);
+  // Onde estava o foco quando a pergunta de descarte abriu, para voltar
+  // para lá se a pessoa continuar editando.
+  const focusBeforeDiscardRef = useRef<HTMLElement | null>(null);
 
   const values: ProductFormValues = {
     image,
@@ -98,6 +103,17 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     sellingPrice,
     costPrice,
   };
+  // Algo se perde ao fechar: um campo preenchido ou uma foto, mesmo que
+  // ainda em preparo.
+  const hasUnsavedData = Boolean(
+    name.trim() ||
+    category ||
+    sellingPrice.trim() ||
+    costPrice.trim() ||
+    description.trim() ||
+    image ||
+    preparingImage,
+  );
 
   // Ao abrir, o foco vai para o diálogo e não para um campo, para o teclado
   // do celular não cobrir o formulário logo de cara. Ao fechar, ele volta
@@ -110,13 +126,41 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     };
   }, []);
 
+  // Esc, clique fora, "✕" e "Cancelar" passam por aqui. Com dados
+  // preenchidos, um Esc ou um toque fora sem querer apagaria tudo, inclusive
+  // a foto: antes de fechar, a pessoa confirma.
+  const requestClose = useCallback(() => {
+    if (!hasUnsavedData) {
+      onClose();
+      return;
+    }
+    const active = document.activeElement;
+    focusBeforeDiscardRef.current =
+      active instanceof HTMLElement && dialogRef.current?.contains(active)
+        ? active
+        : dialogRef.current;
+    setConfirmingDiscard(true);
+  }, [hasUnsavedData, onClose]);
+
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      // Com a pergunta aberta, o Esc fica com a opção que não perde nada.
+      if (confirmingDiscard) setConfirmingDiscard(false);
+      else requestClose();
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [onClose]);
+  }, [confirmingDiscard, requestClose]);
+
+  // Ao continuar editando, o foco volta para onde estava. Roda depois da
+  // renderização porque, com a pergunta aberta, o formulário fica inerte e
+  // não aceita o foco.
+  useEffect(() => {
+    if (confirmingDiscard) return;
+    focusBeforeDiscardRef.current?.focus();
+    focusBeforeDiscardRef.current = null;
+  }, [confirmingDiscard]);
 
   // Ao fechar, libera a prévia e descarta uma foto ainda em preparo.
   useEffect(() => {
@@ -233,8 +277,10 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   return (
     <div
       className={styles.overlay}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => e.target === e.currentTarget && requestClose()}
     >
+      {/* Inerte enquanto a pergunta de descarte está aberta: o teclado e o
+          leitor de tela ficam só nela. */}
       <div
         ref={dialogRef}
         onKeyDown={(e) => keepTabInside(e, e.currentTarget)}
@@ -243,6 +289,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
         aria-modal="true"
         aria-labelledby="modal-title"
         tabIndex={-1}
+        inert={confirmingDiscard}
       >
         {/* Header */}
         <div className={styles.modalHeader}>
@@ -251,7 +298,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
           </h2>
           <button
             className={styles.closeBtn}
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Fechar"
           >
             ✕
@@ -552,7 +599,11 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
 
         {/* Footer */}
         <div className={styles.modalFooter}>
-          <button type="button" className={styles.cancelBtn} onClick={onClose}>
+          <button
+            type="button"
+            className={styles.cancelBtn}
+            onClick={requestClose}
+          >
             Cancelar
           </button>
           <button
@@ -583,6 +634,14 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
           </button>
         </div>
       </div>
+
+      {confirmingDiscard && (
+        <DiscardConfirmDialog
+          hasPhoto={Boolean(image) || preparingImage}
+          onKeepEditing={() => setConfirmingDiscard(false)}
+          onDiscard={onClose}
+        />
+      )}
     </div>
   );
 }
