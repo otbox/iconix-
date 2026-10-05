@@ -649,8 +649,11 @@ export function ProductsPage() {
           onSuccess={() => handleProductSaved('Produto cadastrado')}
         />
       )}
+      {/* A key remonta o formulário quando outro produto é aberto: os campos
+          começam com os dados dele, e não com os do produto anterior. */}
       {editingProduct && (
         <ProductModal
+          key={editingProduct.id}
           product={editingProduct}
           onClose={() => setEditingProduct(null)}
           onSuccess={() => handleProductSaved('Produto atualizado')}

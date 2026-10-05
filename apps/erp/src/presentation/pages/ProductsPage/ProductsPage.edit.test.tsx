@@ -168,6 +168,44 @@ describe('ProductsPage — edição', () => {
     ).toBeInTheDocument();
   });
 
+  it('com a edição aberta, o Tab não sai do formulário para a lista atrás dele', async () => {
+    const user = userEvent.setup();
+    render(<ProductsPage />);
+    await openEdit(user, 'Café');
+    const dialog = screen.getByRole('dialog', { name: 'Editar produto' });
+
+    // Logo depois de abrir, o foco está no próprio diálogo. Sem o laço, o
+    // Shift+Tab chegaria aos botões da última linha da tabela.
+    await user.tab({ shift: true });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.tab({ shift: true });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.tab();
+    await user.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it('abrir outro produto com a edição aberta não aproveita os campos do anterior', async () => {
+    const PAO = product('Pão', '2026-10-02T10:00:00.000Z', {
+      sellingPrice: 890,
+    });
+    vi.mocked(fetchProducts).mockResolvedValue([PAO, CAFE]);
+    const user = userEvent.setup();
+    render(<ProductsPage />);
+    await openEdit(user, 'Café');
+
+    // Um leitor de tela que ignora o aria-modal ainda alcança a lista.
+    await user.click(screen.getByRole('button', { name: 'Editar Pão' }));
+
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByLabelText(/Nome/)).toHaveValue('Pão');
+    expect(screen.getByLabelText(/Preço de venda/)).toHaveValue('8,90');
+
+    // Nada mudou no pão: salvar só fecha, sem gravar nele os dados do café.
+    await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    expect(updateProduct).not.toHaveBeenCalled();
+  });
+
   it('produto excluído durante a edição: ao fechar, a lista recarrega sem ele', async () => {
     const PAO = product('Pão', '2026-10-02T10:00:00.000Z');
     vi.mocked(fetchProducts).mockResolvedValue([PAO, CAFE]);
