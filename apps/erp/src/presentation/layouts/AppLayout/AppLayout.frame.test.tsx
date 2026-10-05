@@ -146,14 +146,12 @@ describe('páginas em construção', () => {
     ).toBeInTheDocument();
   });
 
-  it.each([
-    [ROUTE_PATHS.salesHistory, 'Histórico de Vendas'],
-    [ROUTE_PATHS.stock, 'Gestão & Estoque'],
-  ])('%s mostra "%s" em construção', (path, title) => {
-    renderApp(path);
+  // Gestão & Estoque já tem a tela de verdade (StockPage.test.tsx).
+  it('Histórico de Vendas mostra "Em construção"', () => {
+    renderApp(ROUTE_PATHS.salesHistory);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: title }),
+      screen.getByRole('heading', { level: 1, name: 'Histórico de Vendas' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Em construção')).toBeInTheDocument();
   });

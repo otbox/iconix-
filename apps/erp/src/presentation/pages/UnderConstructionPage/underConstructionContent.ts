@@ -35,20 +35,6 @@ export const UNDER_CONSTRUCTION = {
       'Rotas de vendas no backend (hoje as vendas ficam só no computador do caixa)',
     ],
   },
-  stock: {
-    title: 'Gestão & Estoque',
-    summary:
-      'O estoque de cada produto, com as entradas, os ajustes e o balanço.',
-    planned: [
-      'Estoque atual, mínimo e ideal de cada produto, com os críticos em destaque',
-      'Entrada por nota fiscal, ajuste manual e balanço',
-      'Histórico de movimentações',
-    ],
-    dependsOn: [
-      'Tela de estoque do ERP, que é a próxima entrega',
-      'Rotas de estoque e movimentações no backend',
-    ],
-  },
   cashRegister: {
     title: 'Fechamento de Caixa',
     summary:

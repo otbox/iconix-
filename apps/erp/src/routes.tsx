@@ -3,6 +3,7 @@ import { AppLayout } from './presentation/layouts/AppLayout/AppLayout.js';
 import { DashboardPage } from './presentation/pages/DashboardPage/DashboardPage.js';
 import { NotFoundPage } from './presentation/pages/NotFoundPage/NotFoundPage.js';
 import { ProductsPage } from './presentation/pages/ProductsPage/ProductsPage.js';
+import { StockPage } from './presentation/pages/StockPage/StockPage.js';
 import { UNDER_CONSTRUCTION } from './presentation/pages/UnderConstructionPage/underConstructionContent.js';
 import { UnderConstructionPage } from './presentation/pages/UnderConstructionPage/UnderConstructionPage.js';
 import { ROUTE_PATHS } from './routePaths.js';
@@ -22,10 +23,7 @@ export const routes: RouteObject[] = [
         element: <UnderConstructionPage {...UNDER_CONSTRUCTION.salesHistory} />,
       },
       { path: ROUTE_PATHS.products, element: <ProductsPage /> },
-      {
-        path: ROUTE_PATHS.stock,
-        element: <UnderConstructionPage {...UNDER_CONSTRUCTION.stock} />,
-      },
+      { path: ROUTE_PATHS.stock, element: <StockPage /> },
       {
         path: ROUTE_PATHS.cashRegister,
         element: <UnderConstructionPage {...UNDER_CONSTRUCTION.cashRegister} />,

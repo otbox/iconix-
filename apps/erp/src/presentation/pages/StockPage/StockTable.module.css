@@ -1,0 +1,239 @@
+/* Tabela do Figma "Gestão & Cadastro de Estoque": cabeçalho cinza em caixa
+   alta, linhas altas separadas por um fio e as ações à direita. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  padding: var(--space-sm) var(--space-xs);
+  border-bottom: 1px solid var(--color-surface-container);
+  background: var(--color-surface-container-low);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-caps);
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
+}
+
+.table td {
+  padding: var(--space-md) var(--space-xs);
+  border-bottom: 1px solid var(--color-surface-container);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  vertical-align: middle;
+}
+
+.table .center {
+  text-align: center;
+}
+
+/* Larguras das colunas como no Figma: as estreitas têm largura fixa e o
+   Produto & SKU fica com o resto, para nome e selo caberem numa linha. Os
+   textos maiores (endereço, legenda da pílula) quebram como no Figma. */
+.colLocation {
+  width: 6rem;
+}
+
+.colStock {
+  width: 5rem;
+}
+
+.colEntry {
+  width: 8rem;
+}
+
+.actionsHeader {
+  width: 1%;
+  text-align: right !important;
+}
+
+.checkboxCell {
+  width: 2.25rem;
+  padding-left: var(--space-md) !important;
+}
+
+/* Caixa de marcar do painel de componentes: grafite quando marcada. */
+.checkbox {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.row:last-child td {
+  border-bottom: none;
+}
+
+.row:hover td {
+  background: var(--color-surface-bright);
+}
+
+.row.selected td {
+  background: var(--color-surface-container-low);
+}
+
+/* A linha em foco (para o Espaço marcar) tem o contorno por dentro, para
+   não ser cortado pelo quadro da tabela. */
+.row:focus-visible {
+  outline: 2px solid var(--color-on-surface);
+  outline-offset: -2px;
+}
+
+/* Produto & SKU */
+.productCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.thumb,
+.thumbPlaceholder {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+}
+
+.thumb {
+  object-fit: cover;
+}
+
+.thumbPlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-on-surface-variant);
+}
+
+.productInfo {
+  min-width: 0;
+}
+
+.productTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-xs);
+}
+
+.productName {
+  font: var(--font-label-lg);
+  font-weight: 700;
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+/* "#EL-012 • EAN: 7891033481023 • Eletro": SKU em oliva e a categoria
+   num chip cinza. */
+.productMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--space-xs);
+  margin-top: var(--space-2xs);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.sku {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.metaSep {
+  user-select: none;
+}
+
+.category {
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  white-space: nowrap;
+}
+
+/* Localização: ícone de prateleira, o endereço e o complemento. */
+.location {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+}
+
+.locationIcon {
+  display: flex;
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  color: var(--color-on-surface-variant);
+}
+
+.locationName {
+  font: var(--font-body-md);
+  font-weight: 500;
+  color: var(--color-on-surface);
+}
+
+.secondary {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+/* Mínimo em destaque e ideal mais claro, como no Figma. */
+.minimum {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ideal {
+  color: var(--color-on-surface-variant) !important;
+  white-space: nowrap;
+}
+
+.entryDate {
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+/* Ações */
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2xs);
+}
+
+/* Botões da linha mais baixos que os do topo, como no Figma (o seletor
+   duplo vence a altura padrão do Button). */
+.actions .actionButton {
+  gap: var(--space-2xs);
+  min-height: var(--chip-height);
+  padding: 0 var(--space-xs);
+  font: var(--font-label-md);
+}
+
+/* Carregando, erro e lista vazia. */
+.stateRow td {
+  padding: var(--space-2xl) var(--space-md);
+  color: var(--color-on-surface-variant);
+  text-align: center;
+}
+
+.stateIcon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-sm);
+  color: var(--color-outline-variant);
+}
+
+.error {
+  color: var(--color-error);
+}
+
+/* No celular a tabela só aparece com esses avisos (os produtos viram
+   cartões), então o cabeçalho das 8 colunas sai. */
+@media (max-width: 767px) {
+  .table thead {
+    display: none;
+  }
+}

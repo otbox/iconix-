@@ -1,0 +1,202 @@
+/* Card branco com a busca cinza e os filtros com contorno, como no Figma. */
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 var(--space-xs) 0 var(--space-sm);
+  border: var(--border-width-focus) solid transparent;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+}
+
+/* Foco do painel de componentes: borda grafite de 1,5px. */
+.search:focus-within {
+  border-color: var(--color-on-surface);
+}
+
+.searchIcon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--color-on-surface);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.searchInput::placeholder {
+  color: var(--color-on-surface-variant);
+}
+
+.searchKey {
+  flex-shrink: 0;
+}
+
+/* "Categoria: Todas ▾": contorno cinza, ícone, rótulo em negrito e o valor
+   no select sem borda. */
+.select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: var(--control-height);
+  padding-left: var(--space-xs);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+}
+
+.select:focus-within {
+  border-color: var(--color-on-surface);
+}
+
+.selectIcon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--color-on-surface);
+}
+
+/* Texto de 12px nos filtros: com 14px, a busca ficaria estreita demais para
+   o texto de exemplo inteiro. */
+.selectLabel {
+  font: var(--font-label-md);
+  color: var(--color-on-surface);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* O select fica da largura da opção escolhida ("Todas"), e não da mais
+   comprida, para a barra caber numa linha como no Figma. Sem suporte ao
+   field-sizing, fica a largura padrão do navegador. */
+.selectControl {
+  field-sizing: content;
+  min-width: 0;
+  height: 100%;
+  min-height: calc(var(--control-height) - 2px);
+  padding: 0 var(--space-lg) 0 var(--space-2xs);
+  border: none;
+  border-radius: var(--radius-xs);
+  outline: none;
+  /* Seta na cor --color-on-surface-variant (#4d4732), como nos filtros de
+     Produtos & Preços. */
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234d4732' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")
+    no-repeat right var(--space-xs) center;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  appearance: none;
+  cursor: pointer;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+/* Chip vermelho "Críticos (3)". Ligado, ganha o contorno vermelho: a cor
+   não é a única pista, o aria-pressed também diz que está ligado. */
+.criticalChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--control-height);
+  padding: 0 var(--space-sm);
+  border: var(--border-width-focus) solid transparent;
+  border-radius: var(--radius-xs);
+  background: var(--color-error-container);
+  font: var(--font-label-md);
+  color: var(--color-error);
+  white-space: nowrap;
+}
+
+.criticalChip[aria-pressed='true'] {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-on-error);
+}
+
+.refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
+}
+
+.refresh:hover {
+  background: var(--color-surface-container-low);
+}
+
+/* Celular: a busca na largura toda, os três filtros um por linha e o chip
+   com o recarregar embaixo, todos com 44px de toque e fonte de 16px (abaixo
+   disso o iPhone dá zoom ao focar o campo). O F2 não serve sem teclado. */
+@media (max-width: 767px) {
+  .filters {
+    padding: var(--space-xs);
+  }
+
+  .search {
+    flex-basis: 100%;
+    min-height: var(--touch-target-min);
+  }
+
+  .searchInput {
+    min-height: var(--touch-target-min);
+    font: var(--font-body-lg);
+  }
+
+  .searchKey {
+    display: none;
+  }
+
+  .select {
+    flex: 1 1 100%;
+    min-height: var(--touch-target-min);
+  }
+
+  .selectControl {
+    flex: 1;
+    min-height: calc(var(--touch-target-min) - 2px);
+    font: var(--font-body-lg);
+  }
+
+  .buttons {
+    flex: 1 1 100%;
+  }
+
+  .criticalChip {
+    flex: 1;
+    justify-content: center;
+    min-height: var(--touch-target-min);
+  }
+
+  .refresh {
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+  }
+}
