@@ -7,6 +7,7 @@ import {
   StatusToast,
   type ToastMessage,
 } from '../../components/StatusToast/StatusToast.js';
+import { matchesProductSearch } from './productSearch.js';
 import styles from './ProductsPage.module.css';
 import { useProductDeletion } from './useProductDeletion.js';
 
@@ -330,9 +331,8 @@ export function ProductsPage() {
   );
 
   const filtered = useMemo(() => {
-    const q = search.toLowerCase();
     return products.filter((p) => {
-      if (q && !p.name.toLowerCase().includes(q)) return false;
+      if (!matchesProductSearch(p, search)) return false;
       if (categoryFilter && p.category !== categoryFilter) return false;
       if (statusFilter === 'ativo' && !p.isActiveInCatalog) return false;
       if (statusFilter === 'inativo' && p.isActiveInCatalog) return false;
