@@ -24,6 +24,7 @@ const FIELD_LABELS = {
   costPrice: 'Preço de custo',
   description: 'Descrição',
   image: 'Foto do produto',
+  isActiveInCatalog: 'Aparece no catálogo',
 } as const;
 
 type ProductField = keyof typeof FIELD_LABELS;
