@@ -7,71 +7,74 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-4);
-  background: rgba(0, 0, 0, 0.35);
+  padding: var(--space-md);
+  background: var(--color-scrim-stacked);
 }
 
 /* Mesmo cartão do formulário: superfície branca, cantos e sombra. */
 .dialog {
-  width: 100%;
-  max-width: 400px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-6);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  gap: var(--space-xs);
+  width: 100%;
+  max-width: 400px;
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-overlay);
 }
 
 .title {
-  font-size: 1.0625rem;
+  font: var(--font-headline-sm);
   font-weight: 700;
-  color: var(--color-text);
+  color: var(--color-on-surface);
 }
 
 .description {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
 }
 
 .keepEditingBtn,
 .discardBtn {
-  padding: 9px var(--space-5);
-  border-radius: var(--radius-sm);
-  font-size: 0.9rem;
-  transition: background 0.12s;
+  min-height: var(--button-height);
+  padding: 0 var(--space-lg);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font: var(--font-label-lg);
+  letter-spacing: var(--tracking-label-lg);
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
 }
 
 .keepEditingBtn {
-  border: 1px solid var(--color-border);
-  background: none;
-  font-weight: 500;
-  color: var(--color-text);
+  border-color: var(--color-surface-container-high);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
 }
 
 .keepEditingBtn:hover {
-  background: #f3f4f6;
+  border-color: var(--color-outline);
+  background: var(--color-surface-container-low);
 }
 
 /* Vermelho de ação destrutiva, o mesmo das mensagens de erro. */
 .discardBtn {
-  border: none;
-  background: var(--color-danger);
-  font-weight: 600;
-  color: #fff;
+  background: var(--color-error);
+  color: var(--color-on-error);
 }
 
 .discardBtn:hover {
-  background: #b91c1c;
+  background: var(--color-on-error-container);
 }
 
 /* ── Celular: margens do gutter e botões com alvo de toque de 44px ── */
@@ -81,7 +84,7 @@
   }
 
   .dialog {
-    padding: var(--space-5) var(--gutter-mobile);
+    padding: var(--space-lg) var(--gutter-mobile);
   }
 
   /* Dividem a linha; sem espaço, um fica embaixo do outro. */
@@ -89,6 +92,6 @@
   .discardBtn {
     flex: 1 1 auto;
     min-height: var(--touch-target-min);
-    font-size: 1rem;
+    font: var(--font-body-lg);
   }
 }

@@ -1,188 +1,185 @@
+/* Menu lateral das telas desktop do Figma: 256px, branco, separado do
+   conteúdo só pela sombra. Fica parado ao rolar a página, para a caixa de
+   atalhos continuar no pé da tela. */
 .sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   width: var(--sidebar-width);
-  min-height: 100vh;
-  background: var(--color-sidebar-bg);
-  border-right: 1px solid var(--color-sidebar-border);
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
   flex-shrink: 0;
 }
 
-/* ── Logo — fundo inteiramente amarelo ── */
+/* ── Logo: bloco amarelo "Loja ES / FRENTE DE CAIXA" ── */
 .logoArea {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: 0 var(--space-5);
+  gap: var(--space-sm);
   height: var(--navbar-height);
-  background: var(--color-primary);
+  padding: 0 var(--space-lg);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
   flex-shrink: 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 .logoIcon {
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
-  color: var(--color-primary-text);
 }
 
 .logoText {
   display: flex;
   flex-direction: column;
-  line-height: 1.15;
+  min-width: 0;
 }
 
 .logoName {
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--color-primary-text);
-  letter-spacing: 0.01em;
+  font: var(--font-headline-sm);
+  letter-spacing: var(--tracking-headline);
 }
 
 .logoSub {
-  font-size: 0.5625rem;
-  font-weight: 600;
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: rgba(0, 0, 0, 0.5);
 }
 
-/* ── Info da loja ── */
-.storeInfo {
-  padding: var(--space-3) var(--space-5);
-  border-bottom: 1px solid var(--color-sidebar-border);
+/* ── Terminal: "TERMINAL #01 ● Online / Caixa Aberto · Turno 01" ── */
+.terminal {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  background: #fafafa;
+  gap: var(--space-2xs);
+  padding: var(--space-md) var(--space-lg);
+  background: var(--color-surface-container-low);
 }
 
-.storeInfoRow {
+.terminalRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-xs);
 }
 
-.storeInfoLabel {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: var(--color-sidebar-text-muted);
+.terminalName {
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: var(--color-on-surface);
 }
 
-.storeInfoBadge {
+.connection {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: var(--color-sidebar-text);
+  gap: var(--space-2xs);
+  font: var(--font-label-md);
+  color: var(--color-on-surface);
 }
 
-.statusDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #16a34a;
-  flex-shrink: 0;
+.connectionDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
 }
 
-/* ── Nav ── */
+.connectionDot.offline {
+  background: var(--color-error);
+}
+
+.cashStatus {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.shift {
+  font: var(--font-label-md);
+  color: var(--color-on-surface);
+}
+
+/* ── Itens do menu ── */
 .nav {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  padding: var(--space-3) var(--space-3);
-  gap: 2px;
+  gap: var(--space-2xs);
+  padding: var(--space-md) var(--space-sm);
 }
 
 .navItem {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: 9px var(--space-3);
-  border-radius: var(--radius-sm);
-  font-size: 0.875rem;
+  gap: var(--space-sm);
+  min-height: var(--control-height);
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-xs);
+  font: var(--font-body-md);
   font-weight: 500;
-  color: var(--color-sidebar-text-muted);
+  color: var(--color-on-surface-variant);
   transition:
-    background 0.12s,
+    background-color 0.12s,
     color 0.12s;
-  text-decoration: none;
 }
 
 .navItem:hover {
-  background: var(--color-sidebar-hover-bg);
-  color: var(--color-sidebar-text);
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface);
 }
 
-.navItem:hover .navItemIcon {
-  color: var(--color-sidebar-text);
-}
-
+/* Item da página atual: amarelo com texto oliva, como no Figma. */
 .navItem.active {
-  background: var(--color-sidebar-active-bg);
-  color: var(--color-sidebar-active-text);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
   font-weight: 600;
 }
 
-.navItem.active .navItemIcon {
-  color: var(--color-sidebar-active-text);
+.navItem:focus-visible {
+  outline-offset: -2px;
 }
 
 .navItemIcon {
-  flex-shrink: 0;
   display: flex;
-  align-items: center;
-  color: var(--color-sidebar-text-muted);
-  transition: color 0.12s;
-}
-
-/* ── Rodapé ── */
-.footer {
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--color-sidebar-border);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  background: #fafafa;
-}
-
-.footerAvatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--color-primary-text);
   flex-shrink: 0;
 }
 
-.footerInfo {
+/* ── ATALHOS RÁPIDOS, no pé do menu ── */
+.shortcuts {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  gap: var(--space-xs);
+  margin: auto var(--space-md) var(--space-md);
+  padding: var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
 }
 
-.footerName {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-sidebar-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.shortcutsTitle {
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
 }
 
-.footerRole {
-  font-size: 0.6875rem;
-  color: var(--color-sidebar-text-muted);
+.shortcutsList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shortcutItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+  font-weight: 500;
+  color: var(--color-on-surface);
 }
 
 /* ── Gaveta do celular ── */
@@ -202,8 +199,8 @@
     inset: 0 auto 0 0;
     z-index: 50;
     width: min(var(--sidebar-width), 85vw);
-    min-height: 0;
-    overflow-y: auto;
+    height: auto;
+    box-shadow: none;
     transform: translateX(-100%);
     visibility: hidden;
     transition:
@@ -214,7 +211,7 @@
   .sidebar.open {
     transform: none;
     visibility: visible;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow-overlay);
     transition: transform 0.2s ease;
   }
 
@@ -223,11 +220,11 @@
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--color-scrim);
   }
 
   .logoArea {
-    padding-right: var(--space-2);
+    padding-right: var(--space-xs);
   }
 
   .closeBtn {
@@ -238,18 +235,23 @@
     height: var(--touch-target-min);
     margin-left: auto;
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: none;
-    color: var(--color-primary-text);
+    color: var(--color-on-primary-container);
   }
 
   .closeBtn:focus-visible {
-    outline: 2px solid var(--color-primary-text);
+    outline: 2px solid var(--color-on-surface);
     outline-offset: -2px;
   }
 
   .navItem {
     min-height: var(--touch-target-min);
+  }
+
+  /* Sem teclado físico os atalhos não servem. */
+  .shortcuts {
+    display: none;
   }
 }
 

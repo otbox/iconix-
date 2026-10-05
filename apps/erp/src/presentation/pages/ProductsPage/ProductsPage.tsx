@@ -234,7 +234,7 @@ function ProductRow({ product, onEdit, onDelete }: ProductRowProps) {
       {/* Preço de venda */}
       <td>
         <div className={styles.priceSub}>R$</div>
-        <div className={styles.priceMain} style={{ fontSize: '1.0625rem' }}>
+        <div className={`${styles.priceMain} ${styles.priceSale}`}>
           {formatPrice(product.sellingPrice)}
         </div>
       </td>
@@ -439,11 +439,11 @@ export function ProductsPage() {
             <span className={styles.statDot} />
             <span>{products.length} produtos cadastrados</span>
             <span className={styles.statSep}>•</span>
-            <span style={{ color: '#16a34a' }}>{activeCount} ativos</span>
+            <span>{activeCount} ativos</span>
             {inactiveCount > 0 && (
               <>
                 <span className={styles.statSep}>•</span>
-                <span style={{ color: 'var(--color-text-muted)' }}>
+                <span style={{ color: 'var(--color-on-surface-variant)' }}>
                   {inactiveCount} inativos
                 </span>
               </>
@@ -535,6 +535,7 @@ export function ProductsPage() {
           <input
             type="text"
             className={styles.searchInput}
+            data-page-search
             aria-label="Buscar produtos"
             placeholder="Buscar por nome, descrição ou categoria... [F2]"
             value={search}
@@ -612,7 +613,7 @@ export function ProductsPage() {
             )}
             {!loading && error && (
               <tr className={styles.stateRow}>
-                <td colSpan={8} style={{ color: 'var(--color-danger)' }}>
+                <td colSpan={8} style={{ color: 'var(--color-error)' }}>
                   {error}
                 </td>
               </tr>

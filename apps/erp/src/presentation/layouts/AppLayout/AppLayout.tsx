@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router';
+import { useWorkSession } from '../../../application/session/useWorkSession.js';
 import { Navbar } from '../../components/Navbar/Navbar.js';
 import { Sidebar } from '../../components/Sidebar/Sidebar.js';
 import styles from './AppLayout.module.css';
@@ -11,6 +12,7 @@ export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasMenuOpen = useRef(false);
+  const { session, currentStore, selectStore } = useWorkSession();
 
   const openMenu = useCallback(() => setMenuOpen(true), []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -37,7 +39,11 @@ export function AppLayout() {
 
   return (
     <div className={styles.root}>
-      <Sidebar open={menuOpen} onClose={closeMenu} />
+      <Sidebar
+        open={menuOpen}
+        onClose={closeMenu}
+        cashSession={session?.cashSession ?? null}
+      />
       {/* Com a gaveta aberta, o resto da tela fica inerte: foco e leitor de
           tela ficam só no menu. */}
       <div className={styles.content} inert={menuOpen}>
@@ -45,6 +51,9 @@ export function AppLayout() {
           menuOpen={menuOpen}
           onMenuClick={openMenu}
           menuButtonRef={menuButtonRef}
+          session={session}
+          currentStore={currentStore}
+          onSelectStore={selectStore}
         />
         <main className={styles.main}>
           <Outlet />

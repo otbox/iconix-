@@ -1,0 +1,109 @@
+.root {
+  position: relative;
+  min-width: 0;
+}
+
+/* Chip cinza do Figma, com o ícone de loja. */
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  max-width: 100%;
+  min-height: var(--button-height);
+  padding: 0 var(--space-sm);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  font: var(--font-body-md);
+  font-weight: 500;
+  color: var(--color-on-surface);
+  transition: background-color 0.12s;
+}
+
+.chip:hover,
+.chip[aria-expanded='true'] {
+  background: var(--color-surface-container-high);
+}
+
+.icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--color-on-surface-variant);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + var(--space-2xs));
+  left: 0;
+  z-index: 20;
+  min-width: 100%;
+  width: max-content;
+  margin: 0;
+  padding: var(--space-2xs) 0;
+  list-style: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-overlay);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--space-md) 0 var(--space-sm);
+  border: none;
+  background: none;
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  text-align: left;
+}
+
+.item:hover,
+.item:focus-visible {
+  background: var(--color-surface-container-low);
+}
+
+.item:focus-visible {
+  outline-offset: -2px;
+}
+
+/* A loja atual tem o ✓, além do negrito: a cor não é a única pista. */
+.item[aria-checked='true'] {
+  font-weight: 600;
+}
+
+.check {
+  display: flex;
+  width: 1rem;
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+/* Celular: chip com 44px de toque e menu na largura da tela, entre as
+   margens, para não sair dos 360px. */
+@media (max-width: 767px) {
+  .chip {
+    min-height: var(--touch-target-min);
+  }
+
+  .menu {
+    position: fixed;
+    top: var(--navbar-height);
+    left: var(--gutter-mobile);
+    right: var(--gutter-mobile);
+    width: auto;
+    min-width: 0;
+  }
+
+  .item {
+    min-height: var(--touch-target-min);
+  }
+}

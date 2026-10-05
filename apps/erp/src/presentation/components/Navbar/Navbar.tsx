@@ -1,6 +1,17 @@
-import type { Ref } from 'react';
+import { type Ref, useCallback, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router';
+import type {
+  Store,
+  WorkSession,
+} from '../../../domain/session/session.types.js';
+import { describePendingSales } from '../../../domain/session/sessionLabels.js';
+import { ROUTE_PATHS } from '../../../routePaths.js';
+import { useShortcuts } from '../../hooks/useShortcuts.js';
+import { Kbd } from '../Kbd/Kbd.js';
 import { SIDEBAR_ID } from '../Sidebar/Sidebar.js';
 import styles from './Navbar.module.css';
+import { focusPageSearch, focusPageSearchWhenReady } from './pageSearch.js';
+import { StoreMenu } from './StoreMenu.js';
 
 function IconMenu() {
   return (
@@ -21,29 +32,11 @@ function IconMenu() {
   );
 }
 
-function IconStore() {
+function IconSync() {
   return (
     <svg
       width="16"
       height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      <polyline points="9 22 9 12 15 12 15 22" />
-    </svg>
-  );
-}
-
-function IconRefresh() {
-  return (
-    <svg
-      width="14"
-      height="14"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -81,9 +74,39 @@ type NavbarProps = {
   onMenuClick: () => void;
   /** O AppLayout devolve o foco a este botão quando a gaveta fecha. */
   menuButtonRef: Ref<HTMLButtonElement>;
+  // null enquanto a sessão carrega ou se o backend falhar: loja, pendências
+  // e operador só aparecem com ela.
+  session: WorkSession | null;
+  currentStore: Store | null;
+  onSelectStore: (id: string) => void;
 };
 
-export function Navbar({ menuOpen, onMenuClick, menuButtonRef }: NavbarProps) {
+export function Navbar({
+  menuOpen,
+  onMenuClick,
+  menuButtonRef,
+  session,
+  currentStore,
+  onSelectStore,
+}: NavbarProps) {
+  const navigate = useNavigate();
+  const cancelPendingFocus = useRef<(() => void) | null>(null);
+
+  // "F2 Catálogo": vai para a busca da página; numa página sem busca, abre
+  // Produtos & Preços e põe o foco na busca de lá.
+  const openCatalog = useCallback(() => {
+    cancelPendingFocus.current?.();
+    if (focusPageSearch()) return;
+    navigate(ROUTE_PATHS.products);
+    cancelPendingFocus.current = focusPageSearchWhenReady();
+  }, [navigate]);
+
+  useEffect(() => () => cancelPendingFocus.current?.(), []);
+
+  useShortcuts({ F2: openCatalog });
+
+  const cashSession = session?.cashSession;
+
   return (
     <header className={styles.navbar}>
       {/* Só aparece no celular, onde o menu lateral vira gaveta */}
@@ -99,46 +122,64 @@ export function Navbar({ menuOpen, onMenuClick, menuButtonRef }: NavbarProps) {
         <IconMenu />
       </button>
 
-      {/* Esquerda */}
       <div className={styles.left}>
-        <div className={styles.storeBlock}>
-          <span className={styles.storeIcon}>
-            <IconStore />
+        {session && currentStore && (
+          <StoreMenu
+            stores={session.stores}
+            current={currentStore}
+            onSelect={onSelectStore}
+          />
+        )}
+        {cashSession && (
+          <span className={styles.pending}>
+            <span className={styles.pendingIcon} aria-hidden="true">
+              <IconSync />
+            </span>
+            {describePendingSales(cashSession.pendingSales)}
+            <span className={styles.pendingDot} aria-hidden="true" />
           </span>
-          <span className={styles.storeName}>Loja Principal</span>
-        </div>
-
-        <div className={styles.divider} />
-
-        <div className={styles.pendingBlock}>
-          <span className={styles.pendingIcon}>
-            <IconRefresh />
-          </span>
-          <span className={styles.pendingText}>Sincronizado</span>
-        </div>
+        )}
       </div>
 
-      {/* Centro — atalhos de teclado */}
       <div className={styles.shortcuts}>
-        <div className={styles.shortcut}>
-          <span className={styles.shortcutKey}>F2</span>
-          <span className={styles.shortcutLabel}>Catálogo</span>
-        </div>
-        <div className={styles.shortcut}>
-          <span className={styles.shortcutKey}>F4</span>
-          <span className={styles.shortcutLabel}>Relatórios</span>
-        </div>
+        <button
+          type="button"
+          className={styles.shortcutBtn}
+          aria-keyshortcuts="F2"
+          onClick={openCatalog}
+        >
+          <Kbd tone="accent" label="Catálogo">
+            F2
+          </Kbd>
+        </button>
+        {/* O pagamento é do caixa do PDV: no ERP o chip só informa. */}
+        <Kbd
+          tone="accent"
+          label={
+            <>
+              Pagamento
+              <span className="visually-hidden">, no caixa do PDV</span>
+            </>
+          }
+        >
+          F4
+        </Kbd>
       </div>
 
-      {/* Direita — operador */}
-      <div className={styles.right}>
-        <div className={styles.operatorInfo}>
-          <span className={styles.operatorName}>Operador Admin</span>
-          <span className={styles.operatorId}>Matrícula: #0001</span>
-        </div>
-        <div className={styles.avatar}>
+      <div className={styles.operator}>
+        {session && (
+          <div className={styles.operatorInfo}>
+            <span className={styles.operatorName}>
+              Operador {session.operator.name}
+            </span>
+            <span className={styles.operatorId}>
+              Matrícula: #{session.operator.registration}
+            </span>
+          </div>
+        )}
+        <span className={styles.avatar} aria-hidden="true">
           <IconUser />
-        </div>
+        </span>
       </div>
     </header>
   );

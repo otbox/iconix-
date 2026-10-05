@@ -1,9 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROUTE_PATHS } from '../../../routePaths.js';
 import { AppLayout } from './AppLayout.js';
+
+// A moldura busca operador, lojas e caixa; sem essas rotas no backend (404),
+// ela usa os valores provisórios.
+beforeEach(() => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    Response.json({ message: 'Not Found' }, { status: 404 }),
+  );
+});
 
 // Páginas de mentira: o teste é do menu, não do conteúdo de cada rota.
 function renderLayout() {

@@ -1,114 +1,70 @@
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { NavLink } from 'react-router';
+import type { CashSession } from '../../../domain/session/session.types.js';
+import { describeCashSessionStatus } from '../../../domain/session/sessionLabels.js';
 import { ROUTE_PATHS } from '../../../routePaths.js';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus.js';
+import { Kbd } from '../Kbd/Kbd.js';
 import styles from './Sidebar.module.css';
+import {
+  IconArchive,
+  IconCart,
+  IconCashRegister,
+  IconClose,
+  IconReceipt,
+  IconSliders,
+  IconWallet,
+  IconWarehouse,
+} from './SidebarIcons.js';
 
 // Liga o botão de menu da Navbar (aria-controls) a esta gaveta.
 export const SIDEBAR_ID = 'app-sidebar';
 
-function IconMonitor() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="2" y="3" width="20" height="14" rx="2" />
-      <line x1="8" y1="21" x2="16" y2="21" />
-      <line x1="12" y1="17" x2="12" y2="21" />
-    </svg>
-  );
-}
+// Itens na ordem do menu do Figma. Caixa PDV, Histórico de Vendas,
+// Gestão & Estoque, Fechamento de Caixa e Configurações abrem, por enquanto,
+// a página "Em construção".
+const NAV_ITEMS: { to: string; label: string; icon: ReactNode }[] = [
+  { to: ROUTE_PATHS.pointOfSale, label: 'Caixa PDV', icon: <IconCart /> },
+  {
+    to: ROUTE_PATHS.salesHistory,
+    label: 'Histórico de Vendas',
+    icon: <IconReceipt />,
+  },
+  {
+    to: ROUTE_PATHS.products,
+    label: 'Produtos & Preços',
+    icon: <IconArchive />,
+  },
+  { to: ROUTE_PATHS.stock, label: 'Gestão & Estoque', icon: <IconWarehouse /> },
+  {
+    to: ROUTE_PATHS.cashRegister,
+    label: 'Fechamento de Caixa',
+    icon: <IconWallet />,
+  },
+  { to: ROUTE_PATHS.settings, label: 'Configurações', icon: <IconSliders /> },
+];
 
-function IconBox() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-    </svg>
-  );
-}
-
-function IconCashRegister() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="M7 8h10M7 12h4" />
-      <circle cx="16" cy="14" r="2" />
-    </svg>
-  );
-}
-
-function IconClose() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  );
-}
-
-type NavItemProps = {
-  to: string;
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-};
-
-function NavItem({ to, icon, label, onClick }: NavItemProps) {
-  return (
-    <NavLink
-      to={to}
-      onClick={onClick}
-      className={({ isActive }) =>
-        `${styles.navItem}${isActive ? ` ${styles.active}` : ''}`
-      }
-    >
-      <span className={styles.navItemIcon}>{icon}</span>
-      {label}
-    </NavLink>
-  );
-}
+// Os atalhos do caixa, como no Figma. No ERP a caixa é só informativa: cada
+// página tem a sua barra de atalhos (o F8 de Produtos imprime etiquetas, por
+// exemplo).
+const QUICK_SHORTCUTS = [
+  { key: 'F2', label: 'Buscar Item' },
+  { key: 'F4', label: 'Finalizar Venda' },
+  { key: 'F8', label: 'Sangria / Suprimento' },
+  { key: 'ESC', label: 'Cancelar Item' },
+];
 
 type SidebarProps = {
   /** Só tem efeito no celular, onde o menu é uma gaveta; no computador ele fica sempre visível. */
   open: boolean;
   onClose: () => void;
+  // null enquanto a sessão carrega ou se o backend falhar.
+  cashSession: CashSession | null;
 };
 
-export function Sidebar({ open, onClose }: SidebarProps) {
+export function Sidebar({ open, onClose, cashSession }: SidebarProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const online = useOnlineStatus();
 
   // Aberta, a gaveta se comporta como um diálogo: o foco entra nela e o Esc
   // fecha. Devolver o foco ao botão de menu fica com o AppLayout, que é
@@ -128,18 +84,21 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       {open && (
         <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
       )}
+      {/* data-modal-layer: com a gaveta aberta, os atalhos de teclado da
+          página ficam quietos, como com um diálogo aberto. */}
       <aside
         id={SIDEBAR_ID}
         className={`${styles.sidebar}${open ? ` ${styles.open}` : ''}`}
         aria-label="Menu"
+        data-modal-layer={open ? '' : undefined}
       >
         <div className={styles.logoArea}>
-          <div className={styles.logoIcon}>
-            <IconMonitor />
-          </div>
+          <span className={styles.logoIcon} aria-hidden="true">
+            <IconCashRegister />
+          </span>
           <div className={styles.logoText}>
-            <span className={styles.logoName}>Iconix</span>
-            <span className={styles.logoSub}>Painel Admin</span>
+            <span className={styles.logoName}>Loja ES</span>
+            <span className={styles.logoSub}>Frente de Caixa</span>
           </div>
           <button
             ref={closeButtonRef}
@@ -152,46 +111,69 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </button>
         </div>
 
-        <div className={styles.storeInfo}>
-          <div className={styles.storeInfoRow}>
-            <span className={styles.storeInfoLabel}>Loja Principal</span>
-            <span className={styles.storeInfoBadge}>
-              <span className={styles.statusDot} />
-              Online
+        <div className={styles.terminal}>
+          <div className={styles.terminalRow}>
+            <span className={styles.terminalName}>
+              {cashSession ? `Terminal #${cashSession.terminal}` : 'Terminal'}
+            </span>
+            {/* Anuncia quando a conexão cai ou volta. */}
+            <span className={styles.connection} role="status">
+              <span
+                className={`${styles.connectionDot}${online ? '' : ` ${styles.offline}`}`}
+                aria-hidden="true"
+              />
+              {online ? 'Online' : 'Offline'}
             </span>
           </div>
-          <div className={styles.storeInfoRow}>
-            <span className={styles.storeInfoLabel} style={{ opacity: 0.6 }}>
-              ERP v1.0
-            </span>
-            <span className={styles.storeInfoBadge} style={{ opacity: 0.6 }}>
-              Turno 01
-            </span>
-          </div>
+          {cashSession && (
+            <div className={styles.terminalRow}>
+              <span className={styles.cashStatus}>
+                {describeCashSessionStatus(cashSession.status)}
+              </span>
+              <span className={styles.shift}>Turno {cashSession.shift}</span>
+            </div>
+          )}
         </div>
 
         <nav className={styles.nav}>
-          <NavItem
-            to={ROUTE_PATHS.products}
-            icon={<IconBox />}
-            label="Produtos &amp; Preços"
-            onClick={onClose}
-          />
-          <NavItem
-            to={ROUTE_PATHS.cashRegister}
-            icon={<IconCashRegister />}
-            label="Fechamento de Caixa"
-            onClick={onClose}
-          />
+          {NAV_ITEMS.map(({ to, label, icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={onClose}
+              className={({ isActive }) =>
+                `${styles.navItem}${isActive ? ` ${styles.active}` : ''}`
+              }
+            >
+              <span className={styles.navItemIcon} aria-hidden="true">
+                {icon}
+              </span>
+              {label}
+            </NavLink>
+          ))}
         </nav>
 
-        <div className={styles.footer}>
-          <div className={styles.footerAvatar}>A</div>
-          <div className={styles.footerInfo}>
-            <span className={styles.footerName}>Administrador</span>
-            <span className={styles.footerRole}>Admin</span>
-          </div>
-        </div>
+        <section
+          className={styles.shortcuts}
+          aria-labelledby="sidebar-shortcuts-title"
+        >
+          <h2 id="sidebar-shortcuts-title" className={styles.shortcutsTitle}>
+            Atalhos rápidos
+          </h2>
+          <ul className={styles.shortcutsList}>
+            {QUICK_SHORTCUTS.map(({ key, label }) => (
+              <li key={key} className={styles.shortcutItem}>
+                <span>
+                  {key} {label}
+                </span>
+                {/* A tecla já está no texto; o chip é só visual. */}
+                <span aria-hidden="true">
+                  <Kbd tone="subtle">{key}</Kbd>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </aside>
     </>
   );
