@@ -1,6 +1,7 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
+import './test/dialogPolyfill.js';
 import { clearFavoritesCache } from './features/favorites/useFavoriteProduct.js';
 import { clearCatalogProductsCache } from './features/products/hooks/useCatalogProducts.js';
 
