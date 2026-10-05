@@ -82,19 +82,89 @@
   color: var(--color-primary);
 }
 
+/* Vitrine com filtro ou busca (Figma "Eletrônicos Filtrados"): sem título
+   visível, só a linha "3 produtos encontrados em [Eletrônicos ×]" de 12px,
+   com o botão de ajustes na direita, e a grade 8px abaixo. Um termo de busca
+   longo quebra o resumo em várias linhas e o botão continua na direita. */
+.filteredSection {
+  gap: var(--space-xs);
+}
+
+.resultsHeader {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+/* No Figma, "3 produtos encontrados em" é um texto só: entre a contagem e o
+   "em" fica o espaço de uma palavra (4px), e os selos ficam a 8px do texto. */
+.resultsHeader .summary {
+  min-width: 0;
+  column-gap: var(--space-2xs);
+  font: var(--font-body-sm);
+}
+
+.resultsHeader .activeFilter {
+  margin-inline: var(--space-2xs);
+}
+
+/* Botão de ajustes (ícone "tune" do Figma, desenho de 14px) do tamanho do
+   ícone, para a linha continuar com os 18px do selo; a área de toque é
+   ampliada até 44px sem mudar o tamanho visual. */
+.filtersButton {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+
+.filtersButton::after {
+  content: '';
+  position: absolute;
+  inset: calc((100% - var(--touch-target-min)) / 2);
+}
+
+.filtersButton:hover {
+  color: var(--color-on-surface);
+}
+
+/* Painel dos estados vazio e de erro, colado no header no celular, como no
+   Figma: logo abaixo dos chips (cancela o espaço da vitrine) ou, quando não
+   há chips (erro e catálogo vazio), logo abaixo da busca (cancela o espaço
+   do topo da página). A partir de 768px fica com o espaço normal. */
+@media (max-width: 767px) {
+  .panelBelowChips {
+    margin-top: calc(-1 * var(--space-sm));
+  }
+
+  .panelAtTop {
+    margin-top: calc(-1 * var(--page-top-spacing));
+  }
+}
+
+/* "Mais buscados na semana" 24px abaixo do painel no celular (12px do
+   espaço da vitrine + 12px). */
+.mostSearched {
+  margin-top: var(--space-sm);
+}
+
 /* "Garantia Loja ES" 28px abaixo da grade no celular, como no Figma (12px
    do espaço da vitrine + 16px). */
 .warranty {
   margin-top: var(--space-md);
 }
 
-/* Selo do filtro ativo ("Eletrônicos ×" no Figma); tocar remove o filtro. */
+/* Selo do filtro ativo ("Eletrônicos ×" no Figma, com 18px de altura e
+   texto de 11px); tocar remove o filtro. */
 .activeFilter {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);
-  min-height: var(--filter-tag-height);
+  min-height: var(--tag-height);
   padding: 0 var(--space-xs);
   border: none;
   border-radius: var(--radius-full);
@@ -105,7 +175,7 @@
   text-align: start;
   background: var(--color-primary-container);
   color: var(--color-on-primary-container);
-  font: var(--font-label-lg);
+  font: var(--font-label-sm);
   cursor: pointer;
 }
 
@@ -113,13 +183,20 @@
 .activeFilter::after {
   content: '';
   position: absolute;
-  inset: calc((var(--filter-tag-height) - var(--touch-target-min)) / 2) 0;
+  inset: calc((var(--tag-height) - var(--touch-target-min)) / 2) 0;
 }
 
 /* Esqueleto: o título usa a mesma linha de texto do de verdade (os chips
-   ficam no CategoryFilterSkeleton). */
+   ficam no CategoryFilterSkeleton). Com filtro, a linha do resultado tem a
+   altura do selo. */
 .skeletonTitle {
   flex: 1;
+}
+
+.resultsSkeleton {
+  display: flex;
+  align-items: center;
+  height: var(--tag-height);
 }
 
 .skeletonLine {

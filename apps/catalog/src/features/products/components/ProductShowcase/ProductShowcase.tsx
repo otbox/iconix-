@@ -1,4 +1,12 @@
-import { CloudOff, Flame, ShoppingBag, X } from 'lucide-react';
+import {
+  CloudOff,
+  Flame,
+  RotateCw,
+  Shapes,
+  ShoppingBag,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { Button } from '../../../../components/Button/Button.js';
@@ -15,8 +23,11 @@ import { filterBySearchTerm } from '../../searchProducts.js';
 import type { CatalogProduct } from '../../types.js';
 import {
   CategoryFilter,
+  type CategoryFilterHandle,
   CategoryFilterSkeleton,
 } from '../CategoryFilter/CategoryFilter.js';
+import { LookingForMoreCard } from '../LookingForMoreCard/LookingForMoreCard.js';
+import { MostSearchedProducts } from '../MostSearchedProducts/MostSearchedProducts.js';
 import {
   ProductGrid,
   ProductGridSkeleton,
@@ -54,6 +65,19 @@ function getSectionTitle({ category, searchTerm }: ActiveFilters): string {
   return 'Destaques da Semana';
 }
 
+// Sem filtro, o título "Destaques da Semana" fica visível, com a contagem ao
+// lado. Com filtro ou busca, só a linha do resultado e o botão de ajustes.
+// Sem resultado, nada acima do painel, como no Figma: a contagem continua no
+// DOM só para o leitor de tela.
+function getSectionHeaderClassName(
+  isFiltered: boolean,
+  hasResults: boolean,
+): string {
+  if (!isFiltered) return `${styles.sectionHeader} ${styles.highlightsHeader}`;
+  if (!hasResults) return 'visually-hidden';
+  return `${styles.sectionHeader} ${styles.resultsHeader}`;
+}
+
 export function ProductShowcase() {
   const titleId = useId();
   // Botões como "Tentar novamente", "Limpar busca" e os selos de filtro somem
@@ -61,9 +85,11 @@ export function ProductShowcase() {
   // (a vitrine ou o título da seção), senão ele cairia no começo da página.
   const showcaseRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const categoryFilterRef = useRef<CategoryFilterHandle>(null);
   const { state: navigationState } = useLocation();
   const { state, retry } = useCatalogProducts();
-  const { category, searchTerm, selectCategory, search } = useCatalogFilters();
+  const { category, searchTerm, selectCategory, search, clearFilters } =
+    useCatalogFilters();
   const activeFilters = { category, searchTerm };
   const isFiltered = Boolean(category || searchTerm);
   const focusesResults = shouldFocusSearchResults(navigationState);
@@ -102,6 +128,26 @@ export function ProductShowcase() {
     selectCategory(null);
   }
 
+  // "Ver todas" do card "Procurando mais?": a vitrine volta sem filtro.
+  function showAllProducts() {
+    titleRef.current?.focus();
+    clearFilters();
+  }
+
+  // "Ver todas as categorias" da busca sem resultado: tira os filtros e leva
+  // o foco ao chip "Todos", para o cliente escolher outra categoria.
+  function showAllCategories() {
+    categoryFilterRef.current?.focusChip(null);
+    clearFilters();
+  }
+
+  // O Figma não mostra o que o botão de ajustes (tune) abre. Por enquanto ele
+  // leva até o chip ativo, onde dá para trocar a categoria (a confirmar com
+  // o PO).
+  function focusActiveCategory() {
+    categoryFilterRef.current?.focusChip(category);
+  }
+
   function retryLoading() {
     showcaseRef.current?.focus();
     retry();
@@ -113,6 +159,10 @@ export function ProductShowcase() {
   const storeBanner = !isFiltered && (
     <StoreStatusBanner className={styles.storeBanner} />
   );
+  // Com filtro ou busca, a grade fica mais perto da linha do resultado.
+  const sectionClassName = isFiltered
+    ? `${styles.section} ${styles.filteredSection}`
+    : styles.section;
 
   function renderContent() {
     if (state.status === 'loading') {
@@ -122,9 +172,11 @@ export function ProductShowcase() {
         <>
           <CategoryFilterSkeleton />
           {storeBanner}
-          <div className={styles.section}>
+          <div className={sectionClassName}>
             <div className={styles.sectionHeader} aria-hidden="true">
-              <p className={`${styles.title} ${styles.skeletonTitle}`}>
+              <p
+                className={`${isFiltered ? styles.resultsSkeleton : styles.title} ${styles.skeletonTitle}`}
+              >
                 <span className={styles.skeletonLine} />
               </p>
             </div>
@@ -134,10 +186,14 @@ export function ProductShowcase() {
       );
     }
 
+    // Erro e catálogo vazio usam o mesmo painel da busca sem resultado. Sem
+    // chips acima, ele cola direto no header.
     if (state.status === 'error') {
       return (
         <ShowcaseMessage
           role="alert"
+          variant="panel"
+          className={styles.panelAtTop}
           icon={CloudOff}
           title="Não foi possível carregar os produtos"
           description="Verifique sua conexão e tente novamente."
@@ -150,6 +206,8 @@ export function ProductShowcase() {
     if (state.products.length === 0) {
       return (
         <ShowcaseMessage
+          variant="panel"
+          className={styles.panelAtTop}
           icon={ShoppingBag}
           title="Ainda não há produtos no catálogo"
           description="Volte em breve para conferir as novidades da loja."
@@ -168,29 +226,30 @@ export function ProductShowcase() {
       filterByCategory(products, category),
       searchTerm,
     );
+    const hasResults = visibleProducts.length > 0;
+    // Com um número ímpar de produtos, o card "Procurando mais?" ocupa a
+    // célula que sobraria vazia na grade de 2 colunas do celular.
+    const showsLookingForMore = isFiltered && visibleProducts.length % 2 === 1;
 
     return (
       <>
         <CategoryFilter
+          ref={categoryFilterRef}
           categories={categories}
           selectedCategory={category}
           onSelectCategory={selectCategory}
         />
         {storeBanner}
 
-        <section aria-labelledby={titleId} className={styles.section}>
-          <div
-            className={
-              isFiltered
-                ? styles.sectionHeader
-                : `${styles.sectionHeader} ${styles.highlightsHeader}`
-            }
-          >
+        <section aria-labelledby={titleId} className={sectionClassName}>
+          <div className={getSectionHeaderClassName(isFiltered, hasResults)}>
+            {/* Com filtro ou busca o Figma não mostra título, mas ele continua
+                para o leitor de tela (e para receber o foco). */}
             <h2
               id={titleId}
               ref={titleRef}
               tabIndex={-1}
-              className={styles.title}
+              className={isFiltered ? 'visually-hidden' : styles.title}
             >
               {!isFiltered && <Flame className={styles.titleIcon} size={20} />}
               {getSectionTitle(activeFilters)}
@@ -205,7 +264,8 @@ export function ProductShowcase() {
                   {describeFilters(activeFilters)}
                 </span>
               </p>
-              {searchTerm && (
+              {/* Sem resultado, o painel já tem os botões de limpar. */}
+              {hasResults && searchTerm && (
                 <button
                   type="button"
                   className={styles.activeFilter}
@@ -213,10 +273,10 @@ export function ProductShowcase() {
                   onClick={clearSearch}
                 >
                   “{searchTerm}”
-                  <X size={14} />
+                  <X size={12} />
                 </button>
               )}
-              {category && (
+              {hasResults && category && (
                 <>
                   {/* Conector visível como no Figma ('N produtos encontrados
                       em [Eletrônicos ×]'); o leitor de tela já ouve a frase
@@ -229,25 +289,42 @@ export function ProductShowcase() {
                     onClick={clearCategory}
                   >
                     {category}
-                    <X size={14} />
+                    <X size={12} />
                   </button>
                 </>
               )}
             </div>
+            {isFiltered && hasResults && (
+              <button
+                type="button"
+                className={styles.filtersButton}
+                aria-label="Ajustar filtros"
+                onClick={focusActiveCategory}
+              >
+                <SlidersHorizontal size={16} />
+              </button>
+            )}
           </div>
 
           <p role="status" className="visually-hidden">
             {cartAnnouncement}
           </p>
 
-          {visibleProducts.length > 0 ? (
+          {hasResults ? (
             <ProductGrid
               products={visibleProducts}
               cartProductIds={cartProductIds}
               onToggleCart={toggleCartItem}
+              extraItem={
+                showsLookingForMore && (
+                  <LookingForMoreCard onShowAll={showAllProducts} />
+                )
+              }
             />
           ) : (
             <ShowcaseMessage
+              variant="panel"
+              className={styles.panelBelowChips}
               icon={ShoppingBag}
               title="Nenhum produto disponível"
               description={
@@ -257,20 +334,28 @@ export function ProductShowcase() {
               }
             >
               {searchTerm && (
-                <Button onClick={clearSearch}>Limpar busca</Button>
-              )}
-              {category && (
-                <Button
-                  variant={searchTerm ? 'tonal' : 'primary'}
-                  onClick={clearCategory}
-                >
-                  Ver todas as categorias
+                <Button onClick={clearSearch}>
+                  <RotateCw size={16} />
+                  Limpar busca
                 </Button>
               )}
+              <Button
+                variant={searchTerm ? 'tonal' : 'primary'}
+                onClick={showAllCategories}
+              >
+                <Shapes size={16} />
+                Ver todas as categorias
+              </Button>
             </ShowcaseMessage>
           )}
         </section>
 
+        {!hasResults && (
+          <MostSearchedProducts
+            products={products}
+            className={styles.mostSearched}
+          />
+        )}
         {!isFiltered && <WarrantyCard className={styles.warranty} />}
       </>
     );

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -208,17 +208,25 @@ describe('ProductShowcase', () => {
   it('shows the empty state when the category has no products', async () => {
     const user = userEvent.setup();
     mockCatalogResponse(catalogProducts);
-    renderShowcase('/?categoria=Perfumes');
+    const router = renderShowcase('/?categoria=Perfumes');
 
     expect(
       await screen.findByText('Nenhum produto disponível'),
     ).toBeInTheDocument();
+    // Sem busca, não há o que limpar: só "Ver todas as categorias".
+    expect(
+      screen.queryByRole('button', { name: 'Limpar busca' }),
+    ).not.toBeInTheDocument();
 
     await user.click(
       screen.getByRole('button', { name: 'Ver todas as categorias' }),
     );
 
+    expect(router.state.location.search).toBe('');
     expect(getProductNames()).toHaveLength(4);
+    // O botão sumiu com o painel: o foco vai para os chips, para o cliente
+    // escolher outra categoria.
+    expect(screen.getByRole('button', { name: 'Todos' })).toHaveFocus();
   });
 
   it('shows only the products whose name matches the search, ignoring accents', async () => {
@@ -296,10 +304,146 @@ describe('ProductShowcase', () => {
     expect(badge.previousElementSibling).toHaveTextContent('em');
   });
 
-  it('offers "Limpar busca" when the search finds nothing', async () => {
-    const user = userEvent.setup();
+  describe('with a filter (Figma "Eletrônicos Filtrados")', () => {
+    // 3 eletrônicos, como no Figma: a 4ª célula da grade sobraria vazia.
+    const productsWithThreeElectronics = [
+      ...catalogProducts,
+      createProduct(5, 'Pilha AA Alcalina (4un)', 'Eletrônicos'),
+    ];
+
+    it('shows "3 produtos encontrados em Eletrônicos ×" without a visible title and "Procurando mais?" in the 4th place', async () => {
+      mockCatalogResponse(productsWithThreeElectronics);
+
+      renderShowcase('/?categoria=Eletr%C3%B4nicos');
+
+      const badge = await screen.findByRole('button', {
+        name: 'Remover filtro Eletrônicos',
+      });
+      expect(badge).toHaveTextContent('Eletrônicos');
+      expect(getResultsSummary()).toHaveTextContent(
+        '3 produtos encontrados em Eletrônicos',
+      );
+      // O título continua para o leitor de tela, mas não aparece.
+      expect(
+        screen.getByRole('heading', { level: 2, name: 'Eletrônicos' }),
+      ).toHaveClass('visually-hidden');
+
+      const cells = screen.getAllByRole('listitem');
+      expect(cells).toHaveLength(4);
+      expect(cells[3]).toHaveTextContent('Procurando mais?');
+      // Dado provisório: o aviso vem de storeInfo.ts.
+      expect(cells[3]).toHaveTextContent(
+        'Chegam novidades todas as sextas na loja!',
+      );
+    });
+
+    it('does not show "Procurando mais?" when the products fill the grid', async () => {
+      mockCatalogResponse(catalogProducts);
+
+      renderShowcase('/?categoria=Eletr%C3%B4nicos');
+
+      expect(await screen.findAllByRole('listitem')).toHaveLength(2);
+      expect(screen.queryByText('Procurando mais?')).not.toBeInTheDocument();
+    });
+
+    it('goes back to the showcase without filters with "Ver todas"', async () => {
+      const user = userEvent.setup();
+      mockCatalogResponse(productsWithThreeElectronics);
+      const router = renderShowcase('/?categoria=Eletr%C3%B4nicos&busca=i');
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Ver todas' }),
+      );
+
+      expect(router.state.location.search).toBe('');
+      expect(getProductNames()).toHaveLength(5);
+      expect(
+        screen.getByRole('heading', { name: 'Destaques da Semana' }),
+      ).toHaveFocus();
+    });
+
+    it('moves the focus to the active chip with the filters button', async () => {
+      const user = userEvent.setup();
+      mockCatalogResponse(productsWithThreeElectronics);
+      renderShowcase('/?categoria=Eletr%C3%B4nicos');
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Ajustar filtros' }),
+      );
+
+      expect(
+        within(
+          screen.getByRole('group', { name: 'Filtrar por categoria' }),
+        ).getByRole('button', { name: 'Eletrônicos' }),
+      ).toHaveFocus();
+    });
+
+    it('keeps announcing how many products were found when the filter or the search changes', async () => {
+      const user = userEvent.setup();
+      mockCatalogResponse(productsWithThreeElectronics);
+      const router = renderShowcase('/?categoria=Eletr%C3%B4nicos');
+
+      await screen.findByRole('button', { name: 'Remover filtro Eletrônicos' });
+      // A mesma região "status" do começo ao fim: uma região criada junto
+      // com o texto novo não seria anunciada.
+      const summary = getResultsSummary();
+
+      await user.click(screen.getByRole('button', { name: 'Vestuário' }));
+      expect(summary).toHaveTextContent('1 produto encontrado em Vestuário');
+
+      await act(() => router.navigate('/?busca=perfume'));
+      expect(summary).toHaveTextContent(
+        '0 produtos encontrados para "perfume"',
+      );
+      expect(summary).toBeInTheDocument();
+    });
+  });
+
+  it('shows the empty panel, both buttons and 2 "Mais buscados na semana" products when the search finds nothing', async () => {
     mockCatalogResponse(catalogProducts);
     renderShowcase('/?busca=perfume');
+
+    const title = await screen.findByText('Nenhum produto disponível');
+    expect(
+      screen.getByText('Verifique outra categoria ou pesquise novamente.'),
+    ).toBeInTheDocument();
+    expect(title.closest('.full-bleed')).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Limpar busca' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ver todas as categorias' }),
+    ).toBeInTheDocument();
+
+    // Nada visível acima do painel: o título e a contagem ficam só para o
+    // leitor de tela, e os selos de filtro somem.
+    expect(getResultsSummary()).toHaveTextContent(
+      '0 produtos encontrados para "perfume"',
+    );
+    expect(getResultsSummary().closest('.visually-hidden')).not.toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /Remover busca/ }),
+    ).not.toBeInTheDocument();
+
+    // Dado provisório: os 2 primeiros produtos do catálogo.
+    const mostSearched = screen.getByRole('region', {
+      name: 'Mais buscados na semana',
+    });
+    expect(within(mostSearched).getByText('Sugestões rápidas')).toBeVisible();
+    expect(
+      within(mostSearched)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Casaco de Lã', 'Mouse Simples com Fio']);
+    expect(
+      within(mostSearched).getByRole('link', { name: 'Casaco de Lã' }),
+    ).toHaveAttribute('href', `/produtos/${catalogProducts[0].id}`);
+  });
+
+  it('clears only the search with "Limpar busca"', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse(catalogProducts);
+    const router = renderShowcase('/?categoria=Eletr%C3%B4nicos&busca=perfume');
 
     expect(
       await screen.findByText('Nenhum produto disponível'),
@@ -307,7 +451,14 @@ describe('ProductShowcase', () => {
 
     await user.click(screen.getByRole('button', { name: 'Limpar busca' }));
 
-    expect(getProductNames()).toHaveLength(4);
+    expect(router.state.location.search).toBe('?categoria=Eletr%C3%B4nicos');
+    expect(getProductNames()).toEqual([
+      'Mouse Simples com Fio',
+      'Caixinha de Som BT',
+    ]);
+    expect(
+      screen.queryByRole('region', { name: 'Mais buscados na semana' }),
+    ).not.toBeInTheDocument();
   });
 
   it('removes the search with its badge, keeping the category', async () => {
@@ -411,9 +562,10 @@ describe('ProductShowcase', () => {
 
     renderShowcase();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Não foi possível carregar os produtos',
-    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Não foi possível carregar os produtos');
+    // Mesmo painel de ponta a ponta da busca sem resultado.
+    expect(alert).toHaveClass('full-bleed');
 
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 
