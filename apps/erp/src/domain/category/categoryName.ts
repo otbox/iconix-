@@ -5,11 +5,12 @@ export function cleanCategoryName(name: string): string {
 }
 
 // Duas grafias são a mesma categoria quando só mudam acentos, maiúsculas ou
-// espaços: "Tenis" e "Tênis" não podem virar duas categorias.
+// espaços: "Tenis" e "Tênis" não podem virar duas categorias. O NFD separa o
+// acento da letra, e o replace tira as marcas de acento (U+0300 a U+036F).
 function comparableCategoryName(name: string): string {
   return cleanCategoryName(name)
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 }
 
