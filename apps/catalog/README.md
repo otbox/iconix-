@@ -28,6 +28,8 @@ Os filtros da vitrine ficam na URL (`/?categoria=Eletrônicos&busca=som`), para 
 
 Os chips de categoria seguem a ordem do Figma ("Todos", "Roupas", "Eletrônicos", "Bijuterias", "Relógios"), guardada em `features/products/placeholders/categoryOrder.ts`; as categorias fora dessa lista vêm depois, em ordem alfabética. É um dado provisório: quando a API de categorias informar a ordem de exibição (#92), o arquivo sai. O backend ainda não tem "Roupas", "Bijuterias" nem "Relógios", então os chips mostram só as categorias que vierem nos produtos.
 
+Sem filtro e sem busca, a vitrine fica como a tela "Catálogo de Produtos" do Figma: a faixa amarela da loja ("Loja Aberta • Entrega expressa na Grande Vitória" e "Hoje até 19h"), de ponta a ponta e, no celular, colada nos chips; o título "Destaques da Semana" com a contagem de itens; e, depois da grade, o card "Garantia Loja ES". Com uma categoria ou uma busca, os três somem. A faixa (`StoreStatusBanner`) e o card (`WarrantyCard`) ficam em `features/store/components` e leem os textos de `storeInfo.ts` (dados provisórios, ver abaixo).
+
 ## Design system
 
 O visual segue o protótipo "Loja ES" do Figma (exportado em PNG na pasta `material do apoio/figma` do grupo, fora deste repositório). Os tokens ficam em `src/index.css`, com os mesmos nomes do Figma (papéis de cor do Material 3):
@@ -90,7 +92,7 @@ src/
 │   ├── favorites/    # coração de favoritar (useFavoriteProduct), salvo no navegador
 │   ├── products/     # tipos, chamadas à API, hooks e componentes de produto
 │   │   └── placeholders/  # PROVISÓRIO: dados que o backend ainda não manda
-│   └── store/        # PROVISÓRIO: dados da loja (storeInfo.ts)
+│   └── store/        # faixa da loja e card de garantia; dados da loja PROVISÓRIOS (storeInfo.ts)
 ├── pages/            # uma pasta por página/rota; só junta as features
 └── services/         # cliente HTTP do backend
 ```
@@ -125,7 +127,8 @@ O coração sobre a foto do card (`FavoriteButton`, em `features/favorites`) mar
 O Figma mostra dados que o backend ainda não manda (hoje o `GET /api/v1/catalog/products` só tem id, name, category, sellingPrice, description e imageUrl). Para o catálogo já ficar igual ao Figma, esses dados vêm de módulos isolados, feitos para serem apagados:
 
 - **`features/products/placeholders/`**: `getProductExtras(produto)` devolve código de referência, coleção, estoque, preço original (promoção), destaques e galeria. Os produtos do Figma, cadastrados no ERP com o mesmo nome, recebem os valores das telas (`exampleProducts.ts`): Relógio Simples (#RL-065, Coleção Essencial), Caixinha de Som BT (#EL-099, de R$ 119,90, 3 destaques e galeria), Carregador Rápido (de R$ 49,90) e Casaco de Lã (#LJ-4491, esgotado). Os demais ficam em estoque, sem promoção e com uma referência derivada da categoria e do id. A promoção só aparece quando o preço original é maior que o `sellingPrice`, que continua sendo o preço real. `getMostSearchedProducts(produtos, n)` devolve os primeiros produtos da lista até existir um ranking de buscas. `sortCategories` (`categoryOrder.ts`) põe os chips de categoria na ordem do Figma até a API de categorias informar a ordem (#92).
-- **`features/store/storeInfo.ts`**: dados da loja num lugar só (horário de atendimento e de hoje, área de entrega, retirada, garantia, parcelas, "Estoque Central" e o aviso de novidades). Os textos seguem o Figma; o PO confirma e troca ali.
+- **`features/store/storeInfo.ts`**: dados da loja num lugar só (horário de atendimento e de hoje, área de entrega, retirada, garantia, parcelas, "Estoque Central" e o aviso de novidades). Os textos seguem o Figma; o PO confirma e troca ali. A faixa da vitrine mostra sempre "Loja Aberta" e "Hoje até 19h", mesmo com a loja fechada, até um endpoint da loja informar o status e o horário do dia.
+- **"Destaques da Semana"**: a vitrine sem filtro lista todos os produtos com esse título, porque o backend ainda não marca os produtos em destaque (ex.: `isFeatured`).
 
 Cada uso nos componentes leva o comentário `// Dado provisório` (procure com `grep -rn "Dado provisório" src`). Quando o backend mandar um campo, ele entra no `CatalogProduct` (`types.ts`), `getProductExtras` passa a ler o campo e o exemplo sai de `exampleProducts.ts`. Quando todos chegarem, apague a pasta `placeholders/` e troque cada uso pela leitura direta do produto.
 
