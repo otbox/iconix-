@@ -1,26 +1,7 @@
-// Prefixo que o dev server do Vite repassa para o backend real (ver
-// `server.proxy` em vite.config.ts).
-const DEV_PROXY_PATH = '/backend';
+import { resolveBackendBaseUrl } from './backendBaseUrl.js';
 
-type BackendBaseUrlOptions = {
-  isDev: boolean;
-  configuredUrl: string | undefined;
-};
-
-// Mesmo padrão do ERP: no desenvolvimento as chamadas passam pelo proxy do
-// Vite; no build de produção (o catálogo publicado, aberto pelo link do
-// WhatsApp) não existe servidor Vite, então o front chama o backend direto
-// pela URL de VITE_API_URL (o backend precisa liberar o endereço do catálogo
-// em CORS_ORIGINS). Sem a variável, continua usando /backend, o que só
-// funciona se a hospedagem repassar esse caminho para o backend.
-export function resolveBackendBaseUrl({
-  isDev,
-  configuredUrl,
-}: BackendBaseUrlOptions): string {
-  if (isDev || !configuredUrl) return DEV_PROXY_PATH;
-  return configuredUrl.replace(/\/$/, '');
-}
-
+// Proxy do Vite em desenvolvimento, VITE_API_URL no build de produção (regras
+// em backendBaseUrl.ts).
 export const BACKEND_BASE_PATH = resolveBackendBaseUrl({
   isDev: import.meta.env.DEV,
   configuredUrl: import.meta.env.VITE_API_URL,

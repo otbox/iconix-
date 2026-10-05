@@ -83,6 +83,9 @@ De onde a chamada sai depende do ambiente (mesmo padrão do ERP):
 
 - **Desenvolvimento:** o prefixo `/backend` e o proxy do Vite (`vite.config.ts`) levam a chamada até `VITE_API_URL`, sem problema de CORS.
 - **Build de produção** (o catálogo publicado): o front chama direto a URL de `VITE_API_URL`, definida na hora do build. O backend precisa liberar o endereço do catálogo em `CORS_ORIGINS`. Sem a variável, o build continua chamando `/backend`, que só funciona se a hospedagem repassar esse caminho para o backend.
+- **Preview local do build** (`pnpm --filter catalog preview`, porta 4173): se a `VITE_API_URL` apontar para esta máquina (`localhost`, `127.0.0.1`), como a do `.env.example`, o build também continua chamando `/backend`, e o preview repassa esse caminho para o backend com o mesmo proxy do dev server. Chamar direto não funcionaria: o backend só libera no CORS as portas do dev server, e no celular `localhost` seria o próprio aparelho. Nesse caso, e quando a variável falta, o build avisa no terminal.
+
+As regras ficam em `src/services/backendBaseUrl.ts`, usado pelo `backendApi.ts` e pelo `vite.config.ts`.
 
 ## Scripts
 
@@ -90,4 +93,5 @@ De onde a chamada sai depende do ambiente (mesmo padrão do ERP):
 pnpm --filter catalog test   # testes (Vitest + Testing Library)
 pnpm --filter catalog lint   # oxlint
 pnpm --filter catalog build  # checagem de tipos + build de produção
+pnpm --filter catalog preview # serve o build em http://localhost:4173
 ```
