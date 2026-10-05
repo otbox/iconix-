@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchCategories } from '../../../infrastructure/api/categoryApi.js';
 import {
   createProduct,
   fetchProducts,
@@ -13,6 +14,11 @@ vi.mock('../../../infrastructure/api/productApi.js', () => ({
   createProduct: vi.fn(),
 }));
 
+vi.mock('../../../infrastructure/api/categoryApi.js', () => ({
+  fetchCategories: vi.fn(),
+  createCategory: vi.fn(),
+}));
+
 // O jsdom não decodifica imagens: a foto passa como veio.
 vi.mock('../../components/ProductModal/productImage.js', async (original) => ({
   ...(await original<
@@ -23,6 +29,7 @@ vi.mock('../../components/ProductModal/productImage.js', async (original) => ({
 
 beforeEach(() => {
   vi.mocked(fetchProducts).mockReset().mockResolvedValue([]);
+  vi.mocked(fetchCategories).mockReset().mockResolvedValue(['Alimentos']);
   vi.mocked(createProduct)
     .mockReset()
     .mockResolvedValue({} as never);

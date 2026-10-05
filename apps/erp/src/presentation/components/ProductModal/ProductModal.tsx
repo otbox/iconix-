@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useCreateProduct } from '../../../application/product/useCreateProduct.js';
-import {
-  PRODUCT_CATEGORIES,
-  type ProductCategory,
-} from '../../../domain/product/product.types.js';
+import { CategoryField } from './CategoryField.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
 import { parsePriceToCents } from './priceInput.js';
@@ -77,7 +74,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   const formErrorRef = useRef<HTMLDivElement>(null);
 
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<ProductCategory | ''>('');
+  const [category, setCategory] = useState('');
   const [sellingPrice, setSellingPrice] = useState('');
   const [costPrice, setCostPrice] = useState('');
   const [description, setDescription] = useState('');
@@ -263,7 +260,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
 
     const ok = await create({
       name: name.trim(),
-      category: category as ProductCategory,
+      category,
       sellingPrice: sellingCents,
       costPrice: costPrice.trim() ? parsePriceToCents(costPrice) : undefined,
       description: description.trim() || undefined,
@@ -456,34 +453,13 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
               <FieldError field="name" message={fieldErrors.name} />
             </div>
 
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-category">
-                Categoria <span className={styles.required}>*</span>
-              </label>
-              <select
-                id="product-category"
-                className={`${styles.select}${fieldErrors.category ? ` ${styles.error}` : ''}`}
-                value={category}
-                onChange={(e) =>
-                  changeField(
-                    'category',
-                    e.target.value as ProductCategory,
-                    setCategory,
-                  )
-                }
-                {...errorAttributes('category')}
-              >
-                <option value="" disabled>
-                  Selecione...
-                </option>
-                {PRODUCT_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-              <FieldError field="category" message={fieldErrors.category} />
-            </div>
+            <CategoryField
+              id={FIELD_FOCUS_IDS.category}
+              value={category}
+              onChange={(value) => changeField('category', value, setCategory)}
+              error={fieldErrors.category}
+              errorId={errorIdOf('category')}
+            />
           </div>
 
           {/* Preços */}

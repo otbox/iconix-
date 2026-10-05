@@ -47,6 +47,21 @@ describe('describeProductSaveError', () => {
     ).toContain('os campos Nome, Categoria e Preço de custo');
   });
 
+  it('diz qual categoria o servidor recusou e pede outra da lista', () => {
+    const message = describeProductSaveError(
+      backendError(
+        400,
+        'category deve ser uma das seguintes opções: Alimentos, Bebidas',
+      ),
+      FALLBACK,
+      'Tênis',
+    );
+
+    expect(message).toBe(
+      'A categoria "Tênis" ainda não está disponível no servidor. Escolha outra categoria da lista para salvar o produto.',
+    );
+  });
+
   it('não repete o texto do backend quando o 400 não cita um campo conhecido', () => {
     const message = describeProductSaveError(
       backendError(400, 'property foo should not exist'),

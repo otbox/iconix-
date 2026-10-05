@@ -178,9 +178,13 @@
 }
 
 /* ── Campos ── */
+/* O select fica da largura da sua opção mais longa: com 1fr puro, uma
+   categoria de nome comprido alargaria a coluna e empurraria o formulário
+   para fora do modal. Com o mínimo 0, as colunas ficam iguais e o select
+   corta o nome. */
 .row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
 

@@ -1,10 +1,9 @@
-import type { ProductCategory } from '../../../domain/product/product.types.js';
 import { MAX_PRICE_CENTS, parsePriceToCents } from './priceInput.js';
 
 export interface ProductFormValues {
   image: File | null;
   name: string;
-  category: ProductCategory | '';
+  category: string; // vazio enquanto nenhuma foi escolhida
   sellingPrice: string;
   costPrice: string;
 }

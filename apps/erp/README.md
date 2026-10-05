@@ -40,7 +40,7 @@ A página `/produtos` lista os produtos (`GET /api/v1/products`) e cadastra pelo
 | Campo | Regra |
 | --- | --- |
 | `name` | Obrigatório, até 150 caracteres |
-| `category` | Obrigatória; uma das categorias fixas (`PRODUCT_CATEGORIES`, em `src/domain/product/product.types.ts`) |
+| `category` | Obrigatória; o nome de uma categoria que o backend aceita (veja "Categorias" abaixo) |
 | `sellingPrice` | Obrigatório, inteiro em centavos maior que zero e até 2.147.483.647 (R$ 21.474.836,47) |
 | `costPrice` | Opcional, inteiro em centavos de zero a 2.147.483.647; vazio é omitido |
 | `description` | Opcional, até 2.000 caracteres; recomendada no formulário porque aparece no catálogo |
@@ -49,6 +49,14 @@ A página `/produtos` lista os produtos (`GET /api/v1/products`) e cadastra pelo
 O formulário confere tudo isso antes de enviar. O limite dos preços vem do inteiro de 32 bits do banco: acima dele, o backend responde com erro 500 em vez de recusar o valor. Fotos grandes, ou em outro formato que o navegador abra, são reduzidas e convertidas para JPEG antes do envio. As recusas do backend (400, 413 e 415) viram mensagens próprias em português; o texto cru dele não aparece na tela.
 
 `barcode` e o antigo campo `price` não são enviados. Produtos novos ficam ativos no catálogo por padrão.
+
+### Categorias
+
+O campo Categoria do formulário carrega a lista de `GET /api/v1/categories`, em ordem alfabética. A última opção, "+ Nova categoria", abre um campo para o nome: "Criar categoria" (ou Enter) cria pela API (`POST /api/v1/categories`) e já deixa a categoria selecionada; Esc ou "Cancelar" desiste só da categoria nova. Antes de criar, o formulário confere se o nome já existe com outra grafia, ignorando acentos, maiúsculas e espaços ("Tenis" = "Tênis"), e sugere a existente.
+
+Contrato esperado da task #92 ("[Back] Cadastro de categorias no backend"): `GET` devolve `[{ "id": "...", "name": "Tênis" }]`; `POST` recebe `{ "name": "Tênis" }` em JSON e devolve `{ "id", "name" }` com 201, ou 409 quando o nome já existe com outra grafia. O produto continua levando o nome da categoria no campo `category`.
+
+**Provisório até a #92:** o backend ainda não tem essas rotas. Enquanto elas respondem 404, `src/infrastructure/api/categoryApi.ts` usa a lista fixa que o cadastro de produto aceita hoje (a mesma de `apps/backend/src/common/constants/product-categories.constant.ts`) e guarda as categorias criadas só no navegador (`localStorage`). O backend recusa um produto com uma categoria criada assim: o formulário avisa que a categoria ainda não está disponível no servidor e pede outra da lista, sem perder o que foi preenchido. Quando a #92 entrar, o 404 deixa de acontecer, as categorias guardadas no navegador deixam de aparecer e o trecho provisório do adaptador pode ser apagado.
 
 ## Backend hospedado futuramente
 
