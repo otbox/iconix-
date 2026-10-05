@@ -501,10 +501,11 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             </div>
           </div>
 
-          {/* Descrição */}
+          {/* Descrição: não é obrigatória para o backend, mas é o que o
+              cliente lê no catálogo para decidir. */}
           <div className={styles.field}>
             <label className={styles.label} htmlFor="product-description">
-              Descrição
+              Descrição <span className={styles.labelNote}>(recomendada)</span>
             </label>
             <textarea
               id="product-description"
@@ -513,7 +514,12 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
               maxLength={2000}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              aria-describedby="product-description-hint"
             />
+            <span id="product-description-hint" className={styles.fieldHint}>
+              O cliente vê a descrição no catálogo. Conte o que ajuda na
+              escolha, como tamanho, sabor ou material.
+            </span>
           </div>
 
           {/* Nota informativa — status só editável após criação */}

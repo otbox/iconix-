@@ -208,6 +208,11 @@
   font-size: 0.75rem;
 }
 
+.labelNote {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
 .input,
 .select,
 .textarea {

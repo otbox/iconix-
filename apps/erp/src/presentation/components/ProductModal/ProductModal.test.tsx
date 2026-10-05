@@ -545,3 +545,15 @@ describe('ProductModal — erro some ao corrigir', () => {
     expect(screen.queryByText('Escolha a categoria')).not.toBeInTheDocument();
   });
 });
+
+describe('ProductModal — descrição', () => {
+  it('é recomendada e explica que aparece no catálogo', () => {
+    renderModal();
+
+    expect(
+      screen.getByLabelText('Descrição (recomendada)'),
+    ).toHaveAccessibleDescription(
+      expect.stringContaining('O cliente vê a descrição no catálogo'),
+    );
+  });
+});
