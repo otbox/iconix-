@@ -132,6 +132,33 @@ describe('ProductModal — edição', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('trocar a categoria envia só a categoria escolhida', async () => {
+    const { user } = await renderEdit();
+
+    await user.selectOptions(screen.getByLabelText(/Categoria/), 'Bebidas');
+    await user.click(getSave());
+
+    expect(updateProduct).toHaveBeenCalledWith(PRODUCT.id, {
+      category: 'Bebidas',
+    });
+  });
+
+  it('mantém escolhida a categoria antiga fora da lista e não a reenvia', async () => {
+    const { user } = await renderEdit({ ...PRODUCT, category: 'Antiga' });
+    expect(screen.getByLabelText(/Categoria/)).toHaveValue('Antiga');
+
+    const sellingPrice = screen.getByLabelText(/Preço de venda/);
+    await user.clear(sellingPrice);
+    await user.type(sellingPrice, '24,90');
+    await user.click(getSave());
+
+    // Reenviar a categoria que o backend não aceita mais impediria salvar
+    // o preço.
+    expect(updateProduct).toHaveBeenCalledWith(PRODUCT.id, {
+      sellingPrice: 2490,
+    });
+  });
+
   it('desligar "Aparece no catálogo" envia isActiveInCatalog falso', async () => {
     const { user } = await renderEdit();
     const catalogSwitch = getCatalogSwitch();
