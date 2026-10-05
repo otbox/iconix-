@@ -161,9 +161,10 @@ function IconImage() {
 
 interface ProductRowProps {
   product: Product;
+  onEdit: (product: Product) => void;
 }
 
-function ProductRow({ product }: ProductRowProps) {
+function ProductRow({ product, onEdit }: ProductRowProps) {
   return (
     <tr className={styles.tableRow}>
       <td className={styles.checkboxCell}>
@@ -241,9 +242,11 @@ function ProductRow({ product }: ProductRowProps) {
       <td>
         <div className={styles.actions}>
           <button
+            type="button"
             className={styles.actionBtn}
             title="Editar"
             aria-label="Editar produto"
+            onClick={() => onEdit(product)}
           >
             <IconEdit />
           </button>
@@ -263,10 +266,34 @@ function ProductRow({ product }: ProductRowProps) {
 export function ProductsPage() {
   const { products, loading, error, refetch } = useProducts();
   const [showModal, setShowModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
+
+  function openCreateModal() {
+    setEditingProduct(null);
+    setShowModal(true);
+  }
+
+  function openEditModal(product: Product) {
+    setEditingProduct(product);
+    setShowModal(true);
+  }
+
+  function closeModal() {
+    setShowModal(false);
+    setEditingProduct(null);
+  }
+
+  function handleModalSuccess(message?: string) {
+    refetch();
+    if (message) {
+      setSuccessMessage(message);
+    }
+  }
 
   const categories = useMemo(
     () => Array.from(new Set(products.map((p) => p.category))).sort(),
@@ -401,15 +428,26 @@ export function ProductsPage() {
             </svg>
             Reajuste em Lote
           </button>
-          <button
-            className={styles.btnPrimary}
-            onClick={() => setShowModal(true)}
-          >
+          <button className={styles.btnPrimary} onClick={openCreateModal}>
             <IconPlus />
             Novo Produto [F6]
           </button>
         </div>
       </div>
+
+      {successMessage && (
+        <div className={styles.successBanner} role="status">
+          <span>{successMessage}</span>
+          <button
+            type="button"
+            className={styles.successDismiss}
+            aria-label="Fechar mensagem"
+            onClick={() => setSuccessMessage(null)}
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* ── Cards de alerta ── */}
       <div className={styles.alertCards}>
@@ -548,7 +586,11 @@ export function ProductsPage() {
             {!loading &&
               !error &&
               pageItems.map((product) => (
-                <ProductRow key={product.id} product={product} />
+                <ProductRow
+                  key={product.id}
+                  product={product}
+                  onEdit={openEditModal}
+                />
               ))}
           </tbody>
         </table>
@@ -606,7 +648,11 @@ export function ProductsPage() {
 
       {/* ── Modal ── */}
       {showModal && (
-        <ProductModal onClose={() => setShowModal(false)} onSuccess={refetch} />
+        <ProductModal
+          product={editingProduct ?? undefined}
+          onClose={closeModal}
+          onSuccess={handleModalSuccess}
+        />
       )}
     </div>
   );

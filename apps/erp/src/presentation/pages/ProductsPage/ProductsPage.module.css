@@ -96,6 +96,35 @@
   background: var(--color-primary-hover);
 }
 
+/* ── Feedback de sucesso ── */
+.successBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.successDismiss {
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 2px 4px;
+  opacity: 0.7;
+}
+
+.successDismiss:hover {
+  opacity: 1;
+}
+
 /* ── Cards de alerta ── */
 .alertCards {
   display: grid;

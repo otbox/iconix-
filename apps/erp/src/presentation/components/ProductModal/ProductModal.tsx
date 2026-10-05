@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCreateProduct } from '../../../application/product/useCreateProduct.js';
+import { useUpdateProduct } from '../../../application/product/useUpdateProduct.js';
 import {
   PRODUCT_CATEGORIES,
+  type Product,
   type ProductCategory,
 } from '../../../domain/product/product.types.js';
 import styles from './ProductModal.module.css';
 
 interface ProductModalProps {
+  product?: Product;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (message?: string) => void;
 }
 
 function toCents(value: string): number {
@@ -16,17 +19,40 @@ function toCents(value: string): number {
   return isNaN(num) ? 0 : Math.round(num * 100);
 }
 
-export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
-  const { create, loading, error } = useCreateProduct();
+function centsToInput(cents: number): string {
+  return (cents / 100).toFixed(2);
+}
+
+export function ProductModal({
+  product,
+  onClose,
+  onSuccess,
+}: ProductModalProps) {
+  const isEdit = Boolean(product);
+  const { create, loading: creating, error: createError } = useCreateProduct();
+  const { update, loading: updating, error: updateError } = useUpdateProduct();
+  const loading = creating || updating;
+  const error = isEdit ? updateError : createError;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState<ProductCategory | ''>('');
-  const [sellingPrice, setSellingPrice] = useState('');
-  const [costPrice, setCostPrice] = useState('');
-  const [description, setDescription] = useState('');
+  const [name, setName] = useState(product?.name ?? '');
+  const [category, setCategory] = useState<ProductCategory | ''>(
+    product?.category ?? '',
+  );
+  const [sellingPrice, setSellingPrice] = useState(
+    product ? centsToInput(product.sellingPrice) : '',
+  );
+  const [costPrice, setCostPrice] = useState(
+    product ? centsToInput(product.costPrice) : '',
+  );
+  const [description, setDescription] = useState(product?.description ?? '');
   const [image, setImage] = useState<File | null>(null);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(
+    product?.imageUrl ?? null,
+  );
+  const [isActiveInCatalog, setIsActiveInCatalog] = useState(
+    product?.isActiveInCatalog ?? true,
+  );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -50,14 +76,34 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     if (!category) errors.category = 'Categoria é obrigatória';
     if (!sellingPrice || toCents(sellingPrice) <= 0)
       errors.sellingPrice = 'Informe um preço de venda válido';
-    if (!image) errors.image = 'Imagem é obrigatória';
+    if (!isEdit && !image) errors.image = 'Imagem é obrigatória';
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!validate() || !image || !category) return;
+    if (!validate() || !category) return;
+
+    if (isEdit && product) {
+      const ok = await update(product.id, {
+        name: name.trim(),
+        category: category as ProductCategory,
+        sellingPrice: toCents(sellingPrice),
+        costPrice: costPrice ? toCents(costPrice) : 0,
+        description: description.trim(),
+        isActiveInCatalog,
+        image: image ?? undefined,
+      });
+
+      if (ok) {
+        onSuccess('Produto atualizado');
+        onClose();
+      }
+      return;
+    }
+
+    if (!image) return;
 
     const ok = await create({
       name: name.trim(),
@@ -85,10 +131,9 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
         aria-modal="true"
         aria-labelledby="modal-title"
       >
-        {/* Header */}
         <div className={styles.modalHeader}>
           <h2 className={styles.modalTitle} id="modal-title">
-            Novo Produto
+            {isEdit ? 'Editar produto' : 'Novo Produto'}
           </h2>
           <button
             className={styles.closeBtn}
@@ -99,13 +144,11 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
           </button>
         </div>
 
-        {/* Body */}
         <form
           className={styles.modalBody}
           onSubmit={handleSubmit}
           id="product-form"
         >
-          {/* Upload de imagem */}
           <div className={styles.imageUpload}>
             <div
               className={styles.imagePreview}
@@ -134,9 +177,19 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
               )}
             </div>
             <div className={styles.imageInfo}>
-              <span className={styles.imageLabel}>Foto do produto</span>
+              <span className={styles.imageLabel}>
+                Foto do produto
+                {!isEdit && (
+                  <>
+                    {' '}
+                    <span className={styles.required}>*</span>
+                  </>
+                )}
+              </span>
               <span className={styles.imageHint}>
-                JPG, PNG ou WEBP · máx. 5 MB
+                {isEdit
+                  ? 'Opcional — sem foto nova, permanece a atual · JPG, PNG ou WEBP'
+                  : 'JPG, PNG ou WEBP · máx. 5 MB'}
               </span>
               {fieldErrors.image && (
                 <span
@@ -164,7 +217,9 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                   <polyline points="17 8 12 3 7 8" />
                   <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
-                {image ? 'Trocar imagem' : 'Selecionar imagem'}
+                {image || imagePreviewUrl
+                  ? 'Trocar imagem'
+                  : 'Selecionar imagem'}
               </button>
               <input
                 ref={fileInputRef}
@@ -176,7 +231,6 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             </div>
           </div>
 
-          {/* Nome + Categoria */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.label} htmlFor="product-name">
@@ -231,7 +285,6 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             </div>
           </div>
 
-          {/* Preços */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.label} htmlFor="product-selling-price">
@@ -285,7 +338,6 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             </div>
           </div>
 
-          {/* Descrição */}
           <div className={styles.field}>
             <label className={styles.label} htmlFor="product-description">
               Descrição
@@ -300,31 +352,48 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             />
           </div>
 
-          {/* Nota informativa — status só editável após criação */}
-          <div className={styles.infoNote}>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            Produto criado como <strong>ativo</strong> por padrão. O status pode
-            ser alterado após o cadastro.
-          </div>
+          {isEdit ? (
+            <div className={styles.toggleRow}>
+              <div className={styles.toggleLabel}>
+                <span className={styles.toggleTitle}>Aparece no catálogo</span>
+                <span className={styles.toggleDesc}>
+                  Quando desligado, o produto fica oculto no catálogo público
+                </span>
+              </div>
+              <label className={styles.toggle}>
+                <input
+                  type="checkbox"
+                  checked={isActiveInCatalog}
+                  onChange={(e) => setIsActiveInCatalog(e.target.checked)}
+                  aria-label="Aparece no catálogo"
+                />
+                <span className={styles.toggleSlider} />
+              </label>
+            </div>
+          ) : (
+            <div className={styles.infoNote}>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              Produto criado como <strong>ativo</strong> por padrão. O status
+              pode ser alterado após o cadastro.
+            </div>
+          )}
 
-          {/* Erro global */}
           {error && <div className={styles.formError}>{error}</div>}
         </form>
 
-        {/* Footer */}
         <div className={styles.modalFooter}>
           <button type="button" className={styles.cancelBtn} onClick={onClose}>
             Cancelar

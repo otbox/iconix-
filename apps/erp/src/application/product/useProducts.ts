@@ -18,7 +18,13 @@ export function useProducts(): UseProductsResult {
     setLoading(true);
     setError(null);
     fetchProducts()
-      .then(setProducts)
+      .then((data) => {
+        const sorted = [...data].sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        );
+        setProducts(sorted);
+      })
       .catch(() => setError('Não foi possível carregar os produtos.'))
       .finally(() => setLoading(false));
   }, []);
