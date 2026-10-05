@@ -12,6 +12,9 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
+  /* Sem espaço para título e botões lado a lado, os botões descem de linha
+     em vez de sair da tela. Com espaço (computador), nada muda. */
+  flex-wrap: wrap;
 }
 
 .headerLeft {
@@ -644,4 +647,27 @@
   height: 16px;
   accent-color: var(--color-primary);
   cursor: pointer;
+}
+
+/* ── Celular ── */
+/* Só o cabeçalho é tratado aqui; cartões, filtros e tabela no celular são
+   da listagem (#118). */
+@media (max-width: 767px) {
+  .headerActions {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    width: 100%;
+  }
+
+  .btnPrimary,
+  .btnSecondary {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: var(--touch-target-min);
+  }
+
+  /* Atalho de teclado não serve no celular. */
+  .shortcutHint {
+    display: none;
+  }
 }

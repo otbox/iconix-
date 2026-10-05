@@ -406,7 +406,11 @@ export function ProductsPage() {
             onClick={() => setShowModal(true)}
           >
             <IconPlus />
-            Novo Produto [F6]
+            {/* Um único item do flex, para o espaço antes do atalho continuar
+                o mesmo do texto corrido no computador. */}
+            <span>
+              Novo Produto<span className={styles.shortcutHint}> [F6]</span>
+            </span>
           </button>
         </div>
       </div>
