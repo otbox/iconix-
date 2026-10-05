@@ -268,20 +268,25 @@ describe('ProductModal — foto do produto', () => {
       }),
     );
     const { user, container } = renderModal();
+    // A região de status já existe, vazia, antes da foto: o leitor de tela
+    // só anuncia a mudança de texto de uma região que ele já conhece.
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
     await user.type(screen.getByLabelText(/Nome/), 'Café');
     await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
     await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
     const photo = new File(['foto'], 'foto.jpg', { type: 'image/jpeg' });
     await user.upload(getFileInputs(container).camera, photo);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Preparando a foto');
+    expect(status).toHaveTextContent('Preparando a foto');
     const submit = screen.getByRole('button', { name: /Salvar produto/ });
     expect(submit).toBeDisabled();
 
     await act(async () => finishPreparing(photo));
 
     expect(submit).toBeEnabled();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('Foto pronta.');
   });
 
   it('avisa, antes do envio, quando o arquivo escolhido não é uma foto', async () => {
@@ -331,6 +336,8 @@ describe('ProductModal — foto do produto', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       UNREADABLE_IMAGE_MESSAGE,
     );
+    // "Foto pronta." da foto anterior não pode ficar valendo.
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(
       screen.queryByRole('img', { name: previewName }),
     ).not.toBeInTheDocument();

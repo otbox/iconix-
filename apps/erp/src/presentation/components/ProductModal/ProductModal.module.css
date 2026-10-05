@@ -134,6 +134,12 @@
   color: var(--color-text-muted);
 }
 
+/* Vazia, a região de status sai do fluxo para não somar um espaço do gap,
+   mas continua na árvore de acessibilidade (display: none a tiraria). */
+.imageStatus:empty {
+  position: absolute;
+}
+
 .imageActions {
   display: flex;
   flex-wrap: wrap;

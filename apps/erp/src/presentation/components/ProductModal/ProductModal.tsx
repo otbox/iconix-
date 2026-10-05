@@ -33,6 +33,15 @@ const FIELD_FOCUS_IDS = {
 type ProductFormField = keyof typeof FIELD_FOCUS_IDS;
 type FieldErrors = Partial<Record<ProductFormField, string>>;
 
+// O que a região de status diz sobre a foto. A recusa não entra aqui: ela
+// vai pelo alerta do campo.
+type ImageStatus = 'idle' | 'preparing' | 'ready';
+const IMAGE_STATUS_TEXT: Record<ImageStatus, string> = {
+  idle: '',
+  preparing: 'Preparando a foto...',
+  ready: 'Foto pronta.',
+};
+
 export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   const { create, loading, error } = useCreateProduct();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -47,7 +56,8 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   const [description, setDescription] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
-  const [preparingImage, setPreparingImage] = useState(false);
+  const [imageStatus, setImageStatus] = useState<ImageStatus>('idle');
+  const preparingImage = imageStatus === 'preparing';
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   // URL da prévia atual, para liberá-la ao trocar de foto ou ao fechar.
   const previewUrlRef = useRef<string | null>(null);
@@ -104,13 +114,14 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     if (!file) return;
 
     const request = ++imageRequestRef.current;
-    setPreparingImage(true);
+    setImageStatus('preparing');
     try {
       const prepared = await prepareProductImage(file);
       if (request !== imageRequestRef.current) return;
       setImage(prepared);
       showPreview(prepared);
       setFieldErrors((prev) => ({ ...prev, image: undefined }));
+      setImageStatus('ready');
     } catch (err) {
       if (request !== imageRequestRef.current) return;
       // A foto recusada não fica como escolhida: a prévia some e o aviso
@@ -124,8 +135,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             ? err.message
             : UNREADABLE_IMAGE_MESSAGE,
       }));
-    } finally {
-      if (request === imageRequestRef.current) setPreparingImage(false);
+      setImageStatus('idle');
     }
   }
 
@@ -242,11 +252,15 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
               <span className={styles.imageHint}>
                 JPG, PNG ou WEBP · fotos grandes são reduzidas
               </span>
-              {preparingImage && (
-                <span className={styles.imageHint} role="status">
-                  Preparando a foto...
-                </span>
-              )}
+              {/* A região fica sempre na página e só o texto muda: leitores
+                  de tela (o VoiceOver do iPhone, sobretudo) costumam calar
+                  uma região que já entra preenchida ou que some. */}
+              <span
+                className={`${styles.imageHint} ${styles.imageStatus}`}
+                role="status"
+              >
+                {IMAGE_STATUS_TEXT[imageStatus]}
+              </span>
               {/* A foto é conferida assim que escolhida, sem esperar o envio:
                   o alerta avisa o leitor de tela na hora. */}
               {fieldErrors.image && (
