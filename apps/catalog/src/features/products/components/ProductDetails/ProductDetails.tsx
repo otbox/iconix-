@@ -1,3 +1,5 @@
+import { ShareButton } from '../../../../components/ShareButton/ShareButton.js';
+import { getProductDetailsPath } from '../../../../routePaths.js';
 import { formatPriceInCents } from '../../formatPrice.js';
 import type { CatalogProduct } from '../../types.js';
 import { BackToShowcaseLink } from '../BackToShowcaseLink/BackToShowcaseLink.js';
@@ -9,12 +11,24 @@ type ProductDetailsProps = {
 };
 
 export function ProductDetails({ product }: ProductDetailsProps) {
+  // Também é o título compartilhado, igual ao que a barra do celular usa.
+  const pageTitle = `${product.name} | Loja ES`;
+
   return (
     <article className={styles.details}>
       {/* O React 19 move este <title> para o <head>: a aba mostra o produto. */}
-      <title>{`${product.name} | Loja ES`}</title>
+      <title>{pageTitle}</title>
 
-      <BackToShowcaseLink className={styles.backLink} />
+      <div className={styles.topRow}>
+        <BackToShowcaseLink />
+        <ShareButton
+          label="Compartilhar produto"
+          getShareData={() => ({
+            title: pageTitle,
+            url: `${window.location.origin}${getProductDetailsPath(product.id)}`,
+          })}
+        />
+      </div>
 
       <div className={styles.layout}>
         <ProductImage
@@ -52,7 +66,9 @@ export function ProductDetailsSkeleton() {
       <p role="status" className="visually-hidden">
         Carregando produto…
       </p>
-      <BackToShowcaseLink className={styles.backLink} />
+      <div className={styles.topRow}>
+        <BackToShowcaseLink />
+      </div>
       <div className={styles.layout} aria-hidden="true">
         <div className={`${styles.image} ${styles.skeletonBlock}`} />
         <div className={styles.info}>

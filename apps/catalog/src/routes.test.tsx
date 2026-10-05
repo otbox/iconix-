@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -205,6 +205,23 @@ describe('routes', () => {
     expect(screen.getAllByRole('link', { name: 'Vitrine' })).not.toHaveLength(
       0,
     );
+    expect(
+      screen.getByRole('button', { name: 'Compartilhar produto' }),
+    ).toBeInTheDocument();
+  });
+
+  it('offers to share a loaded product, as in the Figma', async () => {
+    mockCatalog([coat]);
+
+    renderAt(`/produtos/${coat.id}`);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: coat.name }),
+    ).toBeInTheDocument();
+    // Um na barra do celular e outro na linha de cima do computador (CSS).
+    expect(
+      screen.getAllByRole('button', { name: 'Compartilhar produto' }),
+    ).toHaveLength(2);
   });
 
   it('counts different products in the navigation, not the quantities', async () => {
@@ -245,6 +262,29 @@ describe('routes', () => {
     expect(
       screen.getByRole('link', { name: 'Carrinho, 2 itens' }),
     ).toBeInTheDocument();
+  });
+
+  it('shares the product page from the mobile bar, without the query', async () => {
+    const user = userEvent.setup();
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', {
+      value: share,
+      configurable: true,
+    });
+    mockCatalog([coat]);
+    renderAt(`/produtos/${coat.id}?origem=whatsapp`);
+    await screen.findByRole('heading', { level: 1, name: coat.name });
+
+    await user.click(
+      within(screen.getByRole('banner')).getByRole('button', {
+        name: 'Compartilhar produto',
+      }),
+    );
+
+    expect(share).toHaveBeenCalledWith({
+      title: `${coat.name} | Loja ES`,
+      url: `${window.location.origin}/produtos/${coat.id}`,
+    });
   });
 
   it('marks only the current page as active in the navigation', () => {

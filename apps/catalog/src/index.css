@@ -122,6 +122,8 @@
   --cart-thumbnail-size: 4.5rem;
   /* Largura máxima dos botões empilhados nas mensagens da vitrine. */
   --actions-max-width: 20rem;
+  /* Largura das caixas que abrem sobre a página (ex.: "Copie o link"). */
+  --popover-width: 18rem;
   --bottom-navigation-height: 4rem;
   /* Altura do header grudado no topo: 2 linhas no celular (marca + busca). */
   --header-height: 8.25rem;

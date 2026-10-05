@@ -39,7 +39,14 @@ Nos CSS Modules, use só os tokens, nunca cores ou tamanhos soltos.
 
 Layout responsivo: abaixo de 1024px a navegação principal é a barra de abas fixa no rodapé (como no Figma); a partir de 1024px ela sobe para o header, ao lado da busca.
 
-A exceção são as telas de detalhe (hoje, a página do produto): no celular elas trocam o header pela barra do Figma ("← Vitrine | Detalhes do produto | perfil") e ficam sem a barra de abas. Para uma rota nova ter essa barra, basta declarar `handle: { detailsBarTitle: '...' }` nela (tipo em `src/routeHandle.ts`); o `AppLayout` lê esse valor com `useMatches`. No computador continua o header normal.
+A exceção são as telas de detalhe (hoje, a página do produto): no celular elas trocam o header pela barra do Figma ("← Vitrine | Detalhes do produto | compartilhar | perfil") e ficam sem a barra de abas. Para uma rota nova ter essa barra, basta declarar `handle: { detailsBarTitle: '...' }` nela (tipo em `src/routeHandle.ts`); o `AppLayout` lê esse valor com `useMatches`. No computador continua o header normal. Abaixo de 390px (inclusive nos 375px do Figma) o título da barra fica menor e, em 320px, quebra em até duas linhas em vez de ser cortado.
+
+## Compartilhar o produto
+
+O botão de compartilhar (`components/ShareButton`) fica na barra de detalhe do celular e, no computador, ao lado do "← Vitrine" da página do produto. Ele compartilha o endereço do produto (origem do site + `/produtos/<id>`, sem a query) com o título da aba, em três níveis (`shareLink.ts`): o compartilhamento do próprio celular (`navigator.share`); se o navegador não tiver, copia o link e mostra "Link copiado"; se nem isso funcionar, abre uma caixa com o link para copiar à mão, que fecha no X, no Esc ou num novo toque no botão. Cancelar o compartilhamento não mostra erro.
+
+- Compartilhar e copiar só funcionam em HTTPS (ou `localhost`). No celular, confira com o catálogo publicado.
+- Quem abre o link cai direto em `/produtos/<id>`: a hospedagem precisa devolver o `index.html` para qualquer caminho (fallback de SPA), senão dá 404 antes de o React carregar.
 
 ## Prévia do link compartilhado e ícones
 
