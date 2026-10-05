@@ -4,6 +4,8 @@ import {
   PRODUCT_CATEGORIES,
   type ProductCategory,
 } from '../../../domain/product/product.types.js';
+import { keepTabInside } from './keepTabInside.js';
+import { parsePriceToCents } from './priceInput.js';
 import styles from './ProductModal.module.css';
 
 interface ProductModalProps {
@@ -11,14 +13,25 @@ interface ProductModalProps {
   onSuccess: () => void;
 }
 
-function toCents(value: string): number {
-  const num = parseFloat(value.replace(',', '.'));
-  return isNaN(num) ? 0 : Math.round(num * 100);
-}
+// Campos validados, na ordem em que aparecem na tela, com o elemento que
+// recebe o foco quando o campo tem erro. A imagem não tem campo visível: o
+// foco vai para o botão que a escolhe.
+const FIELD_FOCUS_IDS = {
+  image: 'product-image-button',
+  name: 'product-name',
+  category: 'product-category',
+  sellingPrice: 'product-selling-price',
+  costPrice: 'product-cost-price',
+} as const;
+
+type ProductFormField = keyof typeof FIELD_FOCUS_IDS;
+type FieldErrors = Partial<Record<ProductFormField, string>>;
 
 export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   const { create, loading, error } = useCreateProduct();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const formErrorRef = useRef<HTMLDivElement>(null);
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState<ProductCategory | ''>('');
@@ -27,7 +40,18 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   const [description, setDescription] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+
+  // Ao abrir, o foco vai para o diálogo e não para um campo, para o teclado
+  // do celular não cobrir o formulário logo de cara. Ao fechar, ele volta
+  // para quem abriu (o botão "Novo Produto").
+  useEffect(() => {
+    const trigger = document.activeElement;
+    dialogRef.current?.focus();
+    return () => {
+      if (trigger instanceof HTMLElement) trigger.focus();
+    };
+  }, []);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -37,6 +61,12 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     return () => document.removeEventListener('keydown', handleKey);
   }, [onClose]);
 
+  // O erro do backend fica no fim do formulário; no celular, com a tela
+  // rolada para cima, ele apareceria fora da vista.
+  useEffect(() => {
+    if (error) formErrorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
+
   function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -44,26 +74,41 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     setImagePreviewUrl(URL.createObjectURL(file));
   }
 
-  function validate(): boolean {
-    const errors: Record<string, string> = {};
+  function validate(): FieldErrors {
+    const errors: FieldErrors = {};
     if (!name.trim()) errors.name = 'Nome é obrigatório';
     if (!category) errors.category = 'Categoria é obrigatória';
-    if (!sellingPrice || toCents(sellingPrice) <= 0)
+    const sellingCents = parsePriceToCents(sellingPrice);
+    if (sellingCents === undefined || sellingCents <= 0)
       errors.sellingPrice = 'Informe um preço de venda válido';
+    if (costPrice.trim() && parsePriceToCents(costPrice) === undefined)
+      errors.costPrice = 'Informe um preço de custo válido';
     if (!image) errors.image = 'Imagem é obrigatória';
     setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+    return errors;
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!validate() || !image || !category) return;
+    // Com o formulário rolado (celular), o erro pode estar fora da tela: o
+    // foco leva o usuário até o primeiro campo errado e a tela rola junto.
+    const errors = validate();
+    const firstInvalid = (
+      Object.keys(FIELD_FOCUS_IDS) as ProductFormField[]
+    ).find((field) => errors[field]);
+    if (firstInvalid) {
+      document.getElementById(FIELD_FOCUS_IDS[firstInvalid])?.focus();
+      return;
+    }
+
+    const sellingCents = parsePriceToCents(sellingPrice);
+    if (!image || !category || sellingCents === undefined) return;
 
     const ok = await create({
       name: name.trim(),
       category: category as ProductCategory,
-      sellingPrice: toCents(sellingPrice),
-      costPrice: costPrice ? toCents(costPrice) : undefined,
+      sellingPrice: sellingCents,
+      costPrice: costPrice.trim() ? parsePriceToCents(costPrice) : undefined,
       description: description.trim() || undefined,
       image,
     });
@@ -80,10 +125,13 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
+        ref={dialogRef}
+        onKeyDown={(e) => keepTabInside(e, e.currentTarget)}
         className={styles.modal}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
+        tabIndex={-1}
       >
         {/* Header */}
         <div className={styles.modalHeader}>
@@ -146,6 +194,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                 </span>
               )}
               <button
+                id={FIELD_FOCUS_IDS.image}
                 type="button"
                 className={styles.imageBrowseBtn}
                 onClick={() => fileInputRef.current?.click()}
@@ -241,11 +290,13 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                 className={`${styles.pricePrefix}${fieldErrors.sellingPrice ? ` ${styles.error}` : ''}`}
               >
                 <span className={styles.pricePrefixLabel}>R$</span>
+                {/* Texto com teclado decimal, e não type="number": no
+                    celular o número aceita mal a vírgula dos centavos. */}
                 <input
                   id="product-selling-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
                   className={styles.priceInput}
                   placeholder="0,00"
                   value={sellingPrice}
@@ -266,22 +317,33 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
               <label className={styles.label} htmlFor="product-cost-price">
                 Preço de custo
               </label>
-              <div className={styles.pricePrefix}>
+              <div
+                className={`${styles.pricePrefix}${fieldErrors.costPrice ? ` ${styles.error}` : ''}`}
+              >
                 <span className={styles.pricePrefixLabel}>R$</span>
                 <input
                   id="product-cost-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
                   className={styles.priceInput}
                   placeholder="0,00"
                   value={costPrice}
                   onChange={(e) => setCostPrice(e.target.value)}
                 />
               </div>
-              <span className={styles.fieldHint}>
-                Opcional — não aparece no catálogo
-              </span>
+              {fieldErrors.costPrice ? (
+                <span
+                  className={styles.fieldHint}
+                  style={{ color: 'var(--color-danger)' }}
+                >
+                  {fieldErrors.costPrice}
+                </span>
+              ) : (
+                <span className={styles.fieldHint}>
+                  Opcional — não aparece no catálogo
+                </span>
+              )}
             </div>
           </div>
 
@@ -321,7 +383,11 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
           </div>
 
           {/* Erro global */}
-          {error && <div className={styles.formError}>{error}</div>}
+          {error && (
+            <div ref={formErrorRef} className={styles.formError} role="alert">
+              {error}
+            </div>
+          )}
         </form>
 
         {/* Footer */}

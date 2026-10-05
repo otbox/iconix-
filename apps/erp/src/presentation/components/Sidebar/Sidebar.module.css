@@ -184,3 +184,78 @@
   font-size: 0.6875rem;
   color: var(--color-sidebar-text-muted);
 }
+
+/* ── Gaveta do celular ── */
+/* No computador o menu é fixo: o botão de fechar e o fundo escuro só
+   existem no celular. */
+.closeBtn,
+.backdrop {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* Fora do fluxo e escondida à esquerda; `visibility` tira os links da
+     ordem do Tab enquanto ela está fechada. Ao fechar, a visibilidade só
+     muda depois que a animação de saída termina. */
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: min(var(--sidebar-width), 85vw);
+    min-height: 0;
+    overflow-y: auto;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+
+  .sidebar.open {
+    transform: none;
+    visibility: visible;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s ease;
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(0, 0, 0, 0.45);
+  }
+
+  .logoArea {
+    padding-right: var(--space-2);
+  }
+
+  .closeBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+    margin-left: auto;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-primary-text);
+  }
+
+  .closeBtn:focus-visible {
+    outline: 2px solid var(--color-primary-text);
+    outline-offset: -2px;
+  }
+
+  .navItem {
+    min-height: var(--touch-target-min);
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .sidebar.open {
+    transition: none;
+  }
+}
