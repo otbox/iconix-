@@ -1,0 +1,44 @@
+/* Etiqueta térmica de gôndola/balcão: rolos comuns têm 60mm de largura.
+   O tamanho fica em milímetros porque é o do papel, não o da tela. */
+.sheet {
+  --label-width: 60mm;
+  --label-padding: 3mm;
+
+  display: none;
+}
+
+@media print {
+  /* Só as etiquetas vão para o papel: o ERP inteiro (o #root) sai da
+     impressão enquanto a folha existe. */
+  :global(body > :not([data-label-sheet])) {
+    display: none !important;
+  }
+
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    color: var(--color-on-surface);
+    font-family: var(--font-family-base);
+  }
+
+  .label {
+    width: var(--label-width);
+    padding: var(--label-padding);
+    border: 1px dashed var(--color-outline);
+    break-inside: avoid;
+  }
+
+  .name {
+    font: var(--font-label-lg);
+  }
+
+  .price {
+    font: var(--font-headline-lg);
+  }
+
+  .codes {
+    font: var(--font-body-sm);
+    font-family: var(--font-family-mono);
+  }
+}
