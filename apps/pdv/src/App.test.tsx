@@ -61,9 +61,14 @@ function cartList() {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** O leitor de código de barras "digita" o EAN e aperta Enter. */
+/**
+ * O leitor de código de barras "digita" o EAN e aperta Enter onde estiver o
+ * foco, sem clicar na busca. Colar o código simula isso com um evento só,
+ * em vez de uma renderização por dígito.
+ */
 async function scan(user: User, barcode: string) {
-  await user.type(searchBox(), `${barcode}{Enter}`);
+  await user.paste(barcode);
+  await user.keyboard('{Enter}');
 }
 
 // A venda do Figma: Tricô, 2 Cafés, Caixinha, 2 Pilhas e Mouse Pad.
@@ -211,6 +216,53 @@ describe('Caixa PDV', () => {
     ).toBeDisabled();
   });
 
+  it('o leitor continua funcionando depois de cliques na sacola', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Aumentar quantidade de Pilha AA Alcalina 4un',
+      }),
+    );
+    // Dígito por dígito, como o leitor: o Enter não pode apertar o "+".
+    await user.keyboard('7896655443210{Enter}');
+    expect(
+      screen.getByText('2 itens na sacola (3 unidades)'),
+    ).toBeInTheDocument();
+    expect(within(cartList()).getByText('2x R$ 15,90')).toBeInTheDocument();
+
+    await user.click(within(cartList()).getByText('Pilha AA Alcalina 4un'));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Remover Mouse Pad Ergonômico da sacola',
+      }),
+    );
+    await user.keyboard('7896655443210{Enter}');
+    expect(
+      within(cartList()).getByText('Mouse Pad Ergonômico'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('2 itens na sacola (3 unidades)'),
+    ).toBeInTheDocument();
+  });
+
+  it('pelo teclado, o foco fica no botão da quantidade', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    const increase = screen.getByRole('button', {
+      name: 'Aumentar quantidade de Pilha AA Alcalina 4un',
+    });
+
+    increase.focus();
+    await user.keyboard('{Enter}{Enter}');
+
+    expect(within(cartList()).getByText('3x R$ 15,90')).toBeInTheDocument();
+    expect(increase).toHaveFocus();
+  });
+
   it('registra a venda do Figma: R$ 330,00 com troco de R$ 20,00', async () => {
     const { fetchMock } = mockLocalApi();
     const { user, main } = renderApp();
@@ -288,7 +340,7 @@ describe('Caixa PDV', () => {
     const { user } = renderApp();
     await scan(user, '7891033481023');
 
-    await user.keyboard('{F4}');
+    await user.click(screen.getByRole('button', { name: /Finalizar Venda/ }));
     expect(
       screen.getByRole('dialog', { name: 'Pagamento' }),
     ).toBeInTheDocument();
@@ -296,6 +348,8 @@ describe('Caixa PDV', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(within(cartList()).getAllByRole('listitem')).toHaveLength(1);
+    // Aberto com o mouse, o pagamento devolve o foco à busca, e não ao botão.
+    expect(searchBox()).toHaveFocus();
   });
 
   it('ENTER na venda registrada começa uma venda nova com a sacola vazia', async () => {
@@ -390,5 +444,16 @@ describe('Caixa PDV', () => {
     expect(
       within(cartList()).getByText('Pilha AA Alcalina 4un'),
     ).toBeInTheDocument();
+
+    // Pelo menu ou pelo "Voltar", a busca também fica pronta para o leitor.
+    await user.click(
+      screen.getByRole('button', { name: 'Fechamento de Caixa' }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Voltar para o Caixa PDV' }),
+    );
+    expect(searchBox()).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Caixa PDV' }));
+    expect(searchBox()).toHaveFocus();
   });
 });

@@ -22,7 +22,7 @@ Abra http://localhost:1420. Não precisa de Rust nem de Tauri para usar no naveg
 ## Como funciona o caixa
 
 1. **Busca (F2)**: digite o nome, o SKU (com ou sem `#`) ou o EAN. Não diferencia acentos. Enter ou clique adiciona o produto destacado; as setas mudam o destaque.
-2. **Leitor de código de barras**: o leitor "digita" o EAN e aperta Enter na busca, então o produto entra direto na sacola. Se o código não existir, a busca avisa e o texto fica selecionado: a próxima leitura substitui o código errado em vez de se juntar a ele.
+2. **Leitor de código de barras**: o leitor "digita" o EAN e aperta Enter na busca, então o produto entra direto na sacola. Se o código não existir, a busca avisa e o texto fica selecionado: a próxima leitura substitui o código errado em vez de se juntar a ele. Como o leitor digita onde estiver o foco, depois de um clique de mouse na sacola ou nas ações (− e +, lixeira, linha, Cancelar Item, Finalizar Venda) e ao voltar de outra página do menu, o foco volta para a busca; assim o Enter do leitor não aperta de novo o botão clicado. Pelo teclado (Tab), o foco fica onde a pessoa deixou.
 3. **Sacola**: passar o mesmo produto de novo soma a quantidade. − e + mudam a quantidade (− na última unidade tira a linha) e a lixeira remove. O item que acabou de entrar, ou a linha clicada, fica selecionado. O resumo mostra "N itens na sacola (M unidades)" e o subtotal.
 4. **Pagamento (F4 "Finalizar Venda")**: só Dinheiro, como no Figma. O operador informa o valor recebido e, se quiser, um desconto em R$. Total = subtotal − desconto; troco = recebido − total. "Confirmar Venda" fica bloqueado enquanto o recebido não cobre o total, e a tela mostra quanto falta.
 5. **Gravação**: a venda vai para `POST /sales` na API local. Se ela não responder (ou recusar), a venda fica guardada no navegador e a tela avisa.
@@ -32,7 +32,7 @@ Abra http://localhost:1420. Não precisa de Rust nem de Tauri para usar no naveg
 
 O topo mostra "N pendente": as vendas com `synced` falso no `GET /sales` da API local mais as que ficaram só no navegador.
 
-A tela foi conferida a partir de 360 px de largura. Na janela do Tauri (800 x 600), o topo mostra a loja, o aviso da API local e o operador só com ícone (o texto aparece ao passar o mouse). Abaixo de 768 px, o menu lateral vira uma faixa no topo, sem o terminal e os ATALHOS RÁPIDOS, e os atalhos F2 e F4 do topo saem (o celular não tem teclas F).
+A tela foi conferida a partir de 360 px de largura. Na janela do Tauri (800 x 600), o topo mostra a loja, o aviso da API local e o operador só com ícone (o texto aparece ao passar o mouse). Abaixo de 768 px, o menu lateral vira uma faixa no topo, sem o terminal e os ATALHOS RÁPIDOS, e os atalhos F2 e F4 do topo saem (o celular não tem teclas F). Até 1100 px, na venda registrada, "Imprimir Não-Fiscal (F8)" e "Enviar por WhatsApp" descem para baixo do título.
 
 ### Atalhos
 

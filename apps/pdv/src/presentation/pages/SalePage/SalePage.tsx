@@ -3,6 +3,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type MouseEvent,
   type Ref,
 } from 'react';
 import { shareReceiptOnWhatsApp } from '../../../application/sale/shareReceipt.js';
@@ -33,6 +34,8 @@ export type SalePageHandle = {
    * foi usada, para a moldura impedir a ação padrão da janela.
    */
   handleShortcut: (key: ShortcutKey, event?: KeyboardEvent) => boolean;
+  /** Foco no começo da etapa (a busca, na sacola), quando o caixa volta a aparecer. */
+  focusStage: () => void;
 };
 
 type SalePageProps = {
@@ -81,6 +84,31 @@ export function SalePage({
     searchRef.current?.select();
   }
 
+  function focusStage() {
+    if (stage.kind === 'cart') focusSearch();
+    if (stage.kind === 'success') successHeadingRef.current?.focus();
+  }
+
+  // O leitor de código de barras "digita" o EAN e aperta Enter onde estiver
+  // o foco. Depois de um clique de mouse (detail > 0) na sacola ou nas ações,
+  // o foco volta para a busca; senão o Enter da próxima leitura apertaria de
+  // novo o botão clicado. Pelo teclado (detail 0), o foco fica onde estava.
+  function handleSaleAreaClick(event: MouseEvent) {
+    if (event.detail === 0 || event.target === searchRef.current) return;
+    focusSearch();
+  }
+
+  // Sem a linha, o botão com foco some: o foco volta para a busca.
+  function changeQuantity(productId: string, quantity: number) {
+    cart.changeQuantity(productId, quantity);
+    if (quantity <= 0) focusSearch();
+  }
+
+  function removeLine(productId: string) {
+    cart.removeLine(productId);
+    focusSearch();
+  }
+
   useEffect(() => {
     if (stage.kind === 'success') {
       successHeadingRef.current?.focus();
@@ -108,17 +136,14 @@ export function SalePage({
     return true;
   }
 
-  function openPayment() {
+  /** returnFocusTo: para onde o foco volta quando o pagamento fecha. */
+  function openPayment(returnFocusTo: HTMLElement | 'search') {
     if (cart.lines.length === 0) {
       setNotice('A sacola está vazia: passe um item antes de finalizar.');
       focusSearch();
       return;
     }
-    pendingFocus.current =
-      document.activeElement instanceof HTMLElement &&
-      document.activeElement !== document.body
-        ? document.activeElement
-        : 'search';
+    pendingFocus.current = returnFocusTo;
     clearError();
     setNotice(null);
     setStage({ kind: 'payment' });
@@ -172,7 +197,13 @@ export function SalePage({
           return true;
         }
         if (key === 'F4') {
-          openPayment();
+          // F4 do teclado volta para onde estava; o do topo, para a busca.
+          const active = document.activeElement;
+          openPayment(
+            event && active instanceof HTMLElement && active !== document.body
+              ? active
+              : 'search',
+          );
           return true;
         }
         if (key === 'F8') {
@@ -210,7 +241,7 @@ export function SalePage({
     }
   }
 
-  useImperativeHandle(ref, () => ({ handleShortcut }));
+  useImperativeHandle(ref, () => ({ handleShortcut, focusStage }));
 
   if (stage.kind === 'success') {
     const { sale } = stage;
@@ -235,7 +266,11 @@ export function SalePage({
 
   return (
     <div className={styles.page} hidden={hidden}>
-      <div className={styles.saleArea} inert={paymentOpen}>
+      <div
+        className={styles.saleArea}
+        inert={paymentOpen}
+        onClick={handleSaleAreaClick}
+      >
         <section className={styles.card} aria-labelledby="sale-title">
           <header className={styles.cardHeader}>
             <h1 id="sale-title" className={styles.title}>
@@ -273,8 +308,8 @@ export function SalePage({
                 lines={cart.lines}
                 selectedProductId={cart.selectedProductId}
                 onSelect={cart.selectLine}
-                onChangeQuantity={cart.changeQuantity}
-                onRemove={cart.removeLine}
+                onChangeQuantity={changeQuantity}
+                onRemove={removeLine}
               />
             )}
           </section>
@@ -290,13 +325,23 @@ export function SalePage({
             </span>
           </div>
           <div className={styles.actions}>
-            <Button variant="subtle" onClick={cancelItem} disabled={empty}>
+            <Button
+              variant="subtle"
+              onClick={() => {
+                cancelItem();
+                // O ESC é o atalho do teclado: depois do botão, a busca.
+                focusSearch();
+              }}
+              disabled={empty}
+            >
               <Kbd>ESC</Kbd> Cancelar Item
             </Button>
             <Button
               variant="primary"
               className={styles.finish}
-              onClick={openPayment}
+              onClick={(event) =>
+                openPayment(event.detail > 0 ? 'search' : event.currentTarget)
+              }
               disabled={empty}
             >
               <Kbd tone="light">F4</Kbd> Finalizar Venda

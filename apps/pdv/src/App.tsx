@@ -40,12 +40,27 @@ function App() {
     [section],
   );
 
+  // Ao voltar para o caixa, o foco vai para a busca: o leitor de código de
+  // barras digita onde estiver o foco, e o Enter dele apertaria o botão do
+  // menu que ficou com o foco.
   useEffect(() => {
-    if (section !== 'sale' || !queuedShortcut.current) return;
+    if (section !== 'sale') return;
     const key = queuedShortcut.current;
     queuedShortcut.current = null;
-    salePageRef.current?.handleShortcut(key);
+    if (key) {
+      salePageRef.current?.handleShortcut(key);
+    } else {
+      salePageRef.current?.focusStage();
+    }
   }, [section]);
+
+  function selectSection(next: SectionId) {
+    // "Caixa PDV" com o caixa já na tela não muda a seção nem roda o efeito.
+    if (next === 'sale' && section === 'sale') {
+      salePageRef.current?.focusStage();
+    }
+    setSection(next);
+  }
 
   // Um só ouvinte de teclado para o caixa. O preventDefault segura as teclas
   // F, que a janela usaria para outras coisas (F5 fica livre).
@@ -64,7 +79,7 @@ function App() {
       sidebar={
         <Sidebar
           activeSection={section}
-          onSelectSection={setSection}
+          onSelectSection={selectSection}
           online={online}
           session={session}
         />
@@ -87,7 +102,7 @@ function App() {
       {section !== 'sale' && (
         <UnderConstructionPage
           section={section}
-          onBackToSale={() => setSection('sale')}
+          onBackToSale={() => selectSection('sale')}
         />
       )}
     </PdvLayout>
