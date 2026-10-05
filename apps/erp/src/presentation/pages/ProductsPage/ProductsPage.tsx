@@ -165,9 +165,10 @@ function IconImage() {
 
 interface ProductRowProps {
   product: Product;
+  onEdit: (product: Product) => void;
 }
 
-function ProductRow({ product }: ProductRowProps) {
+function ProductRow({ product, onEdit }: ProductRowProps) {
   return (
     <tr className={styles.tableRow}>
       <td className={styles.checkboxCell}>
@@ -244,10 +245,13 @@ function ProductRow({ product }: ProductRowProps) {
       {/* Ações */}
       <td>
         <div className={styles.actions}>
+          {/* O nome do produto no rótulo diz ao leitor de tela qual linha o
+              botão edita. */}
           <button
             className={styles.actionBtn}
             title="Editar"
-            aria-label="Editar produto"
+            aria-label={`Editar ${product.name}`}
+            onClick={() => onEdit(product)}
           >
             <IconEdit />
           </button>
@@ -267,6 +271,7 @@ function ProductRow({ product }: ProductRowProps) {
 export function ProductsPage() {
   const { products, loading, error, refetch } = useProducts();
   const [showModal, setShowModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -276,11 +281,11 @@ export function ProductsPage() {
   const dismissFeedback = useCallback(() => setFeedback(null), []);
 
   // O formulário fecha ao salvar; sem o aviso, não fica claro que deu certo.
-  function handleProductCreated() {
+  function handleProductSaved(text: string) {
     refetch();
     setFeedback((prev) => ({
       id: (prev?.id ?? 0) + 1,
-      text: 'Produto cadastrado',
+      text,
     }));
   }
 
@@ -568,7 +573,11 @@ export function ProductsPage() {
             {!loading &&
               !error &&
               pageItems.map((product) => (
-                <ProductRow key={product.id} product={product} />
+                <ProductRow
+                  key={product.id}
+                  product={product}
+                  onEdit={setEditingProduct}
+                />
               ))}
           </tbody>
         </table>
@@ -628,7 +637,14 @@ export function ProductsPage() {
       {showModal && (
         <ProductModal
           onClose={() => setShowModal(false)}
-          onSuccess={handleProductCreated}
+          onSuccess={() => handleProductSaved('Produto cadastrado')}
+        />
+      )}
+      {editingProduct && (
+        <ProductModal
+          product={editingProduct}
+          onClose={() => setEditingProduct(null)}
+          onSuccess={() => handleProductSaved('Produto atualizado')}
         />
       )}
 

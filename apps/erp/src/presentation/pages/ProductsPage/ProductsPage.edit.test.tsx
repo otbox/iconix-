@@ -1,0 +1,169 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Product } from '../../../domain/product/product.types.js';
+import { fetchCategories } from '../../../infrastructure/api/categoryApi.js';
+import {
+  fetchProducts,
+  updateProduct,
+} from '../../../infrastructure/api/productApi.js';
+import { ProductsPage } from './ProductsPage.js';
+
+vi.mock('../../../infrastructure/api/productApi.js', () => ({
+  fetchProducts: vi.fn(),
+  createProduct: vi.fn(),
+  updateProduct: vi.fn(),
+}));
+
+vi.mock('../../../infrastructure/api/categoryApi.js', () => ({
+  fetchCategories: vi.fn(),
+  createCategory: vi.fn(),
+}));
+
+function product(
+  name: string,
+  createdAt: string,
+  changes: Partial<Product> = {},
+): Product {
+  return {
+    id: `id-${name}`,
+    name,
+    category: 'Alimentos',
+    sellingPrice: 1990,
+    costPrice: 0,
+    description: null,
+    imageUrl: `https://fotos.example/${name}.jpg`,
+    imageKey: `products/${name}.jpg`,
+    isActiveInCatalog: true,
+    createdAt,
+    updatedAt: createdAt,
+    ...changes,
+  };
+}
+
+const CAFE = product('Café', '2026-10-01T10:00:00.000Z');
+
+beforeEach(() => {
+  vi.mocked(fetchProducts).mockReset().mockResolvedValue([CAFE]);
+  vi.mocked(fetchCategories).mockReset().mockResolvedValue(['Alimentos']);
+  vi.mocked(updateProduct)
+    .mockReset()
+    .mockResolvedValue({} as never);
+});
+
+// Linha da tabela de um produto, achada pelo nome.
+function getRow(name: string) {
+  return screen.getByRole('row', { name: new RegExp(name) });
+}
+
+async function openEdit(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+) {
+  const edit = await screen.findByRole('button', { name: `Editar ${name}` });
+  await user.click(edit);
+  await screen.findByRole('dialog', { name: 'Editar produto' });
+  return edit;
+}
+
+describe('ProductsPage — edição', () => {
+  it('editar o preço salva, recarrega a lista com o preço novo e avisa', async () => {
+    const user = userEvent.setup();
+    render(<ProductsPage />);
+    const edit = await openEdit(user, 'Café');
+    // A nova busca da lista só termina quando o teste quiser.
+    let finishReload!: (products: Product[]) => void;
+    vi.mocked(fetchProducts).mockReturnValue(
+      new Promise((resolve) => {
+        finishReload = resolve;
+      }),
+    );
+
+    const sellingPrice = screen.getByLabelText(/Preço de venda/);
+    await user.clear(sellingPrice);
+    await user.type(sellingPrice, '24,90');
+    await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(updateProduct).toHaveBeenCalledWith(CAFE.id, { sellingPrice: 2490 });
+    expect(screen.getByRole('status')).toHaveTextContent('Produto atualizado');
+    // Enquanto a lista é buscada de novo, a linha continua na tela, e o foco
+    // volta para o botão que abriu a edição.
+    expect(
+      screen.queryByText('Carregando produtos...'),
+    ).not.toBeInTheDocument();
+    expect(edit).toHaveFocus();
+
+    await act(async () => finishReload([{ ...CAFE, sellingPrice: 2490 }]));
+
+    expect(within(getRow('Café')).getByText('24,90')).toBeVisible();
+    expect(edit).toHaveFocus();
+  });
+
+  it('desligar "Aparece no catálogo" mostra o selo de inativo na listagem', async () => {
+    const user = userEvent.setup();
+    render(<ProductsPage />);
+    await openEdit(user, 'Café');
+    expect(within(getRow('Café')).getByText('Ativo')).toBeInTheDocument();
+    vi.mocked(fetchProducts).mockResolvedValue([
+      { ...CAFE, isActiveInCatalog: false },
+    ]);
+
+    await user.click(
+      screen.getByRole('switch', { name: 'Aparece no catálogo' }),
+    );
+    await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+
+    expect(updateProduct).toHaveBeenCalledWith(CAFE.id, {
+      isActiveInCatalog: false,
+    });
+    expect(
+      await within(getRow('Café')).findByText('Inativo'),
+    ).toBeInTheDocument();
+  });
+
+  it('lista os mais recentes primeiro, e o editado não muda de página', async () => {
+    // Sete produtos: com seis por página, o mais antigo fica na página 2.
+    const products = [1, 2, 3, 4, 5, 6, 7].map((day) =>
+      product(`Produto ${day}`, `2026-10-0${day}T10:00:00.000Z`),
+    );
+    vi.mocked(fetchProducts).mockResolvedValue([...products].reverse());
+    const user = userEvent.setup();
+    render(<ProductsPage />);
+
+    await screen.findByText('Produto 7');
+    const names = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getByText(/^Produto \d$/).textContent);
+    expect(names).toEqual([
+      'Produto 7',
+      'Produto 6',
+      'Produto 5',
+      'Produto 4',
+      'Produto 3',
+      'Produto 2',
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Próxima' }));
+    await openEdit(user, 'Produto 1');
+    // O backend não garante a ordem: na nova busca, ela vem diferente.
+    vi.mocked(fetchProducts).mockResolvedValue([
+      { ...products[0], sellingPrice: 990 },
+      ...products.slice(1),
+    ]);
+    const sellingPrice = screen.getByLabelText(/Preço de venda/);
+    await user.clear(sellingPrice);
+    await user.type(sellingPrice, '9,90');
+    await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+
+    expect(
+      await within(getRow('Produto 1')).findByText('9,90'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Exibindo 7 a 7 de 7 produtos/),
+    ).toBeInTheDocument();
+  });
+});
