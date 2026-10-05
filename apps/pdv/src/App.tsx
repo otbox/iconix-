@@ -1,71 +1,96 @@
-import { useState } from 'react';
-import reactLogo from './assets/react.svg';
-import { invoke } from '@tauri-apps/api/core';
-import './App.css';
-
-const LOCAL_API_URL =
-  import.meta.env.VITE_LOCAL_API_URL ?? 'http://localhost:3001';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePendingSales } from './application/sale/usePendingSales.js';
+import { useOnlineStatus } from './application/terminal/useOnlineStatus.js';
+import { useTerminalSession } from './application/terminal/useTerminalSession.js';
+import { Sidebar } from './presentation/components/Sidebar/Sidebar.js';
+import { Topbar } from './presentation/components/Topbar/Topbar.js';
+import { PdvLayout } from './presentation/layouts/PdvLayout/PdvLayout.js';
+import {
+  toShortcutKey,
+  type SectionId,
+  type ShortcutKey,
+} from './presentation/navigation.js';
+import {
+  SalePage,
+  type SalePageHandle,
+} from './presentation/pages/SalePage/SalePage.js';
+import { UnderConstructionPage } from './presentation/pages/UnderConstructionPage/UnderConstructionPage.js';
 
 function App() {
-  const [greetMsg, setGreetMsg] = useState('');
-  const [name, setName] = useState('');
-  const [localApiMsg, setLocalApiMsg] = useState('');
+  const [section, setSection] = useState<SectionId>('sale');
+  const salePageRef = useRef<SalePageHandle>(null);
+  // F2/F4 em outra página voltam ao caixa; a tecla roda depois que ele aparece.
+  const queuedShortcut = useRef<ShortcutKey | null>(null);
+  const pendingSales = usePendingSales();
+  const online = useOnlineStatus();
+  const session = useTerminalSession();
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke('greet', { name }));
-  }
+  const requestShortcut = useCallback(
+    (key: ShortcutKey, event?: KeyboardEvent): boolean => {
+      if (section === 'sale') {
+        return salePageRef.current?.handleShortcut(key, event) ?? false;
+      }
+      if (key === 'F2' || key === 'F4') {
+        queuedShortcut.current = key;
+        setSection('sale');
+        return true;
+      }
+      return key === 'F8';
+    },
+    [section],
+  );
 
-  async function callLocalApi() {
-    try {
-      const response = await fetch(LOCAL_API_URL);
-      const data = await response.json();
-      setLocalApiMsg(data.message);
-    } catch {
-      setLocalApiMsg(`Could not reach local API at ${LOCAL_API_URL}`);
+  useEffect(() => {
+    if (section !== 'sale' || !queuedShortcut.current) return;
+    const key = queuedShortcut.current;
+    queuedShortcut.current = null;
+    salePageRef.current?.handleShortcut(key);
+  }, [section]);
+
+  // Um só ouvinte de teclado para o caixa. O preventDefault segura as teclas
+  // F, que a janela usaria para outras coisas (F5 fica livre).
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented) return;
+      const key = toShortcutKey(event);
+      if (key && requestShortcut(key, event)) event.preventDefault();
     }
-  }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [requestShortcut]);
 
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
-
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
+    <PdvLayout
+      sidebar={
+        <Sidebar
+          activeSection={section}
+          onSelectSection={setSection}
+          online={online}
+          session={session}
         />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-
-      <div className="row">
-        <button type="button" onClick={callLocalApi}>
-          Call local API
-        </button>
-      </div>
-      <p>{localApiMsg}</p>
-    </main>
+      }
+      topbar={
+        <Topbar
+          session={session}
+          pendingCount={pendingSales.count}
+          localApiAvailable={pendingSales.localApiAvailable}
+          onShortcut={(key) => requestShortcut(key)}
+        />
+      }
+    >
+      <SalePage
+        ref={salePageRef}
+        hidden={section !== 'sale'}
+        session={session}
+        onSaleRegistered={pendingSales.refresh}
+      />
+      {section !== 'sale' && (
+        <UnderConstructionPage
+          section={section}
+          onBackToSale={() => setSection('sale')}
+        />
+      )}
+    </PdvLayout>
   );
 }
 

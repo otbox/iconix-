@@ -1,0 +1,224 @@
+import { type Ref } from 'react';
+import { createPortal } from 'react-dom';
+import { formatPriceInCents } from '../../../domain/money/money.js';
+import {
+  describeBagCount,
+  describeLineCount,
+  summarizeCart,
+} from '../../../domain/sale/cart.js';
+import { PAYMENT_METHOD_LABELS } from '../../../domain/sale/payment.js';
+import {
+  formatDiscount,
+  formatSaleDateTime,
+} from '../../../domain/sale/receipt.js';
+import type { RegisteredSale } from '../../../domain/sale/sale.types.js';
+import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
+import { Button } from '../../components/Button/Button.js';
+import {
+  IconArrowRight,
+  IconBanknote,
+  IconCashRegister,
+  IconCheckCircle,
+  IconCloudOff,
+  IconPrinter,
+  IconReceipt,
+  IconShare,
+} from '../../components/icons.js';
+import { Kbd } from '../../components/Kbd/Kbd.js';
+import { PrintableReceipt } from './PrintableReceipt.js';
+import { RegisteredLines } from './SaleLines.js';
+import styles from './SaleSuccess.module.css';
+
+type SaleSuccessProps = {
+  sale: RegisteredSale;
+  session: TerminalSession;
+  headingRef: Ref<HTMLHeadingElement>;
+  receiptRef: Ref<HTMLElement>;
+  onPrint: () => void;
+  onShare: () => void;
+  onShowReceipt: () => void;
+  onNewSale: () => void;
+};
+
+/** "Venda #OFF-1042 Registrada com Sucesso!", igual ao frame do Figma. */
+export function SaleSuccess({
+  sale,
+  session,
+  headingRef,
+  receiptRef,
+  onPrint,
+  onShare,
+  onShowReceipt,
+  onNewSale,
+}: SaleSuccessProps) {
+  const summary = summarizeCart(sale.lines);
+  const syncLabel = sale.synced ? 'Enviada' : 'Pendente de Envio';
+
+  return (
+    <>
+      <section className={styles.card} aria-labelledby="sale-success-title">
+        <div className={styles.header}>
+          <span className={styles.featureIcon}>
+            <IconCheckCircle size={28} />
+          </span>
+          <div className={styles.headline}>
+            <p className={styles.meta}>
+              <span className={styles.metaChip}>Cupom local emitido</span>
+              Identificador único temporário
+            </p>
+            <h1
+              id="sale-success-title"
+              ref={headingRef}
+              className={styles.title}
+              tabIndex={-1}
+            >
+              Venda <span className={styles.saleNumber}>#{sale.number}</span>{' '}
+              Registrada com Sucesso!
+            </h1>
+          </div>
+          <div className={styles.headerActions}>
+            <Button variant="tonal" onClick={onPrint}>
+              <IconPrinter />
+              Imprimir Não-Fiscal (F8)
+            </Button>
+            <Button variant="tonal" onClick={onShare}>
+              <IconShare />
+              Enviar por WhatsApp
+            </Button>
+          </div>
+        </div>
+
+        {sale.savedOnlyInBrowser && (
+          <p className={styles.warning} role="alert">
+            A API local (pdv-local-api) não respondeu. A venda ficou guardada só
+            neste navegador e ainda precisa ser enviada para a API local.
+          </p>
+        )}
+
+        <div className={styles.panels}>
+          <section
+            ref={receiptRef}
+            className={styles.receipt}
+            tabIndex={-1}
+            aria-labelledby="receipt-title"
+          >
+            <header className={styles.panelHeader}>
+              <h2 id="receipt-title" className={styles.panelTitle}>
+                Comprovante digital
+              </h2>
+              <span className={styles.numberChip}>{sale.number}</span>
+            </header>
+            <dl className={styles.receiptRows}>
+              <div>
+                <dt>Data &amp; Hora:</dt>
+                <dd className={styles.strong}>
+                  {formatSaleDateTime(sale.createdAt)}
+                </dd>
+              </div>
+              <div>
+                <dt>Operador:</dt>
+                <dd className={styles.strong}>{sale.operatorName}</dd>
+              </div>
+              <div>
+                <dt>Tipo de Pagamento:</dt>
+                <dd className={styles.payment}>
+                  <IconBanknote size={16} />
+                  {PAYMENT_METHOD_LABELS[sale.paymentMethod]} (Recebido{' '}
+                  {formatPriceInCents(sale.receivedInCents)})
+                </dd>
+              </div>
+              <div>
+                <dt>Subtotal ({describeLineCount(summary.lineCount)}):</dt>
+                <dd className={styles.mono}>
+                  {formatPriceInCents(sale.subtotalInCents)}
+                </dd>
+              </div>
+              <div>
+                <dt>Desconto aplicado:</dt>
+                <dd
+                  className={`${styles.mono}${sale.discountInCents > 0 ? ` ${styles.discount}` : ''}`}
+                >
+                  {formatDiscount(sale.discountInCents)}
+                </dd>
+              </div>
+              <div>
+                <dt>Status no Terminal:</dt>
+                <dd className={styles.status}>
+                  <span className={styles.statusDot} aria-hidden="true" />
+                  {syncLabel}
+                </dd>
+              </div>
+            </dl>
+            <div className={styles.totalBox}>
+              <p className={styles.totalLabel}>Total pago confirmado</p>
+              <p className={styles.totalValue}>
+                {formatPriceInCents(sale.totalInCents)}
+              </p>
+              <p className={styles.change}>
+                Troco devolvido:{' '}
+                <strong className={styles.mono}>
+                  {formatPriceInCents(sale.changeInCents)}
+                </strong>{' '}
+                • Sem pendência
+              </p>
+            </div>
+          </section>
+
+          <section className={styles.items} aria-labelledby="items-title">
+            <header className={styles.panelHeader}>
+              <h2 id="items-title" className={styles.panelTitle}>
+                Itens registrados
+              </h2>
+              <span className={styles.count}>{describeBagCount(summary)}</span>
+            </header>
+            <RegisteredLines lines={sale.lines} />
+            <p className={styles.buffer}>
+              <IconCloudOff size={16} />
+              Buffer de Saída: {sale.synced ? 'Enviado' : 'Aguardando ping'}
+            </p>
+          </section>
+        </div>
+      </section>
+
+      <section className={styles.nextBar} aria-labelledby="next-customer">
+        <span className={styles.featureIconSmall}>
+          <IconCashRegister size={24} />
+        </span>
+        <div className={styles.nextText}>
+          <h2 id="next-customer" className={styles.nextTitle}>
+            Caixa Livre • Pronto para Próximo Cliente
+          </h2>
+          <p className={styles.nextSub}>
+            Gaveta de dinheiro destravada • Leitor de código de barras pronto
+          </p>
+        </div>
+        <div className={styles.nextActions}>
+          <Button variant="subtle" onClick={onShowReceipt}>
+            <Kbd>ESC</Kbd>
+            <IconReceipt size={18} />
+            Ver Cupom
+          </Button>
+          <Button variant="subtle" onClick={onPrint}>
+            <Kbd>F8</Kbd>
+            <IconPrinter size={18} />
+            Imprimir Cupom
+          </Button>
+          <Button
+            variant="primary"
+            className={styles.newSale}
+            onClick={onNewSale}
+          >
+            <Kbd tone="light">ENTER</Kbd>
+            Nova Venda (F2)
+            <IconArrowRight />
+          </Button>
+        </div>
+      </section>
+
+      {createPortal(
+        <PrintableReceipt sale={sale} session={session} />,
+        document.body,
+      )}
+    </>
+  );
+}

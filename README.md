@@ -86,7 +86,7 @@ Chamadas ao backend passam pelo prefixo `/backend`, que o dev server do Vite rep
 
 ## PDV local API
 
-`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world, chamado pelo botão "Call local API" do app PDV pra provar a conexão) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente.
+`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente. O caixa do PDV grava cada venda pelo `POST /sales` e conta as pendentes pelo `GET /sales` (detalhes em [apps/pdv/README.md](apps/pdv/README.md)).
 
 **Ainda não implementado / decisões em aberto:**
 - Lógica de sincronização com o backend principal (enviar vendas locais, buscar atualizações de catálogo/preço) — precisa que os endpoints de sincronização correspondentes sejam projetados primeiro no backend.
@@ -100,7 +100,7 @@ O app PDV sobe o `pdv-local-api` automaticamente como um [sidecar do Tauri](http
 
 Ambos são gerados por `apps/pdv/scripts/prepare-sidecar.sh` (acionado por `pnpm tauri:dev` / `pnpm tauri:build`, ver abaixo) e estão no gitignore — regenere em qualquer máquina que precise buildar/rodar o app PDV. Em tempo de execução, o Rust (`apps/pdv/src-tauri/src/lib.rs`) sobe o sidecar passando o diretório de dados do app como `LOCAL_DB_PATH`, encaminha seu stdout/stderr, e o encerra quando o app fecha (saída normal, ou Ctrl+C/SIGTERM em um terminal de dev — um `kill -9` nunca pode ser interceptado por nenhum processo, então esse caminho ainda deixa o sidecar vazando).
 
-Verificado de ponta a ponta nesta máquina: tanto `pnpm tauri:dev` quanto um `pnpm tauri:build` completo (gerando `iconix-pdv.app`/`.dmg`) sobem o sidecar corretamente, servem `http://localhost:3001`, e o botão "Call local API" da UI do PDV renderiza a resposta.
+Verificado de ponta a ponta nesta máquina: tanto `pnpm tauri:dev` quanto um `pnpm tauri:build` completo (gerando `iconix-pdv.app`/`.dmg`) sobem o sidecar corretamente e servem `http://localhost:3001` (na época, conferido pelo botão "Call local API" do modelo do Tauri; hoje o caixa do PDV grava as vendas pelo `POST /sales`).
 
 ## Como começar
 

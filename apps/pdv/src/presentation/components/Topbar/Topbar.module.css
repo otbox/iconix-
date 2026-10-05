@@ -1,0 +1,220 @@
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  height: var(--topbar-height);
+  padding: 0 var(--space-lg);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.left,
+.right,
+.shortcuts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+/* Quando falta espaço, quem encolhe é o aviso da API local (com reticências);
+   os atalhos, o contador e o operador ficam inteiros. */
+.left {
+  flex: 1 1 auto;
+}
+
+.right {
+  flex-shrink: 0;
+}
+
+.store {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  color: var(--color-on-surface);
+  font: var(--font-label-lg);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pending {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2xs);
+  color: var(--color-on-surface);
+  font: var(--font-body-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--color-outline);
+}
+
+.apiWarning {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+  font: var(--font-label-sm);
+}
+
+.apiWarning svg {
+  flex-shrink: 0;
+}
+
+.apiWarningText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shortcuts {
+  gap: var(--space-sm);
+}
+
+.shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs) var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  color: var(--color-on-surface);
+  font: var(--font-label-md);
+}
+
+.shortcut:hover {
+  background: var(--color-surface-container-high);
+}
+
+.shortcutKey {
+  color: var(--color-primary);
+  font-family: var(--font-family-mono);
+  font-weight: 700;
+}
+
+.operator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-left: var(--space-md);
+  border-left: 1px solid var(--color-surface-container-high);
+}
+
+.operatorText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.operatorName,
+.operatorId {
+  white-space: nowrap;
+}
+
+.operatorName {
+  color: var(--color-on-surface);
+  font: var(--font-label-lg);
+  font-weight: 500;
+}
+
+.operatorId {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* Janelas menores, como a do Tauri (800 x 600): os textos que já estão no
+   title (loja, operador e aviso da API local) viram só ícone, para o
+   contador de pendentes e os atalhos F2 e F4 continuarem visíveis. O texto
+   fica para os leitores de tela. */
+@media (max-width: 1280px) {
+  .storeName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1100px) {
+  .operator {
+    padding-left: var(--space-sm);
+  }
+
+  .operatorText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar,
+  .left,
+  .right {
+    gap: var(--space-sm);
+  }
+
+  .topbar {
+    padding: 0 var(--space-md);
+  }
+
+  .apiWarning {
+    flex-shrink: 0;
+    padding: var(--space-2xs);
+  }
+
+  .apiWarningText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+/* Celular: sem teclas F, os atalhos do topo saem; a busca e o
+   "Finalizar Venda" continuam na própria tela. */
+@media (max-width: 767px) {
+  .shortcuts {
+    display: none;
+  }
+
+  .operator {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

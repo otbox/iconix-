@@ -1,0 +1,55 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  max-width: 36rem;
+  margin: var(--space-2xl) auto 0;
+  padding: var(--space-xl);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+  text-align: center;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--feature-icon-size);
+  height: var(--feature-icon-size);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.title {
+  font: var(--font-headline-md);
+  letter-spacing: var(--tracking-headline);
+}
+
+.badge {
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+  text-transform: uppercase;
+}
+
+.note {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+}
+
+.back {
+  min-height: var(--control-height);
+  margin-top: var(--space-xs);
+  padding: var(--space-xs) var(--space-md);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-primary-container);
+  color: var(--color-on-surface);
+  font: var(--font-label-lg);
+}
