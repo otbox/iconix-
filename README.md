@@ -86,7 +86,7 @@ Chamadas ao backend passam pelo prefixo `/backend`, que o dev server do Vite rep
 
 ## PDV local API
 
-`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world, chamado pelo botão "Call local API" do app PDV pra provar a conexão) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente.
+`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente. O caixa do PDV grava cada venda pelo `POST /sales` e conta as pendentes pelo `GET /sales` (detalhes em [apps/pdv/README.md](apps/pdv/README.md)).
 
 **Ainda não implementado / decisões em aberto:**
 - Lógica de sincronização com o backend principal (enviar vendas locais, buscar atualizações de catálogo/preço) — precisa que os endpoints de sincronização correspondentes sejam projetados primeiro no backend.
