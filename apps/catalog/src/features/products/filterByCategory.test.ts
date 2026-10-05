@@ -26,7 +26,7 @@ const products = [
 ];
 
 describe('listCategories', () => {
-  // A ordem em si é testada em categoryOrder.test.ts.
+  // A ordem em si é testada em placeholders/categoryOrder.test.ts.
   it('lists each category once, in the order of the Figma chips', () => {
     expect(listCategories(products)).toEqual([
       'Eletrônicos',

@@ -1,4 +1,4 @@
-import { sortCategories } from './categoryOrder.js';
+import { sortCategories } from './placeholders/categoryOrder.js';
 import type { CatalogProduct } from './types.js';
 
 export function listCategories(products: CatalogProduct[]): string[] {
