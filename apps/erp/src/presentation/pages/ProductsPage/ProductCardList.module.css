@@ -107,8 +107,10 @@
   color: #15803d;
 }
 
+/* Mesmo fundo do selo "inativo" da tabela: no #f3f4f6 o texto muted ficava
+   abaixo de 4.5:1 (WCAG AA); no #f9fafb fica em 4.63:1. */
 .outOfCatalog {
-  background: #f3f4f6;
+  background: #f9fafb;
   color: var(--color-text-muted);
 }
 
