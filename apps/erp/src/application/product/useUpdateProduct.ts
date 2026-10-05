@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { UpdateProductPayload } from '../../domain/product/product.types.js';
-import { BackendRequestError } from '../../infrastructure/api/backendApi.js';
+import {
+  hasBackendStatus,
+  HTTP_STATUS,
+} from '../../infrastructure/api/backendApi.js';
 import { updateProduct } from '../../infrastructure/api/productApi.js';
 import { describeProductSaveError } from './productSaveError.js';
 
@@ -31,7 +34,7 @@ export function useUpdateProduct(): UseUpdateProductResult {
     } catch (err) {
       // O produto pode ter sido excluído enquanto o formulário estava
       // aberto, em outra aba ou por outra pessoa.
-      if (err instanceof BackendRequestError && err.status === 404) {
+      if (hasBackendStatus(err, HTTP_STATUS.NOT_FOUND)) {
         setNotFound(true);
         setError(
           'Este produto foi excluído. Feche o formulário: a lista será atualizada.',
