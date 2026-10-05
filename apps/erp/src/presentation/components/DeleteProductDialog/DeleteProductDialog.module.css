@@ -2,127 +2,125 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
-  padding: var(--space-4);
+  padding: var(--space-md);
+  background: var(--color-scrim);
 }
 
 .dialog {
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
   width: 100%;
   max-width: 440px;
   max-height: 100%;
   overflow-y: auto;
-  padding: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-overlay);
 }
 
 .header {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-3);
+  gap: var(--space-sm);
 }
 
 .icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #fef2f2;
-  color: var(--color-danger);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-error-container);
+  color: var(--color-error);
 }
 
 .headerText {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2xs);
   min-width: 0;
 }
 
 /* Nomes longos quebram em vez de alargar a caixa no celular. */
 .title {
-  font-size: 1.0625rem;
+  font: var(--font-headline-sm);
   font-weight: 700;
-  color: var(--color-text);
-  line-height: 1.3;
+  color: var(--color-on-surface);
   overflow-wrap: anywhere;
 }
 
 .description {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
 }
 
 .hint {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  font-size: 0.8125rem;
-  color: #1d4ed8;
-  line-height: 1.5;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-secondary-container);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
 }
 
 .error {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  font-size: 0.875rem;
-  color: var(--color-danger);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-error-container);
+  font: var(--font-body-md);
+  color: var(--color-on-error-container);
 }
 
 .footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-3);
+  gap: var(--space-sm);
 }
 
 .cancelBtn,
 .confirmBtn {
-  padding: 9px var(--space-5);
-  border-radius: var(--radius-sm);
-  font-size: 0.9rem;
+  min-height: var(--button-height);
+  padding: 0 var(--space-lg);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font: var(--font-label-lg);
+  letter-spacing: var(--tracking-label-lg);
   transition:
-    background 0.12s,
+    background-color 0.12s,
+    border-color 0.12s,
     opacity 0.12s;
 }
 
 .cancelBtn {
-  border: 1px solid var(--color-border);
-  background: none;
-  font-weight: 500;
-  color: var(--color-text);
+  border-color: var(--color-surface-container-high);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
 }
 
 .cancelBtn:hover:not([aria-disabled='true']) {
-  background: #f3f4f6;
+  border-color: var(--color-outline);
+  background: var(--color-surface-container-low);
 }
 
 .confirmBtn {
-  border: 1px solid var(--color-danger);
-  background: var(--color-danger);
-  font-weight: 600;
-  color: #fff;
+  background: var(--color-error);
+  color: var(--color-on-error);
 }
 
 .confirmBtn:hover:not([aria-disabled='true']) {
-  background: #b91c1c;
+  background: var(--color-on-error-container);
 }
 
 .cancelBtn[aria-disabled='true'],
 .confirmBtn[aria-disabled='true'] {
-  opacity: 0.6;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -136,7 +134,7 @@
   }
 
   .dialog {
-    padding: var(--space-5) var(--gutter-mobile);
+    padding: var(--space-lg) var(--gutter-mobile);
   }
 
   .footer {
@@ -147,6 +145,6 @@
   .confirmBtn {
     width: 100%;
     min-height: var(--touch-target-min);
-    font-size: 1rem;
+    font: var(--font-body-lg);
   }
 }

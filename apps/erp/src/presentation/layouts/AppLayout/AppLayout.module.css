@@ -13,7 +13,7 @@
 
 .main {
   flex: 1;
-  padding: var(--space-6);
+  padding: var(--gutter-desktop);
   overflow-y: auto;
 }
 

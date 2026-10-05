@@ -1,0 +1,95 @@
+/* Rodapé das tabelas do Figma: botões brancos e pequenos sobre o cinza do
+   rodapé, a página atual em amarelo. */
+.pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+}
+
+.pageBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--chip-height);
+  height: var(--chip-height);
+  padding: 0 var(--space-xs);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  transition: background-color 0.12s;
+}
+
+/* "Anterior" e "Próxima" escritos têm mais respiro que os números. */
+.stepBtn {
+  padding: 0 var(--space-sm);
+}
+
+.pageBtn:hover:not(:disabled, .current) {
+  background: var(--color-surface-container-high);
+}
+
+.current {
+  background: var(--color-primary-container);
+  font-weight: 600;
+}
+
+/* "Anterior" desabilitado fica no cinza do rodapé, com o texto apagado. */
+.pageBtn:disabled {
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface-variant);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Na tela de Estoque, as páginas e as setas são quadrados com contorno. */
+.arrows .pageBtn {
+  border-color: var(--color-surface-container-high);
+}
+
+.arrows .current {
+  border-color: var(--color-primary-container);
+}
+
+.ellipsis {
+  padding: 0 var(--space-2xs);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.pageSize {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.pageSizeSelect {
+  height: var(--chip-height);
+  padding: 0 var(--space-xs);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+  font: var(--font-label-md);
+  color: var(--color-on-surface);
+}
+
+/* Celular: cada botão com a área de toque de 44px. */
+@media (max-width: 767px) {
+  .pagination {
+    justify-content: center;
+  }
+
+  .pageBtn,
+  .pageSizeSelect {
+    min-width: var(--touch-target-min);
+    height: var(--touch-target-min);
+  }
+
+  .pageSizeSelect {
+    font: var(--font-body-lg);
+  }
+}

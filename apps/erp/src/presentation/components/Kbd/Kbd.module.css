@@ -1,0 +1,63 @@
+/* Chip de tecla: cantos quase retos e texto pequeno em negrito, como nos
+   atalhos do topo, do menu lateral e das barras de atalho do Figma. */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: 0 var(--space-xs);
+  min-height: var(--tag-height);
+  border-radius: var(--radius-xs);
+  font: var(--font-label-sm);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label-sm);
+  white-space: nowrap;
+}
+
+/* Chip com tecla e ação ("F2 Catálogo"): maior, com a ação em texto normal. */
+.withLabel {
+  gap: var(--space-xs);
+  min-height: var(--chip-height);
+  padding: 0 var(--space-sm);
+  font: var(--font-label-md);
+}
+
+.key {
+  font: inherit;
+  font-weight: 700;
+}
+
+.label {
+  color: var(--color-on-surface);
+  font-weight: 500;
+}
+
+.accent {
+  background: var(--color-surface-container);
+  color: var(--color-primary);
+}
+
+.neutral {
+  background: var(--color-surface-container);
+  color: var(--color-on-surface-variant);
+}
+
+.subtle {
+  background: var(--color-surface-container-highest);
+  color: var(--color-on-surface);
+}
+
+.onPrimary {
+  background: var(--color-inverse-primary);
+  color: var(--color-on-surface);
+}
+
+.mono,
+.mono .key,
+.mono .label {
+  font-family: var(--font-family-mono);
+}
+
+/* No Figma toda a "[F2] Busca" fica na cor da tecla. */
+.mono .label {
+  color: inherit;
+}

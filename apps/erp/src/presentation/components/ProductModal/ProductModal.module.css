@@ -2,25 +2,25 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
-  padding: var(--space-4);
+  padding: var(--space-md);
+  background: var(--color-scrim);
 }
 
 /* ── Modal container ── */
 .modal {
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 600px;
   max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
   overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-overlay);
 }
 
 /* O foco vai para o diálogo ao abrir; o contorno ficaria em volta dele todo. */
@@ -33,66 +33,66 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-5) var(--space-6);
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--color-surface-container);
   flex-shrink: 0;
 }
 
 .modalTitle {
-  font-size: 1.0625rem;
+  font: var(--font-headline-sm);
   font-weight: 700;
-  color: var(--color-text);
+  color: var(--color-on-surface);
 }
 
 .closeBtn {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-muted);
-  font-size: 1.125rem;
+  width: var(--button-height);
+  height: var(--button-height);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  font: var(--font-headline-sm);
+  color: var(--color-on-surface-variant);
   transition:
-    background 0.12s,
+    background-color 0.12s,
     color 0.12s;
 }
 
 .closeBtn:hover:not(:disabled) {
-  background: #f3f4f6;
-  color: var(--color-text);
+  background: var(--color-surface-container-high);
+  color: var(--color-on-surface);
 }
 
 /* ── Body ── */
 .modalBody {
   flex: 1;
-  overflow-y: auto;
-  padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  overflow-y: auto;
 }
 
 /* ── Upload de imagem ── */
 .imageUpload {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-md);
 }
 
 .imagePreview {
-  width: 80px;
-  height: 80px;
-  border-radius: var(--radius-md);
-  border: 2px dashed var(--color-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
   flex-shrink: 0;
-  background: #f9fafb;
+  width: 5rem;
+  height: 5rem;
+  overflow: hidden;
+  border: 2px dashed var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
   cursor: pointer;
   transition: border-color 0.15s;
 }
@@ -108,30 +108,29 @@
 }
 
 .imagePreviewIcon {
-  color: var(--color-text-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
-  font-size: 0.6875rem;
+  gap: var(--space-2xs);
+  font: var(--font-label-sm);
+  color: var(--color-on-surface-variant);
   text-align: center;
 }
 
 .imageInfo {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2xs);
 }
 
 .imageLabel {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text);
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
 }
 
 .imageHint {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
 }
 
 /* Vazia, a região de status sai do fluxo para não somar um espaço do gap,
@@ -143,26 +142,27 @@
 .imageActions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
 }
 
+/* Botões da foto: o "tonal" cinza das telas desktop, um pouco menor. */
 .imageBrowseBtn {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: none;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--color-text);
-  transition: background 0.12s;
+  gap: var(--space-xs);
+  min-height: var(--button-height);
+  padding: 0 var(--space-sm);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  font: var(--font-label-md);
+  color: var(--color-on-surface);
+  transition: background-color 0.12s;
 }
 
 .imageBrowseBtn:hover {
-  background: #f3f4f6;
+  background: var(--color-surface-container-high);
 }
 
 /* No computador o capture é ignorado: "Tirar foto" abriria o mesmo seletor
@@ -185,13 +185,13 @@
 .row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-md);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-xs);
 }
 
 .field.fullWidth {
@@ -199,112 +199,118 @@
 }
 
 .label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-text);
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2xs);
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
 }
 
 .required {
-  color: var(--color-danger);
-  font-size: 0.75rem;
+  font: var(--font-label-md);
+  color: var(--color-error);
 }
 
 .labelNote {
   font-weight: 400;
-  color: var(--color-text-muted);
+  color: var(--color-on-surface-variant);
 }
 
+/* Campo do painel "Input Fields": borda clara, 1,5px grafite no foco, sem
+   brilho. A borda tem sempre 1,5px (transparente por fora da clara) para o
+   texto não pular ao focar. */
 .input,
 .select,
 .textarea {
-  padding: 9px var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: 0.9rem;
-  font-family: inherit;
-  color: var(--color-text);
-  background: var(--color-surface);
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-  outline: none;
+  min-height: var(--control-height);
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-xs);
+  outline: var(--border-width-focus) solid transparent;
+  outline-offset: -1px;
+  background: var(--color-surface-container-lowest);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  transition: border-color 0.15s;
 }
 
 .input:focus,
 .select:focus,
 .textarea:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(255, 214, 0, 0.25);
+  border-color: var(--color-on-surface);
+  outline-color: var(--color-on-surface);
 }
 
 .input.error,
 .select.error,
-.textarea.error {
-  border-color: var(--color-danger);
+.textarea.error,
+.pricePrefix.error {
+  border-color: var(--color-error);
 }
 
 .select {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  padding-right: var(--space-xl);
+  /* Seta do select na cor --color-on-surface-variant (#4d4732). */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234d4732' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 10px center;
-  padding-right: 2rem;
+  background-position: right var(--space-sm) center;
+  appearance: none;
   cursor: pointer;
 }
 
 .textarea {
+  min-height: 5rem;
   resize: vertical;
-  min-height: 80px;
 }
 
 .fieldHint {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
 }
 
 .fieldError {
-  font-size: 0.75rem;
-  color: var(--color-danger);
+  font: var(--font-body-sm);
+  color: var(--color-error);
 }
 
+/* Campo com o prefixo "R$", como "Custo Unitário" no painel Nova Entrada. */
 .pricePrefix {
   display: flex;
   align-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
   overflow: hidden;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-xs);
+  outline: var(--border-width-focus) solid transparent;
+  outline-offset: -1px;
+  transition: border-color 0.15s;
 }
 
 .pricePrefix:focus-within {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(255, 214, 0, 0.25);
+  border-color: var(--color-on-surface);
+  outline-color: var(--color-on-surface);
 }
 
 .pricePrefixLabel {
-  padding: 9px 10px;
-  background: #f3f4f6;
-  border-right: 1px solid var(--color-border);
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-sm);
+  background: var(--color-surface-container-low);
+  font: var(--font-label-lg);
+  color: var(--color-on-surface-variant);
   white-space: nowrap;
 }
 
 .priceInput {
   flex: 1;
-  padding: 9px var(--space-3);
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--space-xs) var(--space-sm);
   border: none;
-  font-size: 0.9rem;
-  font-family: inherit;
-  color: var(--color-text);
-  background: var(--color-surface);
   outline: none;
+  background: var(--color-surface-container-lowest);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
 }
 
 /* ── Toggle de status ── */
@@ -312,51 +318,50 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
   cursor: pointer;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: #fafafa;
 }
 
 .toggleLabel {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2xs);
 }
 
 .toggleTitle {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text);
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
 }
 
 .toggleDesc {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
 }
 
 .toggle {
   position: relative;
-  width: 40px;
-  height: 22px;
   flex-shrink: 0;
+  width: 2.5rem;
+  height: 1.375rem;
 }
 
 .toggle input {
-  opacity: 0;
   width: 0;
   height: 0;
+  opacity: 0;
 }
 
+/* Chave do Material 3: trilho cinza-oliva desligada e oliva ligada. */
 .toggleSlider {
   position: absolute;
   inset: 0;
-  border-radius: 11px;
-  background: #d1d5db;
-  transition: background 0.2s;
+  border-radius: var(--radius-full);
+  background: var(--color-outline);
   cursor: pointer;
+  transition: background-color 0.2s;
 }
 
 .toggleSlider::after {
@@ -364,24 +369,24 @@
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
+  width: 1rem;
+  height: 1rem;
+  border-radius: var(--radius-full);
+  background: var(--color-on-primary);
   transition: transform 0.2s;
 }
 
 .toggle input:checked + .toggleSlider {
-  background: #16a34a;
+  background: var(--color-primary);
 }
 
 .toggle input:checked + .toggleSlider::after {
-  transform: translateX(18px);
+  transform: translateX(1.125rem);
 }
 
 /* A caixa de marcar real fica invisível: o contorno do foco vai na chave. */
 .toggle input:focus-visible + .toggleSlider {
-  outline: 2px solid var(--color-text);
+  outline: 2px solid var(--color-on-surface);
   outline-offset: 2px;
 }
 
@@ -389,95 +394,89 @@
 .infoNote {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  font-size: 0.8125rem;
-  color: #1d4ed8;
-  line-height: 1.5;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-secondary-container);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
 }
 
 .infoNote svg {
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: 2px;
+  color: var(--color-on-secondary-container);
 }
 
 /* ── Erro global ── */
 .formError {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  font-size: 0.875rem;
-  color: var(--color-danger);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-error-container);
+  font: var(--font-body-md);
+  color: var(--color-on-error-container);
 }
 
 /* ── Footer ── */
 .modalFooter {
-  padding: var(--space-4) var(--space-6);
-  border-top: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-3);
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  border-top: 1px solid var(--color-surface-container);
+  background: var(--color-surface-container-low);
   flex-shrink: 0;
-  background: #fafafa;
+}
+
+/* Mesmas formas do componente Button: contorno e primário. */
+.cancelBtn,
+.submitBtn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--button-height);
+  padding: 0 var(--space-lg);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font: var(--font-label-lg);
+  letter-spacing: var(--tracking-label-lg);
+  color: var(--color-on-surface);
+  transition: background-color 0.12s;
 }
 
 .cancelBtn {
-  padding: 9px var(--space-5);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: none;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--color-text);
-  transition: background 0.12s;
+  border-color: var(--color-surface-container-high);
+  background: var(--color-surface-container-lowest);
 }
 
 .cancelBtn:hover:not(:disabled) {
-  background: #f3f4f6;
-}
-
-/* Fechar espera o envio terminar. */
-.closeBtn:disabled,
-.cancelBtn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  border-color: var(--color-outline);
+  background: var(--color-surface-container-low);
 }
 
 .submitBtn {
-  padding: 9px var(--space-5);
-  border-radius: var(--radius-sm);
-  border: none;
-  background: var(--color-primary);
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-primary-text);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  transition:
-    background 0.12s,
-    opacity 0.12s;
+  background: var(--color-primary-container);
 }
 
 .submitBtn:hover:not(:disabled) {
-  background: var(--color-primary-hover);
+  background: var(--color-inverse-primary);
 }
 
+/* Fechar espera o envio terminar. Translúcido, como o disabled do painel
+   "Buttons". */
+.closeBtn:disabled,
+.cancelBtn:disabled,
 .submitBtn:disabled {
-  opacity: 0.6;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
 /* ── Celular: tela cheia e uma coluna ── */
 @media (max-width: 767px) {
   .overlay {
-    padding: 0;
     align-items: stretch;
+    padding: 0;
   }
 
   .modal {
@@ -489,7 +488,8 @@
   }
 
   .modalHeader {
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--gutter-mobile);
+    padding: var(--space-xs) var(--space-xs) var(--space-xs)
+      var(--gutter-mobile);
   }
 
   .closeBtn {
@@ -511,12 +511,13 @@
   .textarea,
   .priceInput,
   .pricePrefixLabel {
-    font-size: 1rem;
+    font: var(--font-body-lg);
   }
 
   .input,
   .select,
   .pricePrefix,
+  .priceInput,
   .imageBrowseBtn {
     min-height: var(--touch-target-min);
   }
@@ -533,19 +534,8 @@
     justify-content: center;
   }
 
-  .priceInput {
-    min-width: 0;
-    align-self: stretch;
-  }
-
-  .pricePrefixLabel {
-    align-self: stretch;
-    display: flex;
-    align-items: center;
-  }
-
   .modalFooter {
-    padding: var(--space-3) var(--gutter-mobile);
+    padding: var(--space-sm) var(--gutter-mobile);
   }
 
   /* "Salvar" ocupa o que sobra da linha, sem quebrar o texto em 360px. */

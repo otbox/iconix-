@@ -8,60 +8,60 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-xs);
 }
 
-/* Caixa da categoria nova, logo abaixo do campo: o fundo claro a separa dos
+/* Caixa da categoria nova, logo abaixo do campo: o fundo cinza a separa dos
    outros campos do formulário. */
 .newCategory {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: #fafafa;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
 }
 
 .newCategoryActions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-xs);
 }
 
 /* Botões menores que os do rodapé, no tamanho dos botões da foto. */
 .primaryBtn,
 .secondaryBtn {
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
-  transition: background 0.12s;
+  min-height: var(--button-height);
+  padding: 0 var(--space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font: var(--font-label-md);
+  color: var(--color-on-surface);
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
 }
 
 .primaryBtn {
-  border: none;
-  background: var(--color-primary);
-  font-weight: 600;
-  color: var(--color-primary-text);
+  background: var(--color-primary-container);
 }
 
 .primaryBtn:hover {
-  background: var(--color-primary-hover);
+  background: var(--color-inverse-primary);
 }
 
 .secondaryBtn {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  font-weight: 500;
-  color: var(--color-text);
+  border-color: var(--color-surface-container-high);
+  background: var(--color-surface-container-lowest);
 }
 
 .secondaryBtn:hover:not(:disabled) {
-  background: #f3f4f6;
+  border-color: var(--color-outline);
+  background: var(--color-surface-container-low);
 }
 
 .secondaryBtn:disabled {
-  opacity: 0.6;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -71,6 +71,6 @@
   .secondaryBtn {
     flex: 1 1 auto;
     min-height: var(--touch-target-min);
-    font-size: 1rem;
+    font: var(--font-body-lg);
   }
 }

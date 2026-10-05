@@ -1,106 +1,76 @@
+/* Topo das telas desktop do Figma: 64px, branco, separado do conteúdo só
+   pela sombra. Fica acima do conteúdo para o menu de lojas abrir por cima
+   da página. */
 .navbar {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
+  gap: var(--space-md);
   height: var(--navbar-height);
-  padding: 0 var(--space-5);
-  background: var(--color-navbar-bg);
-  border-bottom: 1px solid var(--color-navbar-border);
+  padding: 0 var(--space-lg);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
   flex-shrink: 0;
-  gap: var(--space-4);
 }
 
-/* ── Esquerda: info da loja/seção ── */
+/* ── Esquerda: loja e vendas pendentes ── */
 .left {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-lg);
   flex: 1;
   min-width: 0;
 }
 
-.storeBlock {
+.pending {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-}
-
-.storeIcon {
-  display: flex;
-  align-items: center;
-  color: var(--color-text-muted);
-}
-
-.storeName {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-text);
+  gap: var(--space-xs);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
   white-space: nowrap;
-}
-
-.divider {
-  width: 1px;
-  height: 20px;
-  background: var(--color-border);
-  flex-shrink: 0;
-}
-
-.pendingBlock {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
 }
 
 .pendingIcon {
   display: flex;
-  align-items: center;
+  color: var(--color-on-surface-variant);
 }
 
-.pendingText {
-  font-size: 0.8125rem;
-  font-weight: 500;
+.pendingDot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--color-outline);
 }
 
-/* ── Centro: badges de atalho ── */
+/* ── Direita: atalhos "F2 Catálogo" e "F4 Pagamento" ── */
 .shortcuts {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-xs);
   flex-shrink: 0;
 }
 
-.shortcut {
+.shortcutBtn {
+  display: flex;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: none;
+}
+
+.shortcutBtn:hover > * {
+  background: var(--color-surface-container-high);
+}
+
+/* ── Direita: operador, depois de um traço vertical ── */
+.operator {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  background: #f3f4f6;
-  border: 1px solid var(--color-border);
-  white-space: nowrap;
-}
-
-.shortcutKey {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  color: var(--color-primary-text);
-  background: var(--color-primary);
-  padding: 1px 5px;
-  border-radius: 3px;
-  line-height: 1.4;
-}
-
-.shortcutLabel {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--color-text);
-}
-
-/* ── Direita: operador ── */
-.right {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-sm);
+  padding-left: var(--space-md);
+  border-left: 1px solid var(--color-surface-container-high);
   flex-shrink: 0;
 }
 
@@ -111,28 +81,41 @@
 }
 
 .operatorName {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-text);
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
   white-space: nowrap;
 }
 
 .operatorId {
-  font-size: 0.6875rem;
-  color: var(--color-text-muted);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
   white-space: nowrap;
 }
 
+/* Avatar oliva com o ícone claro, como no Figma. */
 .avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--color-sidebar-bg);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   flex-shrink: 0;
+}
+
+/* ── Tablet e janela estreita ──
+   O Figma só desenha o topo em 1296px. Tudo junto precisa de uns 1090px de
+   tela (com o menu lateral e a barra de rolagem); abaixo disso saem as
+   informações e o "F4", que no ERP só informa. Ficam a loja (com o nome
+   inteiro), o "F2 Catálogo", que é um botão, e o avatar. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .pending,
+  .paymentChip,
+  .operatorInfo {
+    display: none;
+  }
 }
 
 /* ── Celular ── */
@@ -142,8 +125,8 @@
 
 @media (max-width: 767px) {
   .navbar {
-    padding: 0 var(--gutter-mobile) 0 var(--space-2);
-    gap: var(--space-2);
+    padding: 0 var(--gutter-mobile) 0 var(--space-xs);
+    gap: var(--space-xs);
   }
 
   .menuBtn {
@@ -154,35 +137,30 @@
     height: var(--touch-target-min);
     flex-shrink: 0;
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: none;
-    color: var(--color-text);
+    color: var(--color-on-surface);
   }
 
   .menuBtn:hover {
-    background: var(--color-sidebar-hover-bg);
+    background: var(--color-surface-container-low);
   }
 
   .menuBtn:focus-visible {
-    outline: 2px solid var(--color-text);
+    outline: 2px solid var(--color-on-surface);
     outline-offset: -2px;
   }
 
   /* Sem teclado físico os atalhos não servem, e o resto não cabe em 360px:
      fica só a loja e o avatar do operador. */
-  .divider,
-  .pendingBlock,
+  .pending,
   .shortcuts,
   .operatorInfo {
     display: none;
   }
 
-  .storeBlock {
-    min-width: 0;
-  }
-
-  .storeName {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .operator {
+    padding-left: 0;
+    border-left: none;
   }
 }
