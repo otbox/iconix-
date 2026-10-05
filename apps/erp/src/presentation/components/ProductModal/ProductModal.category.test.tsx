@@ -261,6 +261,27 @@ describe('ProductModal — nova categoria', () => {
     expect(getCategorySelect()).toHaveFocus();
   });
 
+  it('o Esc num botão da caixa também desiste só da categoria nova', async () => {
+    const { user, onClose } = await renderModal();
+    await user.selectOptions(getCategorySelect(), 'Alimentos');
+
+    const newName = await startNewCategory(user);
+    await user.type(newName, 'Bijuterias');
+    await user.tab();
+    expect(
+      screen.getByRole('button', { name: 'Criar categoria' }),
+    ).toHaveFocus();
+    await user.keyboard('{Escape}');
+
+    expect(
+      screen.queryByLabelText('Nome da nova categoria'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(getCategorySelect()).toHaveValue('Alimentos');
+    expect(getCategorySelect()).toHaveFocus();
+  });
+
   it('salvar com a criação aberta pede a categoria em vez de usar a anterior', async () => {
     const { user, container } = await renderModal();
     await fillOtherRequiredFields(user, container);

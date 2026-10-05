@@ -115,8 +115,12 @@ export function CategoryField({
       e.preventDefault();
       void handleCreate();
     }
-    // O Esc desiste só da categoria nova, sem perguntar se o cadastro
-    // inteiro deve ser descartado.
+  }
+
+  // O Esc desiste só da categoria nova, sem perguntar se o cadastro inteiro
+  // deve ser descartado. Fica na caixa toda, e não só no campo do nome, para
+  // valer também com o foco nos botões dela.
+  function handleNewCategoryKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (e.key === 'Escape') {
       e.stopPropagation();
       closeCreation(valueBeforeCreationRef.current);
@@ -186,7 +190,10 @@ export function CategoryField({
       )}
 
       {isCreating && (
-        <div className={styles.newCategory}>
+        <div
+          className={styles.newCategory}
+          onKeyDown={handleNewCategoryKeyDown}
+        >
           <label className={formStyles.label} htmlFor={newNameId}>
             Nome da nova categoria
           </label>
