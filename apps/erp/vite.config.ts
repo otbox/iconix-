@@ -5,7 +5,7 @@ const DEV_SERVER_PORT = 5174;
 const DEFAULT_BACKEND_URL = 'http://127.0.0.1:3000';
 
 // Prefixo que o front usa para falar com o backend. Precisa bater com
-// BACKEND_BASE_PATH em src/services/backendApi.ts.
+// BACKEND_BASE_PATH em src/infrastructure/api/backendApi.ts.
 const BACKEND_PROXY_PATH = '/backend';
 
 // https://vite.dev/config/
