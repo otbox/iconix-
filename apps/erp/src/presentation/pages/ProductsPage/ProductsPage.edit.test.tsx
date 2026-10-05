@@ -57,14 +57,19 @@ function getRow(name: string) {
   return screen.getByRole('row', { name: new RegExp(name) });
 }
 
+// "Editar" fica no menu ⋮ da linha, como no Figma. Devolve o ⋮, para onde
+// o foco volta quando o formulário fecha.
 async function openEdit(
   user: ReturnType<typeof userEvent.setup>,
   name: string,
 ) {
-  const edit = await screen.findByRole('button', { name: `Editar ${name}` });
-  await user.click(edit);
+  const more = await screen.findByRole('button', {
+    name: `Mais ações para ${name}`,
+  });
+  await user.click(more);
+  await user.click(screen.getByRole('menuitem', { name: 'Editar' }));
   await screen.findByRole('dialog', { name: 'Editar produto' });
-  return edit;
+  return more;
 }
 
 describe('ProductsPage — edição', () => {
@@ -195,7 +200,10 @@ describe('ProductsPage — edição', () => {
     await openEdit(user, 'Café');
 
     // Um leitor de tela que ignora o aria-modal ainda alcança a lista.
-    await user.click(screen.getByRole('button', { name: 'Editar Pão' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Mais ações para Pão' }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Editar' }));
 
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(screen.getByLabelText(/Nome/)).toHaveValue('Pão');
@@ -262,7 +270,7 @@ describe('ProductsPage — edição', () => {
       screen.getByDisplayValue('Status: Todos'),
       'ativo',
     );
-    await user.click(screen.getByRole('button', { name: '3' }));
+    await user.click(screen.getByRole('button', { name: 'Página 3' }));
     expect(screen.getByText(/Exibindo 13 a 13 de 13 produtos/)).toBeVisible();
 
     // O único da página 3 sai do catálogo e deixa o filtro "Ativo".
@@ -311,12 +319,12 @@ describe('ProductsPage — edição', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() =>
       expect(
-        screen.queryByRole('button', { name: 'Editar Café' }),
+        screen.queryByRole('button', { name: 'Mais ações para Café' }),
       ).not.toBeInTheDocument(),
     );
     expect(getRow('Pão')).toBeInTheDocument();
-    // O "Editar" que abriu o formulário saiu da lista: o foco vai para o
-    // título, e não se perde.
+    // O ⋮ que abriu o formulário saiu da lista: o foco vai para o título, e
+    // não se perde.
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   });
 });
