@@ -9,8 +9,9 @@
 
 @media print {
   /* Só as etiquetas vão para o papel: o ERP inteiro (o #root) sai da
-     impressão enquanto a folha existe. */
-  :global(body > :not([data-label-sheet])) {
+     impressão enquanto a folha existe. Sem ela, a impressão da página (o
+     "Imprimir" da tela de Estoque) continua como está. */
+  :global(body:has(> [data-label-sheet]) > :not([data-label-sheet])) {
     display: none !important;
   }
 
