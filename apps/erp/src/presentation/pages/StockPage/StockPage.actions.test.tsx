@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StockMovement } from '../../../domain/stock/stock.types.js';
 import {
@@ -237,7 +237,7 @@ describe('atalhos de teclado', () => {
 });
 
 describe('imprimir', () => {
-  it('imprime só as linhas marcadas, e a folha sai da página depois', async () => {
+  it('imprime só as linhas marcadas, e a folha sai quando a impressão fecha', async () => {
     let printed = '';
     vi.spyOn(window, 'print').mockImplementation(() => {
       printed = document.querySelector('[data-print-sheet]')?.textContent ?? '';
@@ -256,9 +256,12 @@ describe('imprimir', () => {
     expect(printed).toContain('Pilha AA Alcalina 4un');
     expect(printed).toContain('#EL-012');
     expect(printed).not.toContain('Café Especial');
-    await waitFor(() =>
-      expect(document.querySelector('[data-print-sheet]')).toBeNull(),
-    );
+
+    // O navegador avisa que a janela de impressão fechou.
+    act(() => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+    expect(document.querySelector('[data-print-sheet]')).toBeNull();
   });
 
   it('sem marcação, imprime as linhas filtradas', async () => {

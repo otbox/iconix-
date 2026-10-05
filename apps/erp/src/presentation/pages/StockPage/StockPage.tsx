@@ -217,12 +217,15 @@ export function StockPage() {
     searchRef.current?.select();
   }
 
-  // A folha entra na página antes de abrir a janela de impressão, que
-  // segura o script até fechar; depois ela sai.
+  // A folha entra na página antes de abrir a janela de impressão e sai
+  // quando ela fecha (afterprint). Esperar o evento, e não a volta do
+  // print(), cobre os navegadores em que o print() não segura o script.
   function handlePrint() {
     flushSync(() => setPrintRows(outputRows));
+    window.addEventListener('afterprint', () => setPrintRows(null), {
+      once: true,
+    });
     window.print();
-    setPrintRows(null);
   }
 
   function handleExport() {
