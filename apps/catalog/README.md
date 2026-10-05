@@ -70,7 +70,9 @@ O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em 
 - `changeItemQuantity` aceita só números inteiros a partir de 1 e lança `RangeError` na hora para outros valores. Para tirar um produto, use `removeItem`.
 - Adicionar um produto que já está no carrinho não duplica o item.
 - A página `/carrinho` junta os itens com a lista atual do catálogo (`buildCartSummary`) e soma o total estimado em centavos. Um produto que saiu do catálogo aparece numa linha à parte, fora do total, com o botão "Remover".
-- O botão "Pedir" monta o pedido (`CartOrder`, em `cartOrder.ts`: produtos que ainda estão no catálogo, com nome, quantidade e preço em centavos, mais o total) e chama `placeOrder`, o ponto de integração com a US-08. Por enquanto `placeOrder` só devolve um aviso de que o envio pelo WhatsApp está em construção.
+- O botão "Pedir" monta o pedido (`CartOrder`, em `cartOrder.ts`: produtos que ainda estão no catálogo, com nome, quantidade e preço em centavos, mais o total) e chama `placeOrder`, que abre o WhatsApp da loja numa aba nova com a mensagem já escrita: saudação, uma linha por produto (quantidade, nome e valor) e o total estimado. Falta só o cliente tocar em enviar. No celular abre o aplicativo (`wa.me`); no computador, o WhatsApp Web (`web.whatsapp.com`). A mensagem, os links e a detecção do aparelho ficam em `whatsAppOrder.ts`.
+- O número da loja (WhatsApp do Sergio, +55 11 97327-0076) é fixo, na constante `STORE_WHATSAPP_NUMBER` de `features/cart/whatsAppOrder.ts`, no formato internacional só com dígitos (`5511973270076`). Para trocar o número, mude só ela.
+- Depois de tocar em "Pedir", a página mostra um aviso e o link "Abrir o WhatsApp", para o caso de o navegador não abrir a aba sozinho. O carrinho não é esvaziado, porque o cliente pode voltar sem ter enviado a mensagem; se ele remover um item, o link some até ele tocar em "Pedir" de novo.
 - Nos testes, use `CartProvider` como `wrapper` do Testing Library. Para começar com itens, chame `saveCartItems` antes de renderizar. O `setupTests.ts` limpa o `localStorage` depois de cada teste.
 
 ## Chamando o backend

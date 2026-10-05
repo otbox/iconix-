@@ -48,7 +48,8 @@ describe('ProductsController (e2e)', () => {
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('price', '999')
+      .field('sellingPrice', '999')
+      .field('costPrice', '400')
       .field('description', 'Refrigerante de cola')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
@@ -59,10 +60,28 @@ describe('ProductsController (e2e)', () => {
     expect(response.body).toMatchObject({
       name: 'Refrigerante 2L',
       category: 'Bebidas',
-      price: 999,
+      sellingPrice: 999,
+      costPrice: 400,
     });
     expect(response.body.id).toBeDefined();
     expect(response.body.imageUrl).toEqual(expect.stringContaining('http'));
+
+    createdProductIds.push(response.body.id);
+  });
+
+  it('usa costPrice 0 quando não informado (201)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('sellingPrice', '999')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+
+    expect(response.body.costPrice).toBe(0);
 
     createdProductIds.push(response.body.id);
   });
@@ -71,7 +90,7 @@ describe('ProductsController (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('category', 'Bebidas')
-      .field('price', '999')
+      .field('sellingPrice', '999')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -79,12 +98,12 @@ describe('ProductsController (e2e)', () => {
       .expect(400);
   });
 
-  it('rejeita preço menor ou igual a zero (400)', async () => {
+  it('rejeita preço de venda menor ou igual a zero (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('price', '0')
+      .field('sellingPrice', '0')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -92,12 +111,26 @@ describe('ProductsController (e2e)', () => {
       .expect(400);
   });
 
-  it('rejeita preço não inteiro (400)', async () => {
+  it('rejeita preço de venda não inteiro (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('price', '9.99')
+      .field('sellingPrice', '9.99')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(400);
+  });
+
+  it('rejeita preço de custo negativo (400)', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('sellingPrice', '999')
+      .field('costPrice', '-1')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -110,7 +143,7 @@ describe('ProductsController (e2e)', () => {
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Categoria Inexistente')
-      .field('price', '999')
+      .field('sellingPrice', '999')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -123,7 +156,7 @@ describe('ProductsController (e2e)', () => {
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('price', '999')
+      .field('sellingPrice', '999')
       .attach('image', Buffer.from('not-an-image'), {
         filename: 'file.txt',
         contentType: 'text/plain',
@@ -138,11 +171,291 @@ describe('ProductsController (e2e)', () => {
       .post('/api/v1/products')
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('price', '999')
+      .field('sellingPrice', '999')
       .attach('image', oversizedImage, {
         filename: 'photo.png',
         contentType: 'image/png',
       })
       .expect(413);
+  });
+
+  describe('GET /api/v1/products', () => {
+    it('lista os produtos cadastrados (200)', async () => {
+      const product = await productsRepository.save(
+        productsRepository.create({
+          name: 'Refrigerante 2L',
+          category: 'Bebidas',
+          sellingPrice: 999,
+          costPrice: 400,
+          description: 'Refrigerante de cola',
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake.png',
+          imageKey: 'products/fake.png',
+        }),
+      );
+      createdProductIds.push(product.id);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/products')
+        .expect(200);
+
+      expect(response.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: product.id,
+            name: 'Refrigerante 2L',
+            category: 'Bebidas',
+            sellingPrice: 999,
+            costPrice: 400,
+          }),
+        ]),
+      );
+    });
+
+    it('não inclui produtos que não existem mais na base (200)', async () => {
+      const before = await request(app.getHttpServer())
+        .get('/api/v1/products')
+        .expect(200);
+
+      const product = await productsRepository.save(
+        productsRepository.create({
+          name: 'Suco de Uva 1L',
+          category: 'Bebidas',
+          sellingPrice: 799,
+          description: null,
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake2.png',
+          imageKey: 'products/fake2.png',
+        }),
+      );
+
+      await productsRepository.delete(product.id);
+
+      const after = await request(app.getHttpServer())
+        .get('/api/v1/products')
+        .expect(200);
+
+      expect(after.body).toHaveLength(before.body.length);
+      expect(after.body).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: product.id })]),
+      );
+    });
+  });
+
+  describe('DELETE /api/v1/products/:id', () => {
+    it('remove um produto existente (204)', async () => {
+      const product = await productsRepository.save(
+        productsRepository.create({
+          name: 'Água Mineral 500ml',
+          category: 'Bebidas',
+          sellingPrice: 350,
+          description: null,
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake3.png',
+          imageKey: 'products/fake3.png',
+        }),
+      );
+
+      await request(app.getHttpServer())
+        .delete(`/api/v1/products/${product.id}`)
+        .expect(204);
+
+      await expect(
+        productsRepository.findOneBy({ id: product.id }),
+      ).resolves.toBeNull();
+    });
+
+    it('retorna 404 quando o produto não existe', async () => {
+      await request(app.getHttpServer())
+        .delete('/api/v1/products/00000000-0000-0000-0000-000000000000')
+        .expect(404);
+    });
+
+    it('retorna 400 quando o id não é um uuid válido', async () => {
+      await request(app.getHttpServer())
+        .delete('/api/v1/products/not-a-uuid')
+        .expect(400);
+    });
+  });
+
+  describe('PATCH /api/v1/products/:id', () => {
+    async function createProduct(): Promise<Product> {
+      const product = await productsRepository.save(
+        productsRepository.create({
+          name: 'Suco de Laranja 1L',
+          category: 'Bebidas',
+          sellingPrice: 899,
+          costPrice: 300,
+          description: 'Suco natural',
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake4.png',
+          imageKey: 'products/fake4.png',
+        }),
+      );
+      createdProductIds.push(product.id);
+      return product;
+    }
+
+    it('atualiza apenas os campos enviados, mantendo os demais (200)', async () => {
+      const product = await createProduct();
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('sellingPrice', '999')
+        .expect(200);
+
+      expect(response.body).toMatchObject({
+        id: product.id,
+        name: 'Suco de Laranja 1L',
+        category: 'Bebidas',
+        sellingPrice: 999,
+        costPrice: 300,
+        description: 'Suco natural',
+        imageKey: 'products/fake4.png',
+      });
+    });
+
+    it('atualiza costPrice (200)', async () => {
+      const product = await createProduct();
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('costPrice', '350')
+        .expect(200);
+
+      expect(response.body.costPrice).toBe(350);
+      expect(response.body.sellingPrice).toBe(899);
+    });
+
+    it('substitui a imagem quando uma nova é enviada (200)', async () => {
+      const product = await createProduct();
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .attach('image', VALID_PNG, {
+          filename: 'photo.png',
+          contentType: 'image/png',
+        })
+        .expect(200);
+
+      expect(response.body.imageKey).not.toBe('products/fake4.png');
+      expect(response.body.imageUrl).toEqual(expect.stringContaining('http'));
+    });
+
+    it('rejeita categoria inválida (400)', async () => {
+      const product = await createProduct();
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('category', 'Categoria Inexistente')
+        .expect(400);
+    });
+
+    it('retorna 404 quando o produto não existe', async () => {
+      await request(app.getHttpServer())
+        .patch('/api/v1/products/00000000-0000-0000-0000-000000000000')
+        .field('name', 'Novo nome')
+        .expect(404);
+    });
+
+    it('retorna 400 quando o id não é um uuid válido', async () => {
+      await request(app.getHttpServer())
+        .patch('/api/v1/products/not-a-uuid')
+        .field('name', 'Novo nome')
+        .expect(400);
+    });
+
+    it('desativa e reativa um produto no catálogo (200)', async () => {
+      const product = await createProduct();
+
+      const deactivated = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('isActiveInCatalog', 'false')
+        .expect(200);
+      expect(deactivated.body.isActiveInCatalog).toBe(false);
+
+      const reactivated = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('isActiveInCatalog', 'true')
+        .expect(200);
+      expect(reactivated.body.isActiveInCatalog).toBe(true);
+    });
+  });
+
+  describe('GET /api/v1/catalog/products', () => {
+    it('lista apenas os produtos ativos no catálogo (200)', async () => {
+      const activeProduct = await productsRepository.save(
+        productsRepository.create({
+          name: 'Café Torrado 500g',
+          category: 'Alimentos',
+          sellingPrice: 1500,
+          description: null,
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake5.png',
+          imageKey: 'products/fake5.png',
+        }),
+      );
+      createdProductIds.push(activeProduct.id);
+
+      const inactiveProduct = await productsRepository.save(
+        productsRepository.create({
+          name: 'Chá Verde 20un',
+          category: 'Alimentos',
+          sellingPrice: 800,
+          description: null,
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake6.png',
+          imageKey: 'products/fake6.png',
+          isActiveInCatalog: false,
+        }),
+      );
+      createdProductIds.push(inactiveProduct.id);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/catalog/products')
+        .expect(200);
+
+      expect(response.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: activeProduct.id }),
+        ]),
+      );
+      expect(response.body).not.toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: inactiveProduct.id }),
+        ]),
+      );
+    });
+
+    it('não expõe campos internos de gestão (200)', async () => {
+      const product = await productsRepository.save(
+        productsRepository.create({
+          name: 'Achocolatado 400g',
+          category: 'Alimentos',
+          sellingPrice: 1200,
+          costPrice: 500,
+          description: 'Achocolatado em pó',
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake7.png',
+          imageKey: 'products/fake7.png',
+        }),
+      );
+      createdProductIds.push(product.id);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/catalog/products')
+        .expect(200);
+
+      const returned = response.body.find(
+        (item: { id: string }) => item.id === product.id,
+      );
+
+      expect(returned).toMatchObject({
+        id: product.id,
+        name: 'Achocolatado 400g',
+        category: 'Alimentos',
+        sellingPrice: 1200,
+        description: 'Achocolatado em pó',
+        imageUrl: expect.stringContaining('http'),
+      });
+      expect(returned).not.toHaveProperty('costPrice');
+      expect(returned).not.toHaveProperty('imageKey');
+      expect(returned).not.toHaveProperty('isActiveInCatalog');
+      expect(returned).not.toHaveProperty('createdAt');
+      expect(returned).not.toHaveProperty('updatedAt');
+    });
   });
 });

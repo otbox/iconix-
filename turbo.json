@@ -3,6 +3,7 @@
   "ui": "tui",
   "tasks": {
     "build": {
+      "env": ["VITE_API_URL"],
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "build/**"]
     },
@@ -16,6 +17,7 @@
       "outputs": ["dist/**", "src-tauri/target/**"]
     },
     "dev": {
+      "env": ["VITE_API_URL"],
       "cache": false,
       "persistent": true
     },

@@ -9,7 +9,10 @@ import {
   CartSummaryList,
   CartSummarySkeleton,
 } from '../../features/cart/components/CartSummaryList/CartSummaryList.js';
-import { placeOrder } from '../../features/cart/placeOrder.js';
+import {
+  placeOrder,
+  type PlaceOrderResult,
+} from '../../features/cart/placeOrder.js';
 import { useCart } from '../../features/cart/useCart.js';
 import { ShowcaseMessage } from '../../features/products/components/ShowcaseMessage/ShowcaseMessage.js';
 import { useCatalogProducts } from '../../features/products/hooks/useCatalogProducts.js';
@@ -38,7 +41,7 @@ export function CartPage() {
   // id e quantidade), a mesma que a vitrine usa.
   const { state, retry } = useCatalogProducts();
   const [removalAnnouncement, setRemovalAnnouncement] = useState('');
-  const [orderNotice, setOrderNotice] = useState('');
+  const [orderResult, setOrderResult] = useState<PlaceOrderResult | null>(null);
   // O resumo só existe depois que o catálogo carregou; antes disso não há
   // preço para somar nem pedido para montar.
   const summary =
@@ -48,9 +51,12 @@ export function CartPage() {
   // catálogo (não sobraria nada para pedir).
   const canPlaceOrder = order !== null && order.items.length > 0;
 
+  // placeOrder abre o WhatsApp numa aba nova; chamada aqui, dentro do
+  // clique, o navegador não bloqueia. O carrinho não é esvaziado: o cliente
+  // pode voltar sem ter enviado a mensagem.
   function handlePlaceOrder() {
     if (!order) return;
-    setOrderNotice(placeOrder(order).notice);
+    setOrderResult(placeOrder(order));
   }
 
   // O botão clicado some junto com a linha. Levar o foco para o próximo
@@ -76,6 +82,9 @@ export function CartPage() {
       (item) => item.productId === productId,
     );
     removeItem(productId);
+    // O link "Abrir o WhatsApp" levaria o pedido de antes da remoção; sem ele,
+    // o cliente toca em "Pedir" de novo.
+    setOrderResult(null);
     setRemovalAnnouncement(
       `${removedDescription} removido do carrinho. ${describeRemainingItems(items.length - 1)}`,
     );
@@ -152,8 +161,21 @@ export function CartPage() {
             Pedir
           </Button>
           <p role="status" className={styles.orderNotice}>
-            {orderNotice}
+            {orderResult?.notice}
           </p>
+          {/* Para o caso de o navegador não abrir o WhatsApp sozinho (aba
+              nova bloqueada). Fica fora do role="status" para o leitor de
+              tela anunciar só o aviso. */}
+          {orderResult && (
+            <a
+              href={orderResult.whatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={getButtonClassName('outline')}
+            >
+              Abrir o WhatsApp
+            </a>
+          )}
         </div>
       )}
     </section>

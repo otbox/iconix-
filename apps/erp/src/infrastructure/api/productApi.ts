@@ -1,0 +1,58 @@
+import type {
+  CreateProductPayload,
+  Product,
+  UpdateProductPayload,
+} from '../../domain/product/product.types.js';
+import { requestBackend } from './backendApi.js';
+
+export async function fetchProducts(): Promise<Product[]> {
+  const res = await requestBackend('/api/v1/products');
+  return res.json();
+}
+
+export async function createProduct(
+  payload: CreateProductPayload,
+): Promise<Product> {
+  const form = new FormData();
+  form.append('name', payload.name);
+  form.append('category', payload.category);
+  form.append('sellingPrice', String(payload.sellingPrice));
+  if (payload.costPrice !== undefined)
+    form.append('costPrice', String(payload.costPrice));
+  if (payload.description) form.append('description', payload.description);
+  form.append('image', payload.image);
+
+  const res = await requestBackend('/api/v1/products', {
+    method: 'POST',
+    body: form,
+  });
+  return res.json();
+}
+
+export async function updateProduct(
+  id: string,
+  payload: UpdateProductPayload,
+): Promise<Product> {
+  const form = new FormData();
+  if (payload.name !== undefined) form.append('name', payload.name);
+  if (payload.category !== undefined) form.append('category', payload.category);
+  if (payload.sellingPrice !== undefined)
+    form.append('sellingPrice', String(payload.sellingPrice));
+  if (payload.costPrice !== undefined)
+    form.append('costPrice', String(payload.costPrice));
+  if (payload.description !== undefined)
+    form.append('description', payload.description);
+  if (payload.isActiveInCatalog !== undefined)
+    form.append('isActiveInCatalog', String(payload.isActiveInCatalog));
+  if (payload.image) form.append('image', payload.image);
+
+  const res = await requestBackend(`/api/v1/products/${id}`, {
+    method: 'PATCH',
+    body: form,
+  });
+  return res.json();
+}
+
+export async function deleteProduct(id: string): Promise<void> {
+  await requestBackend(`/api/v1/products/${id}`, { method: 'DELETE' });
+}

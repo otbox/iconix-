@@ -15,7 +15,7 @@ Quando pedir credenciais: use seu RA como `username` e sua senha da DAC como `pa
 - **Backend** — [apps/backend](apps/backend): NestJS + TypeScript. API principal para gestão de produtos/dados. Conversa com o Postgres (banco principal) e o Google Cloud Storage (armazenamento de imagens de produtos).
 - **PDV local API** — [apps/pdv-local-api](apps/pdv-local-api): NestJS + TypeORM + SQLite. Roda localmente junto com o app do PDV (empacotada como sidecar do Tauri) — registra transações de venda em um arquivo SQLite local e sincroniza com o backend principal.
 - **PDV** — [apps/pdv](apps/pdv): React + TypeScript + [Tauri](https://tauri.app/), app desktop. Terminal de ponto de venda; conversa com o `pdv-local-api` via HTTP em `localhost`.
-- **ERP** — [apps/erp](apps/erp): React + TypeScript (Vite), app web. Painel administrativo — criar/gerenciar produtos, ver dashboards.
+- **ERP** — [apps/erp](apps/erp): React + TypeScript (Vite), aplicação web. Painel administrativo — criar/gerenciar produtos, ver dashboards.
 - **Catálogo** — [apps/catalog](apps/catalog): React + TypeScript (Vite), app web. Catálogo de produtos voltado ao cliente (navegar por produtos, preços, imagens, descrições).
 
 ## Ferramental
@@ -72,7 +72,7 @@ Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do 
 | `apps/backend` | `.env.example` | `PORT`, `NODE_ENV`, `DB_*` — bate com a instância Postgres da raiz por padrão |
 | `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (o app PDV sobrescreve `LOCAL_DB_PATH` ao subir a API como sidecar) |
 | `apps/pdv` | `.env.example` | `VITE_LOCAL_API_URL` — onde encontrar o `pdv-local-api` |
-| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL do backend para onde o proxy do dev server do Vite repassa as chamadas (ver "Frontends web" abaixo) |
+| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL base da API; para o ERP, use o backend do MR !12 (veja apps/erp/README.md) |
 
 ## Banco de dados do backend
 
@@ -131,6 +131,8 @@ Para rodar o PDV como janela desktop nativa via Tauri (requer Rust; builda e sob
 pnpm tauri:dev
 ```
 
+Para trabalhar no ERP web com o backend de produtos do MR !12, siga [o guia do ERP](apps/erp/README.md). O frontend inicia com `pnpm dev:erp`; Docker e backend são executados separadamente.
+
 Buildar tudo:
 
 ```sh
@@ -142,6 +144,8 @@ Buildar o pacote desktop do PDV:
 ```sh
 pnpm tauri:build
 ```
+
+Buildar o ERP web: `pnpm build:erp`.
 
 Lint / formatação / testes:
 
@@ -175,7 +179,7 @@ iconix/
 │   ├── backend/        # API NestJS — gestão de produtos/dados, Postgres + GCS
 │   ├── pdv-local-api/  # NestJS + SQLite — registro de vendas local, empacotado como sidecar do PDV
 │   ├── pdv/            # React + Tauri — app desktop de ponto de venda
-│   ├── erp/            # React (Vite) — painel administrativo / dashboards
+│   ├── erp/            # React (Vite) — painel administrativo web
 │   └── catalog/        # React (Vite) — catálogo de produtos voltado ao cliente
 ├── docs/
 │   └── guia-de-contribuicao.md  # fluxo de branches/commits/MRs, convenções de código
