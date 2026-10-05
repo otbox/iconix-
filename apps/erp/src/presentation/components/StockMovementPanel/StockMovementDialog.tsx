@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
 import { useProductExtras } from '../../../application/product/useProductExtras.js';
@@ -32,6 +33,7 @@ import { hasModifierKey, isTypingTarget } from '../../hooks/keyboardContext.js';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { Badge, type BadgeVariant } from '../Badge/Badge.js';
 import { Kbd } from '../Kbd/Kbd.js';
+import type { ProductLabel } from '../LabelSheet/LabelSheet.js';
 import { DiscardConfirmDialog } from '../ProductModal/DiscardConfirmDialog.js';
 import { keepTabInside } from '../ProductModal/keepTabInside.js';
 import {
@@ -53,7 +55,6 @@ import {
   IconWarning,
 } from './PanelIcons.js';
 import { ProductCodeField } from './ProductCodeField.js';
-import type { ShelfLabel } from './ShelfLabelSheet.js';
 import styles from './StockMovementPanel.module.css';
 import {
   CONFIRM_LABELS,
@@ -91,7 +92,9 @@ export interface StockMovementDialogProps {
   initialQuantity: number | null;
   onClose: () => void;
   /** Depois de gravar, com as etiquetas a imprimir (null sem a caixa). */
-  onSaved: (saved: StockMovementSaved, labels: ShelfLabel[] | null) => void;
+  onSaved: (saved: StockMovementSaved, labels: ProductLabel[] | null) => void;
+  /** Recebe o foco ao fechar quando quem abriu não está mais na tela. */
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
 }
 
 // Elemento que recebe o foco quando o campo tem erro.
@@ -224,9 +227,9 @@ function ResultSummary({
   );
 }
 
-function toShelfLabel({ product, extras }: PanelProduct): ShelfLabel {
+function toProductLabel({ product, extras }: PanelProduct): ProductLabel {
   return {
-    productId: product.id,
+    id: product.id,
     name: product.name,
     sellingPrice: product.sellingPrice,
     sku: extras.sku,
@@ -245,6 +248,7 @@ export function StockMovementDialog({
   initialQuantity,
   onClose,
   onSaved,
+  fallbackFocusRef,
 }: StockMovementDialogProps) {
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
   const {
@@ -379,17 +383,25 @@ export function StockMovementDialog({
   const [focusCodeOnOpen] = useState(() => !initialProductId && !isPhone);
 
   useEffect(() => {
+    // O título da página não sai da tela enquanto o painel está aberto.
+    const fallback = fallbackFocusRef?.current;
     if (focusCodeOnOpen) codeInputRef.current?.focus();
     else dialogRef.current?.focus();
     return () => {
       const focusWasLost =
         !document.activeElement || document.activeElement === document.body;
-      // Depois de gravar, a página pode trocar o botão ("Repor" vira
-      // "+ Entrada"); aí quem decide o foco é ela.
-      if (focusWasLost && trigger instanceof HTMLElement && trigger.isConnected)
-        trigger.focus();
+      if (!focusWasLost) return;
+      // Aberto pelo F6 ou F8, não havia botão em foco; e, depois de gravar,
+      // a linha pode sair da tela (filtro "Críticos"). Nos dois casos o foco
+      // vai para o fallback da página, e não se perde.
+      const canReturn =
+        trigger instanceof HTMLElement &&
+        trigger !== document.body &&
+        trigger.isConnected;
+      if (canReturn) trigger.focus();
+      else fallback?.focus();
     };
-  }, [trigger, focusCodeOnOpen]);
+  }, [trigger, focusCodeOnOpen, fallbackFocusRef]);
 
   // Esc, clique fora, "ESC ×" e "Cancelar" passam por aqui. Com dados
   // preenchidos, pergunta antes; durante a gravação, não fecha.
@@ -591,7 +603,7 @@ export function StockMovementDialog({
     }
     onSaved(
       { item: result.item, movement, message: SAVED_MESSAGES[operation] },
-      printLabels ? [toShelfLabel(selected)] : null,
+      printLabels ? [toProductLabel(selected)] : null,
     );
     onClose();
   }

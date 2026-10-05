@@ -1,7 +1,13 @@
-import { useCallback, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { useStock } from '../../../application/stock/useStock.js';
 import type { StockMovementType } from '../../../domain/stock/stock.types.js';
-import { ShelfLabelSheet, type ShelfLabel } from './ShelfLabelSheet.js';
+import { LabelSheet, type ProductLabel } from '../LabelSheet/LabelSheet.js';
 import {
   StockMovementDialog,
   type StockMovementDialogProps,
@@ -40,6 +46,11 @@ export interface StockMovementPanelProps {
   onClose: () => void;
   /** Depois de gravar e antes de fechar. A página mostra o saved.message. */
   onSaved: (saved: StockMovementSaved) => void;
+  /**
+   * Recebe o foco ao fechar quando quem abriu não está mais na tela (ou o
+   * painel foi aberto por uma tecla, sem botão em foco): o título da página.
+   */
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
 }
 
 type DialogWithoutStockProps = Omit<StockMovementDialogProps, 'stock'>;
@@ -65,19 +76,38 @@ export function StockMovementPanel({
   stock,
   onClose,
   onSaved,
+  fallbackFocusRef,
 }: StockMovementPanelProps) {
   // As etiquetas ficam aqui, fora do diálogo: a impressão acontece depois
-  // que ele fecha.
-  const [labels, setLabels] = useState<ShelfLabel[] | null>(null);
+  // que ele fecha. A folha é a mesma de Produtos & Preços (LabelSheet), para
+  // as duas telas imprimirem a mesma etiqueta.
+  const [labels, setLabels] = useState<ProductLabel[] | null>(null);
+  // O StrictMode do `pnpm dev` roda o efeito duas vezes: sem isto, a janela
+  // de impressão abriria de novo.
+  const printedRef = useRef<readonly ProductLabel[] | null>(null);
+
+  // O efeito roda depois que a folha está na página (e o painel já saiu),
+  // então a impressão já a encontra. Ao fechar a janela (afterprint), a
+  // folha sai. Sem impressora térmica ligada ao ERP, quem imprime é o
+  // navegador.
+  useEffect(() => {
+    if (!labels) return;
+    const clearLabels = () => setLabels(null);
+    window.addEventListener('afterprint', clearLabels);
+    if (printedRef.current !== labels) {
+      printedRef.current = labels;
+      window.print();
+    }
+    return () => window.removeEventListener('afterprint', clearLabels);
+  }, [labels]);
 
   const handleSaved = useCallback(
-    (saved: StockMovementSaved, labelsToPrint: ShelfLabel[] | null) => {
+    (saved: StockMovementSaved, labelsToPrint: ProductLabel[] | null) => {
       onSaved(saved);
       if (labelsToPrint) setLabels(labelsToPrint);
     },
     [onSaved],
   );
-  const clearLabels = useCallback(() => setLabels(null), []);
 
   const dialogProps: DialogWithoutStockProps = {
     initialOperation: initialOperation ?? TAB_DEFAULT_OPERATION[initialTab],
@@ -85,6 +115,7 @@ export function StockMovementPanel({
     initialQuantity,
     onClose,
     onSaved: handleSaved,
+    fallbackFocusRef,
   };
 
   return (
@@ -95,7 +126,7 @@ export function StockMovementPanel({
         ) : (
           <DialogWithOwnStock {...dialogProps} />
         ))}
-      {labels && <ShelfLabelSheet labels={labels} onPrinted={clearLabels} />}
+      {labels && <LabelSheet labels={labels} />}
     </>
   );
 }

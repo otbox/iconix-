@@ -17,13 +17,13 @@ import {
   StatusToast,
   type ToastMessage,
 } from '../../components/StatusToast/StatusToast.js';
+import { StockMovementPanel } from '../../components/StockMovementPanel/StockMovementPanel.js';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { useRowSelection } from '../../hooks/useRowSelection.js';
 import { useShortcuts } from '../../hooks/useShortcuts.js';
 import {
   adjustmentRequest,
-  describeMovementRequest,
   entryRequest,
   inventoryRequest,
   type MovementPanelRequest,
@@ -83,6 +83,10 @@ export function StockPage() {
   const [movementsOf, setMovementsOf] = useState<{
     productId: string | null;
   } | null>(null);
+  // Pedido com que o painel Nova Entrada & Movimentação está aberto (null:
+  // fechado).
+  const [movementRequest, setMovementRequest] =
+    useState<MovementPanelRequest | null>(null);
   const [printRows, setPrintRows] = useState<StockRow[] | null>(null);
   const [notice, setNotice] = useState<ToastMessage | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -157,19 +161,11 @@ export function StockPage() {
   // Todos os botões e teclas que registram movimentação (Nova Entrada /
   // Ajuste e F6, Repor, + Entrada, Ajuste, Balanço e F8) chamam esta função
   // com o pedido montado em movementRequest.ts (aba, operação, produto e
-  // quantidade). Enquanto o painel não entra, ela só avisa "Em breve". Na
-  // integração da #134, troque o corpo por um estado com o pedido e
-  // renderize o painel com ele; o painel grava pelo `stock.registerMovement`
-  // e, como o formulário de produto, guarda o botão em foco ao abrir para
-  // devolver o foco a ele.
+  // quantidade). O painel grava pelo `stock.registerMovement` desta página,
+  // então a linha e os cards mudam na hora; ele guarda o botão em foco ao
+  // abrir para devolver o foco a ele.
   function openMovementPanel(request: MovementPanelRequest) {
-    const productName = request.productId
-      ? (rowsById.get(request.productId)?.product.name ?? null)
-      : null;
-    showNotice(
-      `Em breve: ${describeMovementRequest(request, productName)}`,
-      'info',
-    );
+    setMovementRequest(request);
   }
 
   const actions: StockRowActions = {
@@ -458,6 +454,20 @@ export function StockPage() {
           fallbackFocusRef={titleRef}
         />
       )}
+
+      {/* Fica montado mesmo fechado: a etiqueta do produto é impressa depois
+          que o painel fecha. */}
+      <StockMovementPanel
+        open={movementRequest !== null}
+        initialTab={movementRequest?.tab}
+        initialOperation={movementRequest?.operation}
+        initialProductId={movementRequest?.productId}
+        initialQuantity={movementRequest?.quantity}
+        stock={stock}
+        onClose={() => setMovementRequest(null)}
+        onSaved={(saved) => showNotice(saved.message)}
+        fallbackFocusRef={titleRef}
+      />
 
       {printRows && <StockPrintSheet rows={printRows} now={now} />}
 

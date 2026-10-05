@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { StockItem } from '../../../domain/stock/stock.types.js';
 import {
   adjustmentRequest,
-  describeMovementRequest,
   entryRequest,
   inventoryRequest,
   newMovementRequest,
@@ -57,23 +56,5 @@ describe('pedidos ao painel Nova Entrada & Movimentação', () => {
       productId: null,
       quantity: null,
     });
-  });
-
-  it('descreve o pedido para o aviso "Em breve"', () => {
-    expect(describeMovementRequest(restockRequest(PILHA), 'Pilha AA')).toBe(
-      'Repor Pilha AA com +56 até o ideal',
-    );
-    expect(describeMovementRequest(entryRequest('cafe'), 'Café')).toBe(
-      'Entrada de Café',
-    );
-    expect(describeMovementRequest(adjustmentRequest('cafe'), 'Café')).toBe(
-      'Ajuste de Café',
-    );
-    expect(describeMovementRequest(newMovementRequest(), null)).toBe(
-      'Nova Entrada / Ajuste',
-    );
-    expect(describeMovementRequest(inventoryRequest(), null)).toBe(
-      'Balanço (Inventário Geral)',
-    );
   });
 });

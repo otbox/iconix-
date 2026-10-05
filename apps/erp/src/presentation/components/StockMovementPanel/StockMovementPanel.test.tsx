@@ -631,16 +631,25 @@ describe('StockMovementPanel — etiquetas e celular', () => {
     );
 
     await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
-    const sheet = document.querySelector('[data-label-sheet]');
-    expect(sheet).toHaveTextContent('Pilha AA Alcalina 4un');
-    expect(sheet).toHaveTextContent('R$ 15,90');
-    expect(sheet).toHaveTextContent('#EL-012 • EAN 7891033481023');
+    // A folha é a LabelSheet de Produtos & Preços, a mesma etiqueta das duas
+    // telas.
+    const sheet = screen.getByRole('region', {
+      name: 'Etiquetas para impressão',
+    });
+    const label = within(sheet).getByRole('article', {
+      name: 'Pilha AA Alcalina 4un',
+    });
+    expect(label).toHaveTextContent('R$ 15,90');
+    expect(label).toHaveTextContent('#EL-012');
+    expect(label).toHaveTextContent('EAN 7891033481023');
 
     // Fechada a janela de impressão, a folha sai da página.
     act(() => {
       window.dispatchEvent(new Event('afterprint'));
     });
-    expect(document.querySelector('[data-label-sheet]')).toBeNull();
+    expect(
+      screen.queryByRole('region', { name: 'Etiquetas para impressão' }),
+    ).not.toBeInTheDocument();
   });
 
   it('não imprime com a caixa desmarcada', async () => {
