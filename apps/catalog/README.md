@@ -41,6 +41,27 @@ Layout responsivo: abaixo de 1024px a navegação principal é a barra de abas f
 
 A exceção são as telas de detalhe (hoje, a página do produto): no celular elas trocam o header pela barra do Figma ("← Vitrine | Detalhes do produto | perfil") e ficam sem a barra de abas. Para uma rota nova ter essa barra, basta declarar `handle: { detailsBarTitle: '...' }` nela (tipo em `src/routeHandle.ts`); o `AppLayout` lê esse valor com `useMatches`. No computador continua o header normal.
 
+## Prévia do link compartilhado e ícones
+
+Quando alguém cola o link do catálogo no WhatsApp, Instagram ou Facebook, a prévia (título, descrição e imagem) vem das tags Open Graph do `index.html`. Os robôs que montam essa prévia não executam JavaScript, por isso as tags ficam no HTML estático. A prévia é a mesma para qualquer link do catálogo; uma prévia diferente por produto exigiria renderização no servidor.
+
+- **`VITE_PUBLIC_URL`** (no `.env` do build de produção): endereço público do catálogo. O plugin `vite.public-url-plugin.ts` usa esse valor para montar a URL absoluta de `og:image`, que os robôs exigem. Sem a variável, o build avisa e a URL fica relativa (a prévia sai sem imagem).
+- **Sem `og:url`, de propósito:** o `index.html` é o mesmo para todas as páginas, então ela apontaria sempre para a home, e o Facebook levaria o link de um produto para lá.
+- **Imagens** em `public/`: `favicon.svg` (símbolo "L" amarelo do Figma), `apple-touch-icon.png` (180×180, ícone de "adicionar à tela inicial" do iPhone) e `og-image-v1.png` (1200×630, imagem da prévia).
+- **Trocar a imagem da prévia:** edite `brand-assets/og-image.html` e gere o PNG com o Chrome (comando abaixo). Depois **mude o número da versão** no `index.html` e apague a imagem antiga de `public/`: WhatsApp e Facebook guardam a prévia em cache pelo endereço da imagem. O teste `vite.public-url-plugin.test.ts` confere se a imagem citada no `index.html` existe em `public/`.
+- **Trocar o ícone do iPhone:** `public/apple-touch-icon.png` sai de `brand-assets/apple-touch-icon.html`, com o mesmo comando em 180×180.
+- O símbolo "L" está desenhado em três arquivos: `public/favicon.svg`, `brand-assets/apple-touch-icon.html` e `brand-assets/og-image.html`. Mudar o símbolo exige mudar os três e gerar os PNGs de novo.
+
+Nesse modo o Chrome só aceita caminhos completos: o template vai como `file:///` e a imagem, com o caminho inteiro até `public/`. Rode depois do `pnpm install`, porque o template carrega a fonte de `node_modules`. No Windows, o executável costuma ficar em `C:\Program Files\Google\Chrome\Application\chrome.exe`.
+
+```sh
+# imagem da prévia (troque <repo> pelo caminho da pasta do repositório)
+chrome --headless=new --hide-scrollbars --window-size=1200,630 --screenshot="<repo>/apps/catalog/public/og-image-v2.png" "file:///<repo>/apps/catalog/brand-assets/og-image.html"
+
+# ícone do iPhone
+chrome --headless=new --hide-scrollbars --window-size=180,180 --screenshot="<repo>/apps/catalog/public/apple-touch-icon.png" "file:///<repo>/apps/catalog/brand-assets/apple-touch-icon.html"
+```
+
 ## Estrutura
 
 ```

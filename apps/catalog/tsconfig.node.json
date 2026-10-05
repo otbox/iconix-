@@ -19,5 +19,10 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vite.config.test.ts"]
+  "include": [
+    "vite.config.ts",
+    "vite.config.test.ts",
+    "vite.public-url-plugin.ts",
+    "vite.public-url-plugin.test.ts"
+  ]
 }

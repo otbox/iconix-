@@ -4,6 +4,7 @@ import {
   DEV_PROXY_PATH,
   resolveBackendBaseUrl,
 } from './src/services/backendBaseUrl.js';
+import { catalogPublicUrlPlugin } from './vite.public-url-plugin.js';
 
 const DEV_SERVER_PORT = 5175;
 const DEFAULT_BACKEND_URL = 'http://localhost:3000';
@@ -30,6 +31,12 @@ export default defineConfig(({ mode }) => {
     );
   }
 
+  if (mode === 'production' && !env.VITE_PUBLIC_URL) {
+    console.warn(
+      'VITE_PUBLIC_URL não definida: a prévia do link compartilhado (og:image) vai ficar com URL relativa e não aparece no WhatsApp.',
+    );
+  }
+
   // O front e o backend rodam em portas diferentes, então uma chamada direta
   // do navegador seria bloqueada por CORS. O proxy faz o Vite repassar
   // `/backend/*` para o backend, removendo o prefixo:
@@ -43,7 +50,7 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
-    plugins: [react()],
+    plugins: [react(), catalogPublicUrlPlugin(env.VITE_PUBLIC_URL)],
     server: {
       port: DEV_SERVER_PORT,
       proxy: backendProxy,
