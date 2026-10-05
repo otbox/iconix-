@@ -136,7 +136,7 @@ Os adaptadores ficam em `src/infrastructure/api`. As telas não leem os exemplos
 
 **Contrato esperado.** Preços em centavos e datas em ISO 8601.
 
-- Produto: os campos opcionais `brand`, `variant` (detalhe), `sku` (único), `barcode` (EAN-13, único), `originalPrice` (preço "de", só em promoção) e `isBestSeller`. Cada campo que o backend mandar, mesmo `null`, já vale no lugar do provisório.
+- Produto: os campos opcionais `brand`, `variant` (detalhe), `sku` (único), `barcode` (EAN-13, único), `originalPrice` (preço "de", só em promoção) e `isBestSeller`. Cada campo que o backend mandar já vale no lugar do provisório. Em `brand`, `variant`, `barcode` e `originalPrice`, `null` também vale (o produto não tem); `sku` e `isBestSeller` devem vir sempre preenchidos, e um `null` neles fica no provisório.
 - `GET /api/v1/products/:id/price-history` devolve `[{ "sellingPrice", "costPrice", "changedAt" }]`.
 - `GET /api/v1/stock` devolve `[{ "productId", "currentStock", "minStock", "idealStock", "unit": "un", "locationId", "location": "Corredor A-02", "sublocation": "Gaveta 01 (Balcão)", "lastEntry": { "date", "supplierName", "invoiceNumber" } }]`, com `lastEntry` nulo quando não houve entrada.
 - `POST /api/v1/stock/movements` recebe, em JSON, `{ "productId", "type": "purchase" | "return" | "adjustment" | "inventory", "quantity", "date": "AAAA-MM-DD", "supplierId", "invoiceNumber", "unitCost", "lot", "expiresAt", "reason" }`, com os seis últimos opcionais, e devolve o item de estoque atualizado. A quantidade é sempre positiva: o ajuste tira e o inventário troca o estoque pela quantidade contada. Responde 400 para quantidade inválida ou ajuste maior que o estoque, e 404 para produto inexistente.

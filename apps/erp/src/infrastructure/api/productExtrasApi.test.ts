@@ -123,6 +123,20 @@ describe('campos extras provisórios', () => {
     // O que o backend ainda não mandou continua vindo do exemplo.
     expect(extras.barcode).toBe('7891033481023');
   });
+
+  it('SKU e Mais Vendido null do backend ficam no provisório', () => {
+    const fromBackend = {
+      ...PILHA,
+      sku: null,
+      isBestSeller: null,
+    } as Product;
+
+    const extras = getProductExtras(fromBackend);
+
+    expect(extras.sku).toBe('EL-012');
+    expect(extras.isBestSeller).toBe(false);
+    expect(formatSku(extras.sku)).toBe('#EL-012');
+  });
 });
 
 describe('histórico de preço', () => {
