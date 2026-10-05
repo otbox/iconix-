@@ -1,5 +1,5 @@
 /* Base comum às caixas: cada uso define tamanho, posição e fundo pela
-   className (ver PhotoViewer). O conteúdo fica num elemento de dentro, sem
+   className (ver ProductGallery). O conteúdo fica num elemento de dentro, sem
    recuo no <dialog>, para um toque fora do conteúdo cair só no fundo. */
 .dialog {
   max-width: 100%;

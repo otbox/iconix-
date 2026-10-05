@@ -86,7 +86,10 @@
 }
 
 /* Foto ampliada em tela cheia, sobre fundo escuro. O display só vale com a
-   caixa aberta, para não desfazer o display: none da caixa fechada. */
+   caixa aberta, para não desfazer o display: none da caixa fechada. A célula
+   do grid tem o tamanho da tela: numa linha de altura automática, a altura
+   da foto viria da largura dela, e a foto vazaria da tela deitada ou do
+   computador. */
 .viewer {
   width: 100%;
   height: 100%;
@@ -95,6 +98,7 @@
 
 .viewer[open] {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
 }
 

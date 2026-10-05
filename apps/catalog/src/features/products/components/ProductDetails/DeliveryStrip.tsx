@@ -14,8 +14,8 @@ type DeliveryStripProps = {
 // Faixa amarela de entrega no topo da página do produto.
 export function DeliveryStrip({ variant }: DeliveryStripProps) {
   // Dado provisório: área de entrega e prazo de retirada vêm de storeInfo.ts.
-  // "Hoje" e "Disponível" são fixos: a página só mostra produtos em estoque
-  // até o backend mandar o estoque (ver getProductExtras).
+  // "Hoje" e "Disponível" são fixos: o produto sem estoque ganha a faixa
+  // dele na #129, como o selo "Em Estoque" (ver ProductDetails).
   if (variant === 'pill') {
     return (
       <p className={`${styles.strip} ${styles.pill}`}>
