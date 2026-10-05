@@ -29,6 +29,9 @@ interface ProductModalProps {
   product?: Product;
   onClose: () => void;
   onSuccess: () => void;
+  // Chamado, antes do onClose, ao fechar a edição de um produto que o
+  // servidor diz não existir mais: a página recarrega a lista sem ele.
+  onProductGone?: () => void;
 }
 
 // Elemento que recebe o foco quando o campo tem erro. A imagem não tem campo
@@ -76,11 +79,14 @@ export function ProductModal({
   product,
   onClose,
   onSuccess,
+  onProductGone,
 }: ProductModalProps) {
   const isEditing = product !== undefined;
   const creation = useCreateProduct();
   const edition = useUpdateProduct();
   const { loading, error } = isEditing ? edition : creation;
+  // Excluído no servidor durante a edição: não há mais o que salvar.
+  const productGone = edition.notFound;
   const dialogRef = useRef<HTMLDivElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -136,12 +142,16 @@ export function ProductModal({
 
   // Ao abrir, o foco vai para o diálogo e não para um campo, para o teclado
   // do celular não cobrir o formulário logo de cara. Ao fechar, ele volta
-  // para quem abriu (o botão "Novo Produto" ou o "Editar" da linha).
+  // para quem abriu (o botão "Novo Produto" ou o "Editar" da linha), a não
+  // ser que a página já o tenha levado para outro lugar: o "Editar" de um
+  // produto excluído sai da lista junto com ele.
   useEffect(() => {
     const trigger = document.activeElement;
     dialogRef.current?.focus();
     return () => {
-      if (trigger instanceof HTMLElement) trigger.focus();
+      const focusWasLost =
+        !document.activeElement || document.activeElement === document.body;
+      if (focusWasLost && trigger instanceof HTMLElement) trigger.focus();
     };
   }, []);
 
@@ -151,6 +161,13 @@ export function ProductModal({
   // o cadastro chegaria ao servidor mesmo depois de "descartado".
   const requestClose = useCallback(() => {
     if (loading) return;
+    // Com o produto excluído, as alterações não têm onde ser salvas: fecha
+    // sem perguntar, e a lista recarrega.
+    if (productGone) {
+      onProductGone?.();
+      onClose();
+      return;
+    }
     if (!hasUnsavedData) {
       onClose();
       return;
@@ -161,7 +178,7 @@ export function ProductModal({
         ? active
         : dialogRef.current;
     setConfirmingDiscard(true);
-  }, [loading, hasUnsavedData, onClose]);
+  }, [loading, productGone, hasUnsavedData, onClose, onProductGone]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -264,7 +281,7 @@ export function ProductModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (preparingImage) return;
+    if (preparingImage || productGone) return;
     const errors = validateProductForm(values, { requireImage: !isEditing });
     // O campo precisa já estar marcado como inválido, e ligado à mensagem,
     // quando o foco chegar nele; senão o leitor de tela o lê sem o erro.
@@ -675,7 +692,7 @@ export function ProductModal({
             type="submit"
             form="product-form"
             className={styles.submitBtn}
-            disabled={loading || preparingImage}
+            disabled={loading || preparingImage || productGone}
           >
             {loading ? (
               'Salvando...'

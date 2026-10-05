@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useProducts } from '../../../application/product/useProducts.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { ProductModal } from '../../components/ProductModal/ProductModal.js';
@@ -276,6 +276,7 @@ export function ProductsPage() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [feedback, setFeedback] = useState<ToastMessage | null>(null);
   // Estável: o aviso reinicia a contagem para sumir se ela mudar.
   const dismissFeedback = useCallback(() => setFeedback(null), []);
@@ -287,6 +288,14 @@ export function ProductsPage() {
       id: (prev?.id ?? 0) + 1,
       text,
     }));
+  }
+
+  // O produto em edição foi excluído (em outra aba ou por outra pessoa): a
+  // lista recarrega sem ele. O foco vai para o título, porque o "Editar"
+  // que abriu o formulário sai da lista junto com o produto.
+  function handleEditedProductGone() {
+    refetch();
+    titleRef.current?.focus();
   }
 
   const categories = useMemo(
@@ -384,7 +393,7 @@ export function ProductsPage() {
       {/* ── Cabeçalho ── */}
       <div className={styles.header}>
         <div className={styles.headerLeft}>
-          <h1 className={styles.pageTitle}>
+          <h1 ref={titleRef} className={styles.pageTitle} tabIndex={-1}>
             Catálogo de Produtos
             <br />& Gestão de Preços
           </h1>
@@ -645,6 +654,7 @@ export function ProductsPage() {
           product={editingProduct}
           onClose={() => setEditingProduct(null)}
           onSuccess={() => handleProductSaved('Produto atualizado')}
+          onProductGone={handleEditedProductGone}
         />
       )}
 

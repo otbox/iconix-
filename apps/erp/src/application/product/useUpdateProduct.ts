@@ -8,11 +8,15 @@ interface UseUpdateProductResult {
   update: (id: string, payload: UpdateProductPayload) => Promise<boolean>;
   loading: boolean;
   error: string | null;
+  // O servidor respondeu que o produto não existe mais: quem usa o hook
+  // precisa recarregar a lista, onde ele ainda aparece.
+  notFound: boolean;
 }
 
 export function useUpdateProduct(): UseUpdateProductResult {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
 
   const update = async (
     id: string,
@@ -20,26 +24,32 @@ export function useUpdateProduct(): UseUpdateProductResult {
   ): Promise<boolean> => {
     setLoading(true);
     setError(null);
+    setNotFound(false);
     try {
       await updateProduct(id, payload);
       return true;
     } catch (err) {
-      setError(
-        // O produto pode ter sido excluído enquanto o formulário estava
-        // aberto, em outra aba ou por outra pessoa.
-        err instanceof BackendRequestError && err.status === 404
-          ? 'Este produto não existe mais. Feche o formulário e confira a lista.'
-          : describeProductSaveError(
-              err,
-              'Erro ao atualizar produto. Verifique os dados e tente novamente.',
-              payload.category,
-            ),
-      );
+      // O produto pode ter sido excluído enquanto o formulário estava
+      // aberto, em outra aba ou por outra pessoa.
+      if (err instanceof BackendRequestError && err.status === 404) {
+        setNotFound(true);
+        setError(
+          'Este produto foi excluído. Feche o formulário: a lista será atualizada.',
+        );
+      } else {
+        setError(
+          describeProductSaveError(
+            err,
+            'Erro ao atualizar produto. Verifique os dados e tente novamente.',
+            payload.category,
+          ),
+        );
+      }
       return false;
     } finally {
       setLoading(false);
     }
   };
 
-  return { update, loading, error };
+  return { update, loading, error, notFound };
 }

@@ -59,12 +59,24 @@ beforeEach(() => {
 async function renderEdit(product: Product = PRODUCT) {
   const onClose = vi.fn();
   const onSuccess = vi.fn();
+  const onProductGone = vi.fn();
   const view = render(
-    <ProductModal product={product} onClose={onClose} onSuccess={onSuccess} />,
+    <ProductModal
+      product={product}
+      onClose={onClose}
+      onSuccess={onSuccess}
+      onProductGone={onProductGone}
+    />,
   );
   // A lista de categorias chega da API depois da abertura.
   await screen.findByRole('option', { name: 'Bebidas' });
-  return { user: userEvent.setup(), onClose, onSuccess, ...view };
+  return {
+    user: userEvent.setup(),
+    onClose,
+    onSuccess,
+    onProductGone,
+    ...view,
+  };
 }
 
 function getSave() {
@@ -208,20 +220,30 @@ describe('ProductModal — edição', () => {
     expect(updateProduct).not.toHaveBeenCalled();
   });
 
-  it('avisa quando o produto não existe mais no servidor', async () => {
+  it('avisa quando o produto foi excluído e, ao fechar, pede a lista de novo', async () => {
     vi.mocked(updateProduct).mockRejectedValue(
       new BackendRequestError(404, `/api/v1/products/${PRODUCT.id}`),
     );
-    const { user, onClose, onSuccess } = await renderEdit();
+    const { user, onClose, onSuccess, onProductGone } = await renderEdit();
     await user.click(getCatalogSwitch());
 
     await user.click(getSave());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Este produto não existe mais.',
+      'Este produto foi excluído. Feche o formulário: a lista será atualizada.',
     );
     expect(onSuccess).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+    // Não há mais o que salvar.
+    expect(getSave()).toBeDisabled();
+
+    // Mesmo com a chave alterada, fecha sem perguntar se descarta: as
+    // alterações não têm mais onde ser salvas.
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onProductGone).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('explica a recusa do servidor sem repetir o texto cru', async () => {

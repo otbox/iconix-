@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
+import { BackendRequestError } from '../../../infrastructure/api/backendApi.js';
 import { fetchCategories } from '../../../infrastructure/api/categoryApi.js';
 import {
   fetchProducts,
@@ -165,5 +166,41 @@ describe('ProductsPage — edição', () => {
     expect(
       screen.getByText(/Exibindo 7 a 7 de 7 produtos/),
     ).toBeInTheDocument();
+  });
+
+  it('produto excluído durante a edição: ao fechar, a lista recarrega sem ele', async () => {
+    const PAO = product('Pão', '2026-10-02T10:00:00.000Z');
+    vi.mocked(fetchProducts).mockResolvedValue([PAO, CAFE]);
+    vi.mocked(updateProduct).mockRejectedValue(
+      new BackendRequestError(404, `/api/v1/products/${CAFE.id}`),
+    );
+    const user = userEvent.setup();
+    render(<ProductsPage />);
+    await openEdit(user, 'Café');
+    // Outra pessoa excluiu o café: a próxima busca já vem sem ele.
+    vi.mocked(fetchProducts).mockResolvedValue([PAO]);
+
+    const sellingPrice = screen.getByLabelText(/Preço de venda/);
+    await user.clear(sellingPrice);
+    await user.type(sellingPrice, '24,90');
+    await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Este produto foi excluído. Feche o formulário: a lista será atualizada.',
+    );
+    expect(fetchProducts).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Editar Café' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(getRow('Pão')).toBeInTheDocument();
+    // O "Editar" que abriu o formulário saiu da lista: o foco vai para o
+    // título, e não se perde.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   });
 });
