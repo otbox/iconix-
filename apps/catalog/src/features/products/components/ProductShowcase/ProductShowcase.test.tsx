@@ -71,7 +71,7 @@ describe('ProductShowcase', () => {
 
     expect(screen.getByText('Carregando produtos…')).toBeInTheDocument();
     expect(
-      await screen.findByRole('heading', { name: 'Todos os produtos' }),
+      await screen.findByRole('heading', { name: 'Destaques da Semana' }),
     ).toBeInTheDocument();
     expect(getProductNames()).toHaveLength(4);
     expect(screen.getByText('4 itens')).toBeInTheDocument();
@@ -80,6 +80,65 @@ describe('ProductShowcase', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText(/R\$\s99,90/)).toHaveLength(4);
   });
+
+  it('shows the store banner, "Destaques da Semana" and the warranty card without filters', async () => {
+    mockCatalogResponse(catalogProducts);
+
+    renderShowcase();
+
+    // A faixa já aparece enquanto os produtos carregam.
+    const banner = screen.getByText(/^Loja Aberta/);
+    expect(banner).toHaveTextContent(
+      'Loja Aberta • Entrega expressa na Grande Vitória',
+    );
+    expect(screen.getByText('Hoje até 19h')).toBeInTheDocument();
+
+    const title = await screen.findByRole('heading', {
+      level: 2,
+      name: 'Destaques da Semana',
+    });
+    expect(getResultsSummary()).toHaveTextContent('4 itens');
+    expect(
+      banner.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // No fim da vitrine, depois do último card da grade.
+    const warranty = screen.getByRole('complementary', {
+      name: 'Garantia Loja ES',
+    });
+    expect(warranty).toHaveTextContent(
+      'Troca fácil em até 7 dias na loja ou pelo WhatsApp.',
+    );
+    const lastCard = screen.getAllByRole('article').at(-1);
+    expect(
+      lastCard!.compareDocumentPosition(warranty) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ['a category', '/?categoria=Eletr%C3%B4nicos'],
+    ['a search', '/?busca=som'],
+  ])(
+    'hides the store banner, "Destaques da Semana" and the warranty card with %s',
+    async (_, path) => {
+      mockCatalogResponse(catalogProducts);
+
+      renderShowcase(path);
+
+      expect(
+        await screen.findByRole('heading', { name: 'Caixinha de Som BT' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Loja Aberta/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Hoje até/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Destaques da Semana' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('complementary', { name: 'Garantia Loja ES' }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it('shows one chip per category plus "Todos"', async () => {
     mockCatalogResponse(catalogProducts);
@@ -138,7 +197,7 @@ describe('ProductShowcase', () => {
     expect(getProductNames()).toHaveLength(4);
     // O selo sumiu com o filtro: o foco vai para o título da seção.
     expect(
-      screen.getByRole('heading', { name: 'Todos os produtos' }),
+      screen.getByRole('heading', { name: 'Destaques da Semana' }),
     ).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Vestuário' }));
@@ -207,7 +266,7 @@ describe('ProductShowcase', () => {
     renderShowcase('/?busca=%20%20');
 
     expect(
-      await screen.findByRole('heading', { name: 'Todos os produtos' }),
+      await screen.findByRole('heading', { name: 'Destaques da Semana' }),
     ).toBeInTheDocument();
     expect(getResultsSummary()).toHaveTextContent('4 itens');
     expect(
@@ -359,7 +418,7 @@ describe('ProductShowcase', () => {
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Todos os produtos' }),
+      await screen.findByRole('heading', { name: 'Destaques da Semana' }),
     ).toBeInTheDocument();
     expect(getProductNames()).toHaveLength(4);
     // O botão sumiu com a mensagem de erro, mas o foco não caiu no começo da

@@ -1,0 +1,32 @@
+/* Medidas do Figma: 16px de recuo, caixa amarela de 40px e 12px até o
+   texto (título de 14px e texto de 12px). */
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+
+.iconBox {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-box-size);
+  height: var(--icon-box-size);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.title {
+  color: var(--color-on-surface);
+  font: var(--font-label-lg);
+}
+
+.text {
+  color: var(--color-secondary);
+  font: var(--font-body-sm);
+}
