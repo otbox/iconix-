@@ -4,6 +4,7 @@ import {
   PRODUCT_CATEGORIES,
   type ProductCategory,
 } from '../../../domain/product/product.types.js';
+import { parsePriceToCents } from './priceInput.js';
 import styles from './ProductModal.module.css';
 
 interface ProductModalProps {
@@ -11,13 +12,9 @@ interface ProductModalProps {
   onSuccess: () => void;
 }
 
-function toCents(value: string): number {
-  const num = parseFloat(value.replace(',', '.'));
-  return isNaN(num) ? 0 : Math.round(num * 100);
-}
-
 export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   const { create, loading, error } = useCreateProduct();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState('');
@@ -28,6 +25,17 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   const [image, setImage] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  // Ao abrir, o foco vai para o diálogo e não para um campo, para o teclado
+  // do celular não cobrir o formulário logo de cara. Ao fechar, ele volta
+  // para quem abriu (o botão "Novo Produto").
+  useEffect(() => {
+    const trigger = document.activeElement;
+    dialogRef.current?.focus();
+    return () => {
+      if (trigger instanceof HTMLElement) trigger.focus();
+    };
+  }, []);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -48,8 +56,11 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     const errors: Record<string, string> = {};
     if (!name.trim()) errors.name = 'Nome é obrigatório';
     if (!category) errors.category = 'Categoria é obrigatória';
-    if (!sellingPrice || toCents(sellingPrice) <= 0)
+    const sellingCents = parsePriceToCents(sellingPrice);
+    if (sellingCents === undefined || sellingCents <= 0)
       errors.sellingPrice = 'Informe um preço de venda válido';
+    if (costPrice.trim() && parsePriceToCents(costPrice) === undefined)
+      errors.costPrice = 'Informe um preço de custo válido';
     if (!image) errors.image = 'Imagem é obrigatória';
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -57,13 +68,15 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!validate() || !image || !category) return;
+    const sellingCents = parsePriceToCents(sellingPrice);
+    if (!validate() || !image || !category || sellingCents === undefined)
+      return;
 
     const ok = await create({
       name: name.trim(),
       category: category as ProductCategory,
-      sellingPrice: toCents(sellingPrice),
-      costPrice: costPrice ? toCents(costPrice) : undefined,
+      sellingPrice: sellingCents,
+      costPrice: costPrice.trim() ? parsePriceToCents(costPrice) : undefined,
       description: description.trim() || undefined,
       image,
     });
@@ -80,10 +93,12 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
+        ref={dialogRef}
         className={styles.modal}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
+        tabIndex={-1}
       >
         {/* Header */}
         <div className={styles.modalHeader}>
@@ -241,11 +256,13 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                 className={`${styles.pricePrefix}${fieldErrors.sellingPrice ? ` ${styles.error}` : ''}`}
               >
                 <span className={styles.pricePrefixLabel}>R$</span>
+                {/* Texto com teclado decimal, e não type="number": no
+                    celular o número aceita mal a vírgula dos centavos. */}
                 <input
                   id="product-selling-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
                   className={styles.priceInput}
                   placeholder="0,00"
                   value={sellingPrice}
@@ -266,22 +283,33 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
               <label className={styles.label} htmlFor="product-cost-price">
                 Preço de custo
               </label>
-              <div className={styles.pricePrefix}>
+              <div
+                className={`${styles.pricePrefix}${fieldErrors.costPrice ? ` ${styles.error}` : ''}`}
+              >
                 <span className={styles.pricePrefixLabel}>R$</span>
                 <input
                   id="product-cost-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
                   className={styles.priceInput}
                   placeholder="0,00"
                   value={costPrice}
                   onChange={(e) => setCostPrice(e.target.value)}
                 />
               </div>
-              <span className={styles.fieldHint}>
-                Opcional — não aparece no catálogo
-              </span>
+              {fieldErrors.costPrice ? (
+                <span
+                  className={styles.fieldHint}
+                  style={{ color: 'var(--color-danger)' }}
+                >
+                  {fieldErrors.costPrice}
+                </span>
+              ) : (
+                <span className={styles.fieldHint}>
+                  Opcional — não aparece no catálogo
+                </span>
+              )}
             </div>
           </div>
 

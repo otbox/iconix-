@@ -23,6 +23,11 @@
   overflow: hidden;
 }
 
+/* O foco vai para o diálogo ao abrir; o contorno ficaria em volta dele todo. */
+.modal:focus {
+  outline: none;
+}
+
 /* ── Header ── */
 .modalHeader {
   display: flex;
@@ -417,4 +422,80 @@
 .submitBtn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* ── Celular: tela cheia e uma coluna ── */
+@media (max-width: 767px) {
+  .overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .modal {
+    max-width: none;
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .modalHeader {
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--gutter-mobile);
+  }
+
+  .closeBtn {
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+  }
+
+  .modalBody {
+    padding: var(--gutter-mobile);
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Abaixo de 16px o iPhone dá zoom na página ao tocar no campo. */
+  .input,
+  .select,
+  .textarea,
+  .priceInput,
+  .pricePrefixLabel {
+    font-size: 1rem;
+  }
+
+  .input,
+  .select,
+  .pricePrefix,
+  .imageBrowseBtn {
+    min-height: var(--touch-target-min);
+  }
+
+  .priceInput {
+    min-width: 0;
+    align-self: stretch;
+  }
+
+  .pricePrefixLabel {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+  }
+
+  .modalFooter {
+    padding: var(--space-3) var(--gutter-mobile);
+  }
+
+  /* "Salvar" ocupa o que sobra da linha, sem quebrar o texto em 360px. */
+  .cancelBtn,
+  .submitBtn {
+    min-height: var(--touch-target-min);
+    white-space: nowrap;
+  }
+
+  .submitBtn {
+    flex: 1;
+    justify-content: center;
+  }
 }
