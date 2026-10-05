@@ -1,0 +1,76 @@
+/* Card branco do rodapé: "ATALHOS:" com os chips de tecla e, na ponta,
+   Imprimir | Exportar. */
+.bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-on-surface);
+}
+
+.title svg {
+  color: var(--color-primary);
+}
+
+.list {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Chips e botões mais compactos que os do topo, para a barra caber numa
+   linha como no Figma (o seletor duplo vence o padrão do Kbd e do Button). */
+.list .chip {
+  gap: var(--space-2xs);
+  padding: 0 var(--space-xs);
+}
+
+.output .outputButton {
+  gap: var(--space-2xs);
+  min-height: var(--chip-height);
+  padding: 0 var(--space-sm);
+  font: var(--font-label-md);
+}
+
+.output {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-left: auto;
+}
+
+.selection {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  white-space: nowrap;
+}
+
+.divider {
+  width: 1px;
+  height: 1.25rem;
+  background: var(--color-surface-container-high);
+}
+
+@media (max-width: 767px) {
+  .bar {
+    display: none;
+  }
+}

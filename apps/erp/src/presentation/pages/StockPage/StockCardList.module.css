@@ -1,0 +1,98 @@
+/* Cartões do estoque no celular. Não há Figma do ERP no celular: seguem o
+   design system e os mesmos cartões de Produtos & Preços, dentro do quadro
+   da tabela, separados por um fio. */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--color-surface-container);
+}
+
+.card:last-child {
+  border-bottom: none;
+}
+
+.photo,
+.photoPlaceholder {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+}
+
+.photo {
+  object-fit: cover;
+}
+
+.photoPlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-on-surface-variant);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+/* Nome longo quebra linha em vez de empurrar o cartão para fora da tela. */
+.name {
+  font: var(--font-label-lg);
+  font-weight: 700;
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-xs);
+}
+
+.sku {
+  font: var(--font-body-sm);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.location {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.locationIcon {
+  display: flex;
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.stock {
+  align-self: start;
+}
+
+/* Botões na largura toda do cartão: Repor ou Entrada, Ajuste e o "⋮". */
+.actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--space-xs);
+}
+
+.actionButton {
+  min-width: 0;
+}
