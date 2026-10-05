@@ -69,4 +69,28 @@ describe('ProductSuggestions', () => {
     expect(router.state.location.pathname).toBe(`/produtos/${watch.id}`);
     expect(router.state.location.state).toBeNull();
   });
+
+  it('shows the stock tag instead of the category when asked', () => {
+    // "Suéter Tricô Grafite" é o exemplo provisório com as últimas 2 unidades.
+    const sweater: CatalogProduct = {
+      ...watch,
+      id: 'f3b1c2d4-0000-4000-8000-000000000066',
+      name: 'Suéter Tricô Grafite',
+    };
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/',
+          element: <ProductSuggestions products={[watch, sweater]} showStock />,
+        },
+      ],
+      { initialEntries: ['/'] },
+    );
+    render(<RouterProvider router={router} />);
+
+    const [watchCard, sweaterCard] = screen.getAllByRole('article');
+    expect(watchCard).toHaveTextContent('Em estoque');
+    expect(sweaterCard).toHaveTextContent('Últimas 2 un.');
+    expect(screen.queryByText('Outros')).not.toBeInTheDocument();
+  });
 });

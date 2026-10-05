@@ -36,9 +36,36 @@
   box-shadow: var(--shadow-raised);
 }
 
-.image {
+/* Foto com o selo de estoque por cima, no canto de baixo. */
+.media {
+  position: relative;
   margin-bottom: var(--space-2xs);
+}
+
+.image {
   border-radius: var(--radius-xs);
+}
+
+/* Figma ("Produto Indisponível: Casaco de Lã"): selo branco translúcido a
+   4px da borda da foto, com o texto escuro e sem as cores dos selos de
+   status do painel de componentes. */
+.stockTag {
+  position: absolute;
+  bottom: var(--space-2xs);
+  left: var(--space-2xs);
+  max-width: calc(100% - 2 * var(--space-2xs));
+  padding: 0 var(--space-2xs);
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: color-mix(
+    in srgb,
+    var(--color-surface-container-lowest) 90%,
+    transparent
+  );
+  color: var(--color-on-surface);
+  font: var(--font-label-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Aqui a categoria vem como cadastrada ("Relógios"), sem maiúsculas. */
@@ -87,4 +114,9 @@
   margin-top: auto;
   color: var(--color-primary);
   font: var(--font-label-md);
+}
+
+/* Nas sugestões do produto esgotado o preço é escuro, como no Figma. */
+.withStock .price {
+  color: var(--color-on-surface);
 }
