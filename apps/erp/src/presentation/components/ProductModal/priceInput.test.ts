@@ -10,6 +10,9 @@ describe('parsePriceToCents', () => {
     ['19.90', 1990],
     ['1.5', 150],
     ['1.234', 123400],
+    // Acima do limite do backend ainda é um número: quem recusa é a
+    // validação do formulário, com a mensagem do limite.
+    ['21.474.836,48', 2147483648],
   ])('converts %s to cents', (value, expected) => {
     expect(parsePriceToCents(value)).toBe(expected);
   });
@@ -23,7 +26,7 @@ describe('parsePriceToCents', () => {
     '1.999,5.0',
     '12abc',
     'abc',
-    '21474836,48',
+    '99999999999999999999',
   ])('rejects invalid money: %s', (value) => {
     expect(parsePriceToCents(value)).toBeUndefined();
   });

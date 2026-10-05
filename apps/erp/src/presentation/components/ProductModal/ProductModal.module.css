@@ -60,7 +60,7 @@
     color 0.12s;
 }
 
-.closeBtn:hover {
+.closeBtn:hover:not(:disabled) {
   background: #f3f4f6;
   color: var(--color-text);
 }
@@ -208,6 +208,11 @@
   font-size: 0.75rem;
 }
 
+.labelNote {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
 .input,
 .select,
 .textarea {
@@ -254,6 +259,11 @@
 .fieldHint {
   font-size: 0.75rem;
   color: var(--color-text-muted);
+}
+
+.fieldError {
+  font-size: 0.75rem;
+  color: var(--color-danger);
 }
 
 .pricePrefix {
@@ -415,8 +425,15 @@
   transition: background 0.12s;
 }
 
-.cancelBtn:hover {
+.cancelBtn:hover:not(:disabled) {
   background: #f3f4f6;
+}
+
+/* Fechar espera o envio terminar. */
+.closeBtn:disabled,
+.cancelBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .submitBtn {

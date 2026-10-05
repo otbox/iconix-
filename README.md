@@ -72,7 +72,7 @@ Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do 
 | `apps/backend` | `.env.example` | `PORT`, `NODE_ENV`, `DB_*` — bate com a instância Postgres da raiz por padrão |
 | `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (o app PDV sobrescreve `LOCAL_DB_PATH` ao subir a API como sidecar) |
 | `apps/pdv` | `.env.example` | `VITE_LOCAL_API_URL` — onde encontrar o `pdv-local-api` |
-| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL base da API; para o ERP, use o backend do MR !12 (veja apps/erp/README.md) |
+| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL base da API (`apps/backend`); para o ERP, veja apps/erp/README.md |
 
 ## Banco de dados do backend
 
@@ -131,7 +131,7 @@ Para rodar o PDV como janela desktop nativa via Tauri (requer Rust; builda e sob
 pnpm tauri:dev
 ```
 
-Para trabalhar no ERP web com o backend de produtos do MR !12, siga [o guia do ERP](apps/erp/README.md). O frontend inicia com `pnpm dev:erp`; Docker e backend são executados separadamente.
+Para trabalhar no ERP web com o backend de produtos, siga [o guia do ERP](apps/erp/README.md). O frontend inicia com `pnpm dev:erp`; Docker e backend são executados separadamente.
 
 Buildar tudo:
 

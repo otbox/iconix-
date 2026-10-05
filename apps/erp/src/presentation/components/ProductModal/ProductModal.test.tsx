@@ -101,9 +101,11 @@ describe('ProductModal — preço no celular', () => {
 
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
 
-    expect(
-      screen.getByText('Informe um preço de custo válido'),
-    ).toBeInTheDocument();
+    const costPrice = screen.getByLabelText(/Preço de custo/);
+    expect(costPrice).toHaveAttribute('aria-invalid', 'true');
+    expect(costPrice).toHaveAccessibleDescription(
+      'Informe um preço de custo válido, como 12,50',
+    );
     expect(createProduct).not.toHaveBeenCalled();
   });
 });
@@ -167,10 +169,10 @@ describe('ProductModal — foco e erros', () => {
 
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
 
-    expect(
-      screen.getByRole('button', { name: 'Escolher da galeria' }),
-    ).toHaveFocus();
-    expect(screen.getByText('Imagem é obrigatória')).toBeInTheDocument();
+    const gallery = screen.getByRole('button', { name: 'Escolher da galeria' });
+    expect(gallery).toHaveFocus();
+    // O foco chega com o erro já ligado ao botão, para ser lido junto.
+    expect(gallery).toHaveAccessibleDescription('Adicione uma foto do produto');
     expect(createProduct).not.toHaveBeenCalled();
   });
 
@@ -406,4 +408,292 @@ describe('ProductModal — recusas do servidor', () => {
       expect(onSuccess).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('ProductModal — campos obrigatórios e preço', () => {
+  it('aponta os obrigatórios vazios e liga cada mensagem ao seu campo', async () => {
+    const { user } = renderModal();
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    for (const [label, message] of [
+      [/Nome/, 'Informe o nome'],
+      [/Categoria/, 'Escolha a categoria'],
+      [/Preço de venda/, 'Informe o preço de venda'],
+    ] as const) {
+      const field = screen.getByLabelText(label);
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(field).toHaveAccessibleDescription(message);
+    }
+    expect(
+      screen.getByRole('button', { name: 'Escolher da galeria' }),
+    ).toHaveAccessibleDescription('Adicione uma foto do produto');
+    // O preço de custo é opcional: vazio, segue valendo e mostra a dica.
+    const costPrice = screen.getByLabelText(/Preço de custo/);
+    expect(costPrice).not.toHaveAttribute('aria-invalid');
+    expect(costPrice).toHaveAccessibleDescription(
+      'Opcional — não aparece no catálogo',
+    );
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
+  it.each(['0', '0,00', '-5', 'R$ -19,90'])(
+    'recusa o preço de venda %s, que não é maior que zero',
+    async (price) => {
+      const { user, container } = renderModal();
+      await fillRequiredFields(user, container);
+      await user.type(screen.getByLabelText(/Preço de venda/), price);
+
+      await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+      const sellingPrice = screen.getByLabelText(/Preço de venda/);
+      expect(sellingPrice).toHaveFocus();
+      expect(sellingPrice).toHaveAccessibleDescription(
+        'O preço de venda precisa ser maior que zero',
+      );
+      expect(createProduct).not.toHaveBeenCalled();
+    },
+  );
+
+  it('recusa preço de custo negativo', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.type(screen.getByLabelText(/Preço de custo/), '-1');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    expect(screen.getByLabelText(/Preço de custo/)).toHaveAccessibleDescription(
+      'O preço de custo não pode ser negativo',
+    );
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
+  it('avisa o limite do preço em vez de deixar o backend responder 500', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço de venda/), '21.474.836,48');
+    await user.type(screen.getByLabelText(/Preço de custo/), '30.000.000');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    for (const label of [/Preço de venda/, /Preço de custo/]) {
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
+        'O preço máximo é R$ 21.474.836,47',
+      );
+    }
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
+  it('envia o preço no limite em centavos e omite o custo vazio', async () => {
+    const { user, container, onSuccess } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço de venda/), '21.474.836,47');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    expect(createProduct).toHaveBeenCalledWith({
+      name: 'Café',
+      category: 'Alimentos',
+      sellingPrice: 2147483647,
+      costPrice: undefined,
+      description: undefined,
+      image: expect.any(File),
+    });
+    expect(onSuccess).toHaveBeenCalled();
+  });
+});
+
+describe('ProductModal — erro some ao corrigir', () => {
+  it('a mensagem "Informe o nome" some quando o nome é preenchido', async () => {
+    const { user } = renderModal();
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+    expect(screen.getByText('Informe o nome')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Nome/), 'C');
+
+    expect(screen.queryByText('Informe o nome')).not.toBeInTheDocument();
+    const name = screen.getByLabelText(/Nome/);
+    expect(name).not.toHaveAttribute('aria-invalid');
+    expect(name).not.toHaveAttribute('aria-describedby');
+    // Os outros campos seguem marcados até serem corrigidos.
+    expect(screen.getByText('Escolha a categoria')).toBeInTheDocument();
+  });
+
+  it('o erro do preço fica enquanto o valor ainda não vale', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    const sellingPrice = screen.getByLabelText(/Preço de venda/);
+    await user.type(sellingPrice, '0');
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+    const message = 'O preço de venda precisa ser maior que zero';
+
+    await user.type(sellingPrice, ',0');
+    expect(screen.getByText(message)).toBeInTheDocument();
+
+    await user.type(sellingPrice, '5');
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+    expect(sellingPrice).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('o erro da categoria some ao escolher uma', async () => {
+    const { user } = renderModal();
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    await user.selectOptions(screen.getByLabelText(/Categoria/), 'Bebidas');
+
+    expect(screen.queryByText('Escolha a categoria')).not.toBeInTheDocument();
+  });
+});
+
+describe('ProductModal — descrição', () => {
+  it('é recomendada e explica que aparece no catálogo', () => {
+    renderModal();
+
+    expect(
+      screen.getByLabelText('Descrição (recomendada)'),
+    ).toHaveAccessibleDescription(
+      expect.stringContaining('O cliente vê a descrição no catálogo'),
+    );
+  });
+});
+
+describe('ProductModal — descartar o cadastro', () => {
+  const confirmName = 'Descartar o cadastro?';
+
+  it('com dados preenchidos, o Esc pergunta antes de descartar', async () => {
+    const { user, onClose } = renderModal();
+    const name = screen.getByLabelText(/Nome/);
+    await user.type(name, 'Café');
+
+    await user.keyboard('{Escape}');
+
+    expect(
+      screen.getByRole('alertdialog', { name: confirmName }),
+    ).toHaveAccessibleDescription('Os dados preenchidos serão perdidos.');
+    // O foco começa na opção que não perde nada.
+    const keepEditing = screen.getByRole('button', {
+      name: 'Continuar editando',
+    });
+    expect(keepEditing).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(keepEditing);
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(name).toHaveValue('Café');
+    expect(name).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('um segundo Esc fecha só a pergunta', async () => {
+    const { user, onClose } = renderModal();
+    await user.type(screen.getByLabelText(/Nome/), 'Café');
+
+    await user.keyboard('{Escape}');
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: 'Novo Produto' }),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('o clique fora também pergunta e avisa que a foto vai junto', async () => {
+    const { user, container, onClose } = renderModal();
+    await user.upload(
+      getFileInputs(container).gallery,
+      new File(['foto'], 'cafe.png', { type: 'image/png' }),
+    );
+    const overlay = screen.getByRole('dialog').parentElement!;
+
+    await user.click(overlay);
+
+    expect(
+      screen.getByRole('alertdialog', { name: confirmName }),
+    ).toHaveAccessibleDescription(
+      'Os dados preenchidos e a foto do produto serão perdidos.',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['Cancelar', 'Fechar'])(
+    '"%s" também pergunta quando há dados',
+    async (button) => {
+      const { user, onClose } = renderModal();
+      await user.type(screen.getByLabelText(/Descrição/), 'Torra média');
+
+      await user.click(screen.getByRole('button', { name: button }));
+
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    },
+  );
+
+  it('durante o envio não oferece descartar nem fecha', async () => {
+    let finishSaving!: () => void;
+    vi.mocked(createProduct).mockReturnValue(
+      new Promise((resolve) => {
+        finishSaving = () => resolve({} as never);
+      }),
+    );
+    const { user, container, onClose, onSuccess } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    // O cadastro já está a caminho: "descartar" seria uma promessa falsa.
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('dialog').parentElement!);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => finishSaving());
+
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('sem nada preenchido, fecha direto', async () => {
+    const { user, onClose } = renderModal();
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('o Tab fica entre os dois botões da pergunta', async () => {
+    const { user } = renderModal();
+    await user.type(screen.getByLabelText(/Nome/), 'Café');
+    await user.keyboard('{Escape}');
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Descartar' })).toHaveFocus();
+    await user.tab();
+    expect(
+      screen.getByRole('button', { name: 'Continuar editando' }),
+    ).toHaveFocus();
+  });
+
+  it('ao descartar, o foco volta para quem abriu o formulário', async () => {
+    const user = userEvent.setup();
+    render(<ModalWithTrigger />);
+    const trigger = screen.getByRole('button', { name: 'Abrir formulário' });
+    await user.click(trigger);
+    await user.type(screen.getByLabelText(/Nome/), 'Café');
+
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
 });

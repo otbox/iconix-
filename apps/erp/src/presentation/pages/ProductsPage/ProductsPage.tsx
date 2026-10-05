@@ -1,7 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useProducts } from '../../../application/product/useProducts.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { ProductModal } from '../../components/ProductModal/ProductModal.js';
+import {
+  StatusToast,
+  type ToastMessage,
+} from '../../components/StatusToast/StatusToast.js';
 import styles from './ProductsPage.module.css';
 
 const PAGE_SIZE = 6;
@@ -267,6 +271,18 @@ export function ProductsPage() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
+  const [feedback, setFeedback] = useState<ToastMessage | null>(null);
+  // Estável: o aviso reinicia a contagem para sumir se ela mudar.
+  const dismissFeedback = useCallback(() => setFeedback(null), []);
+
+  // O formulário fecha ao salvar; sem o aviso, não fica claro que deu certo.
+  function handleProductCreated() {
+    refetch();
+    setFeedback((prev) => ({
+      id: (prev?.id ?? 0) + 1,
+      text: 'Produto cadastrado',
+    }));
+  }
 
   const categories = useMemo(
     () => Array.from(new Set(products.map((p) => p.category))).sort(),
@@ -610,8 +626,13 @@ export function ProductsPage() {
 
       {/* ── Modal ── */}
       {showModal && (
-        <ProductModal onClose={() => setShowModal(false)} onSuccess={refetch} />
+        <ProductModal
+          onClose={() => setShowModal(false)}
+          onSuccess={handleProductCreated}
+        />
       )}
+
+      <StatusToast message={feedback} onDismiss={dismissFeedback} />
     </div>
   );
 }

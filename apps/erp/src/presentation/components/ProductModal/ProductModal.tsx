@@ -1,11 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useCreateProduct } from '../../../application/product/useCreateProduct.js';
 import {
   PRODUCT_CATEGORIES,
   type ProductCategory,
 } from '../../../domain/product/product.types.js';
+import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
 import { parsePriceToCents } from './priceInput.js';
+import {
+  PRODUCT_FORM_FIELDS,
+  validateProductField,
+  validateProductForm,
+  type ProductFormErrors,
+  type ProductFormField,
+  type ProductFormValues,
+} from './productFormValidation.js';
 import {
   prepareProductImage,
   ProductImageError,
@@ -18,20 +28,37 @@ interface ProductModalProps {
   onSuccess: () => void;
 }
 
-// Campos validados, na ordem em que aparecem na tela, com o elemento que
-// recebe o foco quando o campo tem erro. A imagem não tem campo visível: o
-// foco vai para "Escolher da galeria", que aparece em qualquer tela ("Tirar
-// foto" some no computador).
-const FIELD_FOCUS_IDS = {
+// Elemento que recebe o foco quando o campo tem erro. A imagem não tem campo
+// visível: o foco vai para "Escolher da galeria", que aparece em qualquer
+// tela ("Tirar foto" some no computador).
+const FIELD_FOCUS_IDS: Record<ProductFormField, string> = {
   image: 'product-image-gallery-button',
   name: 'product-name',
   category: 'product-category',
   sellingPrice: 'product-selling-price',
   costPrice: 'product-cost-price',
-} as const;
+};
 
-type ProductFormField = keyof typeof FIELD_FOCUS_IDS;
-type FieldErrors = Partial<Record<ProductFormField, string>>;
+// Id da mensagem de erro de cada campo, que o campo cita no
+// aria-describedby para o leitor de tela ler o erro junto com ele.
+function errorIdOf(field: ProductFormField): string {
+  return `product-${field}-error`;
+}
+
+function FieldError({
+  field,
+  message,
+}: {
+  field: ProductFormField;
+  message?: string;
+}) {
+  if (!message) return null;
+  return (
+    <span id={errorIdOf(field)} className={styles.fieldError}>
+      {message}
+    </span>
+  );
+}
 
 // O que a região de status diz sobre a foto. A recusa não entra aqui: ela
 // vai pelo alerta do campo.
@@ -58,12 +85,35 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [imageStatus, setImageStatus] = useState<ImageStatus>('idle');
   const preparingImage = imageStatus === 'preparing';
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [fieldErrors, setFieldErrors] = useState<ProductFormErrors>({});
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   // URL da prévia atual, para liberá-la ao trocar de foto ou ao fechar.
   const previewUrlRef = useRef<string | null>(null);
   // Conta as fotos escolhidas: se outra chega enquanto a anterior ainda é
   // preparada, o resultado da anterior é descartado.
   const imageRequestRef = useRef(0);
+  // Onde estava o foco quando a pergunta de descarte abriu, para voltar
+  // para lá se a pessoa continuar editando.
+  const focusBeforeDiscardRef = useRef<HTMLElement | null>(null);
+
+  const values: ProductFormValues = {
+    image,
+    name,
+    category,
+    sellingPrice,
+    costPrice,
+  };
+  // Algo se perde ao fechar: um campo preenchido ou uma foto, mesmo que
+  // ainda em preparo.
+  const hasUnsavedData = Boolean(
+    name.trim() ||
+    category ||
+    sellingPrice.trim() ||
+    costPrice.trim() ||
+    description.trim() ||
+    image ||
+    preparingImage,
+  );
 
   // Ao abrir, o foco vai para o diálogo e não para um campo, para o teclado
   // do celular não cobrir o formulário logo de cara. Ao fechar, ele volta
@@ -76,13 +126,43 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     };
   }, []);
 
+  // Esc, clique fora, "✕" e "Cancelar" passam por aqui. Com dados
+  // preenchidos, um Esc ou um toque fora sem querer apagaria tudo, inclusive
+  // a foto: antes de fechar, a pessoa confirma. Durante o envio não fecha:
+  // o cadastro chegaria ao servidor mesmo depois de "descartado".
+  const requestClose = useCallback(() => {
+    if (loading) return;
+    if (!hasUnsavedData) {
+      onClose();
+      return;
+    }
+    const active = document.activeElement;
+    focusBeforeDiscardRef.current =
+      active instanceof HTMLElement && dialogRef.current?.contains(active)
+        ? active
+        : dialogRef.current;
+    setConfirmingDiscard(true);
+  }, [loading, hasUnsavedData, onClose]);
+
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      // Com a pergunta aberta, o Esc fica com a opção que não perde nada.
+      if (confirmingDiscard) setConfirmingDiscard(false);
+      else requestClose();
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [onClose]);
+  }, [confirmingDiscard, requestClose]);
+
+  // Ao continuar editando, o foco volta para onde estava. Roda depois da
+  // renderização porque, com a pergunta aberta, o formulário fica inerte e
+  // não aceita o foco.
+  useEffect(() => {
+    if (confirmingDiscard) return;
+    focusBeforeDiscardRef.current?.focus();
+    focusBeforeDiscardRef.current = null;
+  }, [confirmingDiscard]);
 
   // Ao fechar, libera a prévia e descarta uma foto ainda em preparo.
   useEffect(() => {
@@ -139,29 +219,40 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
     }
   }
 
-  function validate(): FieldErrors {
-    const errors: FieldErrors = {};
-    if (!name.trim()) errors.name = 'Nome é obrigatório';
-    if (!category) errors.category = 'Categoria é obrigatória';
-    const sellingCents = parsePriceToCents(sellingPrice);
-    if (sellingCents === undefined || sellingCents <= 0)
-      errors.sellingPrice = 'Informe um preço de venda válido';
-    if (costPrice.trim() && parsePriceToCents(costPrice) === undefined)
-      errors.costPrice = 'Informe um preço de custo válido';
-    if (!image) errors.image = 'Imagem é obrigatória';
-    setFieldErrors(errors);
-    return errors;
+  // Depois de um envio recusado, a mensagem de um campo some assim que o
+  // valor passa a valer. Um valor ainda errado não troca a mensagem a cada
+  // tecla: ela só é refeita no próximo envio.
+  function changeField<F extends Exclude<ProductFormField, 'image'>>(
+    field: F,
+    value: ProductFormValues[F],
+    setValue: (value: ProductFormValues[F]) => void,
+  ) {
+    setValue(value);
+    if (
+      fieldErrors[field] &&
+      !validateProductField(field, { ...values, [field]: value })
+    ) {
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
+  }
+
+  // Marca de erro dos campos com aria-describedby apontando para a mensagem.
+  function errorAttributes(field: ProductFormField) {
+    return fieldErrors[field]
+      ? { 'aria-invalid': true, 'aria-describedby': errorIdOf(field) }
+      : {};
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (preparingImage) return;
+    const errors = validateProductForm(values);
+    // O campo precisa já estar marcado como inválido, e ligado à mensagem,
+    // quando o foco chegar nele; senão o leitor de tela o lê sem o erro.
+    flushSync(() => setFieldErrors(errors));
     // Com o formulário rolado (celular), o erro pode estar fora da tela: o
     // foco leva o usuário até o primeiro campo errado e a tela rola junto.
-    const errors = validate();
-    const firstInvalid = (
-      Object.keys(FIELD_FOCUS_IDS) as ProductFormField[]
-    ).find((field) => errors[field]);
+    const firstInvalid = PRODUCT_FORM_FIELDS.find((field) => errors[field]);
     if (firstInvalid) {
       document.getElementById(FIELD_FOCUS_IDS[firstInvalid])?.focus();
       return;
@@ -188,8 +279,10 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   return (
     <div
       className={styles.overlay}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => e.target === e.currentTarget && requestClose()}
     >
+      {/* Inerte enquanto a pergunta de descarte está aberta: o teclado e o
+          leitor de tela ficam só nela. */}
       <div
         ref={dialogRef}
         onKeyDown={(e) => keepTabInside(e, e.currentTarget)}
@@ -198,6 +291,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
         aria-modal="true"
         aria-labelledby="modal-title"
         tabIndex={-1}
+        inert={confirmingDiscard}
       >
         {/* Header */}
         <div className={styles.modalHeader}>
@@ -206,8 +300,9 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
           </h2>
           <button
             className={styles.closeBtn}
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Fechar"
+            disabled={loading}
           >
             ✕
           </button>
@@ -265,8 +360,9 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                   o alerta avisa o leitor de tela na hora. */}
               {fieldErrors.image && (
                 <span
+                  id={errorIdOf('image')}
                   role="alert"
-                  style={{ fontSize: '0.75rem', color: 'var(--color-danger)' }}
+                  className={styles.fieldError}
                 >
                   {fieldErrors.image}
                 </span>
@@ -292,10 +388,15 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                   </svg>
                   Tirar foto
                 </button>
+                {/* Botão não aceita aria-invalid: só o aria-describedby,
+                    para o erro ser lido quando o foco chega aqui. */}
                 <button
                   id={FIELD_FOCUS_IDS.image}
                   type="button"
                   className={styles.imageBrowseBtn}
+                  aria-describedby={
+                    fieldErrors.image ? errorIdOf('image') : undefined
+                  }
                   onClick={() => galleryInputRef.current?.click()}
                 >
                   <svg
@@ -349,16 +450,10 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                 placeholder="Ex: Caixa de Som Portátil"
                 maxLength={150}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => changeField('name', e.target.value, setName)}
+                {...errorAttributes('name')}
               />
-              {fieldErrors.name && (
-                <span
-                  className={styles.fieldHint}
-                  style={{ color: 'var(--color-danger)' }}
-                >
-                  {fieldErrors.name}
-                </span>
-              )}
+              <FieldError field="name" message={fieldErrors.name} />
             </div>
 
             <div className={styles.field}>
@@ -369,7 +464,14 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                 id="product-category"
                 className={`${styles.select}${fieldErrors.category ? ` ${styles.error}` : ''}`}
                 value={category}
-                onChange={(e) => setCategory(e.target.value as ProductCategory)}
+                onChange={(e) =>
+                  changeField(
+                    'category',
+                    e.target.value as ProductCategory,
+                    setCategory,
+                  )
+                }
+                {...errorAttributes('category')}
               >
                 <option value="" disabled>
                   Selecione...
@@ -380,14 +482,7 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                   </option>
                 ))}
               </select>
-              {fieldErrors.category && (
-                <span
-                  className={styles.fieldHint}
-                  style={{ color: 'var(--color-danger)' }}
-                >
-                  {fieldErrors.category}
-                </span>
-              )}
+              <FieldError field="category" message={fieldErrors.category} />
             </div>
           </div>
 
@@ -411,17 +506,16 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                   className={styles.priceInput}
                   placeholder="0,00"
                   value={sellingPrice}
-                  onChange={(e) => setSellingPrice(e.target.value)}
+                  onChange={(e) =>
+                    changeField('sellingPrice', e.target.value, setSellingPrice)
+                  }
+                  {...errorAttributes('sellingPrice')}
                 />
               </div>
-              {fieldErrors.sellingPrice && (
-                <span
-                  className={styles.fieldHint}
-                  style={{ color: 'var(--color-danger)' }}
-                >
-                  {fieldErrors.sellingPrice}
-                </span>
-              )}
+              <FieldError
+                field="sellingPrice"
+                message={fieldErrors.sellingPrice}
+              />
             </div>
 
             <div className={styles.field}>
@@ -440,28 +534,28 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                   className={styles.priceInput}
                   placeholder="0,00"
                   value={costPrice}
-                  onChange={(e) => setCostPrice(e.target.value)}
+                  onChange={(e) =>
+                    changeField('costPrice', e.target.value, setCostPrice)
+                  }
+                  aria-describedby="product-cost-price-hint"
+                  {...errorAttributes('costPrice')}
                 />
               </div>
               {fieldErrors.costPrice ? (
-                <span
-                  className={styles.fieldHint}
-                  style={{ color: 'var(--color-danger)' }}
-                >
-                  {fieldErrors.costPrice}
-                </span>
+                <FieldError field="costPrice" message={fieldErrors.costPrice} />
               ) : (
-                <span className={styles.fieldHint}>
+                <span id="product-cost-price-hint" className={styles.fieldHint}>
                   Opcional — não aparece no catálogo
                 </span>
               )}
             </div>
           </div>
 
-          {/* Descrição */}
+          {/* Descrição: não é obrigatória para o backend, mas é o que o
+              cliente lê no catálogo para decidir. */}
           <div className={styles.field}>
             <label className={styles.label} htmlFor="product-description">
-              Descrição
+              Descrição <span className={styles.labelNote}>(recomendada)</span>
             </label>
             <textarea
               id="product-description"
@@ -470,7 +564,12 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
               maxLength={2000}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              aria-describedby="product-description-hint"
             />
+            <span id="product-description-hint" className={styles.fieldHint}>
+              O cliente vê a descrição no catálogo. Conte o que ajuda na
+              escolha, como tamanho, sabor ou material.
+            </span>
           </div>
 
           {/* Nota informativa — status só editável após criação */}
@@ -503,7 +602,12 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
 
         {/* Footer */}
         <div className={styles.modalFooter}>
-          <button type="button" className={styles.cancelBtn} onClick={onClose}>
+          <button
+            type="button"
+            className={styles.cancelBtn}
+            onClick={requestClose}
+            disabled={loading}
+          >
             Cancelar
           </button>
           <button
@@ -534,6 +638,14 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
           </button>
         </div>
       </div>
+
+      {confirmingDiscard && (
+        <DiscardConfirmDialog
+          hasPhoto={Boolean(image) || preparingImage}
+          onKeepEditing={() => setConfirmingDiscard(false)}
+          onDiscard={onClose}
+        />
+      )}
     </div>
   );
 }
