@@ -359,8 +359,10 @@
   border-collapse: collapse;
 }
 
-/* Respiro lateral menor que o dos cards: as 8 colunas cabem na largura do
-   Figma (1296px) sem rolar de lado. */
+/* Respiro lateral menor que o dos cards e títulos que quebram em duas
+   linhas quando falta espaço ("PREÇO DE / VENDA", como no Figma): as 8
+   colunas cabem de 1280px para cima sem rolar de lado, mesmo com a barra de
+   rolagem de 15px do Windows. */
 .table th {
   padding: var(--space-sm);
   border-bottom: 1px solid var(--color-surface-container);
@@ -370,7 +372,6 @@
   text-align: left;
   text-transform: uppercase;
   color: var(--color-on-surface-variant);
-  white-space: nowrap;
 }
 
 .table th.center,

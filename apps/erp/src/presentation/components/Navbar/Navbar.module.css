@@ -105,6 +105,19 @@
   flex-shrink: 0;
 }
 
+/* ── Tablet e janela estreita ──
+   O Figma só desenha o topo em 1296px. Tudo junto precisa de uns 1090px de
+   tela (com o menu lateral e a barra de rolagem); abaixo disso saem as
+   informações e o "F4", que no ERP só informa. Ficam a loja (com o nome
+   inteiro), o "F2 Catálogo", que é um botão, e o avatar. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .pending,
+  .paymentChip,
+  .operatorInfo {
+    display: none;
+  }
+}
+
 /* ── Celular ── */
 .menuBtn {
   display: none;

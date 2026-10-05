@@ -35,7 +35,7 @@ O ERP segue as telas desktop do Figma Loja ES (Produtos & Preços, Gestão & Est
 
 - **Tokens:** `src/index.css` tem as cores, a escala de texto, os espaços (4 a 64px), os raios (4, 8, 12 e 16px e redondo) e as sombras, com os mesmos nomes do catálogo (papéis de cor do Material 3). Atenção: `--color-primary` é o oliva (#705d00); o amarelo da marca é `--color-primary-container` (#ffd700). Os módulos CSS usam só esses tokens. A fonte é a Plus Jakarta Sans (`@fontsource-variable/plus-jakarta-sans`, a mesma versão do catálogo), e `--font-family-mono` fica para SKU, EAN, valores e teclas.
 - **Menu lateral (256px):** bloco "Loja ES / FRENTE DE CAIXA", bloco do terminal com Online ou Offline pela conexão do navegador (`navigator.onLine`), os 6 itens do Figma e a caixa "ATALHOS RÁPIDOS". A caixa é só informativa: cada página tem a sua barra de atalhos. No celular o menu continua sendo a gaveta, sem a caixa de atalhos.
-- **Topo (64px):** chip da loja com o menu de lojas (a escolha fica no navegador e, por enquanto, é só visual), vendas pendentes, "F2 Catálogo", "F4 Pagamento" (informativo: o pagamento é do PDV) e o operador com o avatar oliva.
+- **Topo (64px):** chip da loja com o menu de lojas (a escolha fica no navegador e, por enquanto, é só visual), vendas pendentes, "F2 Catálogo", "F4 Pagamento" (informativo: o pagamento é do PDV) e o operador com o avatar oliva. Entre 768 e 1099px (tablet ou janela estreita) saem as vendas pendentes, o "F4" e o nome do operador, para o chip da loja não sumir; no celular fica só a loja e o avatar.
 - **F2:** é da moldura. Leva o foco ao campo da página marcado com `data-page-search`; numa página sem busca, abre Produtos & Preços e foca a busca de lá. Uma página nova só precisa marcar a sua busca, sem registrar o F2.
 
 ### Componentes e hooks para as telas
@@ -50,7 +50,7 @@ O ERP segue as telas desktop do Figma Loja ES (Produtos & Preços, Gestão & Est
 | `useShortcuts` | `presentation/hooks` | Teclas F e Espaço da página; ficam quietas enquanto se digita, com um diálogo aberto ou com a gaveta aberta |
 | `useRowSelection` | `presentation/hooks` | Linhas marcadas, uma a uma ou a página toda |
 | `useBarcodeScanner` | `presentation/hooks` | Leitura do leitor de código de barras (dígitos rápidos seguidos de Enter) fora dos campos de texto |
-| `downloadCsv` | `infrastructure/browser` | Planilha com `;` e BOM, que abre certo no Excel em português |
+| `downloadCsv` | `infrastructure/browser` | Planilha com `;` e BOM, que abre certo no Excel em português. Texto que começa com = + - @ ganha um apóstrofo para não virar fórmula; só um número negativo puro ("-16") passa como está |
 
 ### Dados provisórios da moldura
 

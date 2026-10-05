@@ -155,6 +155,7 @@ export function Navbar({
         {/* O pagamento é do caixa do PDV: no ERP o chip só informa. */}
         <Kbd
           tone="accent"
+          className={styles.paymentChip}
           label={
             <>
               Pagamento

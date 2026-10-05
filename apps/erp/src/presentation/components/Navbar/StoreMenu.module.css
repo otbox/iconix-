@@ -1,6 +1,8 @@
+/* Encolhe quando falta espaço no topo, mas só até perder o fim do nome para
+   as reticências: o chip nunca vira só o ícone. */
 .root {
   position: relative;
-  min-width: 0;
+  min-width: 8rem;
 }
 
 /* Chip cinza do Figma, com o ícone de loja. */

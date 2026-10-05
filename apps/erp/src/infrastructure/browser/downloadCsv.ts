@@ -7,9 +7,11 @@ const SEPARATOR = ';';
 const LINE_BREAK = '\r\n';
 const UTF8_BOM = '﻿';
 
-// Texto que começa com = + @ (ou - seguido de algo que não é número) vira
-// fórmula no Excel; o apóstrofo o mantém como texto.
-const FORMULA_START = /^(?:[=+@\t\r]|-(?!\d))/;
+// Texto que começa com = + - @ vira fórmula no Excel; o apóstrofo o mantém
+// como texto. Até "-2+3" é fórmula, então o "-" só passa sem apóstrofo
+// quando o texto inteiro é um número negativo ("-16" ou "-1,5").
+const FORMULA_START = /^[=+\-@\t\r]/;
+const NEGATIVE_NUMBER = /^-\d+(?:[.,]\d+)?$/;
 const NEEDS_QUOTES = /[";\r\n]/;
 
 function formatValue(value: CsvValue): string {
@@ -23,7 +25,8 @@ function formatValue(value: CsvValue): string {
         })
       : '';
   }
-  const text = FORMULA_START.test(value) ? `'${value}` : value;
+  const isFormula = FORMULA_START.test(value) && !NEGATIVE_NUMBER.test(value);
+  const text = isFormula ? `'${value}` : value;
   return NEEDS_QUOTES.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

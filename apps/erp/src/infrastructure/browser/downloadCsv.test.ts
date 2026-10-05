@@ -28,8 +28,18 @@ describe('toCsv', () => {
 
   it('não deixa texto virar fórmula no Excel', () => {
     expect(toCsv([['=SOMA(A1)', '+55', '@x', '-ab', '-16 un']])).toBe(
-      "'=SOMA(A1);'+55;'@x;'-ab;-16 un",
+      "'=SOMA(A1);'+55;'@x;'-ab;'-16 un",
     );
+  });
+
+  it('protege o texto que começa com "-" e um número, como "-2+3"', () => {
+    expect(toCsv([['-2+3', "-2+3+cmd|' /C calc'!A0", '-1+1']])).toBe(
+      "'-2+3;'-2+3+cmd|' /C calc'!A0;'-1+1",
+    );
+  });
+
+  it('deixa sem apóstrofo o texto que é só um número negativo', () => {
+    expect(toCsv([['-16', '-1,5', '-0.25']])).toBe('-16;-1,5;-0.25');
   });
 
   it('deixa vazios os valores ausentes', () => {
