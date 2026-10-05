@@ -14,6 +14,21 @@ export class BackendRequestError extends Error {
   }
 }
 
+// Códigos de erro do backend que o ERP trata de um jeito próprio.
+export const HTTP_STATUS = {
+  BAD_REQUEST: 400,
+  PAYLOAD_TOO_LARGE: 413,
+  UNSUPPORTED_MEDIA_TYPE: 415,
+} as const;
+
+/** A requisição chegou ao backend e ele a recusou com este código. */
+export function hasBackendStatus(
+  error: unknown,
+  status: number,
+): error is BackendRequestError {
+  return error instanceof BackendRequestError && error.status === status;
+}
+
 async function readErrorDetail(
   response: Response,
 ): Promise<string | undefined> {

@@ -1,4 +1,17 @@
-import { BackendRequestError } from '../../infrastructure/api/backendApi.js';
+import {
+  hasBackendStatus,
+  HTTP_STATUS,
+} from '../../infrastructure/api/backendApi.js';
+
+/** Aviso para quando a requisição nem chega ao servidor. */
+export const NETWORK_ERROR_MESSAGE =
+  'Não foi possível falar com o servidor. Confira a internet e tente novamente.';
+
+// O fetch rejeita com TypeError quando a requisição nem chega ao servidor
+// (celular sem internet, backend fora do ar).
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof TypeError;
+}
 
 // Nome de cada campo como aparece na tela. No 400 o backend cita o campo pelo
 // nome da API, em mensagens ora em inglês ("sellingPrice must be a positive
@@ -44,21 +57,16 @@ export function describeProductSaveError(
   error: unknown,
   fallback: string,
 ): string {
-  if (error instanceof BackendRequestError) {
-    if (error.status === 413) {
-      return 'A foto é grande demais para o servidor, que aceita até 5 MB. Tire outra foto ou escolha uma imagem menor.';
-    }
-    if (error.status === 415) {
-      return 'O servidor não aceitou o formato da foto. Escolha uma imagem JPG, PNG ou WEBP.';
-    }
-    if (error.status === 400) return describeInvalidFields(error.message);
+  if (hasBackendStatus(error, HTTP_STATUS.PAYLOAD_TOO_LARGE)) {
+    return 'A foto é grande demais para o servidor, que aceita até 5 MB. Tire outra foto ou escolha uma imagem menor.';
   }
-
-  // O fetch rejeita com TypeError quando a requisição nem chega ao servidor
-  // (celular sem internet, backend fora do ar).
-  if (error instanceof TypeError) {
-    return 'Não foi possível falar com o servidor. Confira a internet e tente novamente.';
+  if (hasBackendStatus(error, HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE)) {
+    return 'O servidor não aceitou o formato da foto. Escolha uma imagem JPG, PNG ou WEBP.';
   }
+  if (hasBackendStatus(error, HTTP_STATUS.BAD_REQUEST)) {
+    return describeInvalidFields(error.message);
+  }
+  if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
 
   return fallback;
 }
