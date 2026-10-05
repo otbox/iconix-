@@ -298,9 +298,17 @@ export function ProductsPage() {
     titleRef.current?.focus();
   }
 
+  // A categoria filtrada continua entre as opções mesmo quando nenhum
+  // produto a tem mais (o último mudou de categoria ou saiu da lista). Fora
+  // das opções, o campo mostraria "Todas as categorias" com a lista vazia.
   const categories = useMemo(
-    () => Array.from(new Set(products.map((p) => p.category))).sort(),
-    [products],
+    () =>
+      Array.from(
+        new Set(
+          [...products.map((p) => p.category), categoryFilter].filter(Boolean),
+        ),
+      ).sort(),
+    [products, categoryFilter],
   );
 
   const filtered = useMemo(() => {

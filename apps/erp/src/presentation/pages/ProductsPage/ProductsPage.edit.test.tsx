@@ -206,6 +206,45 @@ describe('ProductsPage — edição', () => {
     expect(updateProduct).not.toHaveBeenCalled();
   });
 
+  it('o filtro de categoria continua à vista quando o último produto dela muda de categoria', async () => {
+    const SUCO = product('Suco', '2026-10-02T10:00:00.000Z', {
+      category: 'Bebidas',
+    });
+    vi.mocked(fetchProducts).mockResolvedValue([SUCO, CAFE]);
+    vi.mocked(fetchCategories).mockResolvedValue(['Alimentos', 'Bebidas']);
+    const user = userEvent.setup();
+    render(<ProductsPage />);
+    await screen.findByText('Suco');
+    const categoryFilter = screen.getByDisplayValue('Todas as categorias');
+    await user.selectOptions(categoryFilter, 'Bebidas');
+    expect(screen.queryByText('Café')).not.toBeInTheDocument();
+
+    await openEdit(user, 'Suco');
+    // A lista de categorias do formulário chega da API depois da abertura.
+    await within(screen.getByRole('dialog')).findByRole('option', {
+      name: 'Alimentos',
+    });
+    vi.mocked(fetchProducts).mockResolvedValue([
+      { ...SUCO, category: 'Alimentos' },
+      CAFE,
+    ]);
+    await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
+    await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+
+    // Nenhum produto é mais de Bebidas: o campo mostra o filtro que vale, e a
+    // lista vazia combina com ele.
+    expect(
+      await screen.findByText(
+        'Nenhum produto encontrado para os filtros aplicados.',
+      ),
+    ).toBeInTheDocument();
+    expect(categoryFilter).toHaveValue('Bebidas');
+
+    await user.selectOptions(categoryFilter, '');
+    expect(getRow('Suco')).toBeInTheDocument();
+    expect(getRow('Café')).toBeInTheDocument();
+  });
+
   it('produto excluído durante a edição: ao fechar, a lista recarrega sem ele', async () => {
     const PAO = product('Pão', '2026-10-02T10:00:00.000Z');
     vi.mocked(fetchProducts).mockResolvedValue([PAO, CAFE]);
