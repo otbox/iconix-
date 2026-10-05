@@ -19,7 +19,7 @@ A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend 
 | `/categorias`          | `CategoriesPage`     | em construção                  |
 | `/carrinho`            | `CartPage`           | resumo do carrinho com o total |
 | `/perfil`              | `ProfilePage`        | em construção                  |
-| `/produtos/:productId` | `ProductDetailsPage` | foto, nome, preço e descrição  |
+| `/produtos/:productId` | `ProductDetailsPage` | produto normal e em promoção   |
 | qualquer outro         | `NotFoundPage`       | 404                            |
 
 Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
@@ -60,6 +60,26 @@ O botão de compartilhar (`components/ShareButton`) fica na barra de detalhe do 
 - Compartilhar e copiar só funcionam em HTTPS (ou `localhost`). No celular, confira com o catálogo publicado.
 - Quem abre o link cai direto em `/produtos/<id>`: a hospedagem precisa devolver o `index.html` para qualquer caminho (fallback de SPA), senão dá 404 antes de o React carregar.
 
+## Página do produto
+
+A página do produto (`features/products/components/ProductDetails`) segue as duas telas do Figma, e quem escolhe a tela é o preço "de" do produto (`getProductExtras`). As duas são montadas com os mesmos blocos, em cards brancos:
+
+- **Sem promoção** ("Detalhe do Produto: Relógio Simples"): pílula de entrega, selo "Em Estoque" na foto, categoria e coleção com a referência ("Ref: #RL-065"), preço com o parcelamento ao lado, descrição na caixa cinza, cards de garantia e de retirada e o rodapé de atendimento.
+- **Em promoção** ("Detalhe: Caixinha de Som BT (Promoção)"): faixa de entrega de ponta a ponta, selo "Oferta Ativa" e botão de ampliar a foto, miniaturas (quando há mais de uma foto), "Promoção" com o preço antigo riscado, a economia, a descrição, os destaques e, no fim, o card da garantia.
+
+No computador, a foto fica numa coluna e as informações na outra. O card "Falar sobre este produto" do Figma é da US-08.
+
+- O parcelamento ("em até 2× de R$ 32,50") usa `getInstallmentPriceInCents` (`formatPrice.ts`): o preço dividido pelo número de parcelas de `storeInfo.ts`, arredondado para cima em centavos, para a soma das parcelas nunca ficar abaixo do preço.
+- O ERP ainda aceita uma foto só por produto. Para mostrar as miniaturas do Figma, o exemplo provisório da Caixinha repete a mesma foto 3 vezes.
+- Os ícones dos destaques saem de palavras do texto ("bluetooth", "bateria", "água"); os outros destaques ganham um ✓.
+- A foto ampliada abre em tela cheia (`Dialog`, abaixo) e fecha no X ou no Esc, com o foco de volta no botão de ampliar.
+
+## Caixas sobre a página (`Dialog`)
+
+`components/Dialog` abre um `<dialog>` nativo com `showModal()`: o resto da página fica inerte (o Tab não chega nela), o foco vai para o primeiro controle da caixa, e o Esc ou um toque no fundo escurecido fecham. Ao fechar, o foco volta para o botão que abriu a caixa: passe esse botão em `returnFocusRef`, porque no Safari tocar num botão não dá foco a ele. A caixa é controlada (`open` e `onClose`), o visual de cada uso vai na `className` e, com ela aberta, a página de trás não rola.
+
+- O jsdom não implementa `showModal`. O `src/test/dialogPolyfill.ts`, carregado pelo `setupTests.ts`, imita o que os componentes usam: abrir, focar o primeiro controle, fechar com o Esc e disparar o evento `close`.
+
 ## Prévia do link compartilhado e ícones
 
 Quando alguém cola o link do catálogo no WhatsApp, Instagram ou Facebook, a prévia (título, descrição e imagem) vem das tags Open Graph do `index.html`. Os robôs que montam essa prévia não executam JavaScript, por isso as tags ficam no HTML estático. A prévia é a mesma para qualquer link do catálogo; uma prévia diferente por produto exigiria renderização no servidor.
@@ -90,7 +110,7 @@ src/
 ├── routePaths.ts     # caminhos de cada página
 ├── routeHandle.ts    # dados extras das rotas (ex.: barra de detalhe no celular)
 ├── index.css         # tokens de design (cores, espaçamentos) e estilos globais
-├── components/       # componentes genéricos (layout, header, botão, navegação)
+├── components/       # componentes genéricos (layout, header, botão, navegação, caixa modal)
 ├── features/         # código de cada domínio do catálogo
 │   ├── cart/         # estado do carrinho (CartProvider e useCart), salvo no navegador
 │   ├── favorites/    # coração de favoritar (useFavoriteProduct), salvo no navegador
@@ -98,7 +118,8 @@ src/
 │   │   └── placeholders/  # PROVISÓRIO: dados que o backend ainda não manda
 │   └── store/        # faixa da loja e card de garantia; dados da loja PROVISÓRIOS (storeInfo.ts)
 ├── pages/            # uma pasta por página/rota; só junta as features
-└── services/         # cliente HTTP do backend
+├── services/         # cliente HTTP do backend
+└── test/             # apoio aos testes (ex.: polyfill do <dialog> para o jsdom)
 ```
 
 Cada componente fica na própria pasta, junto com o `.module.css`, o teste e os hooks que só ele usa. Quando um assunto cresce (como produtos), ele ganha uma pasta em `features/` com tudo o que é dele, em vez de espalhar arquivos por `components/` e `services/`.
@@ -131,7 +152,7 @@ O coração sobre a foto do card (`FavoriteButton`, em `features/favorites`) mar
 O Figma mostra dados que o backend ainda não manda (hoje o `GET /api/v1/catalog/products` só tem id, name, category, sellingPrice, description e imageUrl). Para o catálogo já ficar igual ao Figma, esses dados vêm de módulos isolados, feitos para serem apagados:
 
 - **`features/products/placeholders/`**: `getProductExtras(produto)` devolve código de referência, coleção, estoque, preço original (promoção), destaques e galeria. Os produtos do Figma, cadastrados no ERP com o mesmo nome, recebem os valores das telas (`exampleProducts.ts`): Relógio Simples (#RL-065, Coleção Essencial), Caixinha de Som BT (#EL-099, de R$ 119,90, 3 destaques e galeria), Carregador Rápido (de R$ 49,90) e Casaco de Lã (#LJ-4491, esgotado). Os demais ficam em estoque, sem promoção e com uma referência derivada da categoria e do id. A promoção só aparece quando o preço original é maior que o `sellingPrice`, que continua sendo o preço real. `getMostSearchedProducts(produtos, n)` devolve os primeiros produtos da lista até existir um ranking de buscas (a seção "Mais buscados na semana" da busca sem resultado mostra os 2 primeiros do catálogo). `sortCategories` (`categoryOrder.ts`) põe os chips de categoria na ordem do Figma até a API de categorias informar a ordem (#92).
-- **`features/store/storeInfo.ts`**: dados da loja num lugar só (horário de atendimento e de hoje, área de entrega, retirada, garantia, parcelas, "Estoque Central" e o aviso de novidades). Os textos seguem o Figma; o PO confirma e troca ali. A faixa da vitrine mostra sempre "Loja Aberta" e "Hoje até 19h", mesmo com a loja fechada, até um endpoint da loja informar o status e o horário do dia.
+- **`features/store/storeInfo.ts`**: dados da loja num lugar só (horário de atendimento e de hoje, área de entrega, retirada, garantia, parcelas, formas de pagamento, "Estoque Central" e o aviso de novidades). Os textos seguem o Figma; o PO confirma e troca ali. A faixa da vitrine mostra sempre "Loja Aberta" e "Hoje até 19h", mesmo com a loja fechada, até um endpoint da loja informar o status e o horário do dia.
 - **"Destaques da Semana"**: a vitrine sem filtro lista todos os produtos com esse título, porque o backend ainda não marca os produtos em destaque (ex.: `isFeatured`).
 
 Cada uso nos componentes leva o comentário `// Dado provisório` (procure com `grep -rn "Dado provisório" src`). Quando o backend mandar um campo, ele entra no `CatalogProduct` (`types.ts`), `getProductExtras` passa a ler o campo e o exemplo sai de `exampleProducts.ts`. Quando todos chegarem, apague a pasta `placeholders/` e troque cada uso pela leitura direta do produto.
