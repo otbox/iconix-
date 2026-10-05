@@ -91,7 +91,9 @@ O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em 
 - `changeItemQuantity` aceita só números inteiros a partir de 1 e lança `RangeError` na hora para outros valores. Para tirar um produto, use `removeItem`.
 - Adicionar um produto que já está no carrinho não duplica o item.
 - A página `/carrinho` junta os itens com a lista atual do catálogo (`buildCartSummary`) e soma o total estimado em centavos. Um produto que saiu do catálogo aparece numa linha à parte, fora do total, com o botão "Remover".
-- O botão "Pedir" monta o pedido (`CartOrder`, em `cartOrder.ts`: produtos que ainda estão no catálogo, com nome, quantidade e preço em centavos, mais o total) e chama `placeOrder`, o ponto de integração com a US-08. Por enquanto `placeOrder` só devolve um aviso de que o envio pelo WhatsApp está em construção.
+- O botão "Pedir" monta o pedido (`CartOrder`, em `cartOrder.ts`: produtos que ainda estão no catálogo, com nome, quantidade e preço em centavos, mais o total) e chama `placeOrder`, que abre o WhatsApp da loja numa aba nova com a mensagem já escrita: saudação, uma linha por produto (quantidade, nome e valor) e o total estimado. Falta só o cliente tocar em enviar. No celular abre o aplicativo (`wa.me`); no computador, o WhatsApp Web (`web.whatsapp.com`). A mensagem, os links e a detecção do aparelho ficam em `whatsAppOrder.ts`.
+- O número da loja (WhatsApp do Sergio, +55 11 97327-0076) é fixo, na constante `STORE_WHATSAPP_NUMBER` de `features/cart/whatsAppOrder.ts`, no formato internacional só com dígitos (`5511973270076`). Para trocar o número, mude só ela.
+- Depois de tocar em "Pedir", a página mostra um aviso e o link "Abrir o WhatsApp", para o caso de o navegador não abrir a aba sozinho. O carrinho não é esvaziado, porque o cliente pode voltar sem ter enviado a mensagem; se ele remover um item, o link some até ele tocar em "Pedir" de novo.
 - Nos testes, use `CartProvider` como `wrapper` do Testing Library. Para começar com itens, chame `saveCartItems` antes de renderizar. O `setupTests.ts` limpa o `localStorage` depois de cada teste.
 
 ## Chamando o backend
@@ -102,6 +104,9 @@ De onde a chamada sai depende do ambiente (mesmo padrão do ERP):
 
 - **Desenvolvimento:** o prefixo `/backend` e o proxy do Vite (`vite.config.ts`) levam a chamada até `VITE_API_URL`, sem problema de CORS.
 - **Build de produção** (o catálogo publicado): o front chama direto a URL de `VITE_API_URL`, definida na hora do build. O backend precisa liberar o endereço do catálogo em `CORS_ORIGINS`. Sem a variável, o build continua chamando `/backend`, que só funciona se a hospedagem repassar esse caminho para o backend.
+- **Preview local do build** (`pnpm --filter catalog preview`, porta 4173): se a `VITE_API_URL` apontar para esta máquina (`localhost`, `127.0.0.1`), como a do `.env.example`, o build também continua chamando `/backend`, e o preview repassa esse caminho para o backend com o mesmo proxy do dev server. Chamar direto não funcionaria: o backend só libera no CORS as portas do dev server, e no celular `localhost` seria o próprio aparelho. Nesse caso, e quando a variável falta, o build avisa no terminal.
+
+As regras ficam em `src/services/backendBaseUrl.ts`, usado pelo `backendApi.ts` e pelo `vite.config.ts`.
 
 ## Scripts
 
@@ -109,4 +114,5 @@ De onde a chamada sai depende do ambiente (mesmo padrão do ERP):
 pnpm --filter catalog test   # testes (Vitest + Testing Library)
 pnpm --filter catalog lint   # oxlint
 pnpm --filter catalog build  # checagem de tipos + build de produção
+pnpm --filter catalog preview # serve o build em http://localhost:4173
 ```

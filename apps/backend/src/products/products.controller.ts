@@ -1,6 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
   Post,
   UploadedFile,
   UseInterceptors,
@@ -11,6 +17,9 @@ import {
   ApiBody,
   ApiConsumes,
   ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiPayloadTooLargeResponse,
   ApiTags,
@@ -18,6 +27,7 @@ import {
 } from '@nestjs/swagger';
 import { PRODUCT_CATEGORIES } from '../common/constants/product-categories.constant.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
+import { UpdateProductDto } from './dto/update-product.dto.js';
 import { Product } from './entities/product.entity.js';
 import { productImageMulterOptions } from './multer-options.js';
 import { ProductsService } from './products.service.js';
@@ -29,22 +39,27 @@ export class ProductsController {
 
   @Post()
   @UseInterceptors(FileInterceptor('image', productImageMulterOptions))
-  @ApiOperation({ summary: 'Cadastra um novo produto no catálogo' })
+  @ApiOperation({ summary: 'Cadastra um novo produto no ERP' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['name', 'category', 'price', 'image'],
+      required: ['name', 'category', 'sellingPrice', 'image'],
       properties: {
         name: { type: 'string', maxLength: 150 },
         category: {
           type: 'string',
           enum: PRODUCT_CATEGORIES as unknown as string[],
         },
-        price: {
+        sellingPrice: {
           type: 'integer',
           description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
           example: 1990,
+        },
+        costPrice: {
+          type: 'integer',
+          description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
+          example: 990,
         },
         description: { type: 'string', maxLength: 2000 },
         image: { type: 'string', format: 'binary' },
@@ -64,5 +79,81 @@ export class ProductsController {
     @UploadedFile() file: Express.Multer.File | undefined,
   ): Promise<Product> {
     return this.productsService.create(dto, file);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Lista os produtos cadastrados no ERP' })
+  @ApiOkResponse({ description: 'Lista de produtos.', type: [Product] })
+  async findAll(): Promise<Product[]> {
+    return this.productsService.findAll();
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Remove um produto do ERP' })
+  @ApiNoContentResponse({ description: 'Produto removido com sucesso.' })
+  @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
+  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.productsService.remove(id);
+  }
+
+  @Patch(':id')
+  @UseInterceptors(FileInterceptor('image', productImageMulterOptions))
+  @ApiOperation({
+    summary: 'Atualiza campos de um produto existente no ERP',
+    description:
+      'Atualiza somente os campos enviados no corpo da requisição; ' +
+      'os demais permanecem inalterados. Também é usado para ativar ou ' +
+      'desativar a visibilidade do produto no catálogo público, através ' +
+      'do campo isActiveInCatalog.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', maxLength: 150 },
+        category: {
+          type: 'string',
+          enum: PRODUCT_CATEGORIES as unknown as string[],
+        },
+        sellingPrice: {
+          type: 'integer',
+          description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+          example: 1990,
+        },
+        costPrice: {
+          type: 'integer',
+          description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
+          example: 990,
+        },
+        description: { type: 'string', maxLength: 2000 },
+        image: { type: 'string', format: 'binary' },
+        isActiveInCatalog: {
+          type: 'boolean',
+          description:
+            'Se o produto deve aparecer no catálogo público (envie "true" ou "false").',
+        },
+      },
+    },
+  })
+  @ApiOkResponse({
+    description: 'Produto atualizado com sucesso.',
+    type: Product,
+  })
+  @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
+  @ApiBadRequestResponse({ description: 'Payload inválido.' })
+  @ApiUnsupportedMediaTypeResponse({
+    description: 'Formato de imagem não suportado.',
+  })
+  @ApiPayloadTooLargeResponse({
+    description: 'Imagem excede o tamanho máximo permitido.',
+  })
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateProductDto,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ): Promise<Product> {
+    return this.productsService.update(id, dto, file);
   }
 }

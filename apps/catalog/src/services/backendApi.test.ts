@@ -1,35 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  BackendRequestError,
-  requestBackend,
-  resolveBackendBaseUrl,
-} from './backendApi.js';
-
-describe('resolveBackendBaseUrl', () => {
-  it('uses the dev server proxy during development', () => {
-    expect(
-      resolveBackendBaseUrl({
-        isDev: true,
-        configuredUrl: 'http://localhost:3000',
-      }),
-    ).toBe('/backend');
-  });
-
-  it('calls the configured backend URL in the production build', () => {
-    expect(
-      resolveBackendBaseUrl({
-        isDev: false,
-        configuredUrl: 'https://api.lojaes.com.br/',
-      }),
-    ).toBe('https://api.lojaes.com.br');
-  });
-
-  it('falls back to /backend when the production build has no URL configured', () => {
-    expect(
-      resolveBackendBaseUrl({ isDev: false, configuredUrl: undefined }),
-    ).toBe('/backend');
-  });
-});
+import { BackendRequestError, requestBackend } from './backendApi.js';
 
 describe('requestBackend', () => {
   it('calls the backend through the dev server proxy prefix', async () => {
@@ -66,12 +36,12 @@ describe('backend address in the production build', () => {
     vi.resetModules();
   });
 
-  // Liga resolveBackendBaseUrl ao ambiente de verdade: no build, o catálogo
-  // chama a VITE_API_URL direto, sem o prefixo do proxy.
-  it('calls the VITE_API_URL directly', async () => {
+  // Liga resolveBackendBaseUrl ao ambiente de verdade: carrega o módulo de
+  // novo como no build de produção, com a VITE_API_URL informada.
+  async function requestInProductionBuild(apiUrl: string) {
     vi.stubEnv('DEV', false);
     vi.stubEnv('PROD', true);
-    vi.stubEnv('VITE_API_URL', 'https://api.lojaes.com.br/');
+    vi.stubEnv('VITE_API_URL', apiUrl);
     vi.resetModules();
     const { requestBackend: requestProductionBackend } =
       await import('./backendApi.js');
@@ -81,8 +51,27 @@ describe('backend address in the production build', () => {
 
     await requestProductionBackend('/api/v1/catalog/products');
 
+    return fetchSpy;
+  }
+
+  it('calls the VITE_API_URL directly', async () => {
+    const fetchSpy = await requestInProductionBuild(
+      'https://api.lojaes.com.br/',
+    );
+
     expect(fetchSpy).toHaveBeenCalledWith(
       'https://api.lojaes.com.br/api/v1/catalog/products',
+      undefined,
+    );
+  });
+
+  // O .env copiado do .env.example: o build roda no preview local, que
+  // repassa /backend para o backend sem esbarrar em CORS.
+  it('keeps the /backend proxy when the VITE_API_URL is this machine', async () => {
+    const fetchSpy = await requestInProductionBuild('http://localhost:3000');
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/backend/api/v1/catalog/products',
       undefined,
     );
   });

@@ -17,7 +17,8 @@ services:
       retries: 5
 
   minio:
-    image: quay.io/minio/minio:latest
+    #   image: quay.io/minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     restart: unless-stopped
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
@@ -28,24 +29,33 @@ services:
       - '${MINIO_CONSOLE_PORT:-9001}:9001'
     volumes:
       - minio_data:/data
-    healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
-      interval: 5s
-      timeout: 5s
-      retries: 5
 
+  # Cria o bucket na subida. A imagem da Chainguard não tem shell nem curl, então
+  # o alias do mc vem de MC_HOST_local e, em vez de healthcheck, o serviço
+  # tenta de novo (on-failure) até o MinIO aceitar conexões.
   minio-init:
-    image: quay.io/minio/mc:latest
+    image: cgr.dev/chainguard/minio-client:latest
     depends_on:
-      minio:
-        condition: service_healthy
+      - minio
+    restart: on-failure
+    environment:
+      MC_HOST_local: http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@minio:9000
+    entrypoint: ['mc']
+    command: ['mb', '--ignore-existing', 'local/${MINIO_BUCKET}']
+
+  # Libera leitura anônima (GET) no bucket: o backend devolve URLs públicas
+  # (STORAGE_PUBLIC_URL/key) que o navegador acessa direto, sem assinatura.
+  # Roda após o minio-init porque a imagem não tem shell para encadear comandos.
+  minio-policy:
+    image: cgr.dev/chainguard/minio-client:latest
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
     restart: 'no'
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} &&
-      mc mb --ignore-existing local/${MINIO_BUCKET} &&
-      mc anonymous set download local/${MINIO_BUCKET}
-      "
+    environment:
+      MC_HOST_local: http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@minio:9000
+    entrypoint: ['mc']
+    command: ['anonymous', 'set', 'download', 'local/${MINIO_BUCKET}']
 
 volumes:
   postgres_data:
