@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BackendRequestError } from '../../infrastructure/api/backendApi.js';
 import { deleteProduct } from '../../infrastructure/api/productApi.js';
 
 interface UseDeleteProductResult {
@@ -18,7 +19,11 @@ export function useDeleteProduct(): UseDeleteProductResult {
     try {
       await deleteProduct(id);
       return true;
-    } catch {
+    } catch (err) {
+      // 404: o produto já foi apagado (em outro aparelho, por exemplo). O
+      // objetivo foi cumprido; tratar como sucesso fecha a caixa e recarrega a
+      // lista, em vez de prender a pessoa num erro que se repete a cada tentativa.
+      if (err instanceof BackendRequestError && err.status === 404) return true;
       setError('Não foi possível excluir o produto. Tente novamente.');
       return false;
     } finally {

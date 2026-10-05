@@ -22,14 +22,17 @@ function makeProduct(id: string, name: string): Product {
 }
 
 const cafe = makeProduct('cafe-id', 'Café Especial');
-const cha = makeProduct('cha-id', 'Chá Mate');
+// Já oculto da loja ("Inativo" na lista).
+const cha = { ...makeProduct('cha-id', 'Chá Mate'), isActiveInCatalog: false };
 
 // Backend falso: o GET devolve o que sobrou e o DELETE apaga de vez, como o
 // real. `deleteGate` segura a resposta do DELETE para ver o "Excluindo...".
+// Com 404, o produto já tinha sido apagado em outro aparelho: a tela ainda o
+// mostra, mas ele não volta mais no GET.
 function mockBackend({
   deleteStatus = 204,
   deleteGate = Promise.resolve(),
-}: { deleteStatus?: number; deleteGate?: Promise<void> } = {}) {
+}: { deleteStatus?: 204 | 404 | 500; deleteGate?: Promise<void> } = {}) {
   let stored = [cafe, cha];
 
   return vi
@@ -38,14 +41,20 @@ function mockBackend({
       if (init?.method !== 'DELETE') return Response.json(stored);
 
       await deleteGate;
-      if (deleteStatus !== 204) {
+      if (deleteStatus === 500) {
         return Response.json(
           { message: 'Internal server error' },
-          { status: deleteStatus },
+          { status: 500 },
         );
       }
       const id = String(input).split('/').pop();
       stored = stored.filter((product) => product.id !== id);
+      if (deleteStatus === 404) {
+        return Response.json(
+          { message: `Produto ${id} não encontrado.` },
+          { status: 404 },
+        );
+      }
       return new Response(null, { status: 204 });
     });
 }
@@ -87,6 +96,14 @@ describe('ProductsPage — excluir produto', () => {
     ).toHaveFocus();
     await user.tab();
     expect(cancelButton).toHaveFocus();
+  });
+
+  it('does not suggest hiding from the catalog when the product is already hidden', async () => {
+    mockBackend();
+    const { dialog } = await openDeleteDialog('Chá Mate');
+
+    expect(dialog).toHaveAccessibleName('Excluir “Chá Mate”?');
+    expect(dialog).not.toHaveTextContent('Aparece no catálogo');
   });
 
   it('deletes the product on confirm: it leaves the list and "Produto excluído" is announced', async () => {
@@ -178,5 +195,23 @@ describe('ProductsPage — excluir produto', () => {
     ).not.toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('Café Especial')).toBeInTheDocument();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('treats a product already deleted elsewhere (404) as deleted and reloads the list', async () => {
+    mockBackend({ deleteStatus: 404 });
+    const { user, dialog } = await openDeleteDialog('Café Especial');
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Excluir produto' }),
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Produto excluído',
+    );
+    await waitFor(() =>
+      expect(screen.queryByText('Café Especial')).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

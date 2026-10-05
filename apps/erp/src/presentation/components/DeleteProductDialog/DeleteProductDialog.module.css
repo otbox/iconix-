@@ -126,11 +126,17 @@
   cursor: not-allowed;
 }
 
-/* Celular: botões empilhados na largura toda, com área de toque de 44px. O
-   "Cancelar" fica embaixo, mais perto do polegar, e a exclusão por cima. */
-@media (max-width: 640px) {
+/* Celular (abaixo de 768px, o mesmo corte do resto do ERP): margens do
+   gutter e botões empilhados na largura toda, com o alvo de toque de 44px,
+   como na confirmação de descarte do cadastro. O "Cancelar" fica embaixo,
+   mais perto do polegar, e a exclusão por cima. */
+@media (max-width: 767px) {
+  .overlay {
+    padding: var(--gutter-mobile);
+  }
+
   .dialog {
-    padding: var(--space-5);
+    padding: var(--space-5) var(--gutter-mobile);
   }
 
   .footer {
@@ -140,6 +146,7 @@
   .cancelBtn,
   .confirmBtn {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--touch-target-min);
+    font-size: 1rem;
   }
 }

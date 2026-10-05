@@ -102,12 +102,16 @@ export function DeleteProductDialog({
           </div>
         </div>
 
-        {/* Alternativa sem perda: o produto continua no ERP, só sai da loja */}
-        <p className={styles.hint}>
-          Quer só tirar o produto da loja? Edite o produto e desmarque{' '}
-          <strong>Aparece no catálogo</strong>. Ele fica guardado e pode voltar
-          quando quiser.
-        </p>
+        {/* Alternativa sem perda: o produto continua no ERP, só sai da loja
+            pela chave "Aparece no catálogo" da edição. Produto já oculto não
+            precisa da dica. */}
+        {product.isActiveInCatalog && (
+          <p className={styles.hint}>
+            Quer só tirar o produto da loja? Edite o produto e desligue{' '}
+            <strong>Aparece no catálogo</strong>. Ele fica guardado e pode
+            voltar quando quiser.
+          </p>
+        )}
 
         {error && (
           <p className={styles.error} role="alert">
