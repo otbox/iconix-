@@ -1,0 +1,36 @@
+/* Medidas do Figma: título de 14px com o ícone de fogo, "Sugestões
+   rápidas" de 11px à direita e 12px até os cards. Em telas de 320px os dois
+   textos não cabem lado a lado e a dica desce para a linha de baixo. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-md);
+}
+
+/* Sem espaço entre o ícone e o texto, como no título "Destaques da
+   Semana": o próprio desenho do ícone tem respiro. */
+.title {
+  display: flex;
+  align-items: center;
+  color: var(--color-on-surface);
+  font: var(--font-label-lg);
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.hint {
+  color: var(--color-secondary);
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+}

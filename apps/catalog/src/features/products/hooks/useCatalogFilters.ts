@@ -80,6 +80,8 @@ export function useCatalogFilters() {
       updateFilters({ category: nextCategory }),
     search: (nextSearchTerm: string) =>
       updateFilters({ searchTerm: nextSearchTerm.trim() }),
+    // Tira categoria e busca de uma vez, numa entrada só do histórico.
+    clearFilters: () => updateFilters({ category: null, searchTerm: '' }),
   };
 }
 
