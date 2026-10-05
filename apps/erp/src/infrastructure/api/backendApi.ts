@@ -17,6 +17,8 @@ export class BackendRequestError extends Error {
 // Códigos de erro do backend que o ERP trata de um jeito próprio.
 export const HTTP_STATUS = {
   BAD_REQUEST: 400,
+  NOT_FOUND: 404,
+  CONFLICT: 409,
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
 } as const;

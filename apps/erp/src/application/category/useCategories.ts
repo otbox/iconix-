@@ -3,11 +3,18 @@ import {
   cleanCategoryName,
   findSimilarCategory,
 } from '../../domain/category/categoryName.js';
-import { BackendRequestError } from '../../infrastructure/api/backendApi.js';
+import {
+  hasBackendStatus,
+  HTTP_STATUS,
+} from '../../infrastructure/api/backendApi.js';
 import {
   createCategory,
   fetchCategories,
 } from '../../infrastructure/api/categoryApi.js';
+import {
+  isNetworkError,
+  NETWORK_ERROR_MESSAGE,
+} from '../product/productSaveError.js';
 
 export type CreateCategoryResult =
   | { status: 'created'; name: string }
@@ -31,10 +38,8 @@ function sortCategories(categories: string[]): string[] {
 }
 
 function describeCreateError(error: unknown): string {
-  if (error instanceof TypeError) {
-    return 'Não foi possível falar com o servidor. Confira a internet e tente novamente.';
-  }
-  if (error instanceof BackendRequestError && error.status === 400) {
+  if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
+  if (hasBackendStatus(error, HTTP_STATUS.BAD_REQUEST)) {
     return 'O servidor não aceitou esse nome de categoria. Confira o nome e tente novamente.';
   }
   return 'Não foi possível criar a categoria. Tente novamente.';
@@ -82,7 +87,7 @@ export function useCategories(): UseCategoriesResult {
     } catch (err) {
       // O backend da #92 recusa o nome repetido (409): outra pessoa pode tê-lo
       // criado depois que a lista carregou. A lista nova traz a existente.
-      if (err instanceof BackendRequestError && err.status === 409) {
+      if (hasBackendStatus(err, HTTP_STATUS.CONFLICT)) {
         const fresh = await fetchCategories().catch(() => categories);
         setCategories(sortCategories(fresh));
         const similar = findSimilarCategory(name, fresh);

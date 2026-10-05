@@ -1,4 +1,4 @@
-import { BackendRequestError, requestBackend } from './backendApi.js';
+import { hasBackendStatus, HTTP_STATUS, requestBackend } from './backendApi.js';
 
 // Categorias de produto, guardadas e trocadas só pelo nome: é o nome que o
 // produto leva no campo `category`.
@@ -37,7 +37,7 @@ const PROVISIONAL_CATEGORIES = [
 const LOCAL_CATEGORIES_KEY = 'iconix.erp.categoriasProvisorias';
 
 function isMissingRoute(error: unknown): boolean {
-  return error instanceof BackendRequestError && error.status === 404;
+  return hasBackendStatus(error, HTTP_STATUS.NOT_FOUND);
 }
 
 // Navegação privada ou dados do site bloqueados fazem o localStorage falhar:
