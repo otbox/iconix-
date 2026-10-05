@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProduct } from '../../../infrastructure/api/productApi.js';
 import { ProductModal } from './ProductModal.js';
@@ -78,7 +79,37 @@ describe('ProductModal — preço no celular', () => {
   });
 });
 
+// Gatilho mínimo, como o "Novo Produto" da página: abre e fecha o formulário.
+function ModalWithTrigger() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Abrir formulário
+      </button>
+      {open && (
+        <ProductModal onClose={() => setOpen(false)} onSuccess={() => {}} />
+      )}
+    </>
+  );
+}
+
 describe('ProductModal — foco e erros', () => {
+  it('recebe o foco ao abrir e devolve ao botão que o abriu ao fechar', async () => {
+    const user = userEvent.setup();
+    render(<ModalWithTrigger />);
+    const trigger = screen.getByRole('button', { name: 'Abrir formulário' });
+
+    await user.click(trigger);
+
+    expect(screen.getByRole('dialog', { name: 'Novo Produto' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
   it('leva o foco ao botão da imagem quando só a foto falta', async () => {
     const { user } = renderModal();
     await user.type(screen.getByLabelText(/Nome/), 'Café');
