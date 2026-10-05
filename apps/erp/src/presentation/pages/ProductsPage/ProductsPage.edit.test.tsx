@@ -245,6 +245,45 @@ describe('ProductsPage — edição', () => {
     expect(getRow('Café')).toBeInTheDocument();
   });
 
+  it('quando a última página some, "Anterior" volta uma página no primeiro clique', async () => {
+    // Treze produtos ativos: com seis por página, o mais antigo fica sozinho
+    // na página 3.
+    const products = Array.from({ length: 13 }, (_, i) =>
+      product(
+        `Produto ${i + 1}`,
+        `2026-10-${String(i + 1).padStart(2, '0')}T10:00:00.000Z`,
+      ),
+    );
+    vi.mocked(fetchProducts).mockResolvedValue(products);
+    const user = userEvent.setup();
+    render(<ProductsPage />);
+    await screen.findByText('Produto 13');
+    await user.selectOptions(
+      screen.getByDisplayValue('Status: Todos'),
+      'ativo',
+    );
+    await user.click(screen.getByRole('button', { name: '3' }));
+    expect(screen.getByText(/Exibindo 13 a 13 de 13 produtos/)).toBeVisible();
+
+    // O único da página 3 sai do catálogo e deixa o filtro "Ativo".
+    await openEdit(user, 'Produto 1');
+    vi.mocked(fetchProducts).mockResolvedValue([
+      { ...products[0], isActiveInCatalog: false },
+      ...products.slice(1),
+    ]);
+    await user.click(
+      screen.getByRole('switch', { name: 'Aparece no catálogo' }),
+    );
+    await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    expect(
+      await screen.findByText(/Exibindo 7 a 12 de 12 produtos/),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Anterior' }));
+
+    expect(screen.getByText(/Exibindo 1 a 6 de 12 produtos/)).toBeVisible();
+  });
+
   it('produto excluído durante a edição: ao fechar, a lista recarrega sem ele', async () => {
     const PAO = product('Pão', '2026-10-02T10:00:00.000Z');
     vi.mocked(fetchProducts).mockResolvedValue([PAO, CAFE]);

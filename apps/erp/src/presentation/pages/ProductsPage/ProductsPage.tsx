@@ -290,6 +290,13 @@ export function ProductsPage() {
     }));
   }
 
+  // O produto novo entra no topo da lista: a página volta para a primeira,
+  // onde ele aparece junto com o aviso.
+  function handleProductCreated() {
+    setPage(1);
+    handleProductSaved('Produto cadastrado');
+  }
+
   // O produto em edição foi excluído (em outra aba ou por outra pessoa): a
   // lista recarrega sem ele. O foco vai para o título, porque o "Editar"
   // que abriu o formulário sai da lista junto com o produto.
@@ -323,6 +330,10 @@ export function ProductsPage() {
   }, [products, search, categoryFilter, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  // A lista encolhe quando um produto editado sai do filtro ou da lista: a
+  // página guardada acompanha a última que sobrou, para "Anterior" e um novo
+  // crescimento da lista não partirem de uma página que não existe mais.
+  if (page > totalPages) setPage(totalPages);
   const currentPage = Math.min(page, totalPages);
   const pageItems = filtered.slice(
     (currentPage - 1) * PAGE_SIZE,
@@ -366,7 +377,7 @@ export function ProductsPage() {
         <button
           className={styles.pageBtn}
           disabled={currentPage === 1}
-          onClick={() => setPage((p) => p - 1)}
+          onClick={() => setPage(currentPage - 1)}
         >
           Anterior
         </button>
@@ -388,7 +399,7 @@ export function ProductsPage() {
         <button
           className={styles.pageBtn}
           disabled={currentPage === totalPages}
-          onClick={() => setPage((p) => p + 1)}
+          onClick={() => setPage(currentPage + 1)}
         >
           Próxima
         </button>
@@ -654,7 +665,7 @@ export function ProductsPage() {
       {showModal && (
         <ProductModal
           onClose={() => setShowModal(false)}
-          onSuccess={() => handleProductSaved('Produto cadastrado')}
+          onSuccess={handleProductCreated}
         />
       )}
       {/* A key remonta o formulário quando outro produto é aberto: os campos
