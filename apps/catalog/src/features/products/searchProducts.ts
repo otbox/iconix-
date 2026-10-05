@@ -2,7 +2,7 @@ import type { CatalogProduct } from './types.js';
 
 // Tira acentos e diferença de maiúscula/minúscula, para "relogio" encontrar
 // "Relógio" (o cliente no celular raramente digita acento).
-function normalizeForSearch(text: string): string {
+export function normalizeForSearch(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
