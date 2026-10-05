@@ -24,6 +24,7 @@ export function useCreateProduct(): UseCreateProductResult {
         describeProductSaveError(
           err,
           'Erro ao cadastrar produto. Verifique os dados e tente novamente.',
+          payload.category,
         ),
       );
       return false;

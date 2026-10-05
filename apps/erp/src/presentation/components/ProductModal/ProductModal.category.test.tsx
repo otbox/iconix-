@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackendRequestError } from '../../../infrastructure/api/backendApi.js';
@@ -289,5 +289,42 @@ describe('ProductModal — nova categoria', () => {
     expect(getCategorySelect()).toHaveValue('');
     expect(getCategorySelect()).toHaveFocus();
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('ProductModal — categoria que o servidor ainda não aceita', () => {
+  it('explica a recusa e mantém o formulário preenchido', async () => {
+    // Até a #92, a categoria criada no ERP fica só no navegador e o backend
+    // recusa o produto com ela.
+    vi.mocked(createProduct).mockRejectedValue(
+      new BackendRequestError(
+        400,
+        '/api/v1/products',
+        'category deve ser uma das seguintes opções: Alimentos, Bebidas',
+      ),
+    );
+    const { user, container, onSuccess } = await renderModal();
+    await fillOtherRequiredFields(user, container);
+    const newName = await startNewCategory(user);
+    await user.type(newName, 'Bijuterias{Enter}');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'A categoria "Bijuterias" ainda não está disponível no servidor. Escolha outra categoria da lista para salvar o produto.',
+    );
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Nome \*/)).toHaveValue('Tênis de corrida');
+
+    // Trocar por uma categoria da lista salva o produto.
+    vi.mocked(createProduct).mockResolvedValue({} as never);
+    await user.selectOptions(getCategorySelect(), 'Alimentos');
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(createProduct).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category: 'Alimentos' }),
+    );
   });
 });

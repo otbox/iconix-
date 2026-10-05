@@ -34,10 +34,17 @@ function joinLabels(labels: string[]): string {
     : `${labels.slice(0, -1).join(', ')} e ${labels[labels.length - 1]}`;
 }
 
-function describeInvalidFields(detail: string): string {
+function describeInvalidFields(detail: string, category?: string): string {
   const fields = (Object.keys(FIELD_LABELS) as ProductField[]).filter((field) =>
     new RegExp(`\\b${field}\\b`).test(detail),
   );
+
+  // O backend recusa a categoria que ele não tem. Até a #92 é o caso de toda
+  // categoria criada pelo ERP, que fica só no navegador. A mensagem diz qual
+  // categoria e o que fazer, e o formulário continua preenchido.
+  if (category && fields.length === 1 && fields[0] === 'category') {
+    return `A categoria "${category}" ainda não está disponível no servidor. Escolha outra categoria da lista para salvar o produto.`;
+  }
 
   if (fields.length === 0) {
     return 'O servidor recusou os dados do produto. Confira os campos e tente novamente.';
@@ -51,11 +58,13 @@ function describeInvalidFields(detail: string): string {
 
 /**
  * Traduz a falha ao salvar um produto numa mensagem que diz o que fazer.
- * `fallback` cobre o que não tem tratamento próprio (ex.: erro 500).
+ * `fallback` cobre o que não tem tratamento próprio (ex.: erro 500), e
+ * `category` é a categoria enviada, citada quando é ela a recusada.
  */
 export function describeProductSaveError(
   error: unknown,
   fallback: string,
+  category?: string,
 ): string {
   if (hasBackendStatus(error, HTTP_STATUS.PAYLOAD_TOO_LARGE)) {
     return 'A foto é grande demais para o servidor, que aceita até 5 MB. Tire outra foto ou escolha uma imagem menor.';
@@ -64,7 +73,7 @@ export function describeProductSaveError(
     return 'O servidor não aceitou o formato da foto. Escolha uma imagem JPG, PNG ou WEBP.';
   }
   if (hasBackendStatus(error, HTTP_STATUS.BAD_REQUEST)) {
-    return describeInvalidFields(error.message);
+    return describeInvalidFields(error.message, category);
   }
   if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
 
