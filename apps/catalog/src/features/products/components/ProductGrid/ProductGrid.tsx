@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { CatalogProduct } from '../../types.js';
 import { ProductCard } from '../ProductCard/ProductCard.js';
 import styles from './ProductGrid.module.css';
@@ -6,12 +7,15 @@ type ProductGridProps = {
   products: CatalogProduct[];
   cartProductIds: ReadonlySet<string>;
   onToggleCart: (product: CatalogProduct) => void;
+  // Célula a mais depois dos produtos (ex.: o card "Procurando mais?").
+  extraItem?: ReactNode;
 };
 
 export function ProductGrid({
   products,
   cartProductIds,
   onToggleCart,
+  extraItem,
 }: ProductGridProps) {
   return (
     <ul className={styles.grid}>
@@ -24,6 +28,7 @@ export function ProductGrid({
           />
         </li>
       ))}
+      {extraItem && <li className={styles.extraItem}>{extraItem}</li>}
     </ul>
   );
 }

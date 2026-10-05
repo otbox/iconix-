@@ -1,10 +1,18 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, type Ref, useImperativeHandle, useRef } from 'react';
 import styles from './CategoryFilter.module.css';
+
+// Para a vitrine levar o foco até os chips (o botão de ajustes e o "Ver
+// todas as categorias" da busca sem resultado).
+export type CategoryFilterHandle = {
+  // null é o chip "Todos". O próprio foco faz o navegador rolar até o chip.
+  focusChip: (category: string | null) => void;
+};
 
 type CategoryFilterProps = {
   categories: string[];
   selectedCategory: string | null;
   onSelectCategory: (category: string | null) => void;
+  ref?: Ref<CategoryFilterHandle>;
 };
 
 // Faixa dos chips. No celular ela fica grudada logo abaixo da busca, como
@@ -22,15 +30,25 @@ export function CategoryFilter({
   categories,
   selectedCategory,
   onSelectCategory,
+  ref,
 }: CategoryFilterProps) {
+  const groupRef = useRef<HTMLDivElement>(null);
   const options = [
     { label: 'Todos', category: null },
     ...categories.map((category) => ({ label: category, category })),
   ];
 
+  useImperativeHandle(ref, () => ({
+    focusChip(category) {
+      const index = options.findIndex((option) => option.category === category);
+      groupRef.current?.querySelectorAll('button')[index]?.focus();
+    },
+  }));
+
   return (
     <CategoryBar>
       <div
+        ref={groupRef}
         role="group"
         aria-label="Filtrar por categoria"
         className={styles.chips}

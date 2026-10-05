@@ -50,9 +50,11 @@
   background: var(--color-surface-container-low);
 }
 
+/* Texto e ícone em #4d4732, como o "Ver todas as categorias" do Figma
+   (contraste de 8:1 com o cinza). */
 .tonal {
   background: var(--color-surface-container);
-  color: var(--color-on-surface);
+  color: var(--color-on-surface-variant);
 }
 
 .tonal:hover:not(:disabled) {

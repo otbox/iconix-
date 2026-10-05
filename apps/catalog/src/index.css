@@ -109,10 +109,9 @@
   --active-indicator-height: 0.1875rem;
   /* Largura máxima confortável para textos curtos de aviso. */
   --measure-narrow: 32ch;
-  /* Tamanho visual dos chips e dos selos de filtro do Figma; a área de toque
-     é ampliada até --touch-target-min por CSS, sem mudar o visual. */
+  /* Tamanho visual dos chips do Figma; a área de toque é ampliada até
+     --touch-target-min por CSS, sem mudar o visual. */
   --chip-height: 1.75rem;
-  --filter-tag-height: 1.75rem;
   /* Botão de ícone do card (carrinho) no Figma; a área de toque também é
      ampliada até --touch-target-min. */
   --icon-button-size: 2rem;
@@ -149,8 +148,9 @@
   /* Barra das telas de detalhe no celular ("← Vitrine | Detalhes Do
      Produto"). */
   --details-bar-height: 4rem;
-  /* Selos pequenos do Figma, como o "Variedades" do header e o "Promo" do
-     card. */
+  /* Selos pequenos do Figma, como o "Variedades" do header, o "Promo" do
+     card e o do filtro ativo ("Eletrônicos ×"). A área de toque do selo de
+     filtro é ampliada até --touch-target-min. */
   --tag-height: 1.125rem;
 
   font: var(--font-body-lg);
