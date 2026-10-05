@@ -60,7 +60,7 @@ export function MainNavigation({
               <li key={to}>
                 <NavLink to={to} end={end} className={getLinkClassName}>
                   <span className={styles.icon}>
-                    <Icon size={24} />
+                    <Icon size={20} />
                     {/* O selo é só visual; o leitor de tela ouve o texto
                         oculto abaixo ("Carrinho, 3 itens"), sem o "9+". */}
                     {badgeCount > 0 && (
