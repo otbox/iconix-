@@ -6,7 +6,8 @@ import {
 import { Product } from '../entities/product.entity.js';
 
 // Formato de produto exposto pro catálogo público: sem campos internos de
-// gestão (costPrice, imageKey, isActiveInCatalog, createdAt, updatedAt).
+// gestão (costPrice, stockQuantity, imageKey, isActiveInCatalog, createdAt,
+// updatedAt).
 export class CatalogProductDto {
   @ApiProperty()
   id!: string;

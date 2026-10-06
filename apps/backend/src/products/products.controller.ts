@@ -127,6 +127,12 @@ export class ProductsController {
           description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
           example: 990,
         },
+        stockQuantity: {
+          type: 'integer',
+          minimum: 0,
+          description: 'Quantidade em estoque, em unidades',
+          example: 12,
+        },
         description: { type: 'string', maxLength: 2000 },
         image: { type: 'string', format: 'binary' },
         isActiveInCatalog: {

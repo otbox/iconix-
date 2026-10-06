@@ -42,6 +42,16 @@ export class Product {
   @Column({ type: 'int', default: 0 })
   costPrice!: number;
 
+  // Pode ficar negativo: a venda nunca é bloqueada por falta de saldo (o PDV
+  // vende o que está no balcão), só avisa. Não exposto no catálogo público.
+  @ApiProperty({
+    description:
+      'Quantidade em estoque, em unidades. Fica negativa quando uma venda sai sem saldo.',
+    example: 12,
+  })
+  @Column({ type: 'int', default: 0 })
+  stockQuantity!: number;
+
   @ApiProperty({ maxLength: 2000, nullable: true })
   @Column({ type: 'text', nullable: true })
   description!: string | null;

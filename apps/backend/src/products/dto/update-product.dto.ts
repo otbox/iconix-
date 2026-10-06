@@ -47,6 +47,16 @@ export class UpdateProductDto {
   @Min(0)
   costPrice?: number;
 
+  @ApiPropertyOptional({
+    description: 'Quantidade em estoque, em unidades (inteiro, 0 ou mais)',
+    example: 12,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  stockQuantity?: number;
+
   @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
   @IsString()
