@@ -6,7 +6,7 @@ import styles from './Kbd.module.css';
 //   do Estoque;
 // - neutral: tecla em cinza escuro, como o "F2" da busca e o "F7" dos botões
 //   com contorno;
-// - subtle: fundo mais escuro, como "ATALHOS RÁPIDOS" do menu lateral;
+// - subtle: fundo mais escuro, para um chip sobre fundo cinza;
 // - onPrimary: dentro do botão amarelo, como o "F6" de "Nova Entrada".
 export type KbdTone = 'accent' | 'neutral' | 'subtle' | 'onPrimary';
 

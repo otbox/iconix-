@@ -283,7 +283,8 @@ describe('StockMovementPanel — gravação', () => {
       }),
     );
     const [{ item }] = onSaved.mock.calls[0];
-    expect(item.lastEntry.date.startsWith(getTodayKey())).toBe(true);
+    // A data é gravada em UTC; compara pelo dia local, como a tela mostra.
+    expect(getTodayKey(new Date(item.lastEntry.date))).toBe(getTodayKey());
 
     // Ao recarregar a página, a entrada continua lá.
     unmount();

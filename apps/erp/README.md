@@ -31,11 +31,11 @@ Confira a API em http://localhost:3000/docs. `apps/erp/.env` usa `VITE_API_URL=h
 
 ## Moldura e design system
 
-O ERP segue as telas desktop do Figma Loja ES (Produtos & Preços, Gestão & Estoque e Caixa) e o design system delas, o mesmo do catálogo.
+O ERP é o painel de gestão da loja (produtos, preços e estoque). Ele segue as telas desktop do Figma Loja ES de Produtos & Preços e Gestão & Estoque e o design system delas, o mesmo do catálogo. Essas telas usam a moldura do caixa; o que é de caixa (terminal, turno, atalhos de venda, pagamento e vendas pendentes) fica só no app PDV e saiu do ERP na #138.
 
 - **Tokens:** `src/index.css` tem as cores, a escala de texto, os espaços (4 a 64px), os raios (4, 8, 12 e 16px e redondo) e as sombras, com os mesmos nomes do catálogo (papéis de cor do Material 3). Atenção: `--color-primary` é o oliva (#705d00); o amarelo da marca é `--color-primary-container` (#ffd700). Os módulos CSS usam só esses tokens. A fonte é a Plus Jakarta Sans (`@fontsource-variable/plus-jakarta-sans`, a mesma versão do catálogo), e `--font-family-mono` fica para SKU, EAN, valores e teclas.
-- **Menu lateral (256px):** bloco "Loja ES / FRENTE DE CAIXA", bloco do terminal com Online ou Offline pela conexão do navegador (`navigator.onLine`), os 6 itens do Figma e a caixa "ATALHOS RÁPIDOS". A caixa é só informativa: cada página tem a sua barra de atalhos. No celular o menu continua sendo a gaveta, sem a caixa de atalhos.
-- **Topo (64px):** chip da loja com o menu de lojas (a escolha fica no navegador e, por enquanto, é só visual), vendas pendentes, "F2 Catálogo", "F4 Pagamento" (informativo: o pagamento é do PDV) e o operador com o avatar oliva. Entre 768 e 1099px (tablet ou janela estreita) saem as vendas pendentes, o "F4" e o nome do operador, para o chip da loja não sumir; no celular fica só a loja e o avatar.
+- **Menu lateral (256px):** bloco "Loja ES / GESTÃO DA LOJA" e as telas de gestão: Produtos & Preços, Gestão & Estoque e Configurações. Os atalhos ficam na barra de cada página. No celular o menu vira gaveta.
+- **Topo (64px):** chip da loja com o menu de lojas (a escolha fica no navegador e, por enquanto, é só visual), "F2 Catálogo" e o usuário do ERP (nome e perfil, como "Sergio / Administrador") com o avatar oliva. Entre 768 e 899px (tablet ou janela estreita) sai o nome do usuário, para o nome da loja caber inteiro; no celular fica só a loja e o avatar.
 - **F2:** é da moldura. Leva o foco ao campo da página marcado com `data-page-search`; numa página sem busca, abre Produtos & Preços e foca a busca de lá. Uma página nova só precisa marcar a sua busca, sem registrar o F2.
 
 ### Componentes e hooks para as telas
@@ -54,15 +54,14 @@ O ERP segue as telas desktop do Figma Loja ES (Produtos & Preços, Gestão & Est
 
 ### Dados provisórios da moldura
 
-Loja, lista de lojas, terminal, turno, estado do caixa, operador, matrícula e "1 pendente" vêm de `src/infrastructure/api/sessionApi.ts`, no mesmo padrão do adaptador de categorias: ele tenta as rotas abaixo e, enquanto elas respondem 404, usa os valores do Figma. As lojas além da "Loja Principal - Centro" não existem no Figma; estão lá só para o menu de lojas ter o que mostrar.
+Loja, lista de lojas e usuário vêm de `src/infrastructure/api/sessionApi.ts`, no mesmo padrão do adaptador de categorias: ele tenta as rotas abaixo e, enquanto elas respondem 404, usa valores fixos: o Sergio, dono da loja, como Administrador, e a "Loja Principal - Centro" do Figma. As outras lojas não existem no Figma; estão lá só para o menu de lojas ter o que mostrar.
 
 | Dado | Rota esperada |
 | --- | --- |
-| Operador e matrícula | `GET /api/v1/me` devolve `{ "name": "Carlos", "registration": "4409" }` |
+| Usuário e perfil | `GET /api/v1/me` devolve `{ "name": "Sergio", "role": "Administrador" }`, com o perfil escrito como aparece no topo |
 | Lojas | `GET /api/v1/stores` devolve `[{ "id": "...", "name": "Loja Principal - Centro" }]` |
-| Terminal, turno, caixa aberto e vendas pendentes | `GET /api/v1/cash-sessions/current` devolve `{ "terminal": "01", "shift": "01", "status": "open", "pendingSales": 1 }` |
 
-Quando as rotas existirem, o 404 deixa de acontecer e os dados reais aparecem sem mudar a tela; aí basta apagar o bloco PROVISÓRIO do adaptador. Se o backend falhar de outro jeito (fora do ar, erro 500), a moldura continua funcionando, só sem loja, pendências e operador.
+Quando as rotas existirem, o 404 deixa de acontecer e os dados reais aparecem sem mudar a tela; aí basta apagar o bloco PROVISÓRIO do adaptador. Se o backend falhar de outro jeito (fora do ar, erro 500), a moldura continua funcionando, só sem loja e usuário.
 
 ## Produtos
 
@@ -117,7 +116,7 @@ A página segue o Figma "Produtos & Preços (Otimizado)". O que ela tem, além d
 - **Reajuste em Lote:** aumenta ou reduz o preço de venda em %, nas linhas marcadas ou, sem nenhuma marcada, em toda a lista filtrada, com a prévia "de → para". Cada preço vai pelo `PATCH /api/v1/products/:id` que a edição já usa, só com o `sellingPrice`, um produto de cada vez (`useBulkPriceUpdate`). Tudo salvo: o diálogo fecha e aparece "Preços atualizados". Com alguma falha, o diálogo diz quantos foram salvos e quais falharam, e a lista já mostra os que foram salvos. A redução precisa ser menor que 100%, e nenhum preço pode zerar nem passar de R$ 21.474.836,47.
 - **Etiquetas:** a impressão do navegador abre só com as etiquetas (nome, preço, SKU e EAN), em 3 colunas no tamanho das folhas A4 de etiquetas adesivas (63,5 × 38,1 mm). `LabelSheet` e `useLabelPrinting` (`presentation/components/LabelSheet`) servem também para outras telas.
 - **Importar / Exportar:** "Exportar planilha (CSV)" baixa todas as linhas filtradas, de todas as páginas, com marca, SKU, EAN, estoque, preços e status, pelo `downloadCsv`. "Importar planilha" aparece desabilitado, com "Em breve".
-- **Rodapé:** "Exibindo 1 a 6 de N produtos • Preços sincronizam em tempo real no PDV" (texto do Figma: a sincronização com o PDV ainda não existe) e a paginação "Anterior 1 2 3 … 24 Próxima".
+- **Rodapé:** "Exibindo 1 a 6 de N produtos" e a paginação "Anterior 1 2 3 … 24 Próxima". O aviso do Figma "Preços sincronizam em tempo real no PDV" saiu: é do caixa, e essa sincronização não existe.
 - **Celular:** os cartões descritos acima; a barra de atalhos não aparece.
 
 Os diálogos que o Figma não desenha (reajuste em lote e histórico de preço) ficam no mínimo, com o `Dialog` de `presentation/components/Dialog`; os menus (⋮ e Importar / Exportar) usam o `ActionMenu`, no padrão de botão de menu da WAI-ARIA. A página fica em `presentation/pages/ProductsPage`, dividida em `ProductsHeader`, `ProductsSummaryCards`, `ProductsFilters`, `ProductRow` e `ProductsShortcutsBar`; as regras dos filtros ficam em `productFilters.ts` e a planilha, em `productCsv.ts`.
@@ -227,12 +226,10 @@ O build fica em `apps/erp/dist`. Configure o servidor web para servir `index.htm
 | Caminho | Página |
 | --- | --- |
 | `/` | Estado da conexão com o backend |
-| `/caixa-pdv` | Em construção: o caixa funciona no app PDV, no computador do balcão |
-| `/historico-de-vendas` | Em construção |
 | `/produtos` | Listagem, cadastro, edição e exclusão de produtos |
 | `/estoque` | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão, planilha e o painel Nova Entrada & Movimentação |
-| `/fechamento-de-caixa` | Em construção |
 | `/configuracoes` | Em construção |
+| `/caixa-pdv`, `/historico-de-vendas` e `/fechamento-de-caixa` | Telas de caixa que saíram do ERP (o caixa é o app PDV): o link antigo abre `/produtos` |
 
 As páginas em construção (`presentation/pages/UnderConstructionPage`) dizem o que vai ter ali e do que dependem. Quando a tela de uma delas entrar, a rota em `src/routes.tsx` passa a apontar para ela e o texto de `underConstructionContent.ts` pode ser apagado.
 

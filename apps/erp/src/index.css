@@ -94,7 +94,7 @@
   --tracking-label-lg: 0.01em;
   --tracking-label-md: 0.02em;
   --tracking-label-sm: 0.03em;
-  /* Rótulos em caixa alta (cabeçalho da tabela, "ATALHOS RÁPIDOS"). */
+  /* Rótulos em caixa alta (cabeçalho da tabela, "ATALHOS OPERACIONAIS"). */
   --tracking-caps: 0.06em;
 
   /* Espaçamento — ritmo de 8px com micro-incrementos de 4px */
@@ -141,7 +141,7 @@
      de atalho com rótulo ("F2 Catálogo"). */
   --tag-height: 1.25rem;
   --chip-height: 1.75rem;
-  /* Avatar do operador no topo. */
+  /* Avatar do usuário no topo. */
   --avatar-size: 2.125rem;
   /* Largura máxima confortável para textos de aviso. */
   --measure-narrow: 32ch;

@@ -39,11 +39,7 @@ export function AppLayout() {
 
   return (
     <div className={styles.root}>
-      <Sidebar
-        open={menuOpen}
-        onClose={closeMenu}
-        cashSession={session?.cashSession ?? null}
-      />
+      <Sidebar open={menuOpen} onClose={closeMenu} />
       {/* Com a gaveta aberta, o resto da tela fica inerte: foco e leitor de
           tela ficam só no menu. */}
       <div className={styles.content} inert={menuOpen}>

@@ -1,28 +1,17 @@
-// Quem está trabalhando e onde: a moldura do ERP (topo e menu lateral) mostra
-// estes dados em todas as páginas.
+// Quem está usando o ERP e em que loja: o topo da moldura mostra estes dados
+// em todas as páginas.
 
 export interface Store {
   id: string;
   name: string; // ex.: "Loja Principal - Centro"
 }
 
-export interface Operator {
-  name: string; // ex.: "Carlos"
-  registration: string; // matrícula, sem o "#": "4409"
-}
-
-export type CashSessionStatus = 'open' | 'closed';
-
-export interface CashSession {
-  terminal: string; // "01"
-  shift: string; // turno: "01"
-  status: CashSessionStatus;
-  // Vendas do PDV deste terminal ainda não enviadas ao backend.
-  pendingSales: number;
+export interface User {
+  name: string; // ex.: "Sergio"
+  role: string; // perfil, como aparece no topo: "Administrador"
 }
 
 export interface WorkSession {
-  operator: Operator;
+  user: User;
   stores: Store[];
-  cashSession: CashSession;
 }

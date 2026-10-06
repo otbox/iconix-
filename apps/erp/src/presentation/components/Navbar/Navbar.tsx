@@ -4,7 +4,6 @@ import type {
   Store,
   WorkSession,
 } from '../../../domain/session/session.types.js';
-import { describePendingSales } from '../../../domain/session/sessionLabels.js';
 import { ROUTE_PATHS } from '../../../routePaths.js';
 import { useShortcuts } from '../../hooks/useShortcuts.js';
 import { Kbd } from '../Kbd/Kbd.js';
@@ -32,25 +31,6 @@ function IconMenu() {
   );
 }
 
-function IconSync() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="23 4 23 10 17 10" />
-      <polyline points="1 20 1 14 7 14" />
-      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-    </svg>
-  );
-}
-
 function IconUser() {
   return (
     <svg
@@ -74,8 +54,8 @@ type NavbarProps = {
   onMenuClick: () => void;
   /** O AppLayout devolve o foco a este botão quando a gaveta fecha. */
   menuButtonRef: Ref<HTMLButtonElement>;
-  // null enquanto a sessão carrega ou se o backend falhar: loja, pendências
-  // e operador só aparecem com ela.
+  // null enquanto a sessão carrega ou se o backend falhar: loja e usuário
+  // só aparecem com ela.
   session: WorkSession | null;
   currentStore: Store | null;
   onSelectStore: (id: string) => void;
@@ -105,8 +85,6 @@ export function Navbar({
 
   useShortcuts({ F2: openCatalog });
 
-  const cashSession = session?.cashSession;
-
   return (
     <header className={styles.navbar}>
       {/* Só aparece no celular, onde o menu lateral vira gaveta */}
@@ -130,15 +108,6 @@ export function Navbar({
             onSelect={onSelectStore}
           />
         )}
-        {cashSession && (
-          <span className={styles.pending}>
-            <span className={styles.pendingIcon} aria-hidden="true">
-              <IconSync />
-            </span>
-            {describePendingSales(cashSession.pendingSales)}
-            <span className={styles.pendingDot} aria-hidden="true" />
-          </span>
-        )}
       </div>
 
       <div className={styles.shortcuts}>
@@ -152,30 +121,13 @@ export function Navbar({
             F2
           </Kbd>
         </button>
-        {/* O pagamento é do caixa do PDV: no ERP o chip só informa. */}
-        <Kbd
-          tone="accent"
-          className={styles.paymentChip}
-          label={
-            <>
-              Pagamento
-              <span className="visually-hidden">, no caixa do PDV</span>
-            </>
-          }
-        >
-          F4
-        </Kbd>
       </div>
 
-      <div className={styles.operator}>
+      <div className={styles.user}>
         {session && (
-          <div className={styles.operatorInfo}>
-            <span className={styles.operatorName}>
-              Operador {session.operator.name}
-            </span>
-            <span className={styles.operatorId}>
-              Matrícula: #{session.operator.registration}
-            </span>
+          <div className={styles.userInfo}>
+            <span className={styles.userName}>{session.user.name}</span>
+            <span className={styles.userRole}>{session.user.role}</span>
           </div>
         )}
         <span className={styles.avatar} aria-hidden="true">
