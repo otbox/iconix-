@@ -23,7 +23,7 @@ function renderLayout() {
         children: [
           { index: true, element: <h1>Início</h1> },
           { path: ROUTE_PATHS.products, element: <h1>Produtos</h1> },
-          { path: ROUTE_PATHS.cashRegister, element: <h1>Caixa</h1> },
+          { path: ROUTE_PATHS.stock, element: <h1>Estoque</h1> },
         ],
       },
     ],
@@ -60,9 +60,11 @@ describe('AppLayout — menu lateral no celular', () => {
     const { user } = renderLayout();
     await user.click(getMenuButton());
 
-    await user.click(screen.getByRole('link', { name: /Fechamento de Caixa/ }));
+    await user.click(screen.getByRole('link', { name: /Gestão & Estoque/ }));
 
-    expect(screen.getByRole('heading', { name: 'Caixa' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Estoque' }),
+    ).toBeInTheDocument();
     expect(getMenuButton()).toHaveAttribute('aria-expanded', 'false');
     expect(getMenuButton()).toHaveFocus();
     expect(getContent()).not.toHaveAttribute('inert');

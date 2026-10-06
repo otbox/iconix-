@@ -1,13 +1,13 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ROUTE_PATHS } from '../../../routePaths.js';
+import { REMOVED_CASHIER_PATHS, ROUTE_PATHS } from '../../../routePaths.js';
 import { routes } from '../../../routes.js';
 
 // Backend de hoje: a listagem de produtos existe (vazia aqui) e as rotas de
 // operador, lojas e caixa ainda não (404), então a moldura usa os valores
-// provisórios do Figma.
+// provisórios.
 function mockBackend() {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     if (String(input).endsWith('/api/v1/products')) return Response.json([]);
@@ -35,96 +35,57 @@ beforeEach(() => {
   mockBackend();
 });
 
-describe('menu lateral do Figma', () => {
-  it('mostra os 6 itens na ordem do Figma, com a página atual marcada', () => {
+describe('menu lateral', () => {
+  it('mostra só as telas de gestão, com a página atual marcada', () => {
     renderApp(ROUTE_PATHS.settings);
 
     const links = within(getMenu()).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
-      'Caixa PDV',
-      'Histórico de Vendas',
       'Produtos & Preços',
       'Gestão & Estoque',
-      'Fechamento de Caixa',
       'Configurações',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/caixa-pdv',
-      '/historico-de-vendas',
       '/produtos',
       '/estoque',
-      '/fechamento-de-caixa',
       '/configuracoes',
     ]);
     expect(
       within(getMenu()).getByRole('link', { name: 'Configurações' }),
     ).toHaveAttribute('aria-current', 'page');
     expect(
-      within(getMenu()).getByRole('link', { name: 'Caixa PDV' }),
+      within(getMenu()).getByRole('link', { name: 'Produtos & Preços' }),
     ).not.toHaveAttribute('aria-current');
   });
 
-  it('mostra a marca, o terminal com o caixa e a caixa de atalhos rápidos', async () => {
+  it('mostra a marca de gestão, sem o terminal e os atalhos do caixa', () => {
     renderApp(ROUTE_PATHS.settings);
     const menu = getMenu();
 
     expect(within(menu).getByText('Loja ES')).toBeInTheDocument();
-    expect(within(menu).getByText('Frente de Caixa')).toBeInTheDocument();
-    expect(await within(menu).findByText('Terminal #01')).toBeInTheDocument();
-    expect(within(menu).getByText('Caixa Aberto')).toBeInTheDocument();
-    expect(within(menu).getByText('Turno 01')).toBeInTheDocument();
-    expect(within(menu).getByRole('status')).toHaveTextContent('Online');
-
-    const shortcuts = within(menu).getByRole('region', {
-      name: 'Atalhos rápidos',
-    });
-    for (const text of [
-      'F2 Buscar Item',
-      'F4 Finalizar Venda',
-      'F8 Sangria / Suprimento',
-      'ESC Cancelar Item',
-    ]) {
-      expect(within(shortcuts).getByText(text)).toBeInTheDocument();
-    }
+    expect(within(menu).getByText('Gestão da loja')).toBeInTheDocument();
+    expect(menu).not.toHaveTextContent(
+      /caixa|terminal|turno|online|sangria|finalizar venda/i,
+    );
+    expect(
+      within(menu).queryByRole('region', { name: 'Atalhos rápidos' }),
+    ).not.toBeInTheDocument();
   });
 
-  it('troca Online por Offline quando a conexão do navegador cai', () => {
-    renderApp(ROUTE_PATHS.settings);
-    const status = within(getMenu()).getByRole('status');
-
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    act(() => {
-      window.dispatchEvent(new Event('offline'));
-    });
-
-    expect(status).toHaveTextContent('Offline');
-  });
-
-  it('na gaveta do celular mostra os itens novos e segura os atalhos da página', async () => {
+  it('na gaveta do celular mostra os itens e segura os atalhos da página', async () => {
     const { router, user } = renderApp(ROUTE_PATHS.settings);
 
     await user.click(screen.getByRole('button', { name: 'Abrir menu' }));
-    expect(within(getMenu()).getAllByRole('link')).toHaveLength(6);
+    expect(within(getMenu()).getAllByRole('link')).toHaveLength(3);
 
     await user.keyboard('{F2}');
     expect(router.state.location.pathname).toBe(ROUTE_PATHS.settings);
   });
 });
 
-describe('páginas em construção', () => {
-  it('Fechamento de Caixa e Configurações mostram "Em construção", e não uma página em branco', async () => {
+describe('páginas em construção e links antigos', () => {
+  it('Configurações mostra "Em construção", e não uma página em branco', async () => {
     const { user } = renderApp(ROUTE_PATHS.products);
-
-    await user.click(
-      within(getMenu()).getByRole('link', { name: 'Fechamento de Caixa' }),
-    );
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Fechamento de Caixa' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Em construção')).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Depende de' }),
-    ).toBeInTheDocument();
 
     await user.click(
       within(getMenu()).getByRole('link', { name: 'Configurações' }),
@@ -133,28 +94,24 @@ describe('páginas em construção', () => {
       screen.getByRole('heading', { level: 1, name: 'Configurações' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Em construção')).toBeInTheDocument();
-  });
-
-  it('Caixa PDV explica que o caixa fica no app PDV', () => {
-    renderApp(ROUTE_PATHS.pointOfSale);
-
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Caixa PDV' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/O caixa funciona no app PDV, no computador do balcão/),
+      screen.getByRole('heading', { name: 'Depende de' }),
     ).toBeInTheDocument();
   });
 
-  // Gestão & Estoque já tem a tela de verdade (StockPage.test.tsx).
-  it('Histórico de Vendas mostra "Em construção"', () => {
-    renderApp(ROUTE_PATHS.salesHistory);
+  it.each(REMOVED_CASHIER_PATHS)(
+    'o link antigo %s, de uma tela de caixa, abre Produtos & Preços',
+    async (path) => {
+      const { router } = renderApp(path);
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Histórico de Vendas' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Em construção')).toBeInTheDocument();
-  });
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(ROUTE_PATHS.products),
+      );
+      expect(
+        await screen.findByRole('textbox', { name: 'Buscar produtos' }),
+      ).toBeInTheDocument();
+    },
+  );
 });
 
 describe('topo do Figma', () => {
@@ -260,8 +217,7 @@ describe('topo do Figma', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Configurações' }),
     ).toBeInTheDocument();
-    expect(within(getMenu()).getAllByRole('link')).toHaveLength(6);
+    expect(within(getMenu()).getAllByRole('link')).toHaveLength(3);
     expect(within(getTopBar()).queryByText(/Operador/)).not.toBeInTheDocument();
-    expect(within(getMenu()).getByText('Terminal')).toBeInTheDocument();
   });
 });

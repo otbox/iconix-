@@ -1,6 +1,6 @@
 /* Menu lateral das telas desktop do Figma: 256px, branco, separado do
-   conteúdo só pela sombra. Fica parado ao rolar a página, para a caixa de
-   atalhos continuar no pé da tela. */
+   conteúdo só pela sombra. Fica parado ao rolar a página, para os itens
+   continuarem à mão. */
 .sidebar {
   position: sticky;
   top: 0;
@@ -15,7 +15,7 @@
   flex-shrink: 0;
 }
 
-/* ── Logo: bloco amarelo "Loja ES / FRENTE DE CAIXA" ── */
+/* ── Logo: bloco amarelo "Loja ES / GESTÃO DA LOJA" ── */
 .logoArea {
   display: flex;
   align-items: center;
@@ -47,58 +47,6 @@
   font: var(--font-label-sm);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-}
-
-/* ── Terminal: "TERMINAL #01 ● Online / Caixa Aberto · Turno 01" ── */
-.terminal {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
-  padding: var(--space-md) var(--space-lg);
-  background: var(--color-surface-container-low);
-}
-
-.terminalRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-xs);
-}
-
-.terminalName {
-  font: var(--font-label-md);
-  letter-spacing: var(--tracking-label-md);
-  text-transform: uppercase;
-  color: var(--color-on-surface);
-}
-
-.connection {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  font: var(--font-label-md);
-  color: var(--color-on-surface);
-}
-
-.connectionDot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: var(--radius-full);
-  background: var(--color-primary);
-}
-
-.connectionDot.offline {
-  background: var(--color-error);
-}
-
-.cashStatus {
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-}
-
-.shift {
-  font: var(--font-label-md);
-  color: var(--color-on-surface);
 }
 
 /* ── Itens do menu ── */
@@ -143,43 +91,6 @@
 .navItemIcon {
   display: flex;
   flex-shrink: 0;
-}
-
-/* ── ATALHOS RÁPIDOS, no pé do menu ── */
-.shortcuts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  margin: auto var(--space-md) var(--space-md);
-  padding: var(--space-sm);
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-container-low);
-}
-
-.shortcutsTitle {
-  font: var(--font-label-md);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-on-surface-variant);
-}
-
-.shortcutsList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.shortcutItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-xs);
-  font: var(--font-body-sm);
-  font-weight: 500;
-  color: var(--color-on-surface);
 }
 
 /* ── Gaveta do celular ── */
@@ -247,11 +158,6 @@
 
   .navItem {
     min-height: var(--touch-target-min);
-  }
-
-  /* Sem teclado físico os atalhos não servem. */
-  .shortcuts {
-    display: none;
   }
 }
 
