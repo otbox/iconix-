@@ -112,7 +112,7 @@
   }
 }
 
-/* ── Rodapé: contagem, aviso do PDV e paginação ── */
+/* ── Rodapé: contagem e paginação ── */
 .tableFooter {
   display: flex;
   align-items: center;
@@ -127,28 +127,8 @@
 }
 
 .footerInfo {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
   font: var(--font-body-md);
   color: var(--color-on-surface-variant);
-}
-
-.footerSep {
-  user-select: none;
-}
-
-.syncBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-}
-
-.syncBadge svg {
-  color: var(--color-primary);
 }
 
 /* Celular: contagem e paginação centralizadas, quebrando linha quando há
@@ -159,7 +139,6 @@
   }
 
   .footerInfo {
-    justify-content: center;
     text-align: center;
   }
 }

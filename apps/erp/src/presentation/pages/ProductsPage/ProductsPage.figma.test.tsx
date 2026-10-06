@@ -117,16 +117,14 @@ describe('Produtos & Preços — colunas do Figma', () => {
     expect(restock).toHaveTextContent('Ex: Pilha AA Alcalina 4un');
   });
 
-  it('o rodapé tem a contagem, o aviso do PDV e a paginação', async () => {
+  it('o rodapé tem a contagem e a paginação, sem o aviso do PDV', async () => {
     mockProductsBackend();
     await renderPage();
 
     expect(
       screen.getByText('Exibindo 1 a 6 de 7 produtos'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Preços sincronizam em tempo real no PDV'),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/PDV/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Página 1' })).toHaveAttribute(
       'aria-current',

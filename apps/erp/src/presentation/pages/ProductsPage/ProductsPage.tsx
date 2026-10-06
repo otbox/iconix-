@@ -77,24 +77,6 @@ function IconBox() {
   );
 }
 
-function IconBolt() {
-  return (
-    <svg
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-    </svg>
-  );
-}
-
 function toLabel({ product, extras }: ProductListItem): ProductLabel {
   return {
     id: product.id,
@@ -539,24 +521,16 @@ export function ProductsPage() {
         </table>
 
         <div className={styles.tableFooter}>
+          {/* O Figma também diz "Preços sincronizam em tempo real no PDV":
+              o aviso saiu porque é do caixa, e essa sincronização não existe. */}
           <p className={styles.footerInfo}>
             {filtered.length > 0 && (
               <>
-                <span>
-                  Exibindo {(currentPage - 1) * PAGE_SIZE + 1} a{' '}
-                  {Math.min(currentPage * PAGE_SIZE, filtered.length)} de{' '}
-                  {filtered.length} produtos
-                </span>
-                <span className={styles.footerSep} aria-hidden="true">
-                  •
-                </span>
+                Exibindo {(currentPage - 1) * PAGE_SIZE + 1} a{' '}
+                {Math.min(currentPage * PAGE_SIZE, filtered.length)} de{' '}
+                {filtered.length} produtos
               </>
             )}
-            {/* Texto do Figma: a sincronização com o PDV ainda não existe. */}
-            <span className={styles.syncBadge}>
-              <IconBolt />
-              Preços sincronizam em tempo real no PDV
-            </span>
           </p>
           <Pagination
             page={currentPage}
