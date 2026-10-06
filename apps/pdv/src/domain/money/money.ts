@@ -11,6 +11,16 @@ export function formatPriceInCents(priceInCents: number): string {
   return brazilianCurrencyFormatter.format(priceInCents / CENTS_PER_REAL);
 }
 
+const inputAmountFormatter = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** "351,50" (sem "R$"), para preencher um campo de dinheiro. */
+export function formatCentsForInput(priceInCents: number): string {
+  return inputAmountFormatter.format(priceInCents / CENTS_PER_REAL);
+}
+
 /** A pdv-local-api guarda o total da venda em reais (coluna `real`). */
 export function centsToReais(priceInCents: number): number {
   return priceInCents / CENTS_PER_REAL;

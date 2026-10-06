@@ -1,6 +1,7 @@
 import { type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { formatPriceInCents } from '../../../domain/money/money.js';
+import { describeStockWarning } from '../../../domain/sale/sync.js';
 import {
   describeBagCount,
   describeLineCount,
@@ -92,7 +93,19 @@ export function SaleSuccess({
           <p className={styles.warning} role="alert">
             A API local (pdv-local-api) não respondeu. A venda ficou guardada só
             neste navegador e ainda precisa ser enviada para a API local.
+            {sale.synced && ' Ela já está no sistema central.'}
           </p>
+        )}
+
+        {/* Avisos do backend: não bloqueiam a venda, só avisam o operador. */}
+        {sale.stockWarnings.length > 0 && (
+          <ul className={styles.stockWarnings} role="status">
+            {sale.stockWarnings.map((warning, index) => (
+              <li key={`${warning.productId}-${index}`}>
+                {describeStockWarning(warning)}
+              </li>
+            ))}
+          </ul>
         )}
 
         <div className={styles.panels}>
@@ -173,7 +186,11 @@ export function SaleSuccess({
             </header>
             <RegisteredLines lines={sale.lines} />
             <p className={styles.buffer}>
-              <IconCloudOff size={16} />
+              {sale.synced ? (
+                <IconCheckCircle size={16} />
+              ) : (
+                <IconCloudOff size={16} />
+              )}
               Buffer de Saída: {sale.synced ? 'Enviado' : 'Aguardando ping'}
             </p>
           </section>

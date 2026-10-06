@@ -1,14 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SaleDraft } from '../../domain/sale/sale.types.js';
+import { readPendingSales } from './backendSalesApi.js';
 import { EXAMPLE_PRODUCTS } from './provisional/exampleProducts.js';
 import {
-  fetchPendingSalesStatus,
+  isLocalApiAvailable,
   readBrowserOnlySales,
   registerSale,
   SaleNotSavedError,
 } from './salesApi.js';
 
-const pilha = EXAMPLE_PRODUCTS.find((product) => product.sku === 'EL-012')!;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+// A Pilha como vem do backend: id real (UUID), com os códigos do exemplo.
+const pilha = {
+  ...EXAMPLE_PRODUCTS.find((product) => product.sku === 'EL-012')!,
+  id: '8d0c3f5e-6a1b-4c2d-9e3f-0a1b2c3d4e5f',
+};
 
 const draft: SaleDraft = {
   lines: [{ product: pilha, quantity: 2 }],
@@ -29,32 +37,51 @@ function jsonResponse(body: unknown, status = 200) {
   } as Response;
 }
 
+const offline = async () => {
+  throw new TypeError('Failed to fetch');
+};
+
+type Route = (init?: RequestInit) => Promise<Response>;
+
+/** API local (http://localhost:3001) e backend (/backend) de mentira. */
+function mockFetch({
+  localApi = offline,
+  backend = offline,
+}: {
+  localApi?: Route;
+  backend?: Route;
+}) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) =>
+    url.startsWith('/backend/') ? backend(init) : localApi(init),
+  );
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+function bodyOf(fetchMock: ReturnType<typeof mockFetch>, url: string) {
+  const call = fetchMock.mock.calls.find(([calledUrl]) => calledUrl === url);
+  return JSON.parse(call![1]!.body as string);
+}
+
 describe('registerSale', () => {
   it('grava pelo POST /sales com os itens em JSON e o total em reais', async () => {
-    const fetchMock = vi.fn(async () =>
-      jsonResponse(
-        {
-          id: 'uuid-1',
-          items: '[]',
-          total: 30,
-          synced: false,
-          createdAt: '2026-10-05T17:32:00.000Z',
-        },
-        201,
-      ),
-    );
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = mockFetch({
+      localApi: async () =>
+        jsonResponse(
+          {
+            id: 'uuid-1',
+            items: '[]',
+            total: 30,
+            synced: false,
+            createdAt: '2026-10-05T17:32:00.000Z',
+          },
+          201,
+        ),
+    });
 
     const sale = await registerSale(draft);
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
-    expect(url).toBe('http://localhost:3001/sales');
-    expect(init.method).toBe('POST');
-    const body = JSON.parse(init.body as string);
+    const body = bodyOf(fetchMock, 'http://localhost:3001/sales');
     expect(body.total).toBe(30);
     expect(JSON.parse(body.items)).toEqual([
       {
@@ -68,17 +95,16 @@ describe('registerSale', () => {
       },
     ]);
     expect(sale).toMatchObject({
-      id: 'uuid-1',
       number: 'OFF-0001',
       createdAt: '2026-10-05T17:32:00.000Z',
-      synced: false,
       savedOnlyInBrowser: false,
       totalInCents: 3000,
     });
-    // Número, pagamento e troco ficam no terminal, pelo id da venda.
+    // Número, pagamento e troco ficam no terminal, pelo id da API local.
     expect(
       JSON.parse(window.localStorage.getItem('pdv.saleExtras')!)['uuid-1'],
     ).toMatchObject({
+      saleId: sale.id,
       number: 'OFF-0001',
       paymentMethod: 'cash',
       receivedInCents: 5000,
@@ -87,13 +113,65 @@ describe('registerSale', () => {
     });
   });
 
+  it('envia ao backend com o id do terminal, em centavos, e devolve os avisos de estoque', async () => {
+    const stockWarnings = [
+      { productId: pilha.id, name: 'Pilha AA', stockQuantity: -1 },
+    ];
+    const fetchMock = mockFetch({
+      localApi: async () => jsonResponse({ id: 'uuid-1' }, 201),
+      backend: async () =>
+        jsonResponse({ id: 'x', total: 3000, stockWarnings }, 201),
+    });
+
+    const sale = await registerSale(draft);
+
+    const body = bodyOf(fetchMock, '/backend/api/v1/sales');
+    expect(sale.id).toMatch(UUID_PATTERN);
+    expect(body).toEqual({
+      id: sale.id,
+      items: [{ productId: pilha.id, quantity: 2, unitPrice: 1590 }],
+      paymentMethod: 'cash',
+      receivedAmount: 5000,
+      discount: 180,
+      soldAt: expect.any(String),
+    });
+    expect(sale.synced).toBe(true);
+    expect(sale.stockWarnings).toEqual(stockWarnings);
+    expect(readPendingSales()).toEqual([]);
+  });
+
+  it.each([
+    ['não responde', offline],
+    [
+      'recusa a venda (produto inexistente)',
+      async () => jsonResponse({ message: 'Produto não encontrado' }, 404),
+    ],
+  ])(
+    'deixa a venda pendente no terminal quando o backend %s',
+    async (_, backend) => {
+      mockFetch({
+        localApi: async () => jsonResponse({ id: 'uuid-1' }, 201),
+        backend,
+      });
+
+      const sale = await registerSale(draft);
+
+      expect(sale.synced).toBe(false);
+      expect(sale.stockWarnings).toEqual([]);
+      expect(readPendingSales()).toEqual([
+        {
+          number: 'OFF-0001',
+          body: expect.objectContaining({ id: sale.id }),
+        },
+      ]);
+    },
+  );
+
   it('numera as vendas em sequência', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () =>
+    mockFetch({
+      localApi: async () =>
         jsonResponse({ id: crypto.randomUUID(), synced: false }, 201),
-      ),
-    );
+    });
 
     const first = await registerSale(draft);
     const second = await registerSale(draft);
@@ -103,12 +181,7 @@ describe('registerSale', () => {
   });
 
   it('guarda a venda no navegador quando a API local não responde', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new TypeError('Failed to fetch');
-      }),
-    );
+    mockFetch({});
 
     const sale = await registerSale(draft);
 
@@ -118,10 +191,7 @@ describe('registerSale', () => {
   });
 
   it('também guarda no navegador quando a API local recusa a venda', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => jsonResponse({ message: 'erro' }, 500)),
-    );
+    mockFetch({ localApi: async () => jsonResponse({ message: 'erro' }, 500) });
 
     const sale = await registerSale(draft);
 
@@ -129,13 +199,8 @@ describe('registerSale', () => {
     expect(readBrowserOnlySales()).toHaveLength(1);
   });
 
-  it('avisa quando nem a API local nem o navegador guardaram a venda', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new TypeError('Failed to fetch');
-      }),
-    );
+  it('avisa quando nem a API local, nem o backend, nem o navegador guardaram a venda', async () => {
+    mockFetch({});
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('cheio', 'QuotaExceededError');
     });
@@ -144,40 +209,12 @@ describe('registerSale', () => {
   });
 });
 
-describe('fetchPendingSalesStatus', () => {
-  it('conta as vendas não sincronizadas da API local e as do navegador', async () => {
-    window.localStorage.setItem(
-      'pdv.browserSales',
-      JSON.stringify([{ id: 'local-1' }]),
-    );
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () =>
-        jsonResponse([
-          { id: 'a', synced: false },
-          { id: 'b', synced: true },
-          { id: 'c', synced: false },
-        ]),
-      ),
-    );
+describe('isLocalApiAvailable', () => {
+  it('diz se a API local responde ao GET /sales', async () => {
+    mockFetch({ localApi: async () => jsonResponse([]) });
+    await expect(isLocalApiAvailable()).resolves.toBe(true);
 
-    await expect(fetchPendingSalesStatus()).resolves.toEqual({
-      count: 3,
-      localApiAvailable: true,
-    });
-  });
-
-  it('sem a API local, conta só as vendas do navegador', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new TypeError('Failed to fetch');
-      }),
-    );
-
-    await expect(fetchPendingSalesStatus()).resolves.toEqual({
-      count: 0,
-      localApiAvailable: false,
-    });
+    mockFetch({});
+    await expect(isLocalApiAvailable()).resolves.toBe(false);
   });
 });

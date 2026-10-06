@@ -9,7 +9,9 @@ function toSearchTerm(text: string): string {
 }
 
 function searchableText(product: PdvProduct): string {
-  return toComparableText(`${product.name} ${product.sku} ${product.barcode}`);
+  return toComparableText(
+    `${product.name} ${product.sku} ${product.barcode ?? ''}`,
+  );
 }
 
 /**

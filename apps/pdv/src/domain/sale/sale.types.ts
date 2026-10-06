@@ -13,18 +13,31 @@ export type SaleDraft = {
   operatorName: string;
 };
 
+/** Produto que a venda deixou com estoque negativo (aviso do backend, não bloqueia). */
+export type StockWarning = {
+  productId: string;
+  name: string;
+  /** Estoque depois da venda, em unidades. */
+  stockQuantity: number;
+};
+
 /** Venda gravada no terminal, como a tela de "Registrada com Sucesso!" mostra. */
 export type RegisteredSale = SaleDraft & {
-  /** id da venda na pdv-local-api (uuid), ou um id local quando ela não respondeu. */
+  /**
+   * id (UUID) gerado no terminal. É o id da venda no backend principal, que
+   * aceita o reenvio do mesmo id sem duplicar a venda.
+   */
   id: string;
   /** Número temporário do terminal, ex.: "OFF-1042". */
   number: string;
   /** Data e hora em ISO 8601. */
   createdAt: string;
-  /** false enquanto a venda não foi enviada ao backend principal. */
+  /** false enquanto a venda não foi aceita pelo backend principal (pendente). */
   synced: boolean;
   /** true quando a API local não respondeu e a venda ficou só no navegador. */
   savedOnlyInBrowser: boolean;
+  /** Avisos de estoque que o backend devolveu ao aceitar a venda. */
+  stockWarnings: StockWarning[];
 };
 
 /** "OFF-0007": quatro dígitos, como o "#OFF-1042" do Figma (letra O, não zero). */

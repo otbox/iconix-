@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import App from './App.js';
@@ -19,10 +19,49 @@ function jsonResponse(body: unknown, status = 200) {
   } as Response;
 }
 
-/** pdv-local-api de mentira: POST /sales guarda, GET /sales lista. */
-function mockLocalApi({ online = true } = {}) {
+// Produto do backend com o nome de um exemplo do Figma: ganha o EAN do
+// exemplo, mas o id e o preço (R$ 16,90, mudado no ERP) são os reais.
+const BACKEND_PILHA = {
+  id: '8d0c3f5e-6a1b-4c2d-9e3f-0a1b2c3d4e5f',
+  name: 'Pilha AA Alcalina 4un',
+  category: 'Eletrônicos',
+  sellingPrice: 1690,
+  imageUrl: 'https://cdn.exemplo/pilha.png',
+  stockQuantity: 0,
+};
+
+type MockOptions = {
+  /** pdv-local-api no ar. */
+  online?: boolean;
+  /** Backend principal no ar (pode mudar durante o teste). */
+  backendOnline?: boolean;
+  stockWarnings?: unknown[];
+};
+
+/**
+ * pdv-local-api de mentira (POST /sales guarda, GET /sales lista) e backend
+ * principal em /backend (GET /api/v1/products e POST /api/v1/sales).
+ * Por padrão o backend está fora do ar: o caixa usa os produtos de exemplo.
+ */
+function mockLocalApi({
+  online = true,
+  backendOnline = false,
+  stockWarnings = [],
+}: MockOptions = {}) {
   const sales: StoredSale[] = [];
+  const backend = { online: backendOnline };
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.startsWith('/backend/')) {
+      if (!backend.online) throw new TypeError('Failed to fetch');
+      if (url === '/backend/api/v1/products') {
+        return jsonResponse([BACKEND_PILHA]);
+      }
+      if (url === '/backend/api/v1/sales' && init?.method === 'POST') {
+        const body = JSON.parse(init.body as string);
+        return jsonResponse({ id: body.id, stockWarnings }, 201);
+      }
+      return jsonResponse({ message: 'Not Found' }, 404);
+    }
     if (!online) throw new TypeError('Failed to fetch');
     if (url.endsWith('/sales') && init?.method === 'POST') {
       const body = JSON.parse(init.body as string);
@@ -40,7 +79,7 @@ function mockLocalApi({ online = true } = {}) {
     return jsonResponse({ message: 'Not Found' }, 404);
   });
   vi.stubGlobal('fetch', fetchMock);
-  return { fetchMock, sales };
+  return { fetchMock, sales, backend };
 }
 
 function renderApp() {
@@ -61,9 +100,14 @@ function cartList() {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** O leitor de código de barras "digita" o EAN e aperta Enter. */
+/**
+ * O leitor de código de barras "digita" o EAN e aperta Enter onde estiver o
+ * foco, sem clicar na busca. Colar o código simula isso com um evento só,
+ * em vez de uma renderização por dígito.
+ */
 async function scan(user: User, barcode: string) {
-  await user.type(searchBox(), `${barcode}{Enter}`);
+  await user.paste(barcode);
+  await user.keyboard('{Enter}');
 }
 
 // A venda do Figma: Tricô, 2 Cafés, Caixinha, 2 Pilhas e Mouse Pad.
@@ -84,10 +128,10 @@ async function addFigmaSale(user: User) {
 async function pay(user: User, { received = '', discount = '' }) {
   const dialog = screen.getByRole('dialog', { name: 'Pagamento' });
   if (received) {
-    await user.type(
-      within(dialog).getByLabelText('Valor recebido (R$)'),
-      received,
-    );
+    // O recebido abre preenchido com o total: troca pelo valor do cliente.
+    const input = within(dialog).getByLabelText('Valor recebido (R$)');
+    await user.clear(input);
+    await user.type(input, received);
   }
   if (discount) {
     await user.type(
@@ -211,6 +255,53 @@ describe('Caixa PDV', () => {
     ).toBeDisabled();
   });
 
+  it('o leitor continua funcionando depois de cliques na sacola', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Aumentar quantidade de Pilha AA Alcalina 4un',
+      }),
+    );
+    // Dígito por dígito, como o leitor: o Enter não pode apertar o "+".
+    await user.keyboard('7896655443210{Enter}');
+    expect(
+      screen.getByText('2 itens na sacola (3 unidades)'),
+    ).toBeInTheDocument();
+    expect(within(cartList()).getByText('2x R$ 15,90')).toBeInTheDocument();
+
+    await user.click(within(cartList()).getByText('Pilha AA Alcalina 4un'));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Remover Mouse Pad Ergonômico da sacola',
+      }),
+    );
+    await user.keyboard('7896655443210{Enter}');
+    expect(
+      within(cartList()).getByText('Mouse Pad Ergonômico'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('2 itens na sacola (3 unidades)'),
+    ).toBeInTheDocument();
+  });
+
+  it('pelo teclado, o foco fica no botão da quantidade', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    const increase = screen.getByRole('button', {
+      name: 'Aumentar quantidade de Pilha AA Alcalina 4un',
+    });
+
+    increase.focus();
+    await user.keyboard('{Enter}{Enter}');
+
+    expect(within(cartList()).getByText('3x R$ 15,90')).toBeInTheDocument();
+    expect(increase).toHaveFocus();
+  });
+
   it('registra a venda do Figma: R$ 330,00 com troco de R$ 20,00', async () => {
     const { fetchMock } = mockLocalApi();
     const { user, main } = renderApp();
@@ -252,7 +343,7 @@ describe('Caixa PDV', () => {
     ).toBeInTheDocument();
 
     const post = fetchMock.mock.calls.find(
-      ([, init]) => init?.method === 'POST',
+      ([url, init]) => url.endsWith(':3001/sales') && init?.method === 'POST',
     );
     expect(JSON.parse(post![1]!.body as string).total).toBe(330);
     expect(await screen.findByText('1 pendente')).toBeInTheDocument();
@@ -283,12 +374,63 @@ describe('Caixa PDV', () => {
     ).toBeInTheDocument();
   });
 
-  it('ESC fecha o pagamento e volta para a sacola', async () => {
+  it('checkout rápido: F4 traz o total no recebido e o Enter confirma em dinheiro exato', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    await scan(user, '7891033481023');
+
+    await user.keyboard('{F4}');
+    const dialog = screen.getByRole('dialog', { name: 'Pagamento' });
+    const received = within(dialog).getByLabelText('Valor recebido (R$)');
+    expect(received).toHaveValue('31,80');
+    expect(received).toHaveFocus();
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'TrocoR$ 0,00',
+    );
+
+    // O desconto muda o total, e o recebido acompanha.
+    await user.type(
+      within(dialog).getByLabelText('Desconto em R$ (opcional)'),
+      '1,80{Enter}',
+    );
+
+    const receipt = await screen.findByRole('region', {
+      name: 'Comprovante digital',
+    });
+    expect(receipt).toHaveTextContent('Dinheiro (Recebido R$ 30,00)');
+    expect(receipt).toHaveTextContent('Troco devolvido: R$ 0,00');
+  });
+
+  it('checkout rápido: digitar outro valor no recebido calcula o troco', async () => {
     mockLocalApi();
     const { user } = renderApp();
     await scan(user, '7891033481023');
 
     await user.keyboard('{F4}');
+    // O valor preenchido está selecionado: o que se digita entra no lugar.
+    await user.keyboard('50');
+
+    const dialog = screen.getByRole('dialog', { name: 'Pagamento' });
+    expect(within(dialog).getByLabelText('Valor recebido (R$)')).toHaveValue(
+      '50',
+    );
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'TrocoR$ 34,10',
+    );
+
+    await user.keyboard('{Enter}');
+    expect(
+      await screen.findByRole('region', { name: 'Comprovante digital' }),
+    ).toHaveTextContent('Troco devolvido: R$ 34,10');
+  });
+
+  it('ESC fecha o pagamento e volta para a sacola', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+
+    await user.click(screen.getByRole('button', { name: /Finalizar Venda/ }));
     expect(
       screen.getByRole('dialog', { name: 'Pagamento' }),
     ).toBeInTheDocument();
@@ -296,6 +438,8 @@ describe('Caixa PDV', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(within(cartList()).getAllByRole('listitem')).toHaveLength(1);
+    // Aberto com o mouse, o pagamento devolve o foco à busca, e não ao botão.
+    expect(searchBox()).toHaveFocus();
   });
 
   it('ENTER na venda registrada começa uma venda nova com a sacola vazia', async () => {
@@ -367,6 +511,121 @@ describe('Caixa PDV', () => {
     expect(await screen.findByText('1 pendente')).toBeInTheDocument();
   });
 
+  it('envia a venda ao sistema central e mostra os avisos de estoque sem bloquear', async () => {
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      stockWarnings: [
+        {
+          productId: BACKEND_PILHA.id,
+          name: 'Pilha AA Alcalina 4un',
+          stockQuantity: -1,
+        },
+      ],
+    });
+    const { user } = renderApp();
+    // O produto real (R$ 16,90) entra pelo EAN do exemplo.
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/backend/api/v1/products',
+        expect.anything(),
+      ),
+    );
+    await scan(user, '7891033481023');
+    expect(within(cartList()).getByText('1x R$ 16,90')).toBeInTheDocument();
+
+    await user.keyboard('{F4}');
+    await user.keyboard('{Enter}');
+
+    expect(
+      await screen.findByText(
+        'Estoque ficou negativo: Pilha AA Alcalina 4un (\u22121 un.)',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Comprovante digital' }),
+    ).toHaveTextContent('Enviada');
+    const post = fetchMock.mock.calls.find(
+      ([url]) => url === '/backend/api/v1/sales',
+    );
+    expect(JSON.parse(post![1]!.body as string)).toMatchObject({
+      items: [{ productId: BACKEND_PILHA.id, quantity: 1, unitPrice: 1690 }],
+      paymentMethod: 'cash',
+      receivedAmount: 1690,
+    });
+    expect(screen.getByText('0 pendentes')).toBeInTheDocument();
+
+    // O aviso não segura o caixa: o Enter já começa a próxima venda.
+    await user.keyboard('{Enter}');
+    expect(searchBox()).toHaveFocus();
+  });
+
+  it('sem o sistema central, a venda fica pendente e "Reenviar pendentes" envia depois', async () => {
+    const { backend } = mockLocalApi({ backendOnline: true });
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    // A internet cai durante a venda.
+    backend.online = false;
+    await user.keyboard('{F4}');
+    await user.keyboard('{Enter}');
+
+    const receipt = await screen.findByRole('region', {
+      name: 'Comprovante digital',
+    });
+    expect(receipt).toHaveTextContent('Pendente de Envio');
+    expect(await screen.findByText('1 pendente')).toBeInTheDocument();
+    expect(
+      JSON.parse(window.localStorage.getItem('pdv.pendingSales')!),
+    ).toHaveLength(1);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Reenviar pendentes' }),
+    );
+    expect(
+      await screen.findByText(
+        'Sistema central fora do ar: 1 venda continua pendente.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 pendente')).toBeInTheDocument();
+
+    backend.online = true;
+    await user.click(
+      screen.getByRole('button', { name: 'Reenviar pendentes' }),
+    );
+    expect(
+      await screen.findByText('1 venda enviada ao sistema central.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('0 pendentes')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Reenviar pendentes' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('venda com produto de exemplo conta como pendente até o reenvio, que a deixa só no caixa', async () => {
+    // O caixa abriu sem o backend: vende os produtos de exemplo.
+    const { fetchMock, backend } = mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    await user.keyboard('{F4}');
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('1 pendente')).toBeInTheDocument();
+
+    backend.online = true;
+    await user.click(
+      screen.getByRole('button', { name: 'Reenviar pendentes' }),
+    );
+
+    expect(
+      await screen.findByText(
+        'OFF-0001 fica só no caixa: venda com produto de exemplo, que o sistema central não conhece.',
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('0 pendentes')).toBeInTheDocument();
+    // O backend não conhece o produto: a venda nem foi para ele.
+    expect(
+      fetchMock.mock.calls.some(([url]) => url === '/backend/api/v1/sales'),
+    ).toBe(false);
+  });
+
   it('itens do menu sem tela mostram "Em construção" e a sacola continua', async () => {
     mockLocalApi();
     const { user } = renderApp();
@@ -390,5 +649,16 @@ describe('Caixa PDV', () => {
     expect(
       within(cartList()).getByText('Pilha AA Alcalina 4un'),
     ).toBeInTheDocument();
+
+    // Pelo menu ou pelo "Voltar", a busca também fica pronta para o leitor.
+    await user.click(
+      screen.getByRole('button', { name: 'Fechamento de Caixa' }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Voltar para o Caixa PDV' }),
+    );
+    expect(searchBox()).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Caixa PDV' }));
+    expect(searchBox()).toHaveFocus();
   });
 });
