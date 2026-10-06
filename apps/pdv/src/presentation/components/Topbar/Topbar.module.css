@@ -63,6 +63,24 @@
   background: var(--color-outline);
 }
 
+.resend {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs) var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  color: var(--color-on-surface);
+  font: var(--font-label-md);
+  white-space: nowrap;
+}
+
+.resend:hover:not(:disabled) {
+  background: var(--color-surface-container-high);
+}
+
 .apiWarning {
   display: inline-flex;
   align-items: center;
@@ -154,7 +172,8 @@
 }
 
 /* Janelas menores, como a do Tauri (800 x 600): os textos que já estão no
-   title (loja, operador e aviso da API local) viram só ícone, para o
+   title (loja, operador, Reenviar pendentes e aviso da API local) viram só
+   ícone, para o
    contador de pendentes e os atalhos F2 e F4 continuarem visíveis. O texto
    fica para os leitores de tela. */
 @media (max-width: 1280px) {
@@ -169,6 +188,19 @@
 }
 
 @media (max-width: 1100px) {
+  .resend {
+    padding: var(--space-2xs);
+  }
+
+  .resendText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .operator {
     padding-left: var(--space-sm);
   }

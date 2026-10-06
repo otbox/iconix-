@@ -160,6 +160,15 @@ export function IconCloudOff(props: IconProps) {
   );
 }
 
+export function IconCloudUpload(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 13v8M8 17l4-4 4 4" />
+      <path d="M20 16.6A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9" />
+    </Svg>
+  );
+}
+
 export function IconArrowRight(props: IconProps) {
   return (
     <Svg {...props}>

@@ -1,6 +1,12 @@
 import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
 import type { ShortcutKey } from '../../navigation.js';
-import { IconCloudOff, IconStore, IconSync, IconUser } from '../icons.js';
+import {
+  IconCloudOff,
+  IconCloudUpload,
+  IconStore,
+  IconSync,
+  IconUser,
+} from '../icons.js';
 import styles from './Topbar.module.css';
 
 type TopbarProps = {
@@ -9,6 +15,8 @@ type TopbarProps = {
   localApiAvailable: boolean;
   /** Os chips F2 e F4 fazem o mesmo que as teclas. */
   onShortcut: (key: ShortcutKey) => void;
+  onResendPending: () => void;
+  resending: boolean;
 };
 
 export function Topbar({
@@ -16,6 +24,8 @@ export function Topbar({
   pendingCount,
   localApiAvailable,
   onShortcut,
+  onResendPending,
+  resending,
 }: TopbarProps) {
   const pendingLabel = `${pendingCount} ${pendingCount === 1 ? 'pendente' : 'pendentes'}`;
 
@@ -34,6 +44,20 @@ export function Topbar({
           {pendingLabel}
           <span className={styles.dot} aria-hidden="true" />
         </span>
+        {(pendingCount > 0 || resending) && (
+          <button
+            type="button"
+            className={styles.resend}
+            onClick={onResendPending}
+            disabled={resending}
+            title="Reenviar as vendas pendentes ao sistema central"
+          >
+            <IconCloudUpload size={16} />
+            <span className={styles.resendText}>
+              {resending ? 'Reenviando…' : 'Reenviar pendentes'}
+            </span>
+          </button>
+        )}
         {!localApiAvailable && (
           <span
             className={styles.apiWarning}

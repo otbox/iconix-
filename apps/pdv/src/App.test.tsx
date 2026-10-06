@@ -505,6 +505,47 @@ describe('Caixa PDV', () => {
     expect(searchBox()).toHaveFocus();
   });
 
+  it('sem o sistema central, a venda fica pendente e "Reenviar pendentes" envia depois', async () => {
+    const { backend } = mockLocalApi({ backendOnline: true });
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    // A internet cai durante a venda.
+    backend.online = false;
+    await user.keyboard('{F4}');
+    await user.keyboard('{Enter}');
+
+    const receipt = await screen.findByRole('region', {
+      name: 'Comprovante digital',
+    });
+    expect(receipt).toHaveTextContent('Pendente de Envio');
+    expect(await screen.findByText('1 pendente')).toBeInTheDocument();
+    expect(
+      JSON.parse(window.localStorage.getItem('pdv.pendingSales')!),
+    ).toHaveLength(1);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Reenviar pendentes' }),
+    );
+    expect(
+      await screen.findByText(
+        'Sistema central fora do ar: 1 venda continua pendente.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 pendente')).toBeInTheDocument();
+
+    backend.online = true;
+    await user.click(
+      screen.getByRole('button', { name: 'Reenviar pendentes' }),
+    );
+    expect(
+      await screen.findByText('1 venda enviada ao sistema central.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('0 pendentes')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Reenviar pendentes' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('itens do menu sem tela mostram "Em construção" e a sacola continua', async () => {
     mockLocalApi();
     const { user } = renderApp();

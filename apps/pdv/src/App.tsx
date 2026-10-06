@@ -4,6 +4,7 @@ import { useOnlineStatus } from './application/terminal/useOnlineStatus.js';
 import { useTerminalSession } from './application/terminal/useTerminalSession.js';
 import { Sidebar } from './presentation/components/Sidebar/Sidebar.js';
 import { Topbar } from './presentation/components/Topbar/Topbar.js';
+import { ResendResult } from './presentation/components/ResendResult/ResendResult.js';
 import { PdvLayout } from './presentation/layouts/PdvLayout/PdvLayout.js';
 import {
   toShortcutKey,
@@ -75,9 +76,15 @@ function App() {
           pendingCount={pendingSales.count}
           localApiAvailable={pendingSales.localApiAvailable}
           onShortcut={(key) => requestShortcut(key)}
+          onResendPending={() => void pendingSales.resend()}
+          resending={pendingSales.resending}
         />
       }
     >
+      <ResendResult
+        message={pendingSales.resendMessage}
+        onDismiss={pendingSales.dismissResendMessage}
+      />
       <SalePage
         ref={salePageRef}
         hidden={section !== 'sale'}
