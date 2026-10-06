@@ -307,6 +307,19 @@
     flex-wrap: wrap;
   }
 
+  /*
+   * Com base 0, o título encolhia até sumir atrás dos botões (janela do
+   * Tauri, 800 x 600). Com uma base de verdade, os botões descem de linha.
+   */
+  .headline {
+    flex: 1 1 18rem;
+  }
+
+  .headerActions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+
   /* minmax(0, ...): o código dos itens (sem quebra) não alarga a coluna. */
   .panels {
     grid-template-columns: minmax(0, 1fr);
