@@ -1,29 +1,61 @@
 import { useCallback, useEffect, useState } from 'react';
+import { describeResendSummary } from '../../domain/sale/sync.js';
 import {
-  fetchPendingSalesStatus,
-  type PendingSalesStatus,
-} from '../../infrastructure/api/salesApi.js';
+  countPendingSales,
+  resendPendingSales,
+} from '../../infrastructure/api/backendSalesApi.js';
+import { isLocalApiAvailable } from '../../infrastructure/api/salesApi.js';
 
-/** "N pendente" do topo: vendas ainda não enviadas ao backend principal. */
+/**
+ * Topo do caixa: "N pendente" (vendas que o backend principal ainda não
+ * aceitou), o "Reenviar pendentes" com o resultado do último reenvio e o
+ * aviso de API local fora do ar.
+ */
 export function usePendingSales() {
-  const [status, setStatus] = useState<PendingSalesStatus>({
-    count: 0,
-    localApiAvailable: true,
-  });
+  // As pendentes ficam no próprio terminal: o contador não espera a rede.
+  const [count, setCount] = useState(countPendingSales);
+  const [localApiAvailable, setLocalApiAvailable] = useState(true);
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
 
+  // Depois de uma venda nova, o resultado do último reenvio já não vale.
   const refresh = useCallback(async () => {
-    setStatus(await fetchPendingSalesStatus());
+    setCount(countPendingSales());
+    setResendMessage(null);
+    setLocalApiAvailable(await isLocalApiAvailable());
   }, []);
 
   useEffect(() => {
     let active = true;
-    fetchPendingSalesStatus().then((loaded) => {
-      if (active) setStatus(loaded);
+    isLocalApiAvailable().then((available) => {
+      if (active) setLocalApiAvailable(available);
     });
     return () => {
       active = false;
     };
   }, []);
 
-  return { ...status, refresh };
+  const resend = useCallback(async () => {
+    setResending(true);
+    setResendMessage(null);
+    try {
+      const summary = await resendPendingSales();
+      setCount(countPendingSales());
+      setResendMessage(describeResendSummary(summary));
+    } finally {
+      setResending(false);
+    }
+  }, []);
+
+  const dismissResendMessage = useCallback(() => setResendMessage(null), []);
+
+  return {
+    count,
+    localApiAvailable,
+    refresh,
+    resend,
+    resending,
+    resendMessage,
+    dismissResendMessage,
+  };
 }

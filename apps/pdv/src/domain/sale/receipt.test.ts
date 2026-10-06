@@ -19,6 +19,7 @@ const sale: RegisteredSale = {
   createdAt: new Date(2026, 9, 5, 14, 32).toISOString(),
   synced: false,
   savedOnlyInBrowser: false,
+  stockWarnings: [],
   lines: [{ product: pilha, quantity: 2 }],
   subtotalInCents: 3180,
   discountInCents: 180,

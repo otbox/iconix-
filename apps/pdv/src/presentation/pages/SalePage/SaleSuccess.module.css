@@ -97,12 +97,21 @@
   max-width: 11rem;
 }
 
-.warning {
+.warning,
+.stockWarnings {
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-xs);
   background: var(--color-warning-container);
   color: var(--color-on-surface);
   font: var(--font-body-md);
+}
+
+.stockWarnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  margin: 0;
+  list-style: none;
 }
 
 .panels {

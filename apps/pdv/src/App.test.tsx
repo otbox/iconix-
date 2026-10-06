@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import App from './App.js';
@@ -19,10 +19,49 @@ function jsonResponse(body: unknown, status = 200) {
   } as Response;
 }
 
-/** pdv-local-api de mentira: POST /sales guarda, GET /sales lista. */
-function mockLocalApi({ online = true } = {}) {
+// Produto do backend com o nome de um exemplo do Figma: ganha o EAN do
+// exemplo, mas o id e o preço (R$ 16,90, mudado no ERP) são os reais.
+const BACKEND_PILHA = {
+  id: '8d0c3f5e-6a1b-4c2d-9e3f-0a1b2c3d4e5f',
+  name: 'Pilha AA Alcalina 4un',
+  category: 'Eletrônicos',
+  sellingPrice: 1690,
+  imageUrl: 'https://cdn.exemplo/pilha.png',
+  stockQuantity: 0,
+};
+
+type MockOptions = {
+  /** pdv-local-api no ar. */
+  online?: boolean;
+  /** Backend principal no ar (pode mudar durante o teste). */
+  backendOnline?: boolean;
+  stockWarnings?: unknown[];
+};
+
+/**
+ * pdv-local-api de mentira (POST /sales guarda, GET /sales lista) e backend
+ * principal em /backend (GET /api/v1/products e POST /api/v1/sales).
+ * Por padrão o backend está fora do ar: o caixa usa os produtos de exemplo.
+ */
+function mockLocalApi({
+  online = true,
+  backendOnline = false,
+  stockWarnings = [],
+}: MockOptions = {}) {
   const sales: StoredSale[] = [];
+  const backend = { online: backendOnline };
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.startsWith('/backend/')) {
+      if (!backend.online) throw new TypeError('Failed to fetch');
+      if (url === '/backend/api/v1/products') {
+        return jsonResponse([BACKEND_PILHA]);
+      }
+      if (url === '/backend/api/v1/sales' && init?.method === 'POST') {
+        const body = JSON.parse(init.body as string);
+        return jsonResponse({ id: body.id, stockWarnings }, 201);
+      }
+      return jsonResponse({ message: 'Not Found' }, 404);
+    }
     if (!online) throw new TypeError('Failed to fetch');
     if (url.endsWith('/sales') && init?.method === 'POST') {
       const body = JSON.parse(init.body as string);
@@ -40,7 +79,7 @@ function mockLocalApi({ online = true } = {}) {
     return jsonResponse({ message: 'Not Found' }, 404);
   });
   vi.stubGlobal('fetch', fetchMock);
-  return { fetchMock, sales };
+  return { fetchMock, sales, backend };
 }
 
 function renderApp() {
@@ -252,7 +291,7 @@ describe('Caixa PDV', () => {
     ).toBeInTheDocument();
 
     const post = fetchMock.mock.calls.find(
-      ([, init]) => init?.method === 'POST',
+      ([url, init]) => url.endsWith(':3001/sales') && init?.method === 'POST',
     );
     expect(JSON.parse(post![1]!.body as string).total).toBe(330);
     expect(await screen.findByText('1 pendente')).toBeInTheDocument();
@@ -416,6 +455,54 @@ describe('Caixa PDV', () => {
       JSON.parse(window.localStorage.getItem('pdv.browserSales')!),
     ).toHaveLength(1);
     expect(await screen.findByText('1 pendente')).toBeInTheDocument();
+  });
+
+  it('envia a venda ao sistema central e mostra os avisos de estoque sem bloquear', async () => {
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      stockWarnings: [
+        {
+          productId: BACKEND_PILHA.id,
+          name: 'Pilha AA Alcalina 4un',
+          stockQuantity: -1,
+        },
+      ],
+    });
+    const { user } = renderApp();
+    // O produto real (R$ 16,90) entra pelo EAN do exemplo.
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/backend/api/v1/products',
+        expect.anything(),
+      ),
+    );
+    await scan(user, '7891033481023');
+    expect(within(cartList()).getByText('1x R$ 16,90')).toBeInTheDocument();
+
+    await user.keyboard('{F4}');
+    await user.keyboard('{Enter}');
+
+    expect(
+      await screen.findByText(
+        'Estoque ficou negativo: Pilha AA Alcalina 4un (\u22121 un.)',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Comprovante digital' }),
+    ).toHaveTextContent('Enviada');
+    const post = fetchMock.mock.calls.find(
+      ([url]) => url === '/backend/api/v1/sales',
+    );
+    expect(JSON.parse(post![1]!.body as string)).toMatchObject({
+      items: [{ productId: BACKEND_PILHA.id, quantity: 1, unitPrice: 1690 }],
+      paymentMethod: 'cash',
+      receivedAmount: 1690,
+    });
+    expect(screen.getByText('0 pendentes')).toBeInTheDocument();
+
+    // O aviso não segura o caixa: o Enter já começa a próxima venda.
+    await user.keyboard('{Enter}');
+    expect(searchBox()).toHaveFocus();
   });
 
   it('itens do menu sem tela mostram "Em construção" e a sacola continua', async () => {
