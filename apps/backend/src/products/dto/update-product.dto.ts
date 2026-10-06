@@ -6,9 +6,11 @@ import {
   IsOptional,
   IsPositive,
   IsString,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
+import { INT4_MAX } from '../../common/constants/int4.constant.js';
 import { IsValidCategory } from '../../common/validators/is-valid-category.decorator.js';
 import {
   PRODUCT_CATEGORIES,
@@ -46,6 +48,19 @@ export class UpdateProductDto {
   @IsInt()
   @Min(0)
   costPrice?: number;
+
+  @ApiPropertyOptional({
+    description: 'Quantidade em estoque, em unidades (inteiro, 0 ou mais)',
+    example: 12,
+    minimum: 0,
+    maximum: INT4_MAX,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(INT4_MAX)
+  stockQuantity?: number;
 
   @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()

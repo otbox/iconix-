@@ -323,6 +323,31 @@ describe('ProductsController (e2e)', () => {
       expect(response.body.sellingPrice).toBe(899);
     });
 
+    it('atualiza stockQuantity (200)', async () => {
+      const product = await createProduct();
+      expect(product.stockQuantity).toBe(0);
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('stockQuantity', '12')
+        .expect(200);
+
+      expect(response.body.stockQuantity).toBe(12);
+    });
+
+    it('rejeita stockQuantity negativo ou não inteiro (400)', async () => {
+      const product = await createProduct();
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('stockQuantity', '-1')
+        .expect(400);
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .field('stockQuantity', '1.5')
+        .expect(400);
+    });
+
     it('substitui a imagem quando uma nova é enviada (200)', async () => {
       const product = await createProduct();
 
@@ -452,6 +477,7 @@ describe('ProductsController (e2e)', () => {
         imageUrl: expect.stringContaining('http'),
       });
       expect(returned).not.toHaveProperty('costPrice');
+      expect(returned).not.toHaveProperty('stockQuantity');
       expect(returned).not.toHaveProperty('imageKey');
       expect(returned).not.toHaveProperty('isActiveInCatalog');
       expect(returned).not.toHaveProperty('createdAt');

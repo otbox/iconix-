@@ -78,6 +78,31 @@ Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do 
 
 `apps/backend` conecta ao Postgres via TypeORM (`@nestjs/typeorm`), configurado através do `ConfigModule`/variáveis de ambiente (ver tabela acima). O `synchronize` fica ativo fora de `NODE_ENV=production` — tranquilo por enquanto já que ainda não há entidades; troque para migrations antes de adicionar dados reais que importem.
 
+## Vendas e estoque no backend
+
+O produto tem `stockQuantity` (unidades, padrão 0), que volta no `GET /api/v1/products` e é corrigido pelo `PATCH /api/v1/products/:id` (inteiro, 0 ou mais). Ele não vai para o catálogo público.
+
+`POST /api/v1/sales` registra uma venda do caixa: numa só transação, grava a venda e os itens e desconta o `stockQuantity` de cada produto.
+
+```json
+{
+  "id": "6f1c2a3e-8a4b-4c1d-9e2f-0a1b2c3d4e5f",
+  "items": [{ "productId": "uuid do produto", "quantity": 2, "unitPrice": 1990 }],
+  "paymentMethod": "cash",
+  "receivedAmount": 5000,
+  "discount": 0,
+  "soldAt": "2026-10-05T14:30:00.000Z"
+}
+```
+
+- Valores em centavos. O `id` é gerado pelo terminal; `receivedAmount`, `discount` (padrão 0) e `soldAt` (padrão: o momento do envio) são opcionais
+- A venda nunca é bloqueada por falta de saldo: o estoque pode ficar negativo, e os produtos da venda que estão abaixo de zero voltam em `stockWarnings` (`productId`, `name`, `stockQuantity`)
+- Resposta 201: `id`, `subtotal`, `discount`, `total`, `paymentMethod`, `receivedAmount`, `soldAt`, `items` e `stockWarnings`
+- Reenviar o mesmo `id` (retry da sincronização offline) devolve a venda já gravada com 200, sem descontar o estoque de novo
+- 400 para quantidade que não é inteira e positiva ou desconto maior que o subtotal; 404, com o id, para produto que não existe
+
+`GET /api/v1/sales/:id` devolve uma venda gravada. As duas rotas estão no Swagger (`/docs`). Fora de produção, o `synchronize` cria as tabelas `sales` e `sale_items` e a coluna `stockQuantity`.
+
 ## Frontends web (ERP e Catálogo)
 
 `apps/erp` e `apps/catalog` seguem a mesma estrutura: rotas com [React Router](https://reactrouter.com/), layout responsivo (mobile first, com header e área de conteúdo) e CSS Modules. No ERP, a página inicial faz uma chamada de teste ao health check do backend (`GET /`). No catálogo, a página inicial é a vitrine, que busca os produtos em `GET /api/v1/catalog/products`; ele também organiza o código de cada assunto em `src/features/`. Detalhes de rotas e pastas no README de cada app.
@@ -89,7 +114,7 @@ Chamadas ao backend passam pelo prefixo `/backend`, que o dev server do Vite rep
 `apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente. O caixa do PDV grava cada venda pelo `POST /sales` e conta as pendentes pelo `GET /sales` (detalhes em [apps/pdv/README.md](apps/pdv/README.md)).
 
 **Ainda não implementado / decisões em aberto:**
-- Lógica de sincronização com o backend principal (enviar vendas locais, buscar atualizações de catálogo/preço) — precisa que os endpoints de sincronização correspondentes sejam projetados primeiro no backend.
+- Lógica de sincronização com o backend principal (enviar vendas locais, buscar atualizações de catálogo/preço). O backend já recebe as vendas pelo `POST /api/v1/sales` (ver [Vendas e estoque no backend](#vendas-e-estoque-no-backend)); falta a API local enviar as pendentes. A busca de catálogo/preço ainda precisa ser projetada no backend.
 
 ### Como é empacotado como sidecar do Tauri
 

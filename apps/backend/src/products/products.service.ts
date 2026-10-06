@@ -87,6 +87,9 @@ export class ProductsService {
     if (dto.name !== undefined) product.name = dto.name;
     if (dto.sellingPrice !== undefined) product.sellingPrice = dto.sellingPrice;
     if (dto.costPrice !== undefined) product.costPrice = dto.costPrice;
+    if (dto.stockQuantity !== undefined) {
+      product.stockQuantity = dto.stockQuantity;
+    }
     if (dto.description !== undefined) product.description = dto.description;
     if (dto.isActiveInCatalog !== undefined) {
       product.isActiveInCatalog = dto.isActiveInCatalog;

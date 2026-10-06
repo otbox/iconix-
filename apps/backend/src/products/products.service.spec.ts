@@ -186,6 +186,7 @@ describe('ProductsService', () => {
         category: 'Bebidas',
         sellingPrice: 999,
         costPrice: 400,
+        stockQuantity: 5,
         description: 'Refrigerante de cola',
         imageUrl: 'http://localhost:9000/iconix-product-images/old.jpg',
         imageKey: 'products/old.jpg',
@@ -207,6 +208,7 @@ describe('ProductsService', () => {
         category: 'Bebidas',
         sellingPrice: 999,
         costPrice: 400,
+        stockQuantity: 5,
         description: 'Refrigerante de cola',
         imageKey: 'products/old.jpg',
       });
@@ -224,6 +226,18 @@ describe('ProductsService', () => {
       );
 
       expect(result.costPrice).toBe(600);
+    });
+
+    it('atualiza stockQuantity quando enviado', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { stockQuantity: 0 },
+        undefined,
+      );
+
+      expect(result.stockQuantity).toBe(0);
     });
 
     it('normaliza a categoria enviada antes de persistir', async () => {
