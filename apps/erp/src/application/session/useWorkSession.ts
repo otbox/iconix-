@@ -8,14 +8,14 @@ import {
 
 interface UseWorkSessionResult {
   // null enquanto carrega ou se o backend falhar: a moldura esconde o que
-  // depende da sessão em vez de inventar um operador.
+  // depende da sessão em vez de inventar um usuário.
   session: WorkSession | null;
   currentStore: Store | null;
   selectStore: (id: string) => void;
 }
 
-// Carregada uma vez pelo AppLayout e repassada ao topo e ao menu lateral,
-// para as duas partes da moldura não buscarem a mesma coisa.
+// Carregada uma vez pelo AppLayout e repassada ao topo, para a moldura não
+// buscar a mesma coisa a cada página.
 export function useWorkSession(): UseWorkSessionResult {
   const [session, setSession] = useState<WorkSession | null>(null);
   const [selectedStoreId, setSelectedStoreId] = useState(readSelectedStoreId);

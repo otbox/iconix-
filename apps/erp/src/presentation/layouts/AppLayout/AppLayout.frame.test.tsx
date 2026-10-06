@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { REMOVED_CASHIER_PATHS, ROUTE_PATHS } from '../../../routePaths.js';
 import { routes } from '../../../routes.js';
 
-// Backend de hoje: a listagem de produtos existe (vazia aqui) e as rotas de
-// operador, lojas e caixa ainda não (404), então a moldura usa os valores
+// Backend de hoje: a listagem de produtos existe (vazia aqui) e as rotas do
+// usuário e das lojas ainda não (404), então a moldura usa os valores
 // provisórios.
 function mockBackend() {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
@@ -114,8 +114,8 @@ describe('páginas em construção e links antigos', () => {
   );
 });
 
-describe('topo do Figma', () => {
-  it('mostra a loja, a venda pendente, os atalhos e o operador', async () => {
+describe('topo', () => {
+  it('mostra a loja, o "F2 Catálogo" e o usuário do ERP, sem nada do caixa', async () => {
     renderApp(ROUTE_PATHS.settings);
     const topBar = getTopBar();
 
@@ -124,13 +124,15 @@ describe('topo do Figma', () => {
         name: 'Loja Principal - Centro',
       }),
     ).toBeInTheDocument();
-    expect(within(topBar).getByText('1 pendente')).toBeInTheDocument();
     expect(
       within(topBar).getByRole('button', { name: 'F2 Catálogo' }),
     ).toHaveAttribute('aria-keyshortcuts', 'F2');
-    expect(within(topBar).getByText('F4')).toBeInTheDocument();
-    expect(within(topBar).getByText('Operador Carlos')).toBeInTheDocument();
-    expect(within(topBar).getByText('Matrícula: #4409')).toBeInTheDocument();
+    expect(within(topBar).getByText('Sergio')).toBeInTheDocument();
+    expect(within(topBar).getByText('Administrador')).toBeInTheDocument();
+    expect(topBar).not.toHaveTextContent(
+      /pagamento|pendente|sincronizado|operador|matrícula|caixa/i,
+    );
+    expect(within(topBar).queryByText('F4')).not.toBeInTheDocument();
   });
 
   it('troca a loja pelo menu, só com o teclado, e guarda a escolha', async () => {
@@ -218,6 +220,6 @@ describe('topo do Figma', () => {
       await screen.findByRole('heading', { level: 1, name: 'Configurações' }),
     ).toBeInTheDocument();
     expect(within(getMenu()).getAllByRole('link')).toHaveLength(3);
-    expect(within(getTopBar()).queryByText(/Operador/)).not.toBeInTheDocument();
+    expect(within(getTopBar()).queryByText('Sergio')).not.toBeInTheDocument();
   });
 });

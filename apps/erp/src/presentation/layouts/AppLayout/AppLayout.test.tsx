@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROUTE_PATHS } from '../../../routePaths.js';
 import { AppLayout } from './AppLayout.js';
 
-// A moldura busca operador, lojas e caixa; sem essas rotas no backend (404),
+// A moldura busca o usuário e as lojas; sem essas rotas no backend (404),
 // ela usa os valores provisórios.
 beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>

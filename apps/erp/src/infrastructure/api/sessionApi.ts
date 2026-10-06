@@ -1,30 +1,24 @@
 import type {
-  CashSession,
-  Operator,
   Store,
+  User,
   WorkSession,
 } from '../../domain/session/session.types.js';
 import { hasBackendStatus, HTTP_STATUS, requestBackend } from './backendApi.js';
 
-// Operador, lojas, terminal, turno e estado do caixa, que a moldura do ERP
-// (topo e menu lateral) mostra em todas as páginas.
+// Usuário do ERP e lojas, que o topo da moldura mostra em todas as páginas.
 //
-// PROVISÓRIO até o backend ter login do operador, lojas e turno de caixa
-// (dependências da task #130). Enquanto as rotas abaixo respondem 404, este
-// adaptador devolve os valores fixos do Figma (bloco PROVISÓRIO no fim do
-// arquivo). Quando cada rota entrar, o 404 deixa de acontecer e os dados
-// reais aparecem sozinhos; aí basta apagar o bloco PROVISÓRIO e o desvio
-// `isMissingRoute` de cada função.
+// PROVISÓRIO até o backend ter login e cadastro de lojas (dependências da
+// task #130). Enquanto as rotas abaixo respondem 404, este adaptador devolve
+// valores fixos (bloco PROVISÓRIO no fim do arquivo). Quando cada rota
+// entrar, o 404 deixa de acontecer e os dados reais aparecem sozinhos; aí
+// basta apagar o bloco PROVISÓRIO e o desvio `isMissingRoute` de cada função.
 //
 // Contrato esperado:
-// - GET /api/v1/me devolve { "name": "Carlos", "registration": "4409" }
+// - GET /api/v1/me devolve { "name": "Sergio", "role": "Administrador" }, em
+//   que role é o nome do perfil como aparece no topo
 // - GET /api/v1/stores devolve [{ "id": "...", "name": "Loja Principal - Centro" }]
-// - GET /api/v1/cash-sessions/current devolve { "terminal": "01",
-//   "shift": "01", "status": "open" | "closed", "pendingSales": 1 }, em que
-//   pendingSales conta as vendas do PDV deste terminal ainda não enviadas.
-const OPERATOR_PATH = '/api/v1/me';
+const USER_PATH = '/api/v1/me';
 const STORES_PATH = '/api/v1/stores';
-const CASH_SESSION_PATH = '/api/v1/cash-sessions/current';
 
 // A loja escolhida no topo fica só neste navegador: por enquanto a troca é
 // visual, nada no ERP muda de loja. Navegação privada ou dados do site
@@ -35,12 +29,12 @@ function isMissingRoute(error: unknown): boolean {
   return hasBackendStatus(error, HTTP_STATUS.NOT_FOUND);
 }
 
-async function fetchOperator(): Promise<Operator> {
+async function fetchUser(): Promise<User> {
   try {
-    const res = await requestBackend(OPERATOR_PATH);
-    return (await res.json()) as Operator;
+    const res = await requestBackend(USER_PATH);
+    return (await res.json()) as User;
   } catch (err) {
-    if (isMissingRoute(err)) return PROVISIONAL_OPERATOR;
+    if (isMissingRoute(err)) return PROVISIONAL_USER;
     throw err;
   }
 }
@@ -55,23 +49,9 @@ async function fetchStores(): Promise<Store[]> {
   }
 }
 
-async function fetchCashSession(): Promise<CashSession> {
-  try {
-    const res = await requestBackend(CASH_SESSION_PATH);
-    return (await res.json()) as CashSession;
-  } catch (err) {
-    if (isMissingRoute(err)) return PROVISIONAL_CASH_SESSION;
-    throw err;
-  }
-}
-
 export async function fetchWorkSession(): Promise<WorkSession> {
-  const [operator, stores, cashSession] = await Promise.all([
-    fetchOperator(),
-    fetchStores(),
-    fetchCashSession(),
-  ]);
-  return { operator, stores, cashSession };
+  const [user, stores] = await Promise.all([fetchUser(), fetchStores()]);
+  return { user, stores };
 }
 
 export function readSelectedStoreId(): string | null {
@@ -91,13 +71,13 @@ export function saveSelectedStoreId(id: string): void {
 }
 
 // ── PROVISÓRIO ──────────────────────────────────────────────────────────
-// Valores do Figma (topo e menu lateral das telas desktop Loja ES). As
-// lojas além da "Loja Principal - Centro" não existem no Figma: estão aqui só
-// para o menu de lojas ter o que mostrar. Apagar quando as rotas acima
-// existirem.
-const PROVISIONAL_OPERATOR: Operator = {
-  name: 'Carlos',
-  registration: '4409',
+// O usuário é o Sergio, dono da loja, para quem o ERP é feito (o Figma traz
+// o operador do caixa). A "Loja Principal - Centro" é a do Figma; as outras
+// estão aqui só para o menu de lojas ter o que mostrar. Apagar quando as
+// rotas acima existirem.
+const PROVISIONAL_USER: User = {
+  name: 'Sergio',
+  role: 'Administrador',
 };
 
 const PROVISIONAL_STORES: Store[] = [
@@ -105,10 +85,3 @@ const PROVISIONAL_STORES: Store[] = [
   { id: 'loja-praia-do-canto', name: 'Loja Praia do Canto' },
   { id: 'loja-vila-velha', name: 'Loja Shopping Vila Velha' },
 ];
-
-const PROVISIONAL_CASH_SESSION: CashSession = {
-  terminal: '01',
-  shift: '01',
-  status: 'open',
-  pendingSales: 1,
-};

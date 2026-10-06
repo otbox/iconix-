@@ -141,7 +141,7 @@
      de atalho com rótulo ("F2 Catálogo"). */
   --tag-height: 1.25rem;
   --chip-height: 1.75rem;
-  /* Avatar do operador no topo. */
+  /* Avatar do usuário no topo. */
   --avatar-size: 2.125rem;
   /* Largura máxima confortável para textos de aviso. */
   --measure-narrow: 32ch;

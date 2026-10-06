@@ -19,39 +19,24 @@ beforeEach(() => {
 });
 
 describe('sessão de trabalho com as rotas do backend', () => {
-  it('junta operador, lojas e caixa das três rotas', async () => {
+  it('junta o usuário e as lojas das duas rotas, sem nada do caixa', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async (input) => {
         const url = String(input);
         if (url.endsWith('/api/v1/me')) {
-          return Response.json({ name: 'Ana', registration: '1234' });
+          return Response.json({ name: 'Ana', role: 'Gerente' });
         }
-        if (url.endsWith('/api/v1/stores')) {
-          return Response.json([{ id: 's1', name: 'Loja Norte' }]);
-        }
-        return Response.json({
-          terminal: '02',
-          shift: '03',
-          status: 'closed',
-          pendingSales: 0,
-        });
+        return Response.json([{ id: 's1', name: 'Loja Norte' }]);
       });
 
     await expect(fetchWorkSession()).resolves.toEqual({
-      operator: { name: 'Ana', registration: '1234' },
+      user: { name: 'Ana', role: 'Gerente' },
       stores: [{ id: 's1', name: 'Loja Norte' }],
-      cashSession: {
-        terminal: '02',
-        shift: '03',
-        status: 'closed',
-        pendingSales: 0,
-      },
     });
     expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([
       `${BACKEND_BASE_PATH}/api/v1/me`,
       `${BACKEND_BASE_PATH}/api/v1/stores`,
-      `${BACKEND_BASE_PATH}/api/v1/cash-sessions/current`,
     ]);
   });
 
@@ -65,34 +50,28 @@ describe('sessão de trabalho com as rotas do backend', () => {
 });
 
 describe('sessão provisória, enquanto as rotas respondem 404', () => {
-  it('usa os valores do Figma', async () => {
+  it('usa o Sergio, administrador, e a loja do Figma', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
       missingRoute(String(input)),
     );
 
     const session = await fetchWorkSession();
 
-    expect(session.operator).toEqual({ name: 'Carlos', registration: '4409' });
+    expect(session.user).toEqual({ name: 'Sergio', role: 'Administrador' });
     expect(session.stores[0].name).toBe('Loja Principal - Centro');
-    expect(session.cashSession).toEqual({
-      terminal: '01',
-      shift: '01',
-      status: 'open',
-      pendingSales: 1,
-    });
   });
 
   it('usa o provisório só na rota que falta', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
       return url.endsWith('/api/v1/me')
-        ? Response.json({ name: 'Ana', registration: '1234' })
+        ? Response.json({ name: 'Ana', role: 'Gerente' })
         : missingRoute(url);
     });
 
     const session = await fetchWorkSession();
 
-    expect(session.operator.name).toBe('Ana');
+    expect(session.user.name).toBe('Ana');
     expect(session.stores[0].name).toBe('Loja Principal - Centro');
   });
 });
