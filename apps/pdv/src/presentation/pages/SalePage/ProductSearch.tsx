@@ -126,7 +126,8 @@ export function ProductSearch({
                 <span className={styles.optionText}>
                   <span className={styles.optionName}>{product.name}</span>
                   <span className={styles.optionCode}>
-                    #{product.sku} • EAN {product.barcode}
+                    #{product.sku}
+                    {product.barcode && ` • EAN ${product.barcode}`}
                   </span>
                 </span>
                 <span className={styles.optionPrice}>

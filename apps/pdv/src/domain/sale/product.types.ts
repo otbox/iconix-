@@ -5,8 +5,8 @@ export type PdvProduct = {
   name: string;
   /** Código interno, sem o "#" (ex.: "EL-012"). */
   sku: string;
-  /** EAN-13 lido pelo leitor de código de barras. */
-  barcode: string;
+  /** EAN-13 lido pelo leitor de código de barras; null quando não tem. */
+  barcode: string | null;
   /** Marca ou variação mostrada depois do SKU (ex.: "Tam: M • Cor: Areia"). */
   detail: string;
   priceInCents: number;

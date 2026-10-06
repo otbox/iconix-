@@ -1,10 +1,14 @@
 import type { PdvProduct } from '../../../domain/sale/product.types.js';
 
-// PROVISÓRIO até a pdv-local-api ter GET /products (cópia local do catálogo
-// para vender sem internet). Os 6 produtos são os do Figma, com os mesmos
-// SKU, EAN e preços do ERP. Os EANs são os da tela Gestão & Estoque, que o
-// ERP também adotou (as telas do Figma mostram EANs diferentes).
-// Para apagar: remover esta pasta quando productCatalogApi.ts ler a rota real.
+// PROVISÓRIO: o caixa vende estes produtos quando o backend principal não
+// responde, até a pdv-local-api ter GET /products (cópia local do catálogo
+// para vender sem internet). Eles também dão o SKU, o EAN e o detalhe dos
+// produtos do backend com o mesmo nome (productCodes.ts). Os 6 produtos são
+// os do Figma, com os mesmos SKU, EAN e preços do ERP. Os EANs são os da tela
+// Gestão & Estoque, que o ERP também adotou (as telas do Figma mostram EANs
+// diferentes).
+// Para apagar: remover esta pasta quando o backend mandar SKU e EAN e a
+// pdv-local-api tiver os produtos.
 export const EXAMPLE_PRODUCTS: PdvProduct[] = [
   {
     id: 'example-tr-108',

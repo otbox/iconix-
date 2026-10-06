@@ -21,7 +21,7 @@ type LocalApiSale = {
 type SaleItemPayload = {
   productId: string;
   sku: string;
-  barcode: string;
+  barcode: string | null;
   name: string;
   quantity: number;
   unitPriceInCents: number;
