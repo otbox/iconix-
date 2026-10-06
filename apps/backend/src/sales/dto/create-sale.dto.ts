@@ -9,9 +9,11 @@ import {
   IsOptional,
   IsPositive,
   IsUUID,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
+import { INT4_MAX } from '../../common/constants/int4.constant.js';
 import { PAYMENT_METHODS, type PaymentMethod } from '../payment-methods.js';
 
 export class CreateSaleItemDto {
@@ -22,20 +24,24 @@ export class CreateSaleItemDto {
   @ApiProperty({
     type: 'integer',
     minimum: 1,
+    maximum: INT4_MAX,
     description: 'Unidades vendidas (inteiro, 1 ou mais)',
   })
   @IsInt()
   @Min(1)
+  @Max(INT4_MAX)
   quantity!: number;
 
   @ApiProperty({
     type: 'integer',
     minimum: 1,
+    maximum: INT4_MAX,
     description: 'Preço unitário cobrado, em centavos (ex: 1990 = R$19,90)',
     example: 1990,
   })
   @IsInt()
   @IsPositive()
+  @Max(INT4_MAX)
   unitPrice!: number;
 }
 
@@ -62,17 +68,20 @@ export class CreateSaleDto {
   @ApiPropertyOptional({
     type: 'integer',
     minimum: 0,
+    maximum: INT4_MAX,
     description: 'Valor recebido do cliente, em centavos',
     example: 5000,
   })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(INT4_MAX)
   receivedAmount?: number;
 
   @ApiPropertyOptional({
     type: 'integer',
     minimum: 0,
+    maximum: INT4_MAX,
     description:
       'Desconto em centavos, no máximo o subtotal. Padrão 0 quando não informado.',
     example: 0,
@@ -80,6 +89,7 @@ export class CreateSaleDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(INT4_MAX)
   discount?: number;
 
   @ApiPropertyOptional({

@@ -221,6 +221,20 @@ describe('SalesService', () => {
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(dataSource.transaction).not.toHaveBeenCalled();
     });
+
+    it('rejeita com 400 o subtotal que não cabe na coluna int do banco', async () => {
+      const dto = buildSale({
+        items: [
+          { productId: COFFEE_ID, quantity: 1, unitPrice: 2_000_000_000 },
+          { productId: SUGAR_ID, quantity: 1, unitPrice: 2_000_000_000 },
+        ],
+      });
+
+      await expect(service.register(dto)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(dataSource.transaction).not.toHaveBeenCalled();
+    });
   });
 
   describe('findOne', () => {

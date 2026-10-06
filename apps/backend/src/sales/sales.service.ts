@@ -12,6 +12,7 @@ import {
   QueryFailedError,
   Repository,
 } from 'typeorm';
+import { INT4_MAX } from '../common/constants/int4.constant.js';
 import { Product } from '../products/entities/product.entity.js';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
 import {
@@ -75,6 +76,14 @@ export class SalesService {
       (sum, item) => sum + item.quantity * item.unitPrice,
       0,
     );
+    // Cada campo já vem limitado pelo DTO, mas a soma dos itens ainda pode
+    // passar do que a coluna int do Postgres guarda. Como o preço é ao menos
+    // 1, isso também limita a quantidade descontada de cada produto.
+    if (subtotal > INT4_MAX) {
+      throw new BadRequestException(
+        'O subtotal da venda passa do valor máximo aceito.',
+      );
+    }
     const discount = dto.discount ?? 0;
     if (discount > subtotal) {
       throw new BadRequestException(

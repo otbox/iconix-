@@ -59,6 +59,16 @@ describe('CreateSaleDto', () => {
     ]);
   });
 
+  // Acima de 2147483647 o Postgres recusaria a coluna int com erro 500.
+  it.each([
+    ['items.0.quantity', withItem({ quantity: 2147483648 })],
+    ['items.0.unitPrice', withItem({ unitPrice: 2147483648 })],
+    ['receivedAmount', { ...VALID_SALE, receivedAmount: 2147483648 }],
+    ['discount', { ...VALID_SALE, discount: 2147483648 }],
+  ])('recusa %s acima do limite do int do banco', async (field, payload) => {
+    await expect(invalidFields(payload)).resolves.toEqual([field]);
+  });
+
   it('recusa venda sem itens', async () => {
     await expect(invalidFields({ ...VALID_SALE, items: [] })).resolves.toEqual([
       'items',
