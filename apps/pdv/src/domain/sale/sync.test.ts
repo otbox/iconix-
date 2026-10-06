@@ -12,16 +12,17 @@ describe('describeStockWarning', () => {
 });
 
 describe('describeResendSummary', () => {
-  it('junta enviadas, recusadas e avisos de estoque', () => {
+  it('junta enviadas, recusadas, com produto de exemplo e avisos de estoque', () => {
     expect(
       describeResendSummary({
         sent: 2,
         notSent: 0,
         refused: [{ number: 'OFF-0003', reason: 'Produto não encontrado' }],
+        withExampleProducts: ['OFF-0001'],
         stockWarnings: [pilha],
       }),
     ).toBe(
-      '2 vendas enviadas ao sistema central. OFF-0003 recusada pelo sistema central: Produto não encontrado. Estoque ficou negativo: Pilha AA (−1 un.).',
+      '2 vendas enviadas ao sistema central. OFF-0003 recusada pelo sistema central: Produto não encontrado. OFF-0001 fica só no caixa: venda com produto de exemplo, que o sistema central não conhece. Estoque ficou negativo: Pilha AA (−1 un.).',
     );
   });
 
@@ -31,6 +32,7 @@ describe('describeResendSummary', () => {
         sent: 0,
         notSent: 1,
         refused: [],
+        withExampleProducts: [],
         stockWarnings: [],
       }),
     ).toBe('Sistema central fora do ar: 1 venda continua pendente.');

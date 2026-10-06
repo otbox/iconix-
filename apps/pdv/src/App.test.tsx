@@ -546,6 +546,32 @@ describe('Caixa PDV', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('venda com produto de exemplo conta como pendente até o reenvio, que a deixa só no caixa', async () => {
+    // O caixa abriu sem o backend: vende os produtos de exemplo.
+    const { fetchMock, backend } = mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    await user.keyboard('{F4}');
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('1 pendente')).toBeInTheDocument();
+
+    backend.online = true;
+    await user.click(
+      screen.getByRole('button', { name: 'Reenviar pendentes' }),
+    );
+
+    expect(
+      await screen.findByText(
+        'OFF-0001 fica só no caixa: venda com produto de exemplo, que o sistema central não conhece.',
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('0 pendentes')).toBeInTheDocument();
+    // O backend não conhece o produto: a venda nem foi para ele.
+    expect(
+      fetchMock.mock.calls.some(([url]) => url === '/backend/api/v1/sales'),
+    ).toBe(false);
+  });
+
   it('itens do menu sem tela mostram "Em construção" e a sacola continua', async () => {
     mockLocalApi();
     const { user } = renderApp();

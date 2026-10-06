@@ -12,7 +12,11 @@ import {
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-const pilha = EXAMPLE_PRODUCTS.find((product) => product.sku === 'EL-012')!;
+// A Pilha como vem do backend: id real (UUID), com os códigos do exemplo.
+const pilha = {
+  ...EXAMPLE_PRODUCTS.find((product) => product.sku === 'EL-012')!,
+  id: '8d0c3f5e-6a1b-4c2d-9e3f-0a1b2c3d4e5f',
+};
 
 const draft: SaleDraft = {
   lines: [{ product: pilha, quantity: 2 }],
@@ -139,7 +143,7 @@ describe('registerSale', () => {
   it.each([
     ['não responde', offline],
     [
-      'recusa a venda (produto de exemplo)',
+      'recusa a venda (produto inexistente)',
       async () => jsonResponse({ message: 'Produto não encontrado' }, 404),
     ],
   ])(

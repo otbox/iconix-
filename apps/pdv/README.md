@@ -41,7 +41,7 @@ As chamadas têm 5 s de tempo limite: com o backend lento ou fora do ar, o caixa
 7. **Imprimir (F8)** usa `window.print()` com uma folha que mostra só o cupom não fiscal. **Enviar por WhatsApp** abre o WhatsApp com o texto do cupom (sem número: o WhatsApp pede a conversa).
 8. **ENTER ou F2** começam uma venda nova, com a sacola vazia e a busca pronta.
 
-O topo mostra "N pendente": as vendas que o backend principal ainda não aceitou, guardadas no terminal. Com alguma pendente, aparece o botão **Reenviar pendentes** (só o ícone de nuvem na janela do Tauri). Ele manda as pendentes da mais antiga para a mais nova; as aceitas saem da lista, as recusadas ficam (com o motivo) e, com o backend fora do ar, o reenvio para na primeira. O resultado aparece numa faixa acima do conteúdo ("1 venda enviada ao sistema central.", "Sistema central fora do ar: 1 venda continua pendente.") e some na próxima venda ou no ✕.
+O topo mostra "N pendente": as vendas que o backend principal ainda não aceitou, guardadas no terminal. Com alguma pendente, aparece o botão **Reenviar pendentes** (só o ícone de nuvem na janela do Tauri). Ele manda as pendentes da mais antiga para a mais nova; as aceitas saem da lista, as recusadas ficam (com o motivo) e, com o backend fora do ar, o reenvio para na primeira. As vendas com produto de exemplo não vão ao backend, que não conhece esses produtos: saem da lista e ficam só no caixa. O resultado aparece numa faixa acima do conteúdo ("1 venda enviada ao sistema central.", "Sistema central fora do ar: 1 venda continua pendente.", "OFF-0001 fica só no caixa: venda com produto de exemplo, que o sistema central não conhece.") e some na próxima venda ou no ✕.
 
 Venda só pelo teclado: **F2** busca, **Enter** adiciona, **F4** paga, **Enter** confirma (dinheiro exato) e **Enter** ou **F2** começam a próxima.
 
@@ -78,7 +78,13 @@ A venda vai para os dois lugares ao mesmo tempo (`registerSale`, em `src/infrast
 - `discount` só vai quando há desconto.
 - Resposta 201 (ou 200 no reenvio do mesmo id, sem duplicar): a venda fica "Enviada" e os `stockWarnings` (`[{ productId, name, stockQuantity }]`) aparecem na venda registrada.
 - Sem resposta, 5xx, 408 ou 429: a venda fica pendente e o reenvio tenta de novo.
-- Outro 4xx (produto inexistente, validação; acontece com os produtos de exemplo, que o backend não conhece): a venda também fica pendente, para não se perder, e o reenvio mostra o motivo.
+- Outro 4xx (produto inexistente, validação): a venda também fica pendente, para não se perder, e o reenvio mostra o motivo. O 404 traz o texto do backend ("Produto não encontrado: …"); o 400 vem do `ValidationPipe` em inglês, então o caixa mostra "o sistema central não aceitou os dados da venda".
+- Venda com produto de exemplo (id provisório, não UUID): nem vai ao backend, que responderia 400. Ela conta no "N pendente" até o próximo "Reenviar pendentes", que avisa ("OFF-0001 fica só no caixa: …") e a tira da lista.
+
+Limitações:
+
+- A venda com produto de exemplo nunca chega ao sistema central: fica só no caixa (API local ou navegador). O produto de exemplo não é trocado pelo real de mesmo nome, porque o preço pode ser outro.
+- A venda recusada com produto real (por exemplo, um produto apagado no backend depois da venda) fica pendente até alguém resolver no backend: o caixa não tem como descartá-la.
 
 ### API local
 
@@ -110,7 +116,7 @@ Tudo o que é provisório está marcado com o comentário `PROVISÓRIO` no códi
 
 | O quê | Onde | Troca por |
 | --- | --- | --- |
-| Produtos sem o backend: os 6 do Figma, com os mesmos SKU, EAN e preços do ERP (Tricô Acolhedor, Café Especial Moído 500g, Caixinha de Som BT Portátil, Pilha AA Alcalina 4un, Mouse Pad Ergonômico, Relógio Simples Minimalista). Venda com eles fica pendente, porque o backend não conhece os ids | `src/infrastructure/api/provisional/exampleProducts.ts`, lidos por `productCatalogApi.ts` | `GET /products` na `pdv-local-api` (cópia local do catálogo para vender sem internet) |
+| Produtos sem o backend: os 6 do Figma, com os mesmos SKU, EAN e preços do ERP (Tricô Acolhedor, Café Especial Moído 500g, Caixinha de Som BT Portátil, Pilha AA Alcalina 4un, Mouse Pad Ergonômico, Relógio Simples Minimalista). Venda com eles não vai ao backend, que não conhece os ids: conta como pendente até o próximo reenvio, que a deixa só no caixa | `src/infrastructure/api/provisional/exampleProducts.ts`, lidos por `productCatalogApi.ts` | `GET /products` na `pdv-local-api` (cópia local do catálogo para vender sem internet) |
 | SKU, EAN e detalhe dos produtos do backend: o produto com o nome de um dos 6 do Figma (sem diferença de acento, maiúscula ou espaço) usa os do exemplo; os outros ganham o SKU gerado pela categoria (mesma regra do ERP e do catálogo), ficam sem EAN e mostram a categoria | `src/infrastructure/api/provisional/productCodes.ts` | Campos `sku`, `barcode` e marca/variação no produto do backend. `sku` e `barcode` já valem no lugar do provisório assim que o backend mandar |
 | Loja, terminal, turno, caixa aberto, operador e matrícula | `src/infrastructure/api/terminalSession.ts`, lido pelo hook `useTerminalSession` (as telas recebem a sessão por props) | Login do operador e sessão de caixa (ex.: `GET /api/v1/me` e `GET /api/v1/cash-sessions/current`) |
 | Número OFF-NNNN, forma de pagamento, recebido, troco, desconto e operador da venda | `src/infrastructure/api/salesApi.ts` (guardados no navegador, pelo id da venda) | Campos `number`, `paymentMethod`, `receivedAmount`, `changeAmount`, `discount` e `operatorId` na venda da `pdv-local-api` |
@@ -151,4 +157,4 @@ pnpm --filter pdv lint
 pnpm --filter pdv build
 ```
 
-Os testes cobrem as contas da sacola e do pagamento (o caso do Figma: 351,50 − 21,50 = 330,00; com 350,00 recebidos, troco de 20,00), a busca, os produtos do backend (e os de exemplo sem ele), a gravação (com a API local no ar e fora do ar), o envio ao backend (corpo, avisos de estoque, pendente sem resposta ou recusada), o reenvio das pendentes, o checkout rápido (recebido preenchido, Enter confirma, outro valor calcula o troco) e o fluxo principal na tela, com a API local e o backend simulados.
+Os testes cobrem as contas da sacola e do pagamento (o caso do Figma: 351,50 − 21,50 = 330,00; com 350,00 recebidos, troco de 20,00), a busca, os produtos do backend (e os de exemplo sem ele), a gravação (com a API local no ar e fora do ar), o envio ao backend (corpo, avisos de estoque, pendente sem resposta ou recusada), o reenvio das pendentes (inclusive a venda com produto de exemplo, que sai da lista), o checkout rápido (recebido preenchido, Enter confirma, outro valor calcula o troco) e o fluxo principal na tela, com a API local e o backend simulados.

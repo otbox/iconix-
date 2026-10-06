@@ -15,6 +15,10 @@ export function describeStockWarning({
   return `Confira o estoque: ${name} (${stockQuantity} un.)`;
 }
 
+/** Por que a venda com produto de exemplo (id provisório) não vai ao backend. */
+export const EXAMPLE_PRODUCT_REASON =
+  'venda com produto de exemplo, que o sistema central não conhece';
+
 /** Resultado do "Reenviar pendentes". */
 export type ResendSummary = {
   /** Vendas que o backend aceitou agora. */
@@ -23,6 +27,11 @@ export type ResendSummary = {
   notSent: number;
   /** Vendas que o backend recusou (continuam pendentes), com o motivo. */
   refused: Array<{ number: string; reason: string }>;
+  /**
+   * Números das vendas com produto de exemplo: o backend não conhece esses
+   * produtos, então elas saíram dos pendentes e ficam só no caixa.
+   */
+  withExampleProducts: string[];
   stockWarnings: StockWarning[];
 };
 
@@ -30,7 +39,10 @@ function sales(count: number, singular: string, plural: string) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-/** Uma frase por resultado, na ordem: enviadas, fora do ar, recusadas e estoque. */
+/**
+ * Uma frase por resultado, na ordem: enviadas, fora do ar, recusadas, com
+ * produto de exemplo e estoque.
+ */
 export function describeResendSummary(summary: ResendSummary): string {
   const parts: string[] = [];
   if (summary.sent > 0) {
@@ -51,6 +63,9 @@ export function describeResendSummary(summary: ResendSummary): string {
     parts.push(
       `${number} recusada pelo sistema central: ${reason.replace(/\.?$/, '.')}`,
     );
+  }
+  for (const number of summary.withExampleProducts) {
+    parts.push(`${number} fica só no caixa: ${EXAMPLE_PRODUCT_REASON}.`);
   }
   for (const warning of summary.stockWarnings) {
     parts.push(`${describeStockWarning(warning)}.`);
