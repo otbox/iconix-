@@ -84,10 +84,10 @@ async function addFigmaSale(user: User) {
 async function pay(user: User, { received = '', discount = '' }) {
   const dialog = screen.getByRole('dialog', { name: 'Pagamento' });
   if (received) {
-    await user.type(
-      within(dialog).getByLabelText('Valor recebido (R$)'),
-      received,
-    );
+    // O recebido abre preenchido com o total: troca pelo valor do cliente.
+    const input = within(dialog).getByLabelText('Valor recebido (R$)');
+    await user.clear(input);
+    await user.type(input, received);
   }
   if (discount) {
     await user.type(
@@ -281,6 +281,57 @@ describe('Caixa PDV', () => {
     expect(
       screen.getByRole('dialog', { name: 'Pagamento' }),
     ).toBeInTheDocument();
+  });
+
+  it('checkout rápido: F4 traz o total no recebido e o Enter confirma em dinheiro exato', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    await scan(user, '7891033481023');
+
+    await user.keyboard('{F4}');
+    const dialog = screen.getByRole('dialog', { name: 'Pagamento' });
+    const received = within(dialog).getByLabelText('Valor recebido (R$)');
+    expect(received).toHaveValue('31,80');
+    expect(received).toHaveFocus();
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'TrocoR$ 0,00',
+    );
+
+    // O desconto muda o total, e o recebido acompanha.
+    await user.type(
+      within(dialog).getByLabelText('Desconto em R$ (opcional)'),
+      '1,80{Enter}',
+    );
+
+    const receipt = await screen.findByRole('region', {
+      name: 'Comprovante digital',
+    });
+    expect(receipt).toHaveTextContent('Dinheiro (Recebido R$ 30,00)');
+    expect(receipt).toHaveTextContent('Troco devolvido: R$ 0,00');
+  });
+
+  it('checkout rápido: digitar outro valor no recebido calcula o troco', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+
+    await user.keyboard('{F4}');
+    // O valor preenchido está selecionado: o que se digita entra no lugar.
+    await user.keyboard('50');
+
+    const dialog = screen.getByRole('dialog', { name: 'Pagamento' });
+    expect(within(dialog).getByLabelText('Valor recebido (R$)')).toHaveValue(
+      '50',
+    );
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'TrocoR$ 34,10',
+    );
+
+    await user.keyboard('{Enter}');
+    expect(
+      await screen.findByRole('region', { name: 'Comprovante digital' }),
+    ).toHaveTextContent('Troco devolvido: R$ 34,10');
   });
 
   it('ESC fecha o pagamento e volta para a sacola', async () => {

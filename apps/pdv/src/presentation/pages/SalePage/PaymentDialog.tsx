@@ -1,5 +1,6 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import {
+  formatCentsForInput,
   formatPriceInCents,
   parseReaisToCents,
 } from '../../../domain/money/money.js';
@@ -33,6 +34,10 @@ type PaymentDialogProps = {
 /**
  * Pagamento (F4). O Figma só mostra o resultado na venda registrada; este
  * diálogo usa os mesmos campos: Dinheiro, valor recebido e desconto em R$.
+ *
+ * Checkout rápido: o valor recebido já vem com o total e selecionado, então
+ * o Enter confirma em dinheiro exato, e digitar outro valor substitui o
+ * preenchido e mostra o troco.
  */
 export function PaymentDialog({
   lineCount,
@@ -43,23 +48,38 @@ export function PaymentDialog({
   onCancel,
 }: PaymentDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const receivedRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
   const receivedId = useId();
   const discountId = useId();
-  const [receivedText, setReceivedText] = useState('');
+  // null enquanto o operador não mexe no campo: o recebido acompanha o total
+  // (dinheiro exato), inclusive quando ele aplica um desconto.
+  const [receivedText, setReceivedText] = useState<string | null>(null);
   const [discountText, setDiscountText] = useState('');
 
-  const receivedInCents = parseReaisToCents(receivedText);
   const parsedDiscount = parseReaisToCents(discountText);
   const discountInCents = parsedDiscount ?? 0;
+  const exactTotalInCents = calculatePayment({
+    subtotalInCents,
+    discountInCents,
+    receivedInCents: null,
+  }).totalInCents;
+  const receivedValue = receivedText ?? formatCentsForInput(exactTotalInCents);
+  const receivedInCents = parseReaisToCents(receivedValue);
   const result = calculatePayment({
     subtotalInCents,
     discountInCents,
     receivedInCents,
   });
 
+  // Abre com o recebido selecionado: o primeiro dígito já troca o valor.
+  useEffect(() => {
+    receivedRef.current?.focus();
+    receivedRef.current?.select();
+  }, []);
+
   const receivedError =
-    receivedText.trim() !== '' && receivedInCents === null
+    receivedValue.trim() !== '' && receivedInCents === null
       ? 'Digite um valor em reais, como 350,00.'
       : null;
   const discountError =
@@ -130,14 +150,14 @@ export function PaymentDialog({
                 Valor recebido (R$)
               </label>
               <input
+                ref={receivedRef}
                 id={receivedId}
                 className={styles.input}
                 type="text"
                 inputMode="decimal"
                 autoComplete="off"
-                autoFocus
                 placeholder="0,00"
-                value={receivedText}
+                value={receivedValue}
                 onChange={(event) => setReceivedText(event.target.value)}
                 aria-invalid={receivedError !== null}
                 aria-describedby={

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   centsToReais,
+  formatCentsForInput,
   formatPriceInCents,
   parseReaisToCents,
 } from './money.js';
@@ -12,6 +13,14 @@ describe('formatPriceInCents', () => {
   it('formata centavos em reais', () => {
     expect(withPlainSpaces(formatPriceInCents(35150))).toBe('R$ 351,50');
     expect(withPlainSpaces(formatPriceInCents(0))).toBe('R$ 0,00');
+  });
+});
+
+describe('formatCentsForInput', () => {
+  it('formata o valor do campo de um jeito que a leitura entende', () => {
+    expect(formatCentsForInput(35150)).toBe('351,50');
+    expect(formatCentsForInput(123456)).toBe('1.234,56');
+    expect(parseReaisToCents(formatCentsForInput(123456))).toBe(123456);
   });
 });
 
