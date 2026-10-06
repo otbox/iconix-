@@ -71,7 +71,7 @@ Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do 
 | raiz | `.env.example` | Credenciais do Postgres e do MinIO para o `docker-compose.yml` |
 | `apps/backend` | `.env.example` | `PORT`, `NODE_ENV`, `DB_*` — bate com a instância Postgres da raiz por padrão |
 | `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (o app PDV sobrescreve `LOCAL_DB_PATH` ao subir a API como sidecar) |
-| `apps/pdv` | `.env.example` | `VITE_LOCAL_API_URL` — onde encontrar o `pdv-local-api` |
+| `apps/pdv` | `.env.example` | `VITE_API_URL` (backend principal, como no ERP) e `VITE_LOCAL_API_URL` — onde encontrar o `pdv-local-api` |
 | `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL base da API (`apps/backend`); para o ERP, veja apps/erp/README.md |
 
 ## Banco de dados do backend
@@ -86,7 +86,7 @@ Chamadas ao backend passam pelo prefixo `/backend`, que o dev server do Vite rep
 
 ## PDV local API
 
-`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente. O caixa do PDV grava cada venda pelo `POST /sales` e conta as pendentes pelo `GET /sales` (detalhes em [apps/pdv/README.md](apps/pdv/README.md)).
+`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente. O caixa do PDV grava cada venda pelo `POST /sales` e usa o `GET /sales` para saber se a API local está no ar; a mesma venda também vai para o `POST /api/v1/sales` do backend principal (detalhes em [apps/pdv/README.md](apps/pdv/README.md)).
 
 **Ainda não implementado / decisões em aberto:**
 - Lógica de sincronização com o backend principal (enviar vendas locais, buscar atualizações de catálogo/preço) — precisa que os endpoints de sincronização correspondentes sejam projetados primeiro no backend.
