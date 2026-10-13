@@ -9,7 +9,8 @@ const watch: CatalogProduct = {
   id: 'f3b1c2d4-0000-4000-8000-000000000065',
   name: 'Relógio Esportivo Classic',
   category: 'Outros',
-  sellingPrice: 14990,
+  cashPrice: 14990,
+  cardPrice: 16489,
   description: null,
   imageUrl: 'https://cdn.test/relogio.jpg',
 };

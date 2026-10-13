@@ -231,7 +231,7 @@ function toProductLabel({ product, extras }: PanelProduct): ProductLabel {
   return {
     id: product.id,
     name: product.name,
-    sellingPrice: product.sellingPrice,
+    cashPrice: product.cashPrice,
     sku: extras.sku,
     barcode: extras.barcode,
   };
@@ -342,7 +342,7 @@ export function StockMovementDialog({
     (selected ? formatCentsForInput(selected.product.costPrice) : '');
   const suggestedPriceValue =
     suggestedPriceText ??
-    (selected ? formatCentsForInput(selected.product.sellingPrice) : '');
+    (selected ? formatCentsForInput(selected.product.cashPrice) : '');
   const unitCostCents = parsePriceToCents(unitCostValue);
   const suggestedPriceCents = parsePriceToCents(suggestedPriceValue);
   // Unidades que mudam de lugar: no inventário, a diferença para o contado.

@@ -81,7 +81,11 @@ describe('ProductModal — preço no celular', () => {
   it('abre o teclado numérico com vírgula nos campos de preço', () => {
     renderModal();
 
-    for (const label of [/Preço de venda/, /Preço de custo/]) {
+    for (const label of [
+      /Preço Pix\/dinheiro/,
+      /Preço no cartão/,
+      /Preço de custo/,
+    ]) {
       const input = screen.getByLabelText(label);
       expect(input).toHaveAttribute('inputmode', 'decimal');
       // type="number" no celular recusa a vírgula dos centavos.
@@ -92,13 +96,18 @@ describe('ProductModal — preço no celular', () => {
   it('envia em centavos o preço digitado com vírgula ou ponto', async () => {
     const { user, container, onSuccess } = renderModal();
     await fillRequiredFields(user, container);
-    await user.type(screen.getByLabelText(/Preço de venda/), '1.234,56');
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '1.234,56');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '1.356,00');
     await user.type(screen.getByLabelText(/Preço de custo/), '19.90');
 
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
 
     expect(createProduct).toHaveBeenCalledWith(
-      expect.objectContaining({ sellingPrice: 123456, costPrice: 1990 }),
+      expect.objectContaining({
+        cashPrice: 123456,
+        cardPrice: 135600,
+        costPrice: 1990,
+      }),
     );
     expect(onSuccess).toHaveBeenCalled();
   });
@@ -106,7 +115,8 @@ describe('ProductModal — preço no celular', () => {
   it('recusa preço de custo inválido antes de enviar', async () => {
     const { user, container } = renderModal();
     await fillRequiredFields(user, container);
-    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
     await user.type(screen.getByLabelText(/Preço de custo/), '12abc');
 
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
@@ -188,7 +198,8 @@ describe('ProductModal — foco e erros', () => {
     const { user } = renderModal();
     await user.type(screen.getByLabelText(/Nome/), 'Café');
     await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
-    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
     await user.type(screen.getByLabelText(/Descrição/), 'Torra média');
 
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
@@ -218,7 +229,8 @@ describe('ProductModal — foco e erros', () => {
     const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
     const { user, container, onSuccess } = renderModal();
     await fillRequiredFields(user, container);
-    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
 
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
 
@@ -282,7 +294,8 @@ describe('ProductModal — foto do produto', () => {
     const { user, container, onSuccess } = renderModal();
     await user.type(screen.getByLabelText(/Nome/), 'Café');
     await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
-    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
     await user.upload(getFileInputs(container).camera, original);
 
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
@@ -308,7 +321,8 @@ describe('ProductModal — foto do produto', () => {
     expect(status).toBeEmptyDOMElement();
     await user.type(screen.getByLabelText(/Nome/), 'Café');
     await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
-    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
     const photo = new File(['foto'], 'foto.jpg', { type: 'image/jpeg' });
     await user.upload(getFileInputs(container).camera, photo);
 
@@ -417,8 +431,8 @@ describe('ProductModal — recusas do servidor', () => {
     ],
     [
       400,
-      'sellingPrice must be a positive number',
-      'O servidor não aceitou o campo Preço de venda',
+      'cashPrice must be a positive number',
+      'O servidor não aceitou o campo Preço Pix/dinheiro',
     ],
   ])(
     'explica o erro %i em vez da mensagem genérica',
@@ -428,7 +442,8 @@ describe('ProductModal — recusas do servidor', () => {
       );
       const { user, container, onSuccess } = renderModal();
       await fillRequiredFields(user, container);
-      await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+      await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+      await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
 
       await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
 
@@ -451,7 +466,8 @@ describe('ProductModal — campos obrigatórios e preço', () => {
     for (const [label, message] of [
       [/Nome/, 'Informe o nome'],
       [/Categoria/, 'Escolha a categoria'],
-      [/Preço de venda/, 'Informe o preço de venda'],
+      [/Preço Pix\/dinheiro/, 'Informe o preço à vista (Pix/dinheiro)'],
+      [/Preço no cartão/, 'Informe o preço no cartão'],
     ] as const) {
       const field = screen.getByLabelText(label);
       expect(field).toHaveAttribute('aria-invalid', 'true');
@@ -470,18 +486,37 @@ describe('ProductModal — campos obrigatórios e preço', () => {
   });
 
   it.each(['0', '0,00', '-5', 'R$ -19,90'])(
-    'recusa o preço de venda %s, que não é maior que zero',
+    'recusa o preço Pix/dinheiro %s, que não é maior que zero',
     async (price) => {
       const { user, container } = renderModal();
       await fillRequiredFields(user, container);
-      await user.type(screen.getByLabelText(/Preço de venda/), price);
+      await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), price);
 
       await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
 
-      const sellingPrice = screen.getByLabelText(/Preço de venda/);
-      expect(sellingPrice).toHaveFocus();
-      expect(sellingPrice).toHaveAccessibleDescription(
-        'O preço de venda precisa ser maior que zero',
+      const cashPrice = screen.getByLabelText(/Preço Pix\/dinheiro/);
+      expect(cashPrice).toHaveFocus();
+      expect(cashPrice).toHaveAccessibleDescription(
+        'O preço à vista (Pix/dinheiro) precisa ser maior que zero',
+      );
+      expect(createProduct).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['0', '0,00', '-5', 'R$ -19,90'])(
+    'recusa o preço no cartão %s, que não é maior que zero',
+    async (price) => {
+      const { user, container } = renderModal();
+      await fillRequiredFields(user, container);
+      await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+      await user.type(screen.getByLabelText(/Preço no cartão/), price);
+
+      await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+      const cardPrice = screen.getByLabelText(/Preço no cartão/);
+      expect(cardPrice).toHaveFocus();
+      expect(cardPrice).toHaveAccessibleDescription(
+        'O preço no cartão precisa ser maior que zero',
       );
       expect(createProduct).not.toHaveBeenCalled();
     },
@@ -490,7 +525,8 @@ describe('ProductModal — campos obrigatórios e preço', () => {
   it('recusa preço de custo negativo', async () => {
     const { user, container } = renderModal();
     await fillRequiredFields(user, container);
-    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
     await user.type(screen.getByLabelText(/Preço de custo/), '-1');
 
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
@@ -504,12 +540,20 @@ describe('ProductModal — campos obrigatórios e preço', () => {
   it('avisa o limite do preço em vez de deixar o backend responder 500', async () => {
     const { user, container } = renderModal();
     await fillRequiredFields(user, container);
-    await user.type(screen.getByLabelText(/Preço de venda/), '21.474.836,48');
+    await user.type(
+      screen.getByLabelText(/Preço Pix\/dinheiro/),
+      '21.474.836,48',
+    );
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21.474.836,48');
     await user.type(screen.getByLabelText(/Preço de custo/), '30.000.000');
 
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
 
-    for (const label of [/Preço de venda/, /Preço de custo/]) {
+    for (const label of [
+      /Preço Pix\/dinheiro/,
+      /Preço no cartão/,
+      /Preço de custo/,
+    ]) {
       expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
         'O preço máximo é R$ 21.474.836,47',
       );
@@ -520,14 +564,19 @@ describe('ProductModal — campos obrigatórios e preço', () => {
   it('envia o preço no limite em centavos e omite o custo vazio', async () => {
     const { user, container, onSuccess } = renderModal();
     await fillRequiredFields(user, container);
-    await user.type(screen.getByLabelText(/Preço de venda/), '21.474.836,47');
+    await user.type(
+      screen.getByLabelText(/Preço Pix\/dinheiro/),
+      '21.474.836,47',
+    );
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21.474.836,47');
 
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
 
     expect(createProduct).toHaveBeenCalledWith({
       name: 'Café',
       category: 'Alimentos',
-      sellingPrice: 2147483647,
+      cashPrice: 2147483647,
+      cardPrice: 2147483647,
       costPrice: undefined,
       description: undefined,
       image: expect.any(File),
@@ -555,17 +604,17 @@ describe('ProductModal — erro some ao corrigir', () => {
   it('o erro do preço fica enquanto o valor ainda não vale', async () => {
     const { user, container } = renderModal();
     await fillRequiredFields(user, container);
-    const sellingPrice = screen.getByLabelText(/Preço de venda/);
-    await user.type(sellingPrice, '0');
+    const cashPrice = screen.getByLabelText(/Preço Pix\/dinheiro/);
+    await user.type(cashPrice, '0');
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
-    const message = 'O preço de venda precisa ser maior que zero';
+    const message = 'O preço à vista (Pix/dinheiro) precisa ser maior que zero';
 
-    await user.type(sellingPrice, ',0');
+    await user.type(cashPrice, ',0');
     expect(screen.getByText(message)).toBeInTheDocument();
 
-    await user.type(sellingPrice, '5');
+    await user.type(cashPrice, '5');
     expect(screen.queryByText(message)).not.toBeInTheDocument();
-    expect(sellingPrice).not.toHaveAttribute('aria-invalid');
+    expect(cashPrice).not.toHaveAttribute('aria-invalid');
   });
 
   it('o erro da categoria some ao escolher uma', async () => {
@@ -675,7 +724,8 @@ describe('ProductModal — descartar o cadastro', () => {
     );
     const { user, container, onClose, onSuccess } = renderModal();
     await fillRequiredFields(user, container);
-    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
 
     // O cadastro já está a caminho: "descartar" seria uma promessa falsa.

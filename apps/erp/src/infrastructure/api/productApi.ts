@@ -16,7 +16,8 @@ export async function createProduct(
   const form = new FormData();
   form.append('name', payload.name);
   form.append('category', payload.category);
-  form.append('sellingPrice', String(payload.sellingPrice));
+  form.append('cashPrice', String(payload.cashPrice));
+  form.append('cardPrice', String(payload.cardPrice));
   if (payload.costPrice !== undefined)
     form.append('costPrice', String(payload.costPrice));
   if (payload.description) form.append('description', payload.description);
@@ -36,8 +37,10 @@ export async function updateProduct(
   const form = new FormData();
   if (payload.name !== undefined) form.append('name', payload.name);
   if (payload.category !== undefined) form.append('category', payload.category);
-  if (payload.sellingPrice !== undefined)
-    form.append('sellingPrice', String(payload.sellingPrice));
+  if (payload.cashPrice !== undefined)
+    form.append('cashPrice', String(payload.cashPrice));
+  if (payload.cardPrice !== undefined)
+    form.append('cardPrice', String(payload.cardPrice));
   if (payload.costPrice !== undefined)
     form.append('costPrice', String(payload.costPrice));
   if (payload.description !== undefined)

@@ -12,7 +12,8 @@ const watch: CatalogProduct = {
   id: '6d9b1c2e-3f4a-4b5c-8d6e-7f8091a2b3c4',
   name: 'Relógio Simples',
   category: 'Outros',
-  sellingPrice: 6500,
+  cashPrice: 6500,
+  cardPrice: 7150,
   description: null,
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
@@ -21,7 +22,8 @@ const speaker: CatalogProduct = {
   id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
-  sellingPrice: 9990,
+  cashPrice: 9990,
+  cardPrice: 10989,
   description: null,
   imageUrl: 'https://cdn.test/caixinha.jpg',
 };

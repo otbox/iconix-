@@ -12,7 +12,8 @@ const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'Casaco de Lã',
   category: 'Vestuário',
-  sellingPrice: 8990,
+  cashPrice: 8990,
+  cardPrice: 9889,
   description: null,
   imageUrl: null,
 };
@@ -21,7 +22,8 @@ const speaker: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000002',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
-  sellingPrice: 9990,
+  cashPrice: 9990,
+  cardPrice: 10989,
   description: null,
   imageUrl: null,
 };
@@ -185,7 +187,8 @@ describe('routes', () => {
       id: '00000000-0000-4000-8000-000000000001',
       name: 'Casaco de Lã',
       category: 'Vestuário',
-      sellingPrice: 8990,
+      cashPrice: 8990,
+      cardPrice: 9889,
       description: null,
       imageUrl: null,
     };

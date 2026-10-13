@@ -11,7 +11,8 @@ function createProduct(
     id: `00000000-0000-4000-8000-00000000000${id}`,
     name,
     category,
-    sellingPrice: 9990,
+    cashPrice: 9990,
+    cardPrice: 10989,
     description: null,
     imageUrl: null,
   };

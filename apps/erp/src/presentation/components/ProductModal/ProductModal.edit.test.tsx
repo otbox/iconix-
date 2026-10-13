@@ -31,7 +31,8 @@ const PRODUCT: Product = {
   id: 'f3b0c7a2-0000-4000-8000-000000000001',
   name: 'Café Especial',
   category: 'Alimentos',
-  sellingPrice: 1990,
+  cashPrice: 1990,
+  cardPrice: 2190,
   costPrice: 1250,
   description: 'Torra média',
   imageUrl: 'https://fotos.example/cafe.jpg',
@@ -96,7 +97,8 @@ describe('ProductModal — edição', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/Nome/)).toHaveValue('Café Especial');
     expect(screen.getByLabelText(/Categoria/)).toHaveValue('Alimentos');
-    expect(screen.getByLabelText(/Preço de venda/)).toHaveValue('19,90');
+    expect(screen.getByLabelText(/Preço Pix\/dinheiro/)).toHaveValue('19,90');
+    expect(screen.getByLabelText(/Preço no cartão/)).toHaveValue('21,90');
     expect(screen.getByLabelText(/Preço de custo/)).toHaveValue('12,50');
     expect(screen.getByLabelText(/Descrição/)).toHaveValue('Torra média');
     expect(
@@ -117,15 +119,15 @@ describe('ProductModal — edição', () => {
 
   it('envia só o preço alterado, sem foto, e mantém a foto atual', async () => {
     const { user, onClose, onSuccess } = await renderEdit();
-    const sellingPrice = screen.getByLabelText(/Preço de venda/);
-    await user.clear(sellingPrice);
-    await user.type(sellingPrice, '24,90');
+    const cashPrice = screen.getByLabelText(/Preço Pix\/dinheiro/);
+    await user.clear(cashPrice);
+    await user.type(cashPrice, '24,90');
 
     await user.click(getSave());
 
     // Sem a foto no PATCH, o backend mantém a atual.
     expect(updateProduct).toHaveBeenCalledWith(PRODUCT.id, {
-      sellingPrice: 2490,
+      cashPrice: 2490,
     });
     expect(createProduct).not.toHaveBeenCalled();
     expect(onSuccess).toHaveBeenCalledTimes(1);
@@ -147,15 +149,15 @@ describe('ProductModal — edição', () => {
     const { user } = await renderEdit({ ...PRODUCT, category: 'Antiga' });
     expect(screen.getByLabelText(/Categoria/)).toHaveValue('Antiga');
 
-    const sellingPrice = screen.getByLabelText(/Preço de venda/);
-    await user.clear(sellingPrice);
-    await user.type(sellingPrice, '24,90');
+    const cashPrice = screen.getByLabelText(/Preço Pix\/dinheiro/);
+    await user.clear(cashPrice);
+    await user.type(cashPrice, '24,90');
     await user.click(getSave());
 
     // Reenviar a categoria que o backend não aceita mais impediria salvar
     // o preço.
     expect(updateProduct).toHaveBeenCalledWith(PRODUCT.id, {
-      sellingPrice: 2490,
+      cashPrice: 2490,
     });
   });
 
@@ -278,19 +280,19 @@ describe('ProductModal — edição', () => {
       new BackendRequestError(
         400,
         `/api/v1/products/${PRODUCT.id}`,
-        'sellingPrice must be a positive number',
+        'cashPrice must be a positive number',
       ),
     );
     const { user } = await renderEdit();
-    const sellingPrice = screen.getByLabelText(/Preço de venda/);
-    await user.clear(sellingPrice);
-    await user.type(sellingPrice, '5');
+    const cashPrice = screen.getByLabelText(/Preço Pix\/dinheiro/);
+    await user.clear(cashPrice);
+    await user.type(cashPrice, '5');
 
     await user.click(getSave());
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
-      'O servidor não aceitou o campo Preço de venda',
+      'O servidor não aceitou o campo Preço Pix/dinheiro',
     );
     expect(alert).not.toHaveTextContent('must be');
   });

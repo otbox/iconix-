@@ -18,7 +18,8 @@ function makeProduct(
 ): Product {
   return {
     category: 'Eletrônicos',
-    sellingPrice: 1990,
+    cashPrice: 1990,
+    cardPrice: 2190,
     costPrice: 1000,
     description: null,
     imageUrl: 'http://localhost:9000/foto.jpg',
@@ -35,13 +36,15 @@ function makeProduct(
 const PILHA = makeProduct({
   id: 'pilha',
   name: 'Pilha AA Alcalina 4un',
-  sellingPrice: 1590,
+  cashPrice: 1590,
+  cardPrice: 1749,
   costPrice: 820,
 });
 const CAIXINHA = makeProduct({
   id: 'caixinha',
   name: 'Caixinha de Som BT',
-  sellingPrice: 9990,
+  cashPrice: 9990,
+  cardPrice: 10989,
   costPrice: 5500,
 });
 

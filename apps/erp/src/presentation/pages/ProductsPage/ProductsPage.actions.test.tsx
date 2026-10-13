@@ -292,8 +292,8 @@ describe('Produtos & Preços — Reajuste em Lote', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
     expect(patchCalls()).toEqual([
-      { path: '/api/v1/products/cafe', sellingPrice: '3575' },
-      { path: '/api/v1/products/pilha', sellingPrice: '1749' },
+      { path: '/api/v1/products/cafe', cashPrice: '3575' },
+      { path: '/api/v1/products/pilha', cashPrice: '1749' },
     ]);
     expect(screen.getByRole('status')).toHaveTextContent(
       'Preços atualizados: 2 produtos',

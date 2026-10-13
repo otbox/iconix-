@@ -136,12 +136,12 @@ export function getLotTotalCost(unitCost: number, quantity: number): number {
 
 /**
  * "Margem Bruta" em porcentagem, de 0 a 100: (15,90 − 8,20) / 15,90 = 48,4%.
- * Null sem preço de venda, porque a conta dividiria por zero.
+ * Null sem preço à vista, porque a conta dividiria por zero.
  */
 export function getGrossMarginPercent(
-  sellingPrice: number,
+  cashPrice: number,
   unitCost: number,
 ): number | null {
-  if (sellingPrice <= 0) return null;
-  return ((sellingPrice - unitCost) / sellingPrice) * 100;
+  if (cashPrice <= 0) return null;
+  return ((cashPrice - unitCost) / cashPrice) * 100;
 }

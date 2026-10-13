@@ -14,13 +14,14 @@ export function isNetworkError(error: unknown): boolean {
 }
 
 // Nome de cada campo como aparece na tela. No 400 o backend cita o campo pelo
-// nome da API, em mensagens ora em inglês ("sellingPrice must be a positive
+// nome da API, em mensagens ora em inglês ("cashPrice must be a positive
 // number"), ora em português ("category inválida."): o texto dele não vai
 // para a tela, só serve para saber qual campo foi recusado.
 const FIELD_LABELS = {
   name: 'Nome',
   category: 'Categoria',
-  sellingPrice: 'Preço de venda',
+  cashPrice: 'Preço Pix/dinheiro',
+  cardPrice: 'Preço no cartão',
   costPrice: 'Preço de custo',
   description: 'Descrição',
   image: 'Foto do produto',

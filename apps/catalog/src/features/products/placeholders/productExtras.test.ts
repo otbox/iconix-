@@ -8,7 +8,8 @@ function createProduct(overrides: Partial<CatalogProduct>): CatalogProduct {
     id: 'f3b1c2d4-0000-4000-8000-000000000001',
     name: 'Mouse Simples com Fio',
     category: 'Eletrônicos',
-    sellingPrice: 3500,
+    cashPrice: 3500,
+    cardPrice: 3850,
     description: null,
     imageUrl: 'https://cdn.test/produto.jpg',
     ...overrides,
@@ -62,7 +63,7 @@ describe('getProductExtras', () => {
 
   it('puts the "Carregador Rápido" on sale from R$ 49,90', () => {
     const extras = getProductExtras(
-      createProduct({ name: 'Carregador Rápido', sellingPrice: 3990 }),
+      createProduct({ name: 'Carregador Rápido', cashPrice: 3990 }),
     );
 
     expect(extras.originalPriceInCents).toBe(4990);
@@ -73,9 +74,9 @@ describe('getProductExtras', () => {
     ['lower than', 5990],
   ])(
     'shows no promotion when the example original price is %s the selling price',
-    (_, sellingPrice) => {
+    (_, cashPrice) => {
       const extras = getProductExtras(
-        createProduct({ name: 'Carregador Rápido', sellingPrice }),
+        createProduct({ name: 'Carregador Rápido', cashPrice }),
       );
 
       expect(extras.originalPriceInCents).toBeNull();
@@ -84,7 +85,7 @@ describe('getProductExtras', () => {
 
   it('gives the "Caixinha de Som BT" its promotion, highlights and a gallery', () => {
     const extras = getProductExtras(
-      createProduct({ name: 'Caixinha de Som BT', sellingPrice: 9990 }),
+      createProduct({ name: 'Caixinha de Som BT', cashPrice: 9990 }),
     );
 
     expect(extras.referenceCode).toBe('EL-099');

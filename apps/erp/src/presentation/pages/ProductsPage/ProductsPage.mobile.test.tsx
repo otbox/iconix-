@@ -11,7 +11,8 @@ function makeProduct(
 ): Product {
   return {
     category: 'Alimentos',
-    sellingPrice: 1990,
+    cashPrice: 1990,
+    cardPrice: 2190,
     costPrice: 1000,
     description: null,
     imageUrl: '',
@@ -32,7 +33,8 @@ const cha = makeProduct({
   id: 'cha-id',
   name: 'Chá Mate',
   category: 'Bebidas',
-  sellingPrice: 129990,
+  cashPrice: 129990,
+  cardPrice: 142990,
   isActiveInCatalog: false,
 });
 

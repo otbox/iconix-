@@ -9,7 +9,7 @@ import styles from './LabelSheet.module.css';
 export interface ProductLabel {
   id: string;
   name: string;
-  sellingPrice: number; // centavos
+  cashPrice: number; // centavos; preço à vista (Pix/dinheiro)
   /** Sem o "#", como no domínio. */
   sku: string;
   barcode: string | null;
@@ -34,7 +34,7 @@ export function LabelSheet({ labels }: { labels: readonly ProductLabel[] }) {
         >
           <p className={styles.name}>{label.name}</p>
           <p className={styles.price}>
-            {priceFormatter.format(label.sellingPrice / 100)}
+            {priceFormatter.format(label.cashPrice / 100)}
           </p>
           <p className={styles.codes}>
             <span>{formatSku(label.sku)}</span>

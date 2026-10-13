@@ -97,6 +97,12 @@
   white-space: nowrap;
 }
 
+.cardPrice {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  white-space: nowrap;
+}
+
 /* Selo de status do design system: 20px de altura, cantos de 4px e ponto. */
 .catalogBadge {
   display: inline-flex;

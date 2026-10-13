@@ -1,7 +1,7 @@
 // PROVISÓRIO: dados do produto que o Figma mostra, mas que o backend ainda
 // não manda (GET /api/v1/catalog/products só tem id, name, category,
-// sellingPrice, description e imageUrl). Os valores são de mentira, para o
-// catálogo já ficar com a cara do Figma.
+// cashPrice, cardPrice, description e imageUrl). Os valores são de mentira,
+// para o catálogo já ficar com a cara do Figma.
 //
 // Como apagar: quando o backend mandar um campo, ele entra no CatalogProduct
 // (types.ts), getProductExtras passa a ler esse campo do produto e o exemplo
@@ -24,7 +24,7 @@ export type ProductExtras = {
   /** Unidades em estoque; null quando não se sabe. Campo `stockQuantity`. */
   stockQuantity: number | null;
   /**
-   * Preço "de" em centavos, só quando é maior que o sellingPrice (produto em
+   * Preço "de" em centavos, só quando é maior que o cashPrice (produto em
    * promoção); senão null. Campo `originalPrice`.
    */
   originalPriceInCents: number | null;
@@ -78,10 +78,10 @@ export function getProductExtras(product: CatalogProduct): ProductExtras {
   return {
     ...defaults,
     ...exampleExtras,
-    // O preço de venda é sempre o real. Um exemplo com preço "de" menor ou
+    // O preço à vista é sempre o real. Um exemplo com preço "de" menor ou
     // igual a ele (o produto mudou de preço no ERP) não vira promoção.
     originalPriceInCents:
-      originalPriceInCents && originalPriceInCents > product.sellingPrice
+      originalPriceInCents && originalPriceInCents > product.cashPrice
         ? originalPriceInCents
         : null,
     gallery:

@@ -7,7 +7,8 @@ const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'Casaco de Lã',
   category: 'Vestuário',
-  sellingPrice: 8990,
+  cashPrice: 8990,
+  cardPrice: 9889,
   description: null,
   imageUrl: null,
 };
@@ -16,7 +17,8 @@ const watch: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000003',
   name: 'Relógio Simples',
   category: 'Outros',
-  sellingPrice: 6500,
+  cashPrice: 6500,
+  cardPrice: 7150,
   description: null,
   imageUrl: null,
 };

@@ -19,10 +19,17 @@ export class CatalogProductDto {
   category!: ProductCategory;
 
   @ApiProperty({
-    description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+    description:
+      'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
     example: 1990,
   })
-  sellingPrice!: number;
+  cashPrice!: number;
+
+  @ApiProperty({
+    description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+    example: 2090,
+  })
+  cardPrice!: number;
 
   @ApiProperty({ maxLength: 2000, nullable: true })
   description!: string | null;
@@ -35,7 +42,8 @@ export class CatalogProductDto {
     dto.id = product.id;
     dto.name = product.name;
     dto.category = product.category;
-    dto.sellingPrice = product.sellingPrice;
+    dto.cashPrice = product.cashPrice;
+    dto.cardPrice = product.cardPrice;
     dto.description = product.description;
     dto.imageUrl = product.imageUrl;
     return dto;

@@ -46,11 +46,11 @@ export function buildProductListItems(
         stockSituation,
         discountPercent: getDiscountPercent(
           extras.originalPrice,
-          product.sellingPrice,
+          product.cashPrice,
         ),
         badge: getProductBadge({
           isActiveInCatalog: product.isActiveInCatalog,
-          sellingPrice: product.sellingPrice,
+          cashPrice: product.cashPrice,
           extras,
           stockSituation,
         }),

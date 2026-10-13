@@ -231,8 +231,13 @@ export function ProductRow({
         )}
         <span className={styles.saleCurrency}>R$</span>{' '}
         <span className={styles.salePrice}>
-          {formatAmount(product.sellingPrice)}
+          {formatAmount(product.cashPrice)}
         </span>
+      </td>
+
+      <td className={styles.end}>
+        <span className={styles.currency}>R$</span>{' '}
+        <span className={styles.cost}>{formatAmount(product.cardPrice)}</span>
       </td>
 
       <td className={styles.center}>

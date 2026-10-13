@@ -70,7 +70,8 @@ describe('ProductsService', () => {
   const dto: CreateProductDto = {
     name: 'Refrigerante 2L',
     category: 'Bebidas',
-    sellingPrice: 999,
+    cashPrice: 999,
+    cardPrice: 1090,
     description: 'Refrigerante de cola',
   };
 
@@ -85,7 +86,8 @@ describe('ProductsService', () => {
       id: 'generated-id',
       name: 'Refrigerante 2L',
       category: 'Bebidas',
-      sellingPrice: 999,
+      cashPrice: 999,
+      cardPrice: 1090,
       costPrice: 0,
       imageUrl: expect.stringContaining(
         'http://localhost:9000/iconix-product-images/',
@@ -184,7 +186,8 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L',
         category: 'Bebidas',
-        sellingPrice: 999,
+        cashPrice: 999,
+        cardPrice: 1090,
         costPrice: 400,
         stockQuantity: 5,
         description: 'Refrigerante de cola',
@@ -206,7 +209,8 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L Zero',
         category: 'Bebidas',
-        sellingPrice: 999,
+        cashPrice: 999,
+        cardPrice: 1090,
         costPrice: 400,
         stockQuantity: 5,
         description: 'Refrigerante de cola',

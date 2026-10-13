@@ -17,7 +17,7 @@ export function parsePercent(text: string): number | null {
 export interface BulkPriceProduct {
   id: string;
   name: string;
-  sellingPrice: number; // centavos
+  cashPrice: number; // centavos; preço à vista (Pix/dinheiro)
 }
 
 /**
@@ -37,7 +37,7 @@ export function validateBulkPrice(
     return 'A redução precisa ser menor que 100%.';
   }
   const newPrices = products.map((product) =>
-    adjustPriceByPercent(product.sellingPrice, percent, direction),
+    adjustPriceByPercent(product.cashPrice, percent, direction),
   );
   if (newPrices.some((price) => price < 1)) {
     return 'Com essa redução, algum preço ficaria zerado. Use uma porcentagem menor.';

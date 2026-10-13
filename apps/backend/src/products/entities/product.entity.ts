@@ -27,13 +27,23 @@ export class Product {
 
   // Armazenado em centavos (ex: 1990 = R$19,90) pra evitar imprecisão de ponto flutuante.
   @ApiProperty({
-    description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+    description:
+      'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
     example: 1990,
   })
   @Column({ type: 'int' })
-  sellingPrice!: number;
+  cashPrice!: number;
 
-  // Armazenado em centavos, igual sellingPrice. Não exposto no catálogo público.
+  // Preço repassado com os juros da maquininha. Sempre exibido junto do
+  // cashPrice no catálogo, com menos destaque visual.
+  @ApiProperty({
+    description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+    example: 2090,
+  })
+  @Column({ type: 'int' })
+  cardPrice!: number;
+
+  // Armazenado em centavos, igual cashPrice/cardPrice. Não exposto no catálogo público.
   // Default 0 quando não informado no cadastro (custo desconhecido/nulo != erro).
   @ApiProperty({
     description: 'Preço de custo em centavos (ex: 990 = R$9,90)',

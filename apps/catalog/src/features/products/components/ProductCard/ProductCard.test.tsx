@@ -11,7 +11,8 @@ const watch: CatalogProduct = {
   id: 'f3b1c2d4-0000-4000-8000-000000000065',
   name: 'Relógio Simples',
   category: 'Outros',
-  sellingPrice: 6500,
+  cashPrice: 6500,
+  cardPrice: 7150,
   description: 'Relógio de pulso analógico.',
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
@@ -21,7 +22,8 @@ const charger: CatalogProduct = {
   id: 'f3b1c2d4-0000-4000-8000-000000000066',
   name: 'Carregador Rápido',
   category: 'Eletrônicos',
-  sellingPrice: 3990,
+  cashPrice: 3990,
+  cardPrice: 4389,
   description: null,
   imageUrl: 'https://cdn.test/carregador.jpg',
 };
@@ -131,7 +133,7 @@ describe('ProductCard', () => {
   });
 
   it('shows no promotion when the original price is not above the selling price', () => {
-    renderCard({ ...charger, sellingPrice: 4990 });
+    renderCard({ ...charger, cashPrice: 4990 });
 
     expect(screen.queryByText('Promo')).not.toBeInTheDocument();
     expect(screen.getAllByText(/R\$\s49,90/)).toHaveLength(1);

@@ -122,7 +122,10 @@ function ProductCard({ item, onEdit, onDelete }: ProductCardProps) {
             </s>
           )}
           <span className={styles.price}>
-            {priceFormatter.format(product.sellingPrice / 100)}
+            {priceFormatter.format(product.cashPrice / 100)}
+          </span>
+          <span className={styles.cardPrice}>
+            {priceFormatter.format(product.cardPrice / 100)} no cartão
           </span>
           <span
             className={`${styles.catalogBadge} ${product.isActiveInCatalog ? styles.inCatalog : styles.outOfCatalog}`}

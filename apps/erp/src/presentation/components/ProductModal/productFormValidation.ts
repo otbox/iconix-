@@ -4,7 +4,8 @@ export interface ProductFormValues {
   image: File | null;
   name: string;
   category: string; // vazio enquanto nenhuma foi escolhida
-  sellingPrice: string;
+  cashPrice: string;
+  cardPrice: string;
   costPrice: string;
 }
 
@@ -14,7 +15,8 @@ export const PRODUCT_FORM_FIELDS = [
   'image',
   'name',
   'category',
-  'sellingPrice',
+  'cashPrice',
+  'cardPrice',
   'costPrice',
 ] as const;
 
@@ -31,13 +33,26 @@ function isNegative(value: string): boolean {
   return /^(?:R\$\s*)?-/.test(value.trim());
 }
 
-function validateSellingPrice(value: string): string | undefined {
-  if (!value.trim()) return 'Informe o preço de venda';
-  if (isNegative(value)) return 'O preço de venda precisa ser maior que zero';
+function validateCashPrice(value: string): string | undefined {
+  if (!value.trim()) return 'Informe o preço à vista (Pix/dinheiro)';
+  if (isNegative(value))
+    return 'O preço à vista (Pix/dinheiro) precisa ser maior que zero';
   const cents = parsePriceToCents(value);
   if (cents === undefined)
-    return 'Informe um preço de venda válido, como 19,90';
-  if (cents <= 0) return 'O preço de venda precisa ser maior que zero';
+    return 'Informe um preço à vista (Pix/dinheiro) válido, como 19,90';
+  if (cents <= 0)
+    return 'O preço à vista (Pix/dinheiro) precisa ser maior que zero';
+  if (cents > MAX_PRICE_CENTS) return MAX_PRICE_MESSAGE;
+  return undefined;
+}
+
+function validateCardPrice(value: string): string | undefined {
+  if (!value.trim()) return 'Informe o preço no cartão';
+  if (isNegative(value)) return 'O preço no cartão precisa ser maior que zero';
+  const cents = parsePriceToCents(value);
+  if (cents === undefined)
+    return 'Informe um preço no cartão válido, como 21,90';
+  if (cents <= 0) return 'O preço no cartão precisa ser maior que zero';
   if (cents > MAX_PRICE_CENTS) return MAX_PRICE_MESSAGE;
   return undefined;
 }
@@ -65,8 +80,10 @@ export function validateProductField(
       return values.name.trim() ? undefined : 'Informe o nome';
     case 'category':
       return values.category ? undefined : 'Escolha a categoria';
-    case 'sellingPrice':
-      return validateSellingPrice(values.sellingPrice);
+    case 'cashPrice':
+      return validateCashPrice(values.cashPrice);
+    case 'cardPrice':
+      return validateCardPrice(values.cardPrice);
     case 'costPrice':
       return validateCostPrice(values.costPrice);
   }

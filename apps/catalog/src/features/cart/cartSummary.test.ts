@@ -6,7 +6,8 @@ const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'Casaco de Lã',
   category: 'Vestuário',
-  sellingPrice: 8990,
+  cashPrice: 8990,
+  cardPrice: 9889,
   description: null,
   imageUrl: null,
 };
@@ -15,7 +16,8 @@ const charger: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000002',
   name: 'Carregador Rápido USB-C',
   category: 'Eletrônicos',
-  sellingPrice: 3990,
+  cashPrice: 3990,
+  cardPrice: 4389,
   description: null,
   imageUrl: null,
 };

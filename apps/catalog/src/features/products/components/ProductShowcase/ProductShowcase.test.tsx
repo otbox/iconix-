@@ -18,7 +18,8 @@ function createProduct(
     id,
     name,
     category,
-    sellingPrice: 9990,
+    cashPrice: 9990,
+    cardPrice: 10989,
     description: null,
     imageUrl: `https://cdn.test/${id}.jpg`,
   };

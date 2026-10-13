@@ -13,7 +13,8 @@ describe('createProduct', () => {
       createProduct({
         name: 'Café',
         category: 'Alimentos',
-        sellingPrice: 1990,
+        cashPrice: 1990,
+        cardPrice: 2190,
         costPrice: 1250,
         image,
       }),
@@ -25,7 +26,8 @@ describe('createProduct', () => {
     // Sem Content-Type: o navegador põe o do multipart, com o boundary.
     expect(init?.headers).toBeUndefined();
     const body = init?.body as FormData;
-    expect(body.get('sellingPrice')).toBe('1990');
+    expect(body.get('cashPrice')).toBe('1990');
+    expect(body.get('cardPrice')).toBe('2190');
     expect(body.get('costPrice')).toBe('1250');
     expect(body.has('description')).toBe(false);
     expect(body.get('image')).toBeInstanceOf(File);

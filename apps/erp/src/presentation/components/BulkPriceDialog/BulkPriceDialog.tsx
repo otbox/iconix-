@@ -79,11 +79,7 @@ export function BulkPriceDialog({
       products.map((product) => ({
         productId: product.id,
         productName: product.name,
-        sellingPrice: adjustPriceByPercent(
-          product.sellingPrice,
-          percent,
-          direction,
-        ),
+        cashPrice: adjustPriceByPercent(product.cashPrice, percent, direction),
       })),
     );
     const complete = result.failed.length === 0;
@@ -232,13 +228,13 @@ export function BulkPriceDialog({
               <li key={product.id} className={styles.previewItem}>
                 <span className={styles.previewName}>{product.name}</span>
                 <span className={styles.previewPrices}>
-                  {formatPrice(product.sellingPrice)}
+                  {formatPrice(product.cashPrice)}
                   <span aria-hidden="true"> → </span>
                   <span className="visually-hidden"> passa para </span>
                   <strong>
                     {formatPrice(
                       adjustPriceByPercent(
-                        product.sellingPrice,
+                        product.cashPrice,
                         percent,
                         direction,
                       ),

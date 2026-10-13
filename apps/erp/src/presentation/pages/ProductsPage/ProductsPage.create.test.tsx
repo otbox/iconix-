@@ -47,7 +47,8 @@ function product(name: string, day: number): Product {
     id: `id-${name}`,
     name,
     category: 'Alimentos',
-    sellingPrice: 1990,
+    cashPrice: 1990,
+    cardPrice: 2190,
     costPrice: 0,
     description: null,
     imageUrl: `https://fotos.example/${day}.jpg`,
@@ -65,7 +66,8 @@ async function fillAndSave(
 ) {
   await user.type(screen.getByLabelText(/Nome/), name);
   await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
-  await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+  await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+  await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
   await user.upload(
     container.querySelector<HTMLInputElement>(
       'input[type="file"]:not([capture])',
@@ -89,7 +91,8 @@ describe('ProductsPage — cadastro', () => {
     await user.click(newProduct);
     await user.type(screen.getByLabelText(/Nome/), 'Café');
     await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
-    await user.type(screen.getByLabelText(/Preço de venda/), '19,90');
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
     await user.upload(
       container.querySelector<HTMLInputElement>(
         'input[type="file"]:not([capture])',

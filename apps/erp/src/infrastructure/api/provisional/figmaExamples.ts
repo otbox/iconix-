@@ -12,7 +12,7 @@
 // - o mesmo produto aparece com EANs diferentes nas duas telas; ficam os da
 //   tela de Estoque, que também aparecem no painel Nova Entrada;
 // - os nomes que mudam entre as telas viram apelidos (`names`);
-// - o preço de venda é sempre o real: o exemplo guarda só o preço "de".
+// - o preço à vista é sempre o real: o exemplo guarda só o preço "de".
 import { toComparableText } from '../../../domain/text/comparableText.js';
 import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
 import type {
@@ -37,7 +37,7 @@ export interface FigmaExample {
   /** Preços anteriores, do mais antigo ao mais novo; o atual é o real. */
   priceHistory: Array<{
     date: ExampleDate;
-    sellingPrice: number;
+    cashPrice: number;
     costPrice: number;
   }>;
 }
@@ -71,12 +71,12 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     priceHistory: [
       {
         date: { daysAgo: 120, time: '09:00' },
-        sellingPrice: 1390,
+        cashPrice: 1390,
         costPrice: 750,
       },
       {
         date: { daysAgo: 60, time: '09:00' },
-        sellingPrice: 1490,
+        cashPrice: 1490,
         costPrice: 790,
       },
     ],
@@ -108,12 +108,12 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     priceHistory: [
       {
         date: { daysAgo: 120, time: '09:00' },
-        sellingPrice: 11990,
+        cashPrice: 11990,
         costPrice: 6200,
       },
       {
         date: { daysAgo: 60, time: '09:00' },
-        sellingPrice: 12490,
+        cashPrice: 12490,
         costPrice: 6500,
       },
     ],
@@ -145,12 +145,12 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     priceHistory: [
       {
         date: { daysAgo: 90, time: '09:00' },
-        sellingPrice: 2990,
+        cashPrice: 2990,
         costPrice: 1690,
       },
       {
         date: { daysAgo: 45, time: '09:00' },
-        sellingPrice: 3150,
+        cashPrice: 3150,
         costPrice: 1780,
       },
     ],
@@ -162,7 +162,7 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       variant: '10W RMS IPX5',
       sku: 'EL-890',
       barcode: '7893322119011',
-      // Promoção: de R$ 119,90 pelo preço de venda real (R$ 99,90 no Figma).
+      // Promoção: de R$ 119,90 pelo preço à vista real (R$ 99,90 no Figma).
       originalPrice: 11990,
       isBestSeller: false,
     },
@@ -183,12 +183,12 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     priceHistory: [
       {
         date: { daysAgo: 90, time: '09:00' },
-        sellingPrice: 12990,
+        cashPrice: 12990,
         costPrice: 5500,
       },
       {
         date: { daysAgo: 30, time: '09:00' },
-        sellingPrice: 11990,
+        cashPrice: 11990,
         costPrice: 5500,
       },
     ],
@@ -220,7 +220,7 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     priceHistory: [
       {
         date: { daysAgo: 90, time: '09:00' },
-        sellingPrice: 2290,
+        cashPrice: 2290,
         costPrice: 1020,
       },
     ],
@@ -252,12 +252,12 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     priceHistory: [
       {
         date: { daysAgo: 180, time: '09:00' },
-        sellingPrice: 7990,
+        cashPrice: 7990,
         costPrice: 3800,
       },
       {
         date: { daysAgo: 90, time: '09:00' },
-        sellingPrice: 8490,
+        cashPrice: 8490,
         costPrice: 4000,
       },
     ],

@@ -23,7 +23,8 @@ function makeProduct(overrides: Partial<Product>): Product {
     id: 'produto',
     name: 'Produto',
     category: 'Outros',
-    sellingPrice: 1000,
+    cashPrice: 1000,
+    cardPrice: 1100,
     costPrice: 500,
     description: null,
     imageUrl: 'http://localhost:9000/foto.jpg',
@@ -39,7 +40,8 @@ const PILHA = makeProduct({
   id: 'pilha',
   name: 'Pilha AA Alcalina 4un',
   category: 'Eletrônicos',
-  sellingPrice: 1590,
+  cashPrice: 1590,
+  cardPrice: 1749,
   costPrice: 820,
 });
 // Exemplo do Figma com a última entrada "Hoje, 07:45".

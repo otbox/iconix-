@@ -55,8 +55,8 @@ import { useProductDeletion } from './useProductDeletion.js';
 
 const PAGE_SIZE = 6;
 // Linhas da tabela: caixa, produto, SKU/EAN, categoria, estoque, custo,
-// venda, status e ações.
-const COLUMN_COUNT = 9;
+// Pix/dinheiro, cartão, status e ações.
+const COLUMN_COUNT = 10;
 // Um EAN tem de 8 a 14 dígitos: só uma busca assim destaca o produto.
 const BARCODE_SEARCH = /^\d{8,14}$/;
 
@@ -81,7 +81,7 @@ function toLabel({ product, extras }: ProductListItem): ProductLabel {
   return {
     id: product.id,
     name: product.name,
-    sellingPrice: product.sellingPrice,
+    cashPrice: product.cashPrice,
     sku: extras.sku,
     barcode: extras.barcode,
   };
@@ -91,7 +91,7 @@ function toBulkPriceProduct({ product }: ProductListItem): BulkPriceProduct {
   return {
     id: product.id,
     name: product.name,
-    sellingPrice: product.sellingPrice,
+    cashPrice: product.cashPrice,
   };
 }
 
@@ -459,7 +459,8 @@ export function ProductsPage() {
               <th>Categoria</th>
               <th className={styles.center}>Estoque</th>
               <th className={styles.end}>P. Custo</th>
-              <th className={styles.end}>Preço de Venda</th>
+              <th className={styles.end}>Pix/Dinheiro</th>
+              <th className={styles.end}>Cartão</th>
               <th className={styles.center}>Status</th>
               <th className={styles.end}>Ações</th>
             </tr>

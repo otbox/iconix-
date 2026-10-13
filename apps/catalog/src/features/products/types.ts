@@ -4,8 +4,10 @@ export type CatalogProduct = {
   id: string;
   name: string;
   category: string;
-  /** Preço de venda em centavos (ex.: 4990 = R$ 49,90). */
-  sellingPrice: number;
+  /** Preço à vista (Pix/dinheiro) em centavos (ex.: 4990 = R$ 49,90). */
+  cashPrice: number;
+  /** Preço no cartão em centavos, sempre exibido com menos destaque. */
+  cardPrice: number;
   description: string | null;
   // O backend hoje exige foto no cadastro, mas a US-05 prevê produtos sem
   // foto; tratar como opcional evita quebrar a vitrine quando isso mudar.

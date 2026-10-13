@@ -8,7 +8,8 @@ import { formatCentsForInput } from './priceInput.js';
 export interface ProductFormText {
   name: string;
   category: string;
-  sellingPrice: string;
+  cashPrice: string;
+  cardPrice: string;
   costPrice: string;
   description: string;
   isActiveInCatalog: boolean;
@@ -24,7 +25,8 @@ export function toProductFormText(product?: Product): ProductFormText {
     return {
       name: '',
       category: '',
-      sellingPrice: '',
+      cashPrice: '',
+      cardPrice: '',
       costPrice: '',
       description: '',
       isActiveInCatalog: true,
@@ -33,7 +35,8 @@ export function toProductFormText(product?: Product): ProductFormText {
   return {
     name: product.name,
     category: product.category,
-    sellingPrice: formatCentsForInput(product.sellingPrice),
+    cashPrice: formatCentsForInput(product.cashPrice),
+    cardPrice: formatCentsForInput(product.cardPrice),
     costPrice: product.costPrice ? formatCentsForInput(product.costPrice) : '',
     description: product.description ?? '',
     isActiveInCatalog: product.isActiveInCatalog,
@@ -44,7 +47,8 @@ export function toProductFormText(product?: Product): ProductFormText {
 export interface EditedProduct {
   name: string;
   category: string;
-  sellingPrice: number; // centavos
+  cashPrice: number; // centavos; preço à vista (Pix/dinheiro)
+  cardPrice: number; // centavos; preço no cartão
   costPrice: number; // centavos; vazio no formulário é zero
   description: string;
   isActiveInCatalog: boolean;
@@ -64,8 +68,10 @@ export function buildProductChanges(
   const changes: UpdateProductPayload = {};
   if (edited.name !== product.name) changes.name = edited.name;
   if (edited.category !== product.category) changes.category = edited.category;
-  if (edited.sellingPrice !== product.sellingPrice)
-    changes.sellingPrice = edited.sellingPrice;
+  if (edited.cashPrice !== product.cashPrice)
+    changes.cashPrice = edited.cashPrice;
+  if (edited.cardPrice !== product.cardPrice)
+    changes.cardPrice = edited.cardPrice;
   if (edited.costPrice !== product.costPrice)
     changes.costPrice = edited.costPrice;
   // Descrição apagada vai como texto vazio, para o backend apagá-la também.

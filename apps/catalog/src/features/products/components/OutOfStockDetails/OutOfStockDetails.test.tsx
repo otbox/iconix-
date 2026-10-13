@@ -17,7 +17,8 @@ const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'Casaco de Lã',
   category: 'Vestuário',
-  sellingPrice: 8990,
+  cashPrice: 8990,
+  cardPrice: 9889,
   description: 'Casaco de lã batida, forrado.',
   imageUrl: 'https://cdn.test/casaco.jpg',
 };
@@ -31,7 +32,8 @@ function createProduct(
     id: `00000000-0000-4000-8000-00000000000${id}`,
     name,
     category,
-    sellingPrice: 10900,
+    cashPrice: 10900,
+    cardPrice: 11990,
     description: null,
     imageUrl: null,
   };
