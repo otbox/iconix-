@@ -6,10 +6,6 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  PRODUCT_CATEGORIES,
-  type ProductCategory,
-} from '../../common/constants/product-categories.constant.js';
 
 @Entity('products')
 export class Product {
@@ -21,9 +17,9 @@ export class Product {
   @Column({ length: 150 })
   name!: string;
 
-  @ApiProperty({ enum: PRODUCT_CATEGORIES })
+  @ApiProperty({ maxLength: 100 })
   @Column({ type: 'varchar', length: 100 })
-  category!: ProductCategory;
+  category!: string;
 
   // Armazenado em centavos (ex: 1990 = R$19,90) pra evitar imprecisão de ponto flutuante.
   @ApiProperty({

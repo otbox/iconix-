@@ -129,9 +129,7 @@ Os diálogos que o Figma não desenha (reajuste em lote e histórico de preço) 
 
 O campo Categoria do formulário carrega a lista de `GET /api/v1/categories`, em ordem alfabética. A última opção, "+ Nova categoria", abre um campo para o nome: "Criar categoria" (ou Enter) cria pela API (`POST /api/v1/categories`) e já deixa a categoria selecionada; Esc ou "Cancelar" desiste só da categoria nova. Antes de criar, o formulário confere se o nome já existe com outra grafia, ignorando acentos, maiúsculas e espaços ("Tenis" = "Tênis"), e sugere a existente.
 
-Contrato esperado da task #92 ("[Back] Cadastro de categorias no backend"): `GET` devolve `[{ "id": "...", "name": "Tênis" }]`; `POST` recebe `{ "name": "Tênis" }` em JSON e devolve `{ "id", "name" }` com 201, ou 409 quando o nome já existe com outra grafia. O produto continua levando o nome da categoria no campo `category`.
-
-**Provisório até a #92:** o backend ainda não tem essas rotas. Enquanto elas respondem 404, `src/infrastructure/api/categoryApi.ts` usa a lista fixa que o cadastro de produto aceita hoje (a mesma de `apps/backend/src/common/constants/product-categories.constant.ts`) e guarda as categorias criadas só no navegador (`localStorage`). O backend recusa um produto com uma categoria criada assim: o formulário avisa que a categoria ainda não está disponível no servidor e pede outra da lista, sem perder o que foi preenchido. Quando a #92 entrar, o 404 deixa de acontecer, as categorias guardadas no navegador deixam de aparecer e o trecho provisório do adaptador pode ser apagado.
+Contrato: `GET` devolve `[{ "id": "...", "name": "Tênis" }]`; `POST` recebe `{ "name": "Tênis" }` em JSON e devolve `{ "id", "name" }` com 201, ou 409 quando o nome já existe com outra grafia. O produto continua levando o nome da categoria no campo `category`.
 
 ## Dados provisórios
 

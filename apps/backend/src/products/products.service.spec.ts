@@ -2,6 +2,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Test } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CategoriesService } from '../categories/categories.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { Product } from './entities/product.entity.js';
 import { ProductsService } from './products.service.js';
@@ -39,6 +40,9 @@ describe('ProductsService', () => {
     uploadFile: ReturnType<typeof vi.fn>;
     deleteFile: ReturnType<typeof vi.fn>;
   };
+  let categoriesService: {
+    resolveName: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     repository = {
@@ -55,12 +59,18 @@ describe('ProductsService', () => {
       })),
       deleteFile: vi.fn(async () => undefined),
     };
+    categoriesService = {
+      resolveName: vi.fn(async (name: string) =>
+        name.trim().toLowerCase() === 'bebidas' ? 'Bebidas' : undefined,
+      ),
+    };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         ProductsService,
         { provide: getRepositoryToken(Product), useValue: repository },
         { provide: StorageService, useValue: storageService },
+        { provide: CategoriesService, useValue: categoriesService },
       ],
     }).compile();
 

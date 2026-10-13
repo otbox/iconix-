@@ -25,7 +25,6 @@ import {
   ApiTags,
   ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger';
-import { PRODUCT_CATEGORIES } from '../common/constants/product-categories.constant.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { Product } from './entities/product.entity.js';
@@ -47,10 +46,7 @@ export class ProductsController {
       required: ['name', 'category', 'sellingPrice', 'image'],
       properties: {
         name: { type: 'string', maxLength: 150 },
-        category: {
-          type: 'string',
-          enum: PRODUCT_CATEGORIES as unknown as string[],
-        },
+        category: { type: 'string', maxLength: 100 },
         sellingPrice: {
           type: 'integer',
           description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
@@ -113,10 +109,7 @@ export class ProductsController {
       type: 'object',
       properties: {
         name: { type: 'string', maxLength: 150 },
-        category: {
-          type: 'string',
-          enum: PRODUCT_CATEGORIES as unknown as string[],
-        },
+        category: { type: 'string', maxLength: 100 },
         sellingPrice: {
           type: 'integer',
           description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
