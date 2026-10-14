@@ -35,17 +35,30 @@ As chamadas têm 5 s de tempo limite: com o backend lento ou fora do ar, o caixa
 1. **Busca (F2)**: digite o nome, o SKU (com ou sem `#`) ou o EAN. Não diferencia acentos. Enter ou clique adiciona o produto destacado; as setas mudam o destaque.
 2. **Leitor de código de barras**: o leitor "digita" o EAN e aperta Enter na busca, então o produto entra direto na sacola. Se o código não existir, a busca avisa e o texto fica selecionado: a próxima leitura substitui o código errado em vez de se juntar a ele. Como o leitor digita onde estiver o foco, depois de um clique de mouse na sacola ou nas ações (− e +, lixeira, linha, Cancelar Item, Finalizar Venda) e ao voltar de outra página do menu, o foco volta para a busca; assim o Enter do leitor não aperta de novo o botão clicado. Pelo teclado (Tab), o foco fica onde a pessoa deixou.
 3. **Sacola**: passar o mesmo produto de novo soma a quantidade. − e + mudam a quantidade (− na última unidade tira a linha) e a lixeira remove. O item que acabou de entrar, ou a linha clicada, fica selecionado. O resumo mostra "N itens na sacola (M unidades)" e o subtotal.
-4. **Pagamento (F4 "Finalizar Venda")**: só Dinheiro, como no Figma. É o **checkout rápido**: o valor recebido já abre preenchido com o total e selecionado, então o Enter confirma em dinheiro exato. Digitar outro valor substitui o preenchido e mostra o troco. Enquanto o operador não mexe no recebido, ele acompanha o total, inclusive quando entra um desconto em R$. Total = subtotal − desconto; troco = recebido − total. "Confirmar Venda" fica bloqueado enquanto o recebido não cobre o total, e a tela mostra quanto falta.
-5. **Gravação**: a venda vai, ao mesmo tempo, para `POST /sales` na API local e para `POST /api/v1/sales` no backend principal (veja [Gravação da venda](#gravação-da-venda)). Se a API local não responder (ou recusar), a venda fica guardada no navegador e a tela avisa. Se o backend não aceitar, a venda fica pendente no terminal.
-6. **Venda registrada**: "Venda #OFF-NNNN Registrada com Sucesso!", com o comprovante digital (data, operador, pagamento, subtotal, desconto, "Enviada" ou "Pendente de Envio", total pago e troco), os itens registrados e a barra "Caixa Livre". Os avisos de estoque do backend aparecem logo abaixo do título ("Estoque ficou negativo: Pilha AA (−1 un.)"), sem bloquear: o Enter já começa a próxima venda.
-7. **Imprimir (F8)** usa `window.print()` com uma folha que mostra só o cupom não fiscal. **Enviar por WhatsApp** abre o WhatsApp com o texto do cupom (sem número: o WhatsApp pede a conversa).
-8. **ENTER ou F2** começam uma venda nova, com a sacola vazia e a busca pronta.
+4. **Estoque**: a busca e cada linha mostram o estoque do backend ("3 un. em estoque", "Sem estoque"). Ao adicionar (busca, Enter, leitor) e no + da linha, o caixa confere o que já está na sacola mais a unidade que entra e segue a regra de `src/domain/sale/stockRule.ts` (veja [Regra do item sem estoque](#regra-do-item-sem-estoque)). Sem o backend (produtos de exemplo, ou o backend caiu depois de carregar), o estoque aparece "Estoque não conferido" e a venda segue (ADR-05). Depois de cada venda, o caixa busca os produtos de novo: a venda seguinte já mostra o estoque sem as unidades da anterior.
+5. **Pagamento (F4 "Finalizar Venda")**: só Dinheiro, como no Figma. É o **checkout rápido**: o valor recebido já abre preenchido com o total e selecionado, então o Enter confirma em dinheiro exato. Digitar outro valor substitui o preenchido e mostra o troco. Enquanto o operador não mexe no recebido, ele acompanha o total, inclusive quando entra um desconto em R$. Total = subtotal − desconto; troco = recebido − total. "Confirmar Venda" fica bloqueado enquanto o recebido não cobre o total, e a tela mostra quanto falta.
+6. **Gravação**: a venda vai, ao mesmo tempo, para `POST /sales` na API local e para `POST /api/v1/sales` no backend principal (veja [Gravação da venda](#gravação-da-venda)). Se a API local não responder (ou recusar), a venda fica guardada no navegador e a tela avisa. Se o backend não aceitar, a venda fica pendente no terminal.
+7. **Venda registrada**: "Venda #OFF-NNNN Registrada com Sucesso!", com o comprovante digital (data, operador, pagamento, subtotal, desconto, "Enviada" ou "Pendente de Envio", total pago e troco), os itens registrados e a barra "Caixa Livre". Os avisos de estoque do backend aparecem logo abaixo do título ("Estoque ficou negativo: Pilha AA (−1 un.)"), sem bloquear: o Enter já começa a próxima venda.
+8. **Imprimir (F8)** usa `window.print()` com uma folha que mostra só o cupom não fiscal. **Enviar por WhatsApp** abre o WhatsApp com o texto do cupom (sem número: o WhatsApp pede a conversa).
+9. **ENTER ou F2** começam uma venda nova, com a sacola vazia e a busca pronta.
 
 O topo mostra "N pendente": as vendas que o backend principal ainda não aceitou, guardadas no terminal. Com alguma pendente, aparece o botão **Reenviar pendentes** (só o ícone de nuvem na janela do Tauri). Ele manda as pendentes da mais antiga para a mais nova; as aceitas saem da lista, as recusadas ficam (com o motivo) e, com o backend fora do ar, o reenvio para na primeira. As vendas com produto de exemplo não vão ao backend, que não conhece esses produtos: saem da lista e ficam só no caixa. O resultado aparece numa faixa acima do conteúdo ("1 venda enviada ao sistema central.", "Sistema central fora do ar: 1 venda continua pendente.", "OFF-0001 fica só no caixa: venda com produto de exemplo, que o sistema central não conhece.") e some na próxima venda ou no ✕.
 
 Venda só pelo teclado: **F2** busca, **Enter** adiciona, **F4** paga, **Enter** confirma (dinheiro exato) e **Enter** ou **F2** começam a próxima.
 
 A tela foi conferida a partir de 360 px de largura. Na janela do Tauri (800 x 600), o topo mostra a loja, o aviso da API local e o operador só com ícone (o texto aparece ao passar o mouse). Abaixo de 768 px, o menu lateral vira uma faixa no topo, sem o terminal e os ATALHOS RÁPIDOS, e os atalhos F2 e F4 do topo saem (o celular não tem teclas F). Até 1100 px, na venda registrada, "Imprimir Não-Fiscal (F8)" e "Enviar por WhatsApp" descem para baixo do título.
+
+### Regra do item sem estoque
+
+A regra fica num ponto só, a constante `STOCK_RULE_MODE` de `src/domain/sale/stockRule.ts`, e vale para a busca, o Enter, o leitor e o + da linha:
+
+| Modo | Quando a sacola passa do estoque |
+| --- | --- |
+| `warn` (avisar, **padrão**) | O item entra; a linha mostra o aviso ("Só 1 un. em estoque", "Sem estoque") e a mensagem abaixo da busca diz "Atenção: … O item entrou na sacola." |
+| `block` (bloquear) | O item não entra; a mensagem diz "Item não adicionado: …" e o foco volta para a busca, pronta para a próxima leitura |
+| `allow` (permitir) | O item entra sem aviso, como antes |
+
+O estoque desconhecido ("Estoque não conferido") não segura a venda em nenhum modo. A mensagem fica na área `role="status"` abaixo da busca, lida pelo leitor de tela.
 
 ### Atalhos
 
@@ -120,6 +133,7 @@ Tudo o que é provisório está marcado com o comentário `PROVISÓRIO` no códi
 | SKU, EAN e detalhe dos produtos do backend: o produto com o nome de um dos 6 do Figma (sem diferença de acento, maiúscula ou espaço) usa os do exemplo; os outros ganham o SKU gerado pela categoria (mesma regra do ERP e do catálogo), ficam sem EAN e mostram a categoria | `src/infrastructure/api/provisional/productCodes.ts` | Campos `sku`, `barcode` e marca/variação no produto do backend. `sku` e `barcode` já valem no lugar do provisório assim que o backend mandar |
 | Loja, terminal, turno, caixa aberto, operador e matrícula | `src/infrastructure/api/terminalSession.ts`, lido pelo hook `useTerminalSession` (as telas recebem a sessão por props) | Login do operador e sessão de caixa (ex.: `GET /api/v1/me` e `GET /api/v1/cash-sessions/current`) |
 | Número OFF-NNNN, forma de pagamento, recebido, troco, desconto e operador da venda | `src/infrastructure/api/salesApi.ts` (guardados no navegador, pelo id da venda) | Campos `number`, `paymentMethod`, `receivedAmount`, `changeAmount`, `discount` e `operatorId` na venda da `pdv-local-api` |
+| Produtos sem o backend depois de carregar: se a recarga depois da venda falha, o caixa continua com os produtos reais já carregados (os ids que o backend conhece), com o estoque "não conferido" | `src/application/sale/useProducts.ts` | Produtos e último estoque da cópia local do catálogo na `pdv-local-api` (task [Back] #171) |
 | Sincronização pelo navegador | O caixa manda a venda ao backend e guarda as pendentes no `localStorage` (`pdv.pendingSales`) | A `pdv-local-api` sincronizar as vendas com o backend (e marcar o `synced`); aí o caixa só grava nela |
 
 Decisões que valem confirmar com o PO:
@@ -128,6 +142,7 @@ Decisões que valem confirmar com o PO:
 - Só "Dinheiro" como forma de pagamento, que é o que o Figma mostra. Pix e cartão ficam para depois.
 - A venda em andamento e o pagamento não têm frame no Figma: foram montados com as peças do próprio frame e do painel de componentes.
 - Os EANs são os da tela Gestão & Estoque do Figma, os mesmos do ERP (a tela Produtos & Preços mostra outros).
+- A regra do item sem estoque (bloquear, avisar ou permitir) está como **avisar** até a decisão do PO: para trocar, mude `STOCK_RULE_MODE` em `src/domain/sale/stockRule.ts`. Se for bloquear, a trava no `POST /api/v1/sales` do backend é a #49.
 
 ## Fora desta versão
 
@@ -157,4 +172,4 @@ pnpm --filter pdv lint
 pnpm --filter pdv build
 ```
 
-Os testes cobrem as contas da sacola e do pagamento (o caso do Figma: 351,50 − 21,50 = 330,00; com 350,00 recebidos, troco de 20,00), a busca, os produtos do backend (e os de exemplo sem ele), a gravação (com a API local no ar e fora do ar), o envio ao backend (corpo, avisos de estoque, pendente sem resposta ou recusada), o reenvio das pendentes (inclusive a venda com produto de exemplo, que sai da lista), o checkout rápido (recebido preenchido, Enter confirma, outro valor calcula o troco) e o fluxo principal na tela, com a API local e o backend simulados.
+Os testes cobrem as contas da sacola e do pagamento (o caso do Figma: 351,50 − 21,50 = 330,00; com 350,00 recebidos, troco de 20,00), a busca, os produtos do backend (e os de exemplo sem ele), a regra do item sem estoque nos três modos (busca, leitor e +, estoque não conferido, recarga depois da venda), a gravação (com a API local no ar e fora do ar), o envio ao backend (corpo, avisos de estoque, pendente sem resposta ou recusada), o reenvio das pendentes (inclusive a venda com produto de exemplo, que sai da lista), o checkout rápido (recebido preenchido, Enter confirma, outro valor calcula o troco) e o fluxo principal na tela, com a API local e o backend simulados.
