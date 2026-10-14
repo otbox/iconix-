@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   mockBackend,
@@ -93,6 +93,34 @@ describe('Estoque no celular', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     expect(
       within(list).getByRole('heading', { name: 'Pilha AA Alcalina 4un' }),
+    ).toBeInTheDocument();
+  });
+
+  it('"Alterar mínimo" do ⋮ do cartão muda a situação do cartão na hora (#184)', async () => {
+    const { user } = renderApp();
+    const list = await screen.findByRole('list', { name: 'Estoque' });
+    const cafe = getCard(list, 'Café Especial Moído 500g');
+    expect(within(cafe).queryByText('Crítico')).not.toBeInTheDocument();
+
+    await user.click(
+      within(cafe).getByRole('button', {
+        name: 'Mais ações de Café Especial Moído 500g',
+      }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Alterar mínimo' }));
+    const dialog = screen.getByRole('dialog', { name: 'Alterar mínimo' });
+    const field = within(dialog).getByLabelText('Mínimo (un)');
+    await user.clear(field);
+    await user.type(field, '50{Enter}');
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(
+      within(getCard(list, 'Café Especial Moído 500g')).getByText('Crítico'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Críticos (2)' }),
     ).toBeInTheDocument();
   });
 });

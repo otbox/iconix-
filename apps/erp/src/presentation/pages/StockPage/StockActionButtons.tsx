@@ -53,6 +53,7 @@ export function StockActionButtons({
         productName={name}
         onEdit={() => actions.onEdit(row)}
         onShowMovements={() => actions.onShowMovements(row)}
+        onChangeMinStock={() => actions.onChangeMinStock(row)}
       />
     </div>
   );
