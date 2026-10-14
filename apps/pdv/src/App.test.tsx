@@ -716,6 +716,11 @@ describe('Caixa PDV', () => {
 describe('Estoque na sacola', () => {
   const PILHA_1_UN = { ...BACKEND_PILHA, stockQuantity: 1 };
 
+  /** O aviso dentro da área role="status" do caixa (null se não estiver lá). */
+  function notice(text: string) {
+    return screen.getByText(text).closest('[role="status"]');
+  }
+
   async function finishSale(user: User) {
     await user.keyboard('{F4}');
     await user.keyboard('{Enter}');
@@ -757,10 +762,10 @@ describe('Estoque na sacola', () => {
     await scan(user, '7891033481023');
 
     expect(
-      screen.getByText(
+      notice(
         'Atenção: Pilha AA Alcalina 4un tem só 1 un. em estoque. O item entrou na sacola.',
       ),
-    ).toHaveAttribute('role', 'status');
+    ).toBeInTheDocument();
     const line = within(cartList()).getByRole('listitem');
     expect(within(line).getByText('2x R$ 16,90')).toBeInTheDocument();
     expect(line).toHaveTextContent('Aviso: Só 1 un. em estoque');
@@ -783,10 +788,10 @@ describe('Estoque na sacola', () => {
     await user.click(increase);
 
     expect(
-      screen.getByText(
+      notice(
         'Item não adicionado: Pilha AA Alcalina 4un tem só 1 un. em estoque.',
       ),
-    ).toHaveAttribute('role', 'status');
+    ).toBeInTheDocument();
     expect(within(cartList()).getByText('1x R$ 16,90')).toBeInTheDocument();
     expect(searchBox()).toHaveFocus();
 
@@ -830,6 +835,53 @@ describe('Estoque na sacola', () => {
     expect(line).toHaveTextContent('Mouse Pad Ergonômico');
     expect(line).toHaveTextContent('5 un. em estoque');
     expect(screen.queryByText(/Item não adicionado/)).not.toBeInTheDocument();
+  });
+
+  it('bloquear: cada leitura recusada do mesmo item é anunciada de novo', async () => {
+    stockRule.mode = 'block';
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [BACKEND_PILHA],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+    const message =
+      'Item não adicionado: Pilha AA Alcalina 4un está sem estoque.';
+
+    await scan(user, '7891033481023');
+    const first = screen.getByText(message);
+
+    await scan(user, '7891033481023');
+
+    // Mesmo texto, nó novo: o leitor de tela anuncia a segunda recusa.
+    const second = screen.getByText(message);
+    expect(second).not.toBe(first);
+    expect(first).not.toBeInTheDocument();
+    expect(notice(message)).toBeInTheDocument();
+    expect(searchBox()).toHaveFocus();
+  });
+
+  it('avisar: a partir da 3ª unidade sem estoque, cada "+" é anunciado de novo', async () => {
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [PILHA_1_UN],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+    const message =
+      'Atenção: Pilha AA Alcalina 4un tem só 1 un. em estoque. O item entrou na sacola.';
+    await scan(user, '7891033481023');
+    const increase = screen.getByRole('button', {
+      name: 'Aumentar quantidade de Pilha AA Alcalina 4un',
+    });
+
+    await user.click(increase);
+    const first = screen.getByText(message);
+    await user.click(increase);
+
+    expect(within(cartList()).getByText('3x R$ 16,90')).toBeInTheDocument();
+    expect(screen.getByText(message)).not.toBe(first);
+    expect(notice(message)).toBeInTheDocument();
   });
 
   it('avisar: com 0 un., o leitor coloca o item com aviso e a leitura seguinte funciona', async () => {
