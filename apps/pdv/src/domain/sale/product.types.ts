@@ -10,4 +10,9 @@ export type PdvProduct = {
   /** Marca ou variação mostrada depois do SKU (ex.: "Tam: M • Cor: Areia"). */
   detail: string;
   priceInCents: number;
+  /**
+   * Unidades na loja quando os produtos foram carregados (o estoque do
+   * backend). null quando não conferido: produto de exemplo ou backend fora.
+   */
+  stockQuantity: number | null;
 };
