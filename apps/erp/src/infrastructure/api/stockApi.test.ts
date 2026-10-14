@@ -12,6 +12,7 @@ import {
   fetchStockSummary,
   fetchSuppliers,
   registerStockMovement,
+  updateStockMinimum,
 } from './stockApi.js';
 
 const STORAGE_KEY = 'iconix.erp.movimentacoesEstoqueProvisorias';
@@ -454,5 +455,140 @@ describe('navegador sem armazenamento', () => {
     );
     const [pilha] = await api.fetchStockItems();
     expect(pilha.currentStock).toBe(60);
+  });
+});
+
+describe('alterar o mínimo (#184)', () => {
+  const MINIMUMS_KEY = 'iconix.erp.minimosEstoqueProvisorios';
+
+  describe('provisório, enquanto o PATCH responde 404', () => {
+    it('a Pilha AA (4 un., mín. 20) com mínimo 3 sai do crítico e continua assim ao recarregar', async () => {
+      backendWithoutStock();
+
+      const updated = await updateStockMinimum('pilha', 3);
+
+      expect(updated).toMatchObject({
+        productId: 'pilha',
+        currentStock: 4,
+        minStock: 3,
+        idealStock: 60,
+      });
+      expect(getStockSituation(updated)).not.toBe('critical');
+      const [pilha] = await fetchStockItems();
+      expect(pilha.minStock).toBe(3);
+      expect(JSON.parse(localStorage.getItem(MINIMUMS_KEY) ?? '')).toEqual({
+        pilha: 3,
+      });
+    });
+
+    it('o produto fora do Figma com mínimo acima do estoque vira crítico, e o resumo conta ele', async () => {
+      backendWithoutStock();
+
+      await updateStockMinimum(CANETA.id, DEFAULT_STOCK.currentStock + 1);
+
+      const items = await fetchStockItems();
+      const caneta = items.find((item) => item.productId === CANETA.id);
+      expect(caneta?.minStock).toBe(DEFAULT_STOCK.currentStock + 1);
+      expect(getStockSituation(caneta!)).toBe('critical');
+      const summary = await fetchStockSummary(items);
+      // Pilha AA (exemplo crítico) e a Caneta.
+      expect(summary.critical).toBe(2);
+    });
+
+    it('a movimentação registrada depois mantém o mínimo alterado', async () => {
+      backendWithoutStock();
+      await updateStockMinimum('pilha', 70);
+
+      await expect(registerStockMovement(PILHA_ENTRY)).resolves.toMatchObject({
+        currentStock: 60,
+        minStock: 70,
+      });
+    });
+
+    it.each([-1, 2.5, Number.NaN])(
+      'recusa com 400 o mínimo %s, sem guardar nada',
+      async (minStock) => {
+        backendWithoutStock();
+
+        await expect(
+          updateStockMinimum('pilha', minStock),
+        ).rejects.toMatchObject({ status: 400 });
+        expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
+      },
+    );
+
+    it('recusa com 404 o mínimo de um produto que não existe', async () => {
+      backendWithoutStock();
+
+      await expect(updateStockMinimum('sumiu', 5)).rejects.toMatchObject({
+        status: 404,
+      });
+      expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
+    });
+
+    it('ignora o mínimo guardado estragado no navegador', async () => {
+      localStorage.setItem(
+        MINIMUMS_KEY,
+        JSON.stringify({ pilha: -4, [CANETA.id]: 'dez' }),
+      );
+      backendWithoutStock();
+
+      const [pilha, caneta] = await fetchStockItems();
+      expect(pilha.minStock).toBe(20);
+      expect(caneta.minStock).toBe(DEFAULT_STOCK.minStock);
+    });
+
+    it('a falta de conexão continua sendo erro e nada é guardado', async () => {
+      vi.spyOn(globalThis, 'fetch').mockRejectedValue(
+        new TypeError('Failed to fetch'),
+      );
+
+      await expect(updateStockMinimum('pilha', 5)).rejects.toBeInstanceOf(
+        TypeError,
+      );
+      expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
+    });
+  });
+
+  describe('com a rota no backend', () => {
+    it('grava pelo PATCH /api/v1/stock/:productId em JSON e não guarda nada no navegador', async () => {
+      const saved = {
+        productId: 'pilha',
+        currentStock: 4,
+        minStock: 3,
+        idealStock: 60,
+        unit: 'un',
+        locationId: null,
+        location: null,
+        sublocation: null,
+        lastEntry: null,
+      };
+      const fetchSpy = fakeBackend({
+        'PATCH /api/v1/stock/pilha': () => Response.json(saved),
+      });
+
+      await expect(updateStockMinimum('pilha', 3)).resolves.toEqual(saved);
+
+      const [, init] = fetchSpy.mock.calls[0];
+      expect(init?.headers).toEqual({ 'Content-Type': 'application/json' });
+      expect(JSON.parse(init?.body as string)).toEqual({ minStock: 3 });
+      expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
+    });
+
+    it('o 404 de produto não encontrado no PATCH continua sendo erro', async () => {
+      fakeBackend({
+        'GET /api/v1/products': () => Response.json([PILHA]),
+        'PATCH /api/v1/stock/pilha': () =>
+          Response.json(
+            { statusCode: 404, message: 'Produto não encontrado' },
+            { status: 404 },
+          ),
+      });
+
+      await expect(updateStockMinimum('pilha', 3)).rejects.toMatchObject({
+        status: 404,
+      });
+      expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
+    });
   });
 });
