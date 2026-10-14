@@ -1,7 +1,22 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App.js';
+import type { StockRuleMode } from './domain/sale/stockRule.js';
+
+// O modo da regra de estoque é uma constante (decisão do PO, padrão "avisar").
+// Aqui cada teste pode escolher outro modo.
+const stockRule = vi.hoisted(() => ({ mode: 'warn' as StockRuleMode }));
+vi.mock('./domain/sale/stockRule.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./domain/sale/stockRule.js')>()),
+  get STOCK_RULE_MODE() {
+    return stockRule.mode;
+  },
+}));
+
+afterEach(() => {
+  stockRule.mode = 'warn';
+});
 
 type StoredSale = {
   id: string;
@@ -30,12 +45,26 @@ const BACKEND_PILHA = {
   stockQuantity: 0,
 };
 
+// Outro produto do backend com nome do Figma, para a leitura seguinte.
+const BACKEND_MOUSE_PAD = {
+  id: '8d0c3f5e-6a1b-4c2d-9e3f-0a1b2c3d4e60',
+  name: 'Mouse Pad Ergonômico',
+  category: 'Acessórios',
+  sellingPrice: 2490,
+  imageUrl: 'https://cdn.exemplo/mouse-pad.png',
+  stockQuantity: 5,
+};
+
+type BackendProduct = typeof BACKEND_PILHA;
+
 type MockOptions = {
   /** pdv-local-api no ar. */
   online?: boolean;
   /** Backend principal no ar (pode mudar durante o teste). */
   backendOnline?: boolean;
   stockWarnings?: unknown[];
+  /** Produtos do GET /api/v1/products; o POST /api/v1/sales baixa o estoque. */
+  backendProducts?: BackendProduct[];
 };
 
 /**
@@ -47,17 +76,23 @@ function mockLocalApi({
   online = true,
   backendOnline = false,
   stockWarnings = [],
+  backendProducts = [BACKEND_PILHA],
 }: MockOptions = {}) {
   const sales: StoredSale[] = [];
   const backend = { online: backendOnline };
+  const products = backendProducts.map((product) => ({ ...product }));
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.startsWith('/backend/')) {
       if (!backend.online) throw new TypeError('Failed to fetch');
       if (url === '/backend/api/v1/products') {
-        return jsonResponse([BACKEND_PILHA]);
+        return jsonResponse(products.map((product) => ({ ...product })));
       }
       if (url === '/backend/api/v1/sales' && init?.method === 'POST') {
         const body = JSON.parse(init.body as string);
+        for (const item of body.items) {
+          const product = products.find(({ id }) => id === item.productId);
+          if (product) product.stockQuantity -= item.quantity;
+        }
         return jsonResponse({ id: body.id, stockWarnings }, 201);
       }
       return jsonResponse({ message: 'Not Found' }, 404);
@@ -80,6 +115,21 @@ function mockLocalApi({
   });
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock, sales, backend };
+}
+
+type FetchMock = ReturnType<typeof mockLocalApi>['fetchMock'];
+
+function productLoads(fetchMock: FetchMock) {
+  return fetchMock.mock.calls.filter(
+    ([url]) => url === '/backend/api/v1/products',
+  ).length;
+}
+
+/** Espera o caixa carregar os produtos do backend (a n-ésima vez). */
+async function waitForProducts(fetchMock: FetchMock, times = 1) {
+  await waitFor(() =>
+    expect(productLoads(fetchMock)).toBeGreaterThanOrEqual(times),
+  );
 }
 
 function renderApp() {
@@ -660,5 +710,233 @@ describe('Caixa PDV', () => {
     expect(searchBox()).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Caixa PDV' }));
     expect(searchBox()).toHaveFocus();
+  });
+});
+
+describe('Estoque na sacola', () => {
+  const PILHA_1_UN = { ...BACKEND_PILHA, stockQuantity: 1 };
+
+  async function finishSale(user: User) {
+    await user.keyboard('{F4}');
+    await user.keyboard('{Enter}');
+    await screen.findByRole('heading', { name: /Registrada com Sucesso/ });
+  }
+
+  it('mostra o estoque na busca e na linha', async () => {
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [{ ...BACKEND_PILHA, stockQuantity: 3 }],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+
+    await user.type(searchBox(), 'pilha');
+    expect(
+      screen.getByRole('option', { name: /Pilha AA Alcalina 4un/ }),
+    ).toHaveTextContent('3 un. em estoque');
+    await user.keyboard('{Enter}');
+
+    expect(within(cartList()).getByRole('listitem')).toHaveTextContent(
+      '3 un. em estoque',
+    );
+  });
+
+  it('avisar (padrão): com 1 un., a 2ª unidade entra com aviso na linha', async () => {
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [PILHA_1_UN],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+
+    await scan(user, '7891033481023');
+    expect(within(cartList()).getByRole('listitem')).toHaveTextContent(
+      '1 un. em estoque',
+    );
+
+    await scan(user, '7891033481023');
+
+    expect(
+      screen.getByText(
+        'Atenção: Pilha AA Alcalina 4un tem só 1 un. em estoque. O item entrou na sacola.',
+      ),
+    ).toHaveAttribute('role', 'status');
+    const line = within(cartList()).getByRole('listitem');
+    expect(within(line).getByText('2x R$ 16,90')).toBeInTheDocument();
+    expect(line).toHaveTextContent('Aviso: Só 1 un. em estoque');
+    expect(searchBox()).toHaveFocus();
+  });
+
+  it('bloquear: com 1 un., nem o "+" nem o leitor colocam a 2ª unidade', async () => {
+    stockRule.mode = 'block';
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [PILHA_1_UN],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+    await scan(user, '7891033481023');
+    const increase = screen.getByRole('button', {
+      name: 'Aumentar quantidade de Pilha AA Alcalina 4un',
+    });
+
+    await user.click(increase);
+
+    expect(
+      screen.getByText(
+        'Item não adicionado: Pilha AA Alcalina 4un tem só 1 un. em estoque.',
+      ),
+    ).toHaveAttribute('role', 'status');
+    expect(within(cartList()).getByText('1x R$ 16,90')).toBeInTheDocument();
+    expect(searchBox()).toHaveFocus();
+
+    // Pelo teclado, o foco também volta para a busca.
+    increase.focus();
+    await user.keyboard('{Enter}');
+    expect(searchBox()).toHaveFocus();
+
+    await scan(user, '7891033481023');
+    expect(within(cartList()).getByText('1x R$ 16,90')).toBeInTheDocument();
+    expect(
+      screen.getByText('1 item na sacola (1 unidade)'),
+    ).toBeInTheDocument();
+  });
+
+  it('bloquear: com 0 un., o leitor não coloca o item e a leitura seguinte funciona', async () => {
+    stockRule.mode = 'block';
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [BACKEND_PILHA, BACKEND_MOUSE_PAD],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+
+    await scan(user, '7891033481023');
+
+    expect(
+      screen.getByText(
+        'Item não adicionado: Pilha AA Alcalina 4un está sem estoque.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('list', { name: 'Itens na sacola' }),
+    ).not.toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+    expect(searchBox()).toHaveFocus();
+
+    await scan(user, '7896655443210');
+
+    const line = within(cartList()).getByRole('listitem');
+    expect(line).toHaveTextContent('Mouse Pad Ergonômico');
+    expect(line).toHaveTextContent('5 un. em estoque');
+    expect(screen.queryByText(/Item não adicionado/)).not.toBeInTheDocument();
+  });
+
+  it('avisar: com 0 un., o leitor coloca o item com aviso e a leitura seguinte funciona', async () => {
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [BACKEND_PILHA, BACKEND_MOUSE_PAD],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+
+    await scan(user, '7891033481023');
+    expect(
+      screen.getByText(
+        'Atenção: Pilha AA Alcalina 4un está sem estoque. O item entrou na sacola.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(cartList()).getByRole('listitem')).toHaveTextContent(
+      'Aviso: Sem estoque',
+    );
+
+    await scan(user, '7896655443210');
+    expect(
+      screen.getByText('2 itens na sacola (2 unidades)'),
+    ).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+  });
+
+  it('permitir: a 2ª unidade entra sem aviso, como antes', async () => {
+    stockRule.mode = 'allow';
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [PILHA_1_UN],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+
+    await scan(user, '7891033481023');
+    await scan(user, '7891033481023');
+
+    expect(within(cartList()).getByText('2x R$ 16,90')).toBeInTheDocument();
+    expect(screen.queryByText(/Atenção:/)).not.toBeInTheDocument();
+    expect(cartList()).not.toHaveTextContent('Aviso');
+  });
+
+  it('sem o backend, o estoque aparece "não conferido" e a venda segue', async () => {
+    // Nem no modo bloquear o estoque desconhecido segura a venda (ADR-05).
+    stockRule.mode = 'block';
+    mockLocalApi();
+    const { user } = renderApp();
+
+    await scan(user, '7891033481023');
+    await scan(user, '7891033481023');
+
+    const line = within(cartList()).getByRole('listitem');
+    expect(line).toHaveTextContent('Estoque não conferido');
+    expect(within(line).getByText('2x R$ 15,90')).toBeInTheDocument();
+
+    await finishSale(user);
+  });
+
+  it('a venda seguinte já mostra o estoque sem as unidades da anterior', async () => {
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [{ ...BACKEND_PILHA, stockQuantity: 3 }],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+    await scan(user, '7891033481023');
+    await scan(user, '7891033481023');
+    await finishSale(user);
+    await waitForProducts(fetchMock, 2);
+
+    await user.keyboard('{Enter}');
+    await user.type(searchBox(), 'pilha');
+
+    expect(
+      screen.getByRole('option', { name: /Pilha AA Alcalina 4un/ }),
+    ).toHaveTextContent('1 un. em estoque');
+    await user.keyboard('{Enter}');
+    expect(within(cartList()).getByRole('listitem')).toHaveTextContent(
+      '1 un. em estoque',
+    );
+  });
+
+  it('se o backend cai, a venda seguinte continua com os produtos reais e o estoque "não conferido"', async () => {
+    const { fetchMock, backend } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [{ ...BACKEND_PILHA, stockQuantity: 3 }],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+    await scan(user, '7891033481023');
+    backend.online = false;
+    await finishSale(user);
+    await waitForProducts(fetchMock, 2);
+
+    await user.keyboard('{Enter}');
+    await user.type(searchBox(), 'pilha');
+
+    // R$ 16,90 é o preço real: o caixa não voltou para o produto de exemplo.
+    const option = await screen.findByRole('option', {
+      name: /Estoque não conferido/,
+    });
+    expect(option).toHaveTextContent('R$ 16,90');
+    await user.keyboard('{Enter}');
+    const line = within(cartList()).getByRole('listitem');
+    expect(within(line).getByText('1x R$ 16,90')).toBeInTheDocument();
+    expect(line).toHaveTextContent('Estoque não conferido');
   });
 });
