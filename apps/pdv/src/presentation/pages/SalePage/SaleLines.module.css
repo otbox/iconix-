@@ -61,6 +61,22 @@
   white-space: nowrap;
 }
 
+.stock {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+/* Selo de aviso ("Badges & Chips" do Figma), como os avisos de estoque da
+   venda registrada. */
+.stockWarning {
+  align-self: flex-start;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-warning-container);
+  color: var(--color-on-surface);
+  font: var(--font-label-md);
+}
+
 .amounts {
   display: flex;
   flex-direction: column;

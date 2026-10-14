@@ -82,6 +82,11 @@
   font-family: var(--font-family-mono);
 }
 
+.optionStock {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
 .optionPrice {
   font: var(--font-label-lg);
   font-family: var(--font-family-mono);

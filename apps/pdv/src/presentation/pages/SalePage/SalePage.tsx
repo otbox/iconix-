@@ -17,6 +17,10 @@ import {
 } from '../../../domain/sale/cart.js';
 import type { PdvProduct } from '../../../domain/sale/product.types.js';
 import type { RegisteredSale } from '../../../domain/sale/sale.types.js';
+import {
+  describeStockCheck,
+  type StockCheck,
+} from '../../../domain/sale/stockRule.js';
 import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
 import { Button } from '../../components/Button/Button.js';
 import { IconArrowRight } from '../../components/icons.js';
@@ -66,7 +70,7 @@ export function SalePage({
   session,
   onSaleRegistered,
 }: SalePageProps) {
-  const products = useProducts();
+  const { products, reload: reloadProducts } = useProducts();
   const cart = useCart();
   const { register, saving, error: saveError, clearError } = useRegisterSale();
   const [stage, setStage] = useState<Stage>({ kind: 'cart' });
@@ -98,9 +102,20 @@ export function SalePage({
     focusSearch();
   }
 
+  /**
+   * Mostra o que a regra de estoque decidiu. Bloqueado, o item não entrou e o
+   * foco volta para a busca: a próxima leitura do leitor já funciona.
+   */
+  function showStockCheck(productName: string, check: StockCheck) {
+    setNotice(describeStockCheck(productName, check));
+    if (check.outcome === 'block') focusSearch();
+  }
+
   // Sem a linha, o botão com foco some: o foco volta para a busca.
   function changeQuantity(productId: string, quantity: number) {
-    cart.changeQuantity(productId, quantity);
+    const line = cart.lines.find((item) => item.product.id === productId);
+    const check = cart.changeQuantity(productId, quantity);
+    if (line && check) showStockCheck(line.product.name, check);
     if (quantity <= 0) focusSearch();
   }
 
@@ -125,8 +140,7 @@ export function SalePage({
   }, [stage]);
 
   function addProduct(product: PdvProduct) {
-    cart.addProduct(product);
-    setNotice(null);
+    showStockCheck(product.name, cart.addProduct(product));
   }
 
   function cancelItem(): boolean {
@@ -172,6 +186,8 @@ export function SalePage({
     if (!sale) return;
     cart.clear();
     setStage({ kind: 'success', sale });
+    // A próxima venda já mostra o estoque sem as unidades desta.
+    reloadProducts();
     onSaleRegistered();
   }
 
