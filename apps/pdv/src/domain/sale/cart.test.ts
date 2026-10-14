@@ -5,6 +5,7 @@ import {
   changeCartLineQuantity,
   describeBagCount,
   lineTotalInCents,
+  quantityInCart,
   removeCartLine,
   summarizeCart,
   type CartLine,
@@ -62,6 +63,13 @@ describe('sacola', () => {
 
     const removed = changeCartLineQuantity(lines, product('AC-304').id, 0);
     expect(removed.map((line) => line.product.sku)).not.toContain('AC-304');
+  });
+
+  it('conta as unidades do produto que já estão na sacola', () => {
+    const lines = figmaSale();
+
+    expect(quantityInCart(lines, product('EL-012').id)).toBe(2);
+    expect(quantityInCart(lines, product('AC-110').id)).toBe(0);
   });
 
   it('remove uma linha', () => {
