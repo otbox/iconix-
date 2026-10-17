@@ -112,6 +112,19 @@ chrome --headless=new --hide-scrollbars --window-size=1200,630 --screenshot="<re
 chrome --headless=new --hide-scrollbars --window-size=180,180 --screenshot="<repo>/apps/catalog/public/apple-touch-icon.png" "file:///<repo>/apps/catalog/brand-assets/apple-touch-icon.html"
 ```
 
+## QR Code da loja
+
+O QR Code do cartão impresso abre a vitrine do catálogo. Ele é gerado por `scripts/generate-store-qr.ts`, só quando o endereço muda (não faz parte do build):
+
+```sh
+pnpm --filter catalog qr:store                        # destino: VITE_PUBLIC_URL do .env
+pnpm --filter catalog qr:store https://linktr.ee/loja # outro destino, sem mudar código
+```
+
+- **Saída** em `apps/catalog/store-qr/` (fora do git): `qr-loja.svg` (vetorial, para a gráfica) e `qr-loja.png` (1200 px, para WhatsApp e Instagram). Preto sobre branco, margem de 4 módulos e correção de erro Q, para ler mesmo com o cartão um pouco gasto.
+- **Recusa** URL vazia, sem HTTPS ou desta máquina (`localhost`, `127.x`, mesma regra de `isLocalMachineUrl`): o comando para com a mensagem do problema e não gera arquivo.
+- Imprima só com o endereço definitivo: um cartão já impresso não muda de destino.
+
 ## Estrutura
 
 ```
