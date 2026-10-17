@@ -6,8 +6,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { CategoriesService } from '../categories/categories.service.js';
 import { StorageService } from '../storage/storage.service.js';
-import { normalizeCategory } from '../common/constants/product-categories.constant.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { Product } from './entities/product.entity.js';
@@ -24,6 +24,7 @@ export class ProductsService {
     @InjectRepository(Product)
     private readonly productsRepository: Repository<Product>,
     private readonly storageService: StorageService,
+    private readonly categoriesService: CategoriesService,
   ) {}
 
   async create(
@@ -34,7 +35,7 @@ export class ProductsService {
       throw new BadRequestException('image é obrigatória.');
     }
 
-    const category = normalizeCategory(dto.category);
+    const category = await this.categoriesService.resolveName(dto.category);
     if (!category) {
       throw new BadRequestException('category inválida.');
     }
@@ -96,7 +97,7 @@ export class ProductsService {
     }
 
     if (dto.category !== undefined) {
-      const category = normalizeCategory(dto.category);
+      const category = await this.categoriesService.resolveName(dto.category);
       if (!category) {
         throw new BadRequestException('category inválida.');
       }

@@ -1,8 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  PRODUCT_CATEGORIES,
-  type ProductCategory,
-} from '../../common/constants/product-categories.constant.js';
 import { Product } from '../entities/product.entity.js';
 
 // Formato de produto exposto pro catálogo público: sem campos internos de
@@ -15,8 +11,8 @@ export class CatalogProductDto {
   @ApiProperty({ maxLength: 150 })
   name!: string;
 
-  @ApiProperty({ enum: PRODUCT_CATEGORIES })
-  category!: ProductCategory;
+  @ApiProperty({ maxLength: 100 })
+  category!: string;
 
   @ApiProperty({
     description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
