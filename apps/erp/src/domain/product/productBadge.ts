@@ -15,19 +15,19 @@ export type ProductBadge =
 /**
  * Desconto da promoção em porcentagem inteira, calculado pelos preços:
  * de R$ 119,90 por R$ 99,90 dá 17% (o Figma escreve -15%, que não bate com
- * os preços). Null quando o preço "de" não é maior que o de venda.
+ * os preços). Null quando o preço "de" não é maior que o à vista.
  */
 export function getDiscountPercent(
   originalPrice: number | null,
-  sellingPrice: number,
+  cashPrice: number,
 ): number | null {
-  if (originalPrice === null || originalPrice <= sellingPrice) return null;
-  return Math.round(((originalPrice - sellingPrice) / originalPrice) * 100);
+  if (originalPrice === null || originalPrice <= cashPrice) return null;
+  return Math.round(((originalPrice - cashPrice) / originalPrice) * 100);
 }
 
 export interface ProductBadgeInput {
   isActiveInCatalog: boolean;
-  sellingPrice: number; // centavos
+  cashPrice: number; // centavos; preço à vista (Pix/dinheiro)
   extras: Pick<ProductExtras, 'originalPrice' | 'isBestSeller'>;
   /** Null quando o produto não tem estoque cadastrado. */
   stockSituation: StockSituation | null;
@@ -43,7 +43,7 @@ export function getProductBadge(input: ProductBadgeInput): ProductBadge {
 
   const discountPercent = getDiscountPercent(
     input.extras.originalPrice,
-    input.sellingPrice,
+    input.cashPrice,
   );
   if (discountPercent !== null) return { kind: 'promotion', discountPercent };
   if (input.extras.isBestSeller) return { kind: 'bestSeller' };

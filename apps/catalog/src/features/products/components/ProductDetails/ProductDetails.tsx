@@ -107,21 +107,23 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
 
             <div className={styles.priceRow}>
               <p className={styles.price}>
-                {formatPriceInCents(product.sellingPrice)}
+                {formatPriceInCents(product.cashPrice)}
               </p>
               {/* Dado provisório: o número de parcelas vem de storeInfo.ts. */}
               {installments > 1 && (
                 <p className={styles.installments}>
                   em até {installments}× de{' '}
                   {formatPriceInCents(
-                    getInstallmentPriceInCents(
-                      product.sellingPrice,
-                      installments,
-                    ),
+                    getInstallmentPriceInCents(product.cashPrice, installments),
                   )}
                 </p>
               )}
             </div>
+            {/* Preço do cartão sempre visível, com menos destaque que o
+                Pix/dinheiro. */}
+            <p className={styles.cardPrice}>
+              {formatPriceInCents(product.cardPrice)} no cartão
+            </p>
           </div>
 
           {/* A descrição é opcional no cadastro (US-01): sem ela, a caixa
@@ -168,7 +170,7 @@ function OnSaleProductLayout({
   extras,
   originalPriceInCents,
 }: OnSaleProductLayoutProps) {
-  const savingsInCents = originalPriceInCents - product.sellingPrice;
+  const savingsInCents = originalPriceInCents - product.cashPrice;
 
   return (
     <div className={styles.onSaleLayout}>
@@ -201,13 +203,18 @@ function OnSaleProductLayout({
                 </s>
                 <span className="visually-hidden"> por </span>
                 <span className={styles.price}>
-                  {formatPriceInCents(product.sellingPrice)}
+                  {formatPriceInCents(product.cashPrice)}
                 </span>
               </p>
               {/* Dado provisório: as formas de pagamento vêm de storeInfo.ts. */}
               <p className={styles.savings}>
                 Economia de {formatPriceInCents(savingsInCents)} • Pagamento via{' '}
                 {STORE_INFO.paymentMethods}
+              </p>
+              {/* Preço do cartão sempre visível, com menos destaque que o
+                  Pix/dinheiro. */}
+              <p className={styles.cardPrice}>
+                {formatPriceInCents(product.cardPrice)} no cartão
               </p>
             </div>
           </div>

@@ -66,7 +66,7 @@ export function ProductSuggestionCard({
           {product.name}
         </Link>
       </h3>
-      <p className={styles.price}>{formatPriceInCents(product.sellingPrice)}</p>
+      <p className={styles.price}>{formatPriceInCents(product.cashPrice)}</p>
     </article>
   );
 }

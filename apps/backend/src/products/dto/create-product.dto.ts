@@ -23,13 +23,23 @@ export class CreateProductDto {
   category!: string;
 
   @ApiProperty({
-    description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+    description:
+      'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
     example: 1990,
   })
   @Type(() => Number)
   @IsInt()
   @IsPositive()
-  sellingPrice!: number;
+  cashPrice!: number;
+
+  @ApiProperty({
+    description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+    example: 2090,
+  })
+  @Type(() => Number)
+  @IsInt()
+  @IsPositive()
+  cardPrice!: number;
 
   @ApiPropertyOptional({
     description: 'Preço de custo em centavos (ex: 990 = R$9,90)',

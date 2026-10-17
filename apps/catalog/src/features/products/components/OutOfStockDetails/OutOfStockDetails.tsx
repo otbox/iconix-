@@ -94,7 +94,7 @@ export function OutOfStockDetails({
               leitor de tela, que nem sempre avisa que o texto está riscado. */}
           <p className={styles.price}>
             <s className={styles.referencePrice}>
-              {formatPriceInCents(product.sellingPrice)}
+              {formatPriceInCents(product.cashPrice)}
             </s>
             <span className={styles.referenceNote}>(Valor de referência)</span>
           </p>

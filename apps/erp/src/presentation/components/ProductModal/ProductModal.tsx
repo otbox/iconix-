@@ -41,7 +41,8 @@ const FIELD_FOCUS_IDS: Record<ProductFormField, string> = {
   image: 'product-image-gallery-button',
   name: 'product-name',
   category: 'product-category',
-  sellingPrice: 'product-selling-price',
+  cashPrice: 'product-cash-price',
+  cardPrice: 'product-card-price',
   costPrice: 'product-cost-price',
 };
 
@@ -97,7 +98,8 @@ export function ProductModal({
   const [initial] = useState(() => toProductFormText(product));
   const [name, setName] = useState(initial.name);
   const [category, setCategory] = useState(initial.category);
-  const [sellingPrice, setSellingPrice] = useState(initial.sellingPrice);
+  const [cashPrice, setCashPrice] = useState(initial.cashPrice);
+  const [cardPrice, setCardPrice] = useState(initial.cardPrice);
   const [costPrice, setCostPrice] = useState(initial.costPrice);
   const [description, setDescription] = useState(initial.description);
   const [isActiveInCatalog, setIsActiveInCatalog] = useState(
@@ -123,7 +125,8 @@ export function ProductModal({
     image,
     name,
     category,
-    sellingPrice,
+    cashPrice,
+    cardPrice,
     costPrice,
   };
   // Algo se perde ao fechar: um campo diferente de como abriu (preenchido,
@@ -132,7 +135,8 @@ export function ProductModal({
   const hasUnsavedData = Boolean(
     name.trim() !== initial.name.trim() ||
     category !== initial.category ||
-    sellingPrice.trim() !== initial.sellingPrice ||
+    cashPrice.trim() !== initial.cashPrice ||
+    cardPrice.trim() !== initial.cardPrice ||
     costPrice.trim() !== initial.costPrice ||
     description.trim() !== initial.description.trim() ||
     isActiveInCatalog !== initial.isActiveInCatalog ||
@@ -298,18 +302,20 @@ export function ProductModal({
       return;
     }
 
-    const sellingCents = parsePriceToCents(sellingPrice);
+    const cashCents = parsePriceToCents(cashPrice);
+    const cardCents = parsePriceToCents(cardPrice);
     const costCents = costPrice.trim()
       ? parsePriceToCents(costPrice)
       : undefined;
-    if (!category || sellingCents === undefined) return;
+    if (!category || cashCents === undefined || cardCents === undefined) return;
 
     let ok: boolean;
     if (product) {
       const changes = buildProductChanges(product, {
         name: name.trim(),
         category,
-        sellingPrice: sellingCents,
+        cashPrice: cashCents,
+        cardPrice: cardCents,
         costPrice: costCents ?? 0,
         description: description.trim(),
         isActiveInCatalog,
@@ -326,7 +332,8 @@ export function ProductModal({
       ok = await creation.create({
         name: name.trim(),
         category,
-        sellingPrice: sellingCents,
+        cashPrice: cashCents,
+        cardPrice: cardCents,
         costPrice: costCents,
         description: description.trim() || undefined,
         image,
@@ -535,43 +542,64 @@ export function ProductModal({
             />
           </div>
 
-          {/* Preços */}
+          {/* Preços: Pix/dinheiro e cartão aparecem sempre juntos no
+              catálogo, por isso ficam lado a lado aqui também. */}
           <div className={styles.row}>
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-selling-price">
-                Preço de venda <span className={styles.required}>*</span>
+              <label className={styles.label} htmlFor="product-cash-price">
+                Preço Pix/dinheiro <span className={styles.required}>*</span>
               </label>
               <div
-                className={`${styles.pricePrefix}${fieldErrors.sellingPrice ? ` ${styles.error}` : ''}`}
+                className={`${styles.pricePrefix}${fieldErrors.cashPrice ? ` ${styles.error}` : ''}`}
               >
                 <span className={styles.pricePrefixLabel}>R$</span>
                 {/* Texto com teclado decimal, e não type="number": no
                     celular o número aceita mal a vírgula dos centavos. */}
                 <input
-                  id="product-selling-price"
+                  id="product-cash-price"
                   type="text"
                   inputMode="decimal"
                   autoComplete="off"
                   className={styles.priceInput}
                   placeholder="0,00"
-                  value={sellingPrice}
+                  value={cashPrice}
                   onChange={(e) =>
-                    changeField(
-                      'sellingPrice',
-                      sanitizePriceInput(e.target.value),
-                      setSellingPrice,
-                    )
+                    changeField('cashPrice', e.target.value, setCashPrice)
                   }
-                  {...errorAttributes('sellingPrice')}
+                  {...errorAttributes('cashPrice')}
                 />
               </div>
-              <FieldError
-                field="sellingPrice"
-                message={fieldErrors.sellingPrice}
-              />
+              <FieldError field="cashPrice" message={fieldErrors.cashPrice} />
             </div>
 
             <div className={styles.field}>
+              <label className={styles.label} htmlFor="product-card-price">
+                Preço no cartão <span className={styles.required}>*</span>
+              </label>
+              <div
+                className={`${styles.pricePrefix}${fieldErrors.cardPrice ? ` ${styles.error}` : ''}`}
+              >
+                <span className={styles.pricePrefixLabel}>R$</span>
+                <input
+                  id="product-card-price"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  className={styles.priceInput}
+                  placeholder="0,00"
+                  value={cardPrice}
+                  onChange={(e) =>
+                    changeField('cardPrice', e.target.value, setCardPrice)
+                  }
+                  {...errorAttributes('cardPrice')}
+                />
+              </div>
+              <FieldError field="cardPrice" message={fieldErrors.cardPrice} />
+            </div>
+          </div>
+
+          <div className={styles.row}>
+            <div className={`${styles.field} ${styles.fullWidth}`}>
               <label className={styles.label} htmlFor="product-cost-price">
                 Preço de custo
               </label>

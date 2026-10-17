@@ -11,7 +11,8 @@ const watch: CatalogProduct = {
   id: '6d9b1c2e-3f4a-4b5c-8d6e-7f8091a2b3c4',
   name: 'Relógio Simples',
   category: 'Outros',
-  sellingPrice: 6500,
+  cashPrice: 6500,
+  cardPrice: 7150,
   description: 'Relógio de pulso analógico, resistente e confortável.',
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
@@ -24,7 +25,8 @@ const speaker: CatalogProduct = {
   id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
-  sellingPrice: 9990,
+  cashPrice: 9990,
+  cardPrice: 10989,
   description: 'Caixinha de som sem fio com conexão rápida.',
   imageUrl: 'https://cdn.test/caixinha.jpg',
 };
@@ -33,7 +35,8 @@ const charger: CatalogProduct = {
   id: '7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b',
   name: 'Carregador Rápido',
   category: 'Eletrônicos',
-  sellingPrice: 3990,
+  cashPrice: 3990,
+  cardPrice: 4389,
   description: null,
   imageUrl: 'https://cdn.test/carregador.jpg',
 };
@@ -42,7 +45,8 @@ const ring: CatalogProduct = {
   id: '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b',
   name: 'Anel Dourado',
   category: 'Outros',
-  sellingPrice: 2990,
+  cashPrice: 2990,
+  cardPrice: 3289,
   description: null,
   imageUrl: null,
 };
@@ -303,7 +307,8 @@ describe('ProductDetailsPage', () => {
       id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
       name: 'Casaco de Lã',
       category: 'Vestuário',
-      sellingPrice: 8990,
+      cashPrice: 8990,
+      cardPrice: 9889,
       description: 'Casaco de lã batida, forrado.',
       imageUrl: 'https://cdn.test/casaco.jpg',
     };

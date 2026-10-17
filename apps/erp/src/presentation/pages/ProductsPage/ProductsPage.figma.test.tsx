@@ -268,6 +268,7 @@ describe('Produtos & Preços — Importar / Exportar', () => {
       20,
       '8,20',
       '15,90',
+      '20,90',
       '',
       'Reposição',
       'Sim',

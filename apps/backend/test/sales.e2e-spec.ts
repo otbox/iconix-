@@ -52,7 +52,8 @@ describe('SalesController (e2e)', () => {
       productsRepository.create({
         name: 'Pilha AA 2un',
         category: 'Eletrônicos',
-        sellingPrice: 500,
+        cashPrice: 500,
+        cardPrice: 550,
         description: null,
         imageUrl: 'http://localhost:9000/iconix-product-images/fake.png',
         imageKey: 'products/fake.png',

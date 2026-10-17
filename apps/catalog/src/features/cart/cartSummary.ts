@@ -39,7 +39,7 @@ export function buildCartSummary(
       status: 'available',
       product,
       quantity: item.quantity,
-      subtotalInCents: product.sellingPrice * item.quantity,
+      subtotalInCents: product.cashPrice * item.quantity,
     };
   });
 

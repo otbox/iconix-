@@ -15,7 +15,8 @@ function product(id: string, changes: Partial<Product> = {}): Product {
     id,
     name: id,
     category: 'Eletrônicos',
-    sellingPrice: 1590,
+    cashPrice: 1590,
+    cardPrice: 1749,
     costPrice: 820,
     description: null,
     imageUrl: '',
@@ -56,7 +57,8 @@ function stock(productId: string, currentStock: number): StockItem {
 const PILHA = product('pilha', { name: 'Pilha AA Alcalina 4un' });
 const CAIXINHA = product('caixinha', {
   name: 'Caixinha de Som BT Portátil',
-  sellingPrice: 9990,
+  cashPrice: 9990,
+  cardPrice: 10989,
 });
 const CAFE = product('cafe', { name: 'Café Especial', category: 'Alimentos' });
 const VELA = product('vela', { name: 'Vela', isActiveInCatalog: false });

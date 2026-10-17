@@ -8,7 +8,8 @@ const CAFE: Product = {
   id: 'cafe',
   name: 'Café Especial Moído 500g',
   category: 'Alimentos',
-  sellingPrice: 3250,
+  cashPrice: 3250,
+  cardPrice: 3575,
   costPrice: 1850,
   description: null,
   imageUrl: 'http://localhost:9000/cafe.jpg',
@@ -43,7 +44,7 @@ describe('usePriceHistory', () => {
   it('carrega o histórico do produto aberto', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       Response.json([
-        { sellingPrice: 3250, costPrice: 1850, changedAt: CAFE.updatedAt },
+        { cashPrice: 3250, costPrice: 1850, changedAt: CAFE.updatedAt },
       ]),
     );
 
@@ -52,7 +53,7 @@ describe('usePriceHistory', () => {
     expect(result.current.loading).toBe(true);
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.entries).toEqual([
-      { sellingPrice: 3250, costPrice: 1850, changedAt: CAFE.updatedAt },
+      { cashPrice: 3250, costPrice: 1850, changedAt: CAFE.updatedAt },
     ]);
   });
 

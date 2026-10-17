@@ -22,7 +22,7 @@ export interface ProductExtras {
 
 /** Um preço que o produto já teve, para o histórico de preço. */
 export interface PriceHistoryEntry {
-  sellingPrice: number; // centavos
+  cashPrice: number; // centavos; preço à vista (Pix/dinheiro)
   costPrice: number | null; // centavos; null quando não se sabe
   changedAt: string; // ISO 8601
 }

@@ -183,6 +183,13 @@
   font: var(--font-body-sm);
 }
 
+/* Menos destaque que o preço Pix/dinheiro: fonte menor e cor secundária,
+   mas sempre visível — nenhum dos dois preços fica escondido. */
+.cardPrice {
+  color: var(--color-secondary);
+  font: var(--font-body-sm);
+}
+
 .onSalePrice {
   display: flex;
   flex-direction: column;

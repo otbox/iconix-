@@ -10,7 +10,8 @@ function makeProduct(overrides: Partial<Product>): Product {
     id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
     name: 'Produto',
     category: 'Outros',
-    sellingPrice: 1000,
+    cashPrice: 1000,
+    cardPrice: 1100,
     costPrice: 500,
     description: null,
     imageUrl: 'http://localhost:9000/foto.jpg',
@@ -26,7 +27,7 @@ const PILHA = makeProduct({
   id: 'pilha',
   name: 'Pilha AA Alcalina 4un',
   category: 'Eletrônicos',
-  sellingPrice: 1590,
+  cashPrice: 1590,
   costPrice: 820,
 });
 
@@ -70,23 +71,23 @@ describe('campos extras provisórios', () => {
     ).toBe('AC-110');
   });
 
-  it('a Caixinha fica em promoção de R$ 119,90 pelo preço de venda real', () => {
+  it('a Caixinha fica em promoção de R$ 119,90 pelo preço à vista real', () => {
     const caixinha = makeProduct({
       name: 'Caixinha de Som BT Portátil',
-      sellingPrice: 9990,
+      cashPrice: 9990,
     });
     const extras = getProductExtras(caixinha);
 
     expect(extras.originalPrice).toBe(11990);
-    expect(
-      getDiscountPercent(extras.originalPrice, caixinha.sellingPrice),
-    ).toBe(17);
+    expect(getDiscountPercent(extras.originalPrice, caixinha.cashPrice)).toBe(
+      17,
+    );
   });
 
   it('não vira promoção se o preço real passou do preço "de" do exemplo', () => {
     const caixinha = makeProduct({
       name: 'Caixinha de Som BT',
-      sellingPrice: 12990,
+      cashPrice: 12990,
     });
 
     expect(getProductExtras(caixinha).originalPrice).toBeNull();
@@ -148,21 +149,21 @@ describe('histórico de preço', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       Response.json([
         {
-          sellingPrice: 1590,
+          cashPrice: 1590,
           costPrice: 820,
           changedAt: '2026-09-01T10:00:00Z',
         },
-        { sellingPrice: 1490, changedAt: '2026-08-01T10:00:00Z' },
+        { cashPrice: 1490, changedAt: '2026-08-01T10:00:00Z' },
       ]),
     );
 
     await expect(fetchPriceHistory(PILHA)).resolves.toEqual([
       {
-        sellingPrice: 1490,
+        cashPrice: 1490,
         costPrice: null,
         changedAt: '2026-08-01T10:00:00Z',
       },
-      { sellingPrice: 1590, costPrice: 820, changedAt: '2026-09-01T10:00:00Z' },
+      { cashPrice: 1590, costPrice: 820, changedAt: '2026-09-01T10:00:00Z' },
     ]);
     expect(fetchSpy.mock.calls[0][0]).toBe(
       `${BACKEND_BASE_PATH}/api/v1/products/pilha/price-history`,
@@ -179,11 +180,9 @@ describe('histórico de preço', () => {
 
     const history = await fetchPriceHistory(PILHA);
 
-    expect(history.map((entry) => entry.sellingPrice)).toEqual([
-      1390, 1490, 1590,
-    ]);
+    expect(history.map((entry) => entry.cashPrice)).toEqual([1390, 1490, 1590]);
     expect(history.at(-1)).toEqual({
-      sellingPrice: 1590,
+      cashPrice: 1590,
       costPrice: 820,
       changedAt: PILHA.updatedAt,
     });
@@ -196,7 +195,7 @@ describe('histórico de preço', () => {
     );
 
     await expect(fetchPriceHistory(caneta)).resolves.toEqual([
-      { sellingPrice: 1000, costPrice: 500, changedAt: caneta.updatedAt },
+      { cashPrice: 1000, costPrice: 500, changedAt: caneta.updatedAt },
     ]);
   });
 

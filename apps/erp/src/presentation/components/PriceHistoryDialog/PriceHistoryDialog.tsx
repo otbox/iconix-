@@ -63,7 +63,7 @@ export function PriceHistoryDialog({
               </span>
               <span className={styles.prices}>
                 <span className={styles.price}>
-                  {priceFormatter.format(entry.sellingPrice / 100)}
+                  {priceFormatter.format(entry.cashPrice / 100)}
                 </span>
                 {entry.costPrice !== null && (
                   <span className={styles.cost}>

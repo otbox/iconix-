@@ -43,14 +43,23 @@ export class ProductsController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['name', 'category', 'sellingPrice', 'image'],
+      required: ['name', 'category', 'cashPrice', 'cardPrice', 'image'],
       properties: {
         name: { type: 'string', maxLength: 150 },
-        category: { type: 'string', maxLength: 100 },
-        sellingPrice: {
+        category: {
+          type: 'string',
+          enum: PRODUCT_CATEGORIES as unknown as string[],
+        },
+        cashPrice: {
           type: 'integer',
-          description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+          description:
+            'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
           example: 1990,
+        },
+        cardPrice: {
+          type: 'integer',
+          description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+          example: 2090,
         },
         costPrice: {
           type: 'integer',
@@ -109,11 +118,20 @@ export class ProductsController {
       type: 'object',
       properties: {
         name: { type: 'string', maxLength: 150 },
-        category: { type: 'string', maxLength: 100 },
-        sellingPrice: {
+        category: {
+          type: 'string',
+          enum: PRODUCT_CATEGORIES as unknown as string[],
+        },
+        cashPrice: {
           type: 'integer',
-          description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+          description:
+            'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
           example: 1990,
+        },
+        cardPrice: {
+          type: 'integer',
+          description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+          example: 2090,
         },
         costPrice: {
           type: 'integer',

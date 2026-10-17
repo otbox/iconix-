@@ -10,7 +10,7 @@ function product(
   id: string,
   name: string,
   category: string,
-  sellingPrice: number,
+  cashPrice: number,
   costPrice: number,
   minutesAgo: number,
 ): Product {
@@ -19,7 +19,11 @@ function product(
     id,
     name,
     category,
-    sellingPrice,
+    cashPrice,
+    // Sem o cadastro do preço de cartão nos exemplos do Figma: um valor fixo
+    // acima do preço à vista (e não um múltiplo, para não coincidir com os
+    // valores usados nos testes de Reajuste em Lote).
+    cardPrice: cashPrice + 500,
     costPrice,
     description: null,
     imageUrl: '',
@@ -123,11 +127,9 @@ export function mockProductsBackend({
             { status: 500 },
           );
         }
-        const sellingPrice = Number(
-          (init!.body as FormData).get('sellingPrice'),
-        );
+        const cashPrice = Number((init!.body as FormData).get('cashPrice'));
         stored = stored.map((item) =>
-          item.id === id ? { ...item, sellingPrice } : item,
+          item.id === id ? { ...item, cashPrice } : item,
         );
         return Response.json(stored.find((item) => item.id === id));
       }
@@ -142,7 +144,7 @@ export function mockProductsBackend({
       .filter(([, init]) => init?.method === 'PATCH')
       .map(([input, init]) => ({
         path: String(input).replace(BACKEND_BASE_PATH, ''),
-        sellingPrice: (init!.body as FormData).get('sellingPrice'),
+        cashPrice: (init!.body as FormData).get('cashPrice'),
       }));
 
   return { spy, patchCalls };

@@ -40,7 +40,7 @@ const BACKEND_PILHA = {
   id: '8d0c3f5e-6a1b-4c2d-9e3f-0a1b2c3d4e5f',
   name: 'Pilha AA Alcalina 4un',
   category: 'Eletrônicos',
-  sellingPrice: 1690,
+  cashPrice: 1690,
   imageUrl: 'https://cdn.exemplo/pilha.png',
   stockQuantity: 0,
 };

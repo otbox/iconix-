@@ -55,22 +55,29 @@ export function ProductCard({
           </Link>
         </h3>
         <div className={styles.priceRow}>
-          <p className={styles.price}>
-            {/* Nem todo leitor de tela avisa que um texto está riscado: o
-                "de ... por ..." escondido faz ele ler os dois preços certo. */}
-            {isOnSale && (
-              <>
-                <span className="visually-hidden">de </span>
-                <s className={styles.originalPrice}>
-                  {formatPriceInCents(originalPriceInCents)}
-                </s>
-                <span className="visually-hidden"> por </span>
-              </>
-            )}
-            <span className={styles.currentPrice}>
-              {formatPriceInCents(product.sellingPrice)}
-            </span>
-          </p>
+          <div className={styles.priceGroup}>
+            <p className={styles.price}>
+              {/* Nem todo leitor de tela avisa que um texto está riscado: o
+                  "de ... por ..." escondido faz ele ler os dois preços certo. */}
+              {isOnSale && (
+                <>
+                  <span className="visually-hidden">de </span>
+                  <s className={styles.originalPrice}>
+                    {formatPriceInCents(originalPriceInCents)}
+                  </s>
+                  <span className="visually-hidden"> por </span>
+                </>
+              )}
+              <span className={styles.currentPrice}>
+                {formatPriceInCents(product.cashPrice)}
+              </span>
+            </p>
+            {/* Preço do cartão sempre visível, com menos destaque que o
+                Pix/dinheiro (decisão da equipe, confirmada com o lojista). */}
+            <p className={styles.cardPrice}>
+              {formatPriceInCents(product.cardPrice)} no cartão
+            </p>
+          </div>
           {/* O nome do botão já diz o que o toque faz (adicionar ou remover),
               por isso não usa aria-pressed: com ele o nome teria que ficar
               fixo, e o leitor de tela anunciaria "Remover..., pressionado". */}

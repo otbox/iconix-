@@ -7,7 +7,8 @@ function createProduct(id: string, name: string): CatalogProduct {
     id,
     name,
     category: 'Outros',
-    sellingPrice: 1000,
+    cashPrice: 1000,
+    cardPrice: 1100,
     description: null,
     imageUrl: null,
   };

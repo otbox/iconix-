@@ -9,7 +9,7 @@ describe('selo da linha', () => {
     expect(
       getProductBadge({
         isActiveInCatalog: false,
-        sellingPrice: 9990,
+        cashPrice: 9990,
         extras: { originalPrice: 11990, isBestSeller: true },
         stockSituation: 'critical',
       }),
@@ -20,7 +20,7 @@ describe('selo da linha', () => {
     expect(
       getProductBadge({
         isActiveInCatalog: true,
-        sellingPrice: 9990,
+        cashPrice: 9990,
         extras: { originalPrice: 11990, isBestSeller: true },
         stockSituation: 'critical',
       }),
@@ -31,7 +31,7 @@ describe('selo da linha', () => {
     expect(
       getProductBadge({
         isActiveInCatalog: true,
-        sellingPrice: 9990,
+        cashPrice: 9990,
         extras: { originalPrice: 11990, isBestSeller: true },
         stockSituation: 'warning',
       }),
@@ -42,7 +42,7 @@ describe('selo da linha', () => {
     expect(
       getProductBadge({
         isActiveInCatalog: true,
-        sellingPrice: 3250,
+        cashPrice: 3250,
         extras: { originalPrice: null, isBestSeller: true },
         stockSituation: 'normal',
       }),
@@ -53,7 +53,7 @@ describe('selo da linha', () => {
     expect(
       getProductBadge({
         isActiveInCatalog: true,
-        sellingPrice: 1000,
+        cashPrice: 1000,
         extras: NO_EXTRAS,
         stockSituation: null,
       }),
@@ -66,7 +66,7 @@ describe('desconto da promoção', () => {
     expect(getDiscountPercent(11990, 9990)).toBe(17);
   });
 
-  it('não existe quando o preço "de" não é maior que o de venda', () => {
+  it('não existe quando o preço "de" não é maior que o à vista', () => {
     expect(getDiscountPercent(9990, 9990)).toBeNull();
     expect(getDiscountPercent(null, 9990)).toBeNull();
   });

@@ -9,9 +9,8 @@ type BackendProduct = {
   id: string;
   name: string;
   category: string;
-  /** Centavos. */
-  sellingPrice: number;
-  stockQuantity?: number;
+  /** Preço à vista (Pix/dinheiro), em centavos. */
+  cashPrice: number;
   // Ainda não existem no backend; quando vierem, valem no lugar do provisório.
   sku?: string | null;
   barcode?: string | null;
@@ -26,9 +25,7 @@ function toPdvProduct(product: BackendProduct): PdvProduct {
     barcode:
       product.barcode === undefined ? provisional.barcode : product.barcode,
     detail: provisional.detail,
-    priceInCents: product.sellingPrice,
-    stockQuantity:
-      typeof product.stockQuantity === 'number' ? product.stockQuantity : null,
+    priceInCents: product.cashPrice,
   };
 }
 

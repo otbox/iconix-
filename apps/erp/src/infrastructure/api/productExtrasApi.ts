@@ -50,10 +50,10 @@ export function getProductExtras(product: Product): ProductExtras {
     variant: sentOr(sent.variant, provisional.variant),
     sku: sent.sku ?? provisional.sku,
     barcode: sentOr(sent.barcode, provisional.barcode),
-    // O preço de venda é sempre o real. Um preço "de" menor ou igual a ele
+    // O preço à vista é sempre o real. Um preço "de" menor ou igual a ele
     // (o produto mudou de preço no ERP depois do exemplo) não é promoção.
     originalPrice:
-      originalPrice !== null && originalPrice > product.sellingPrice
+      originalPrice !== null && originalPrice > product.cashPrice
         ? originalPrice
         : null,
     isBestSeller: sent.isBestSeller ?? provisional.isBestSeller,
@@ -64,13 +64,13 @@ export function getProductExtras(product: Product): ProductExtras {
 //
 // PROVISÓRIO até o backend ter a rota. Contrato esperado:
 // GET /api/v1/products/:id/price-history devolve
-// [{ sellingPrice, costPrice?, changedAt }], com os preços em centavos e a
+// [{ cashPrice, costPrice?, changedAt }], com os preços em centavos e a
 // data em ISO 8601. Enquanto ela não existe (404 "Cannot GET ..." do
 // NestJS), o histórico é o do exemplo
 // do Figma mais o preço atual, que é o real. Quando a rota existir, o 404
 // deixa de acontecer e buildProvisionalPriceHistory pode ser apagado.
 interface PriceHistoryResponse {
-  sellingPrice: number;
+  cashPrice: number;
   costPrice?: number | null;
   changedAt: string;
 }
@@ -80,7 +80,7 @@ function buildProvisionalPriceHistory(
   now: Date,
 ): PriceHistoryEntry[] {
   const current: PriceHistoryEntry = {
-    sellingPrice: product.sellingPrice,
+    cashPrice: product.cashPrice,
     costPrice: product.costPrice,
     changedAt: product.updatedAt,
   };
@@ -88,7 +88,7 @@ function buildProvisionalPriceHistory(
   // terminar num preço que não é o de hoje.
   const previous = (findFigmaExample(product.name)?.priceHistory ?? [])
     .map((entry) => ({
-      sellingPrice: entry.sellingPrice,
+      cashPrice: entry.cashPrice,
       costPrice: entry.costPrice,
       changedAt: resolveExampleDate(entry.date, now),
     }))
@@ -115,7 +115,7 @@ export async function fetchPriceHistory(
     const entries = (await res.json()) as PriceHistoryResponse[];
     return sortOldestFirst(
       entries.map((entry) => ({
-        sellingPrice: entry.sellingPrice,
+        cashPrice: entry.cashPrice,
         costPrice: entry.costPrice ?? null,
         changedAt: entry.changedAt,
       })),

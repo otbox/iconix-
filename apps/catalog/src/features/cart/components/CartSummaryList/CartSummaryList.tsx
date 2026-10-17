@@ -46,7 +46,7 @@ export function CartSummaryList({
                 {line.quantity > 1 && (
                   <p className={styles.unitPrice}>
                     {line.quantity} ×{' '}
-                    {formatPriceInCents(line.product.sellingPrice)}
+                    {formatPriceInCents(line.product.cashPrice)}
                   </p>
                 )}
                 <button
