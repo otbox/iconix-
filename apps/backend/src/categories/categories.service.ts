@@ -1,6 +1,12 @@
-import { ConflictException, Injectable, OnModuleInit } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Product } from '../products/entities/product.entity.js';
 import {
   cleanCategoryName,
   findSimilarCategory,
@@ -13,6 +19,8 @@ export class CategoriesService implements OnModuleInit {
   constructor(
     @InjectRepository(Category)
     private readonly categoriesRepository: Repository<Category>,
+    @InjectRepository(Product)
+    private readonly productsRepository: Repository<Product>,
   ) {}
 
   // Produtos cadastrados antes desta tabela existir continuam com uma
@@ -53,6 +61,31 @@ export class CategoriesService implements OnModuleInit {
         `Já existe uma categoria com esse nome: ${name}`,
       );
     }
+  }
+
+  // O produto guarda o nome da categoria, sem chave estrangeira: excluir uma
+  // categoria em uso deixaria esses produtos com uma categoria que não passa
+  // mais na validação. Por isso a exclusão é recusada enquanto houver produto.
+  async remove(id: string): Promise<void> {
+    const category = await this.categoriesRepository.findOneBy({ id });
+    if (!category) {
+      throw new NotFoundException('Categoria não encontrada.');
+    }
+
+    const productCount = await this.productsRepository.countBy({
+      category: category.name,
+    });
+    if (productCount > 0) {
+      const usage =
+        productCount === 1
+          ? '1 produto usa essa categoria'
+          : `${productCount} produtos usam essa categoria`;
+      throw new ConflictException(
+        `Não é possível excluir "${category.name}": ${usage}. Troque a categoria deles antes de excluir.`,
+      );
+    }
+
+    await this.categoriesRepository.delete(id);
   }
 
   /** A categoria existente com grafia equivalente, ou undefined se nenhuma existir. */

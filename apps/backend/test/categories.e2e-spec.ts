@@ -8,11 +8,14 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../src/app.config.js';
 import { AppModule } from '../src/app.module.js';
 import { Category } from '../src/categories/entities/category.entity.js';
+import { Product } from '../src/products/entities/product.entity.js';
 
 describe('CategoriesController (e2e)', () => {
   let app: INestApplication<App>;
   let categoriesRepository: Repository<Category>;
+  let productsRepository: Repository<Product>;
   const createdCategoryIds: string[] = [];
+  const createdProductIds: string[] = [];
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -24,9 +27,14 @@ describe('CategoriesController (e2e)', () => {
     await app.init();
 
     categoriesRepository = moduleFixture.get(getRepositoryToken(Category));
+    productsRepository = moduleFixture.get(getRepositoryToken(Product));
   });
 
   afterEach(async () => {
+    if (createdProductIds.length > 0) {
+      await productsRepository.delete(createdProductIds);
+      createdProductIds.length = 0;
+    }
     if (createdCategoryIds.length > 0) {
       await categoriesRepository.delete(createdCategoryIds);
       createdCategoryIds.length = 0;
@@ -75,6 +83,60 @@ describe('CategoriesController (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/categories')
       .send({})
+      .expect(400);
+  });
+
+  it('exclui uma categoria sem produtos (204)', async () => {
+    const created = await categoriesRepository.save(
+      categoriesRepository.create({ name: 'Categoria Temporária' }),
+    );
+    createdCategoryIds.push(created.id);
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/categories/${created.id}`)
+      .expect(204);
+
+    await expect(
+      categoriesRepository.findOneBy({ id: created.id }),
+    ).resolves.toBeNull();
+  });
+
+  it('recusa excluir uma categoria usada por produtos (409)', async () => {
+    const created = await categoriesRepository.save(
+      categoriesRepository.create({ name: 'Categoria Em Uso' }),
+    );
+    createdCategoryIds.push(created.id);
+    const product = await productsRepository.save(
+      productsRepository.create({
+        name: 'Produto da categoria em uso',
+        category: created.name,
+        cashPrice: 1000,
+        cardPrice: 1100,
+        imageUrl: 'http://localhost/teste.png',
+        imageKey: 'teste.png',
+      }),
+    );
+    createdProductIds.push(product.id);
+
+    const response = await request(app.getHttpServer())
+      .delete(`/api/v1/categories/${created.id}`)
+      .expect(409);
+
+    expect(response.body.message).toContain('1 produto usa essa categoria');
+    await expect(
+      categoriesRepository.findOneBy({ id: created.id }),
+    ).resolves.not.toBeNull();
+  });
+
+  it('responde 404 para categoria inexistente', async () => {
+    await request(app.getHttpServer())
+      .delete('/api/v1/categories/00000000-0000-4000-8000-000000000000')
+      .expect(404);
+  });
+
+  it('rejeita id que não é UUID (400)', async () => {
+    await request(app.getHttpServer())
+      .delete('/api/v1/categories/nao-e-uuid')
       .expect(400);
   });
 });
