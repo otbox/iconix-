@@ -25,14 +25,20 @@ type ProductSuggestionCardProps = {
    * do produto esgotado, que já são todas da mesma categoria).
    */
   showStock?: boolean;
+  /**
+   * Mostra a categoria acima do nome. Os carrosséis de Categorias a escondem:
+   * o título da seção já diz qual é.
+   */
+  showCategory?: boolean;
 };
 
 // Card compacto das sugestões ("Mais buscados na semana" na busca sem
-// resultado e as sugestões do produto esgotado): sem carrinho e sem
-// favoritar, só abre o produto.
+// resultado, as sugestões do produto esgotado e os carrosséis da página
+// Categorias): sem carrinho e sem favoritar, só abre o produto.
 export function ProductSuggestionCard({
   product,
   showStock = false,
+  showCategory = !showStock,
 }: ProductSuggestionCardProps) {
   const { pathname, search } = useLocation();
   // Só a vitrine manda o state de volta (ver useBackToShowcase). Aberto a
@@ -54,7 +60,7 @@ export function ProductSuggestionCard({
           <span className={styles.stockTag}>{getStockLabel(product)}</span>
         )}
       </div>
-      {!showStock && <p className={styles.category}>{product.category}</p>}
+      {showCategory && <p className={styles.category}>{product.category}</p>}
       <h3 className={styles.name}>
         {/* Como no card da vitrine: o link fica no nome e o ::after dele
             cobre o card todo. */}
