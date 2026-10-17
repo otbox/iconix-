@@ -11,7 +11,7 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 describe('listProducts', () => {
-  it('usa os produtos do backend, com o SKU e o EAN do Figma pelo nome', async () => {
+  it('usa os produtos do backend, com o SKU e o EAN do Figma pelo nome e o estoque real', async () => {
     const fetchMock = vi.fn(async () =>
       jsonResponse([
         {
@@ -40,7 +40,7 @@ describe('listProducts', () => {
       '/backend/api/v1/products',
       expect.anything(),
     ]);
-    // O id e o preço são os reais; SKU, EAN e detalhe vêm do exemplo.
+    // O id, o preço e o estoque são os reais; SKU, EAN e detalhe vêm do exemplo.
     expect(pilha).toEqual({
       id: '0b6c1d2e-0000-4000-8000-000000000001',
       name: 'pilha aa alcalina  4un',
@@ -48,16 +48,33 @@ describe('listProducts', () => {
       barcode: '7891033481023',
       detail: 'Duracell / Loja ES',
       priceInCents: 1690,
+      stockQuantity: 3,
     });
     expect(garrafa).toMatchObject({
       sku: expect.stringMatching(/^CA-\d{3}$/),
       barcode: null,
       detail: 'Casa',
       priceInCents: 5990,
+      stockQuantity: 0,
     });
   });
 
-  it('sem o backend, continua com os 6 produtos do Figma', async () => {
+  it('produto do backend sem o estoque fica "não conferido"', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse([
+          { id: 'p1', name: 'Garrafa', category: 'Casa', sellingPrice: 100 },
+        ]),
+      ),
+    );
+
+    const [garrafa] = await listProducts();
+
+    expect(garrafa.stockQuantity).toBeNull();
+  });
+
+  it('sem o backend, continua com os 6 produtos do Figma, com o estoque "não conferido"', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
@@ -66,5 +83,8 @@ describe('listProducts', () => {
     );
 
     await expect(listProducts()).resolves.toBe(EXAMPLE_PRODUCTS);
+    expect(
+      EXAMPLE_PRODUCTS.every((product) => product.stockQuantity === null),
+    ).toBe(true);
   });
 });

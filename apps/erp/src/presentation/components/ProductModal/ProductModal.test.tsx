@@ -112,21 +112,20 @@ describe('ProductModal — preço no celular', () => {
     expect(onSuccess).toHaveBeenCalled();
   });
 
-  it('recusa preço de custo inválido antes de enviar', async () => {
+  it('descarta letras digitadas no preço de custo, em vez de aceitá-las', async () => {
     const { user, container } = renderModal();
     await fillRequiredFields(user, container);
     await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
     await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
     await user.type(screen.getByLabelText(/Preço de custo/), '12abc');
 
+    expect(screen.getByLabelText(/Preço de custo/)).toHaveValue('12');
+
     await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
 
-    const costPrice = screen.getByLabelText(/Preço de custo/);
-    expect(costPrice).toHaveAttribute('aria-invalid', 'true');
-    expect(costPrice).toHaveAccessibleDescription(
-      'Informe um preço de custo válido, como 12,50',
+    expect(createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ costPrice: 1200 }),
     );
-    expect(createProduct).not.toHaveBeenCalled();
   });
 });
 

@@ -88,6 +88,35 @@ describe('buildStockRows', () => {
   });
 });
 
+describe('mínimo alterado (#184)', () => {
+  // 8 un. no estoque, como nos critérios da task.
+  const withMinimum = (minStock: number) =>
+    buildStockRows(
+      PRODUCTS,
+      EXTRAS,
+      new Map([
+        ['pilha', { ...stock('pilha', 8, 'corredores'), minStock }],
+        ['cafe', stock('cafe', 55, 'prateleiras')],
+      ]),
+    );
+  const criticalIds = (minStock: number) =>
+    filterStockRows(withMinimum(minStock), {
+      ...NO_FILTERS,
+      situation: 'critical',
+    }).map((row) => row.product.id);
+
+  it('com 8 un., o mínimo que cai de 10 para 5 tira o produto dos críticos', () => {
+    expect(criticalIds(10)).toEqual(['pilha']);
+    expect(criticalIds(5)).toEqual([]);
+  });
+
+  it('com 8 un., o mínimo que sobe de 5 para 12 põe o produto nos críticos', () => {
+    expect(withMinimum(5)[0].situation).not.toBe('critical');
+    expect(withMinimum(12)[0].situation).toBe('critical');
+    expect(criticalIds(12)).toEqual(['pilha']);
+  });
+});
+
 describe('matchesStockSearch', () => {
   const [pilha, cafe] = ROWS;
 

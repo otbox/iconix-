@@ -11,11 +11,6 @@ import {
   Min,
 } from 'class-validator';
 import { INT4_MAX } from '../../common/constants/int4.constant.js';
-import { IsValidCategory } from '../../common/validators/is-valid-category.decorator.js';
-import {
-  PRODUCT_CATEGORIES,
-  type ProductCategory,
-} from '../../common/constants/product-categories.constant.js';
 
 export class UpdateProductDto {
   @ApiPropertyOptional({ maxLength: 150 })
@@ -24,10 +19,11 @@ export class UpdateProductDto {
   @MaxLength(150)
   name?: string;
 
-  @ApiPropertyOptional({ enum: PRODUCT_CATEGORIES })
+  @ApiPropertyOptional({ maxLength: 100 })
   @IsOptional()
-  @IsValidCategory()
-  category?: ProductCategory;
+  @IsString()
+  @MaxLength(100)
+  category?: string;
 
   @ApiPropertyOptional({
     description:

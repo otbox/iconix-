@@ -13,15 +13,17 @@ type RowActionsMenuProps = {
   productName: string;
   onEdit: () => void;
   onShowMovements: () => void;
+  onChangeMinStock: () => void;
 };
 
-// Altura aproximada do menu aberto (2 itens), para abrir para cima quando
+// Altura aproximada do menu aberto (3 itens), para abrir para cima quando
 // não couber embaixo do botão.
-const MENU_HEIGHT_ESTIMATE = 96;
+const MENU_HEIGHT_ESTIMATE = 136;
 const MENU_GAP = 4;
 
 // O "⋮" de cada linha. O Figma não desenha o menu: ficam "Editar produto"
-// (o formulário de produto de hoje) e "Ver movimentações". Segue o padrão
+// (o formulário de produto de hoje), "Ver movimentações" e "Alterar
+// mínimo" (#184). Segue o padrão
 // de botão de menu da WAI-ARIA, como o menu de lojas do topo: setas, Home e
 // End andam pelos itens, Esc fecha e devolve o foco ao "⋮", e Tab sai
 // fechando. O menu fica fixo na tela, calculado pelo botão, porque o quadro
@@ -30,6 +32,7 @@ export function RowActionsMenu({
   productName,
   onEdit,
   onShowMovements,
+  onChangeMinStock,
 }: RowActionsMenuProps) {
   const [position, setPosition] = useState<CSSProperties | null>(null);
   const open = position !== null;
@@ -79,8 +82,8 @@ export function RowActionsMenu({
     buttonRef.current?.focus();
   }
 
-  // O foco volta ao "⋮" antes da ação: o formulário de produto e a lista de
-  // movimentações guardam o elemento em foco ao abrir, para devolver o foco
+  // O foco volta ao "⋮" antes da ação: o formulário de produto, a lista de
+  // movimentações e o diálogo do mínimo guardam o elemento em foco ao abrir, para devolver o foco
   // a ele quando fecharem.
   function choose(action: () => void) {
     closeAndReturnFocus();
@@ -123,6 +126,7 @@ export function RowActionsMenu({
   const items = [
     { label: 'Editar produto', action: onEdit },
     { label: 'Ver movimentações', action: onShowMovements },
+    { label: 'Alterar mínimo', action: onChangeMinStock },
   ];
 
   return (

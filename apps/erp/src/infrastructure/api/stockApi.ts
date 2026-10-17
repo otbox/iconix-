@@ -10,6 +10,7 @@ import type {
 import {
   getMovementDelta,
   getStockSituation,
+  isValidMinStock,
   validateStockMovement,
 } from '../../domain/stock/stockRules.js';
 import {
@@ -31,6 +32,10 @@ import {
   findFigmaExample,
 } from './provisional/figmaExamples.js';
 import {
+  readStoredMinimums,
+  saveStoredMinimum,
+} from './provisional/stockMinimumsStorage.js';
+import {
   createMovementId,
   readStoredMovements,
   saveStoredMovement,
@@ -43,12 +48,16 @@ import {
 // tentada primeiro; enquanto ela responde 404 (rota que não existe; no POST,
 // só o "Cannot POST ..." do NestJS, porque lá o 404 também é o do produto
 // inexistente), o adaptador usa os exemplos do Figma (provisional/) e
-// guarda as movimentações neste navegador. Contrato esperado:
+// guarda as movimentações e os mínimos alterados neste navegador. Contrato
+// esperado:
 // - GET /api/v1/stock → StockItem[] (domain/stock/stock.types.ts)
 // - POST /api/v1/stock/movements recebe StockMovementInput em JSON e
 //   devolve o StockItem atualizado; 400 para quantidade inválida ou ajuste
 //   maior que o estoque, 404 para produto inexistente
 // - GET /api/v1/stock/movements → StockMovement[]
+// - PATCH /api/v1/stock/:productId recebe { minStock } em JSON e devolve o
+//   StockItem atualizado; 400 para mínimo negativo, decimal ou vazio, 404
+//   para produto inexistente (task [Back] #183)
 // - GET /api/v1/stock/summary → StockSummary
 // - GET /api/v1/suppliers → [{ id, name }]
 // - GET /api/v1/stock/locations → [{ id, name }]
@@ -145,20 +154,25 @@ function applyMovement(item: StockItem, movement: StockMovement): StockItem {
   };
 }
 
-// PROVISÓRIO: exemplo ou padrão do produto, com as movimentações dele
-// refeitas na ordem em que entraram. A data da última entrada do exemplo
+// PROVISÓRIO: exemplo ou padrão do produto, com o mínimo alterado neste
+// navegador e as movimentações dele refeitas na ordem em que entraram. A data da última entrada do exemplo
 // anda com o dia ("Hoje, 07:45" volta a ser hoje amanhã) e passaria na
 // frente de uma compra registrada ontem: com alguma compra registrada, a
 // última entrada sai só das compras.
 function buildProductStock(
   product: Product,
   movements: readonly StockMovement[],
+  minimums: ReadonlyMap<string, number>,
   now: Date,
 ): StockItem {
   const productMovements = movements.filter(
     (movement) => movement.productId === product.id,
   );
-  const base = getBaseStockItem(product, now);
+  const example = getBaseStockItem(product, now);
+  const base = {
+    ...example,
+    minStock: minimums.get(product.id) ?? example.minStock,
+  };
   const hasPurchase = productMovements.some(
     (movement) => movement.type === 'purchase',
   );
@@ -173,8 +187,11 @@ function buildProductStock(
 async function buildProvisionalStock(): Promise<StockItem[]> {
   const products = await fetchProducts();
   const movements = readStoredMovements();
+  const minimums = readStoredMinimums();
   const now = new Date();
-  return products.map((product) => buildProductStock(product, movements, now));
+  return products.map((product) =>
+    buildProductStock(product, movements, minimums, now),
+  );
 }
 
 // PROVISÓRIO: os indicadores do Figma, mais os críticos contados na lista e
@@ -277,8 +294,9 @@ async function registerProvisionalMovement(
     );
   }
   const movements = readStoredMovements();
+  const minimums = readStoredMinimums();
   const now = new Date();
-  const item = buildProductStock(product, movements, now);
+  const item = buildProductStock(product, movements, minimums, now);
   if (validateStockMovement(item.currentStock, input.type, input.quantity)) {
     throw new BackendRequestError(
       HTTP_STATUS.BAD_REQUEST,
@@ -298,7 +316,7 @@ async function registerProvisionalMovement(
   saveStoredMovement(movement);
   // Refaz o produto com a movimentação nova, como na próxima carga: a
   // primeira compra também tira a última entrada do exemplo.
-  return buildProductStock(product, [...movements, movement], now);
+  return buildProductStock(product, [...movements, movement], minimums, now);
 }
 
 /** Registra a movimentação e devolve o estoque do produto atualizado. */
@@ -314,6 +332,61 @@ export async function registerStockMovement(
     return (await res.json()) as StockItem;
   } catch (err) {
     if (isUnknownRoute(err)) return registerProvisionalMovement(input);
+    throw err;
+  }
+}
+
+// PROVISÓRIO: confere e guarda o mínimo como o backend faria, com os mesmos
+// códigos de erro do contrato.
+async function updateProvisionalMinStock(
+  productId: string,
+  minStock: number,
+  path: string,
+): Promise<StockItem> {
+  const product = (await fetchProducts()).find(
+    (candidate) => candidate.id === productId,
+  );
+  if (!product) {
+    throw new BackendRequestError(
+      HTTP_STATUS.NOT_FOUND,
+      path,
+      'Produto não encontrado.',
+    );
+  }
+  if (!isValidMinStock(minStock)) {
+    throw new BackendRequestError(
+      HTTP_STATUS.BAD_REQUEST,
+      path,
+      'minStock inválido.',
+    );
+  }
+  saveStoredMinimum(productId, minStock);
+  return buildProductStock(
+    product,
+    readStoredMovements(),
+    readStoredMinimums(),
+    new Date(),
+  );
+}
+
+/** Grava o mínimo do produto e devolve o estoque dele atualizado. */
+export async function updateStockMinimum(
+  productId: string,
+  minStock: number,
+): Promise<StockItem> {
+  const path = `${STOCK_PATH}/${encodeURIComponent(productId)}`;
+  try {
+    const res = await requestBackend(path, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ minStock }),
+    });
+    return (await res.json()) as StockItem;
+  } catch (err) {
+    // Como no POST: o 404 de produto inexistente continua sendo erro.
+    if (isUnknownRoute(err)) {
+      return updateProvisionalMinStock(productId, minStock, path);
+    }
     throw err;
   }
 }

@@ -4,7 +4,7 @@ import { EXAMPLE_PRODUCTS } from './provisional/exampleProducts.js';
 import { getProvisionalCodes } from './provisional/productCodes.js';
 
 // Produto como o GET /api/v1/products devolve (apps/backend, products). O
-// caixa só usa o que a venda precisa: a foto e o estoque não aparecem aqui.
+// caixa só usa o que a venda precisa: a foto não aparece aqui.
 type BackendProduct = {
   id: string;
   name: string;
