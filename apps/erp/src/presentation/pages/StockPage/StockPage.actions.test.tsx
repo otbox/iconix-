@@ -1,6 +1,8 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StockMovement } from '../../../domain/stock/stock.types.js';
+import { NETWORK_ERROR_MESSAGE } from '../../../application/product/productSaveError.js';
+import { ROUTE_PATHS } from '../../../routePaths.js';
 import {
   getRow,
   mockBackend,
@@ -399,5 +401,215 @@ describe('imprimir', () => {
     await user.click(screen.getByRole('button', { name: 'Imprimir' }));
 
     expect(printed).toContain('20 produtos');
+  });
+});
+
+describe('alterar o mínimo pelo ⋮ (#184)', () => {
+  const MINIMUMS_KEY = 'iconix.erp.minimosEstoqueProvisorios';
+  const CAIXINHA = 'Caixinha de Som BT';
+
+  // A Caixinha do Figma tem 12 un. (mín. 10, ideal 25): um ajuste de 4 deixa
+  // as 8 un. dos critérios da task.
+  function seedCaixinhaWith8Units() {
+    const adjustment: StockMovement = {
+      id: 'quebra',
+      productId: 'caixinha',
+      type: 'adjustment',
+      quantity: 4,
+      date: '2026-10-05',
+      reason: 'Quebra',
+      createdAt: '2026-10-05T10:00:00.000Z',
+      previousStock: 12,
+      resultingStock: 8,
+    };
+    localStorage.setItem(MOVEMENTS_KEY, JSON.stringify([adjustment]));
+  }
+
+  function getCriticalChip() {
+    return screen.getByRole('button', { name: /^Críticos \(\d+\)$/ });
+  }
+
+  function getUrgentCard() {
+    return screen.getByRole('region', { name: 'Reposição urgente' });
+  }
+
+  async function openMinStockDialog(
+    user: Awaited<ReturnType<typeof renderStockPage>>['user'],
+    name: string,
+  ) {
+    const more = within(getRow(new RegExp(name))).getByRole('button', {
+      name: `Mais ações de ${name}`,
+    });
+    await user.click(more);
+    await user.click(screen.getByRole('menuitem', { name: 'Alterar mínimo' }));
+    const dialog = screen.getByRole('dialog', { name: 'Alterar mínimo' });
+    return {
+      more,
+      dialog,
+      field: within(dialog).getByLabelText('Mínimo (un)'),
+    };
+  }
+
+  function patchCalls(fetchSpy: ReturnType<typeof mockBackend>) {
+    return fetchSpy.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+  }
+
+  it('8 un. e mínimo 10 → 5: sai do filtro Críticos, o contador e o card diminuem, e o foco volta ao ⋮', async () => {
+    seedCaixinhaWith8Units();
+    const { user } = await renderStockPage();
+    expect(getCriticalChip()).toHaveAccessibleName('Críticos (2)');
+    await user.click(getCriticalChip());
+    expect(getRow(new RegExp(CAIXINHA))).toBeInTheDocument();
+
+    const { dialog, field } = await openMinStockDialog(user, CAIXINHA);
+    expect(dialog).toHaveAccessibleDescription(CAIXINHA);
+    expect(field).toHaveValue('10');
+    expect(field).toHaveFocus();
+    await user.clear(field);
+    await user.type(field, '5');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Salvar mínimo' }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expectNotice(`Mínimo de ${CAIXINHA} alterado para 5 un`);
+    // Sem recarregar: a linha sai do filtro, e o chip e o card contam 1.
+    expect(
+      screen.queryByRole('row', { name: new RegExp(CAIXINHA) }),
+    ).not.toBeInTheDocument();
+    expect(getCriticalChip()).toHaveAccessibleName('Críticos (1)');
+    expect(
+      within(getUrgentCard()).getByText('1 Produto Crítico'),
+    ).toBeInTheDocument();
+    // O ⋮ saiu da lista com a linha: o foco vai para o título.
+    expect(getTitle()).toHaveFocus();
+  });
+
+  it('8 un. e mínimo 5 → 12: vira crítico na hora, também em Produtos & Preços', async () => {
+    seedCaixinhaWith8Units();
+    localStorage.setItem(MINIMUMS_KEY, JSON.stringify({ caixinha: 5 }));
+    const { user, router } = await renderStockPage();
+    const row = getRow(new RegExp(CAIXINHA));
+    expect(within(row).queryByText('Crítico')).not.toBeInTheDocument();
+    expect(getCriticalChip()).toHaveAccessibleName('Críticos (1)');
+
+    const { more, field } = await openMinStockDialog(user, CAIXINHA);
+    expect(field).toHaveValue('5');
+    await user.clear(field);
+    await user.type(field, '12{Enter}');
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    const updated = getRow(new RegExp(CAIXINHA));
+    expect(within(updated).getByText('Crítico')).toBeInTheDocument();
+    expect(within(updated).getByText('12 un')).toBeInTheDocument();
+    expect(more).toHaveFocus();
+    expect(getCriticalChip()).toHaveAccessibleName('Críticos (2)');
+    expect(
+      within(getUrgentCard()).getByText('2 Produtos Críticos'),
+    ).toBeInTheDocument();
+
+    // Produtos & Preços: o selo e o filtro "Reposição" usam o mínimo novo.
+    await act(() => router.navigate(ROUTE_PATHS.products));
+    const productRow = await screen.findByRole('row', {
+      name: new RegExp(CAIXINHA),
+    });
+    expect(
+      await within(productRow).findByText('Reposição'),
+    ).toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Filtrar por status' }),
+      'reposicao',
+    );
+    expect(
+      screen.getByRole('row', { name: new RegExp(CAIXINHA) }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('row', { name: /Café Especial/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each(['-3', '2,5', '2.5', ''])(
+    'o mínimo "%s" mostra o erro e nada é enviado',
+    async (text) => {
+      const fetchSpy = mockBackend();
+      const { user } = await renderStockPage();
+      const { dialog, field } = await openMinStockDialog(user, CAIXINHA);
+
+      await user.clear(field);
+      if (text) await user.type(field, text);
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Salvar mínimo' }),
+      );
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent(
+        'Informe o mínimo, um número inteiro a partir de zero.',
+      );
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(field).toHaveFocus();
+      expect(patchCalls(fetchSpy)).toHaveLength(0);
+      expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
+    },
+  );
+
+  it('com o backend fora do ar: "Salvando..." desabilitado, depois o erro, e o mínimo anterior continua', async () => {
+    const fetchSpy = mockBackend();
+    const { user } = await renderStockPage();
+    let failRequest: (error: Error) => void = () => {};
+    fetchSpy.mockImplementation(
+      () =>
+        new Promise<Response>((_, reject) => {
+          failRequest = reject;
+        }),
+    );
+    const { dialog, field } = await openMinStockDialog(user, CAIXINHA);
+
+    await user.clear(field);
+    await user.type(field, '3');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Salvar mínimo' }),
+    );
+
+    const saving = within(dialog).getByRole('button', { name: 'Salvando...' });
+    expect(saving).toHaveAttribute('aria-disabled', 'true');
+    expect(field).toHaveAttribute('readonly');
+    // Esc não fecha durante o envio.
+    await user.keyboard('{Escape}');
+    expect(dialog).toBeInTheDocument();
+
+    await act(async () => failRequest(new TypeError('Failed to fetch')));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      NETWORK_ERROR_MESSAGE,
+    );
+    expect(
+      within(dialog).getByRole('button', { name: 'Salvar mínimo' }),
+    ).toHaveAttribute('aria-disabled', 'false');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    const row = getRow(new RegExp(CAIXINHA));
+    expect(within(row).getByText('10 un')).toBeInTheDocument();
+    expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
+  });
+
+  it('o produto excluído no backend (404) avisa no diálogo', async () => {
+    const fetchSpy = mockBackend();
+    const { user } = await renderStockPage();
+    fetchSpy.mockResolvedValue(
+      Response.json(
+        { statusCode: 404, message: 'Produto não encontrado' },
+        { status: 404 },
+      ),
+    );
+    const { dialog, field } = await openMinStockDialog(user, CAIXINHA);
+
+    await user.clear(field);
+    await user.type(field, '3{Enter}');
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Este produto não está mais cadastrado. Atualize a lista e tente novamente.',
+    );
   });
 });

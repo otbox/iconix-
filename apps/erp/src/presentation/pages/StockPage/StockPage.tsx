@@ -22,6 +22,7 @@ import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { useRowSelection } from '../../hooks/useRowSelection.js';
 import { useShortcuts } from '../../hooks/useShortcuts.js';
+import { MinStockDialog } from './MinStockDialog.js';
 import {
   adjustmentRequest,
   entryRequest,
@@ -87,6 +88,8 @@ export function StockPage() {
   // fechado).
   const [movementRequest, setMovementRequest] =
     useState<MovementPanelRequest | null>(null);
+  // Produto com o diálogo "Alterar mínimo" aberto (null: fechado).
+  const [minStockOf, setMinStockOf] = useState<string | null>(null);
   const [printRows, setPrintRows] = useState<StockRow[] | null>(null);
   const [notice, setNotice] = useState<ToastMessage | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -174,6 +177,7 @@ export function StockPage() {
     onAdjust: (row) => openMovementPanel(adjustmentRequest(row.product.id)),
     onEdit: (row) => setEditingProduct(row.product),
     onShowMovements: (row) => setMovementsOf({ productId: row.product.id }),
+    onChangeMinStock: (row) => setMinStockOf(row.product.id),
   };
 
   // Todo filtro volta para a página 1, como a busca de Produtos.
@@ -248,6 +252,8 @@ export function StockPage() {
   const firstShown = (currentPage - 1) * pageSize + 1;
   const lastShown = Math.min(currentPage * pageSize, filtered.length);
   const lastCountAt = stock.summary?.lastCountAt;
+  const minStockRow =
+    minStockOf !== null ? (rowsById.get(minStockOf) ?? null) : null;
   const movementsRow =
     movementsOf?.productId != null
       ? (rowsById.get(movementsOf.productId) ?? null)
@@ -452,6 +458,30 @@ export function StockPage() {
           now={now}
           onClose={() => setMovementsOf(null)}
           fallbackFocusRef={titleRef}
+        />
+      )}
+
+      {/* Salvo pelo estoque da página: linha, selo, chip "Críticos" e card
+          "Reposição urgente" mudam sem recarregar. A key reabre o campo com
+          o valor do produto escolhido. */}
+      {minStockRow && (
+        <MinStockDialog
+          key={minStockRow.product.id}
+          row={minStockRow}
+          saving={stock.savingMinStock}
+          onSave={stock.updateMinStock}
+          onClose={() => setMinStockOf(null)}
+          onSaved={(item) => {
+            // Com o filtro Críticos, a linha pode sair da lista junto com o
+            // ⋮ que abriu o diálogo: aí o foco vai para o título.
+            flushSync(() => setMinStockOf(null));
+            if (document.activeElement === document.body) {
+              titleRef.current?.focus();
+            }
+            showNotice(
+              `Mínimo de ${minStockRow.product.name} alterado para ${item.minStock} ${item.unit}`,
+            );
+          }}
         />
       )}
 

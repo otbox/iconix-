@@ -58,6 +58,7 @@ export interface StockRowActions {
   onAdjust: (row: StockRow) => void;
   onEdit: (row: StockRow) => void;
   onShowMovements: (row: StockRow) => void;
+  onChangeMinStock: (row: StockRow) => void;
 }
 
 /** "Situação: Todas" ou uma das três do selo. */

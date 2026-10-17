@@ -79,6 +79,14 @@ export function getMovementDelta(
   }
 }
 
+/**
+ * Mínimo de estoque que o Sergio pode gravar: inteiro a partir de zero. Com
+ * zero, o produto só fica crítico quando zera.
+ */
+export function isValidMinStock(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
 export type StockMovementProblem =
   // Quantidade vazia, quebrada, negativa ou zero (no inventário, zero vale).
   | 'invalidQuantity'

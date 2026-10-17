@@ -1,0 +1,47 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.label {
+  font: var(--font-label-md);
+  color: var(--color-on-surface);
+}
+
+/* Mesmo campo da porcentagem do Reajuste em Lote. */
+.input {
+  min-height: var(--control-height);
+  padding: 0 var(--space-sm);
+  border: var(--border-width-focus) solid transparent;
+  border-radius: var(--radius-xs);
+  outline: none;
+  background: var(--color-surface-container-low);
+  font: var(--font-body-md);
+  font-family: var(--font-family-mono);
+  color: var(--color-on-surface);
+}
+
+.input:focus {
+  border-color: var(--color-on-surface);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.error {
+  font: var(--font-body-sm);
+  color: var(--color-error);
+}
+
+.hint {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}

@@ -7,6 +7,7 @@ import type {
   Supplier,
 } from '../../domain/stock/stock.types.js';
 import {
+  isValidMinStock,
   validateStockMovement,
   type StockMovementProblem,
 } from '../../domain/stock/stockRules.js';
@@ -18,6 +19,7 @@ import {
   fetchStockOverview,
   registerStockMovement,
   type StockOverview,
+  updateStockMinimum,
 } from '../../infrastructure/api/stockApi.js';
 import {
   isNetworkError,
@@ -26,6 +28,12 @@ import {
 
 export type RegisterMovementResult =
   { status: 'saved'; item: StockItem } | { status: 'error'; message: string };
+
+/** Mesmo formato da movimentação: o item gravado ou a mensagem de erro. */
+export type UpdateMinStockResult = RegisterMovementResult;
+
+export const INVALID_MIN_STOCK_MESSAGE =
+  'Informe o mínimo, um número inteiro a partir de zero.';
 
 interface UseStockResult {
   items: StockItem[];
@@ -42,6 +50,12 @@ interface UseStockResult {
     input: StockMovementInput,
   ) => Promise<RegisterMovementResult>;
   saving: boolean;
+  /** Grava o mínimo do produto ("Alterar mínimo" do ⋮). */
+  updateMinStock: (
+    productId: string,
+    minStock: number,
+  ) => Promise<UpdateMinStockResult>;
+  savingMinStock: boolean;
 }
 
 // Listas vazias fixas: sem elas, cada render antes da carga criaria uma
@@ -73,11 +87,23 @@ function describeMovementError(error: unknown): string {
   return 'Não foi possível registrar a movimentação. Tente novamente.';
 }
 
+function describeMinStockError(error: unknown): string {
+  if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
+  if (hasBackendStatus(error, HTTP_STATUS.NOT_FOUND)) {
+    return 'Este produto não está mais cadastrado. Atualize a lista e tente novamente.';
+  }
+  if (hasBackendStatus(error, HTTP_STATUS.BAD_REQUEST)) {
+    return 'O servidor recusou o mínimo. Confira o valor e tente novamente.';
+  }
+  return 'Não foi possível alterar o mínimo. Tente novamente.';
+}
+
 export function useStock(): UseStockResult {
   const [overview, setOverview] = useState<StockOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savingMinStock, setSavingMinStock] = useState(false);
 
   // Como no useCategories, o estado só muda quando a resposta chega.
   const load = useCallback(() => {
@@ -106,6 +132,21 @@ export function useStock(): UseStockResult {
     [items],
   );
 
+  // A linha muda na hora; os indicadores (críticos, entradas do dia) vêm da
+  // busca nova, sem "carregando" na tela.
+  function replaceItem(updated: StockItem) {
+    setOverview(
+      (prev) =>
+        prev && {
+          ...prev,
+          items: prev.items.map((stockItem) =>
+            stockItem.productId === updated.productId ? updated : stockItem,
+          ),
+        },
+    );
+    load();
+  }
+
   const registerMovement = async (
     input: StockMovementInput,
   ): Promise<RegisterMovementResult> => {
@@ -125,23 +166,33 @@ export function useStock(): UseStockResult {
     setSaving(true);
     try {
       const updated = await registerStockMovement(input);
-      setOverview(
-        (prev) =>
-          prev && {
-            ...prev,
-            items: prev.items.map((stockItem) =>
-              stockItem.productId === updated.productId ? updated : stockItem,
-            ),
-          },
-      );
-      // A linha muda na hora; os indicadores (críticos, entradas do dia)
-      // vêm da busca nova, sem "carregando" na tela.
-      load();
+      replaceItem(updated);
       return { status: 'saved', item: updated };
     } catch (err) {
       return { status: 'error', message: describeMovementError(err) };
     } finally {
       setSaving(false);
+    }
+  };
+
+  const updateMinStock = async (
+    productId: string,
+    minStock: number,
+  ): Promise<UpdateMinStockResult> => {
+    // Valor inválido nem sai da tela.
+    if (!isValidMinStock(minStock)) {
+      return { status: 'error', message: INVALID_MIN_STOCK_MESSAGE };
+    }
+
+    setSavingMinStock(true);
+    try {
+      const updated = await updateStockMinimum(productId, minStock);
+      replaceItem(updated);
+      return { status: 'saved', item: updated };
+    } catch (err) {
+      return { status: 'error', message: describeMinStockError(err) };
+    } finally {
+      setSavingMinStock(false);
     }
   };
 
@@ -156,5 +207,7 @@ export function useStock(): UseStockResult {
     reload,
     registerMovement,
     saving,
+    updateMinStock,
+    savingMinStock,
   };
 }
