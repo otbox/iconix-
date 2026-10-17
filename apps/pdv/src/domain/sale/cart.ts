@@ -34,6 +34,11 @@ export function addProductToCart(
   return [...lines, { product, quantity: 1 }];
 }
 
+/** Unidades do produto que já estão na sacola (0 quando não está). */
+export function quantityInCart(lines: CartLine[], productId: string): number {
+  return lines.find((line) => line.product.id === productId)?.quantity ?? 0;
+}
+
 export function removeCartLine(
   lines: CartLine[],
   productId: string,

@@ -1,17 +1,52 @@
+import type { ReactNode } from 'react';
 import { formatPriceInCents } from '../../../domain/money/money.js';
 import { lineTotalInCents, type CartLine } from '../../../domain/sale/cart.js';
+import {
+  checkStock,
+  describeShortage,
+  describeStock,
+  STOCK_RULE_MODE,
+} from '../../../domain/sale/stockRule.js';
 import { IconMinus, IconPlus, IconTrash } from '../../components/icons.js';
 import styles from './SaleLines.module.css';
 
-function LineInfo({ line }: { line: CartLine }) {
+function LineInfo({
+  line,
+  children,
+}: {
+  line: CartLine;
+  children?: ReactNode;
+}) {
   return (
     <div className={styles.info}>
       <span className={styles.name}>{line.product.name}</span>
       <span className={styles.code}>
         #{line.product.sku} • {line.product.detail}
       </span>
+      {children}
     </div>
   );
+}
+
+/**
+ * Estoque da linha: "3 un. em estoque", "Estoque não conferido" ou, quando a
+ * sacola passou do estoque e a regra é avisar, o aviso em destaque.
+ */
+function LineStock({ line }: { line: CartLine }) {
+  const { stock, outcome } = checkStock(
+    line.product.stockQuantity,
+    line.quantity,
+    STOCK_RULE_MODE,
+  );
+  if (outcome !== 'add' && stock !== null) {
+    return (
+      <span className={styles.stockWarning}>
+        <span className="visually-hidden">Aviso: </span>
+        {describeShortage(stock)}
+      </span>
+    );
+  }
+  return <span className={styles.stock}>{describeStock(stock)}</span>;
 }
 
 function LineAmounts({ line }: { line: CartLine }) {
@@ -83,7 +118,9 @@ export function CartLines({
                 <IconPlus size={16} />
               </button>
             </div>
-            <LineInfo line={line} />
+            <LineInfo line={line}>
+              <LineStock line={line} />
+            </LineInfo>
             {selected && <span className="visually-hidden">(selecionado)</span>}
             <LineAmounts line={line} />
             <button

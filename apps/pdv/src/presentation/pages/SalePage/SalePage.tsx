@@ -17,6 +17,10 @@ import {
 } from '../../../domain/sale/cart.js';
 import type { PdvProduct } from '../../../domain/sale/product.types.js';
 import type { RegisteredSale } from '../../../domain/sale/sale.types.js';
+import {
+  describeStockCheck,
+  type StockCheck,
+} from '../../../domain/sale/stockRule.js';
 import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
 import { Button } from '../../components/Button/Button.js';
 import { IconArrowRight } from '../../components/icons.js';
@@ -51,6 +55,9 @@ type Stage =
   | { kind: 'payment' }
   | { kind: 'success'; sale: RegisteredSale };
 
+/** id muda a cada aviso, mesmo com o texto repetido (ver showNotice). */
+type Notice = { text: string; id: number };
+
 // No Enter da tela de sucesso, botões e campos fazem a própria ação.
 function isInteractiveTarget(target: EventTarget | null | undefined) {
   return (
@@ -66,11 +73,12 @@ export function SalePage({
   session,
   onSaleRegistered,
 }: SalePageProps) {
-  const products = useProducts();
+  const { products, reload: reloadProducts } = useProducts();
   const cart = useCart();
   const { register, saving, error: saveError, clearError } = useRegisterSale();
   const [stage, setStage] = useState<Stage>({ kind: 'cart' });
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const noticeCount = useRef(0);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -78,6 +86,17 @@ export function SalePage({
   // Para onde o foco vai quando a sacola volta para a tela: a busca (venda
   // nova) ou o botão que abriu o pagamento.
   const pendingFocus = useRef<'search' | HTMLElement | null>('search');
+
+  /**
+   * Cada aviso entra como um nó novo na área role="status": o leitor de tela
+   * anuncia de novo mesmo quando o texto se repete (a segunda leitura
+   * bloqueada do mesmo item, por exemplo). Com o mesmo texto, o React não
+   * mexeria no DOM e o operador ficaria sem saber que a leitura foi recusada.
+   */
+  function showNotice(text: string | null) {
+    noticeCount.current += 1;
+    setNotice(text === null ? null : { text, id: noticeCount.current });
+  }
 
   function focusSearch() {
     searchRef.current?.focus();
@@ -98,9 +117,20 @@ export function SalePage({
     focusSearch();
   }
 
+  /**
+   * Mostra o que a regra de estoque decidiu. Bloqueado, o item não entrou e o
+   * foco volta para a busca: a próxima leitura do leitor já funciona.
+   */
+  function showStockCheck(productName: string, check: StockCheck) {
+    showNotice(describeStockCheck(productName, check));
+    if (check.outcome === 'block') focusSearch();
+  }
+
   // Sem a linha, o botão com foco some: o foco volta para a busca.
   function changeQuantity(productId: string, quantity: number) {
-    cart.changeQuantity(productId, quantity);
+    const line = cart.lines.find((item) => item.product.id === productId);
+    const check = cart.changeQuantity(productId, quantity);
+    if (line && check) showStockCheck(line.product.name, check);
     if (quantity <= 0) focusSearch();
   }
 
@@ -125,21 +155,20 @@ export function SalePage({
   }, [stage]);
 
   function addProduct(product: PdvProduct) {
-    cart.addProduct(product);
-    setNotice(null);
+    showStockCheck(product.name, cart.addProduct(product));
   }
 
   function cancelItem(): boolean {
     const removed = cart.cancelSelectedOrLast();
     if (!removed) return false;
-    setNotice(`Item cancelado: ${removed.product.name}`);
+    showNotice(`Item cancelado: ${removed.product.name}`);
     return true;
   }
 
   /** returnFocusTo: para onde o foco volta quando o pagamento fecha. */
   function openPayment(returnFocusTo: HTMLElement | 'search') {
     if (cart.lines.length === 0) {
-      setNotice('A sacola está vazia: passe um item antes de finalizar.');
+      showNotice('A sacola está vazia: passe um item antes de finalizar.');
       focusSearch();
       return;
     }
@@ -172,6 +201,8 @@ export function SalePage({
     if (!sale) return;
     cart.clear();
     setStage({ kind: 'success', sale });
+    // A próxima venda já mostra o estoque sem as unidades desta.
+    reloadProducts();
     onSaleRegistered();
   }
 
@@ -207,7 +238,7 @@ export function SalePage({
           return true;
         }
         if (key === 'F8') {
-          setNotice('Sangria / Suprimento (F8) ainda está em construção.');
+          showNotice('Sangria / Suprimento (F8) ainda está em construção.');
           return true;
         }
         if (key === 'Escape') return cancelItem();
@@ -286,7 +317,7 @@ export function SalePage({
           />
 
           <p className={styles.notice} role="status">
-            {notice}
+            {notice && <span key={notice.id}>{notice.text}</span>}
           </p>
 
           <section className={styles.items} aria-labelledby="cart-title">

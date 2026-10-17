@@ -1,6 +1,7 @@
 import { useId, useMemo, useState, type KeyboardEvent, type Ref } from 'react';
 import { formatPriceInCents } from '../../../domain/money/money.js';
 import type { PdvProduct } from '../../../domain/sale/product.types.js';
+import { describeStock } from '../../../domain/sale/stockRule.js';
 import {
   findProductByCode,
   searchProducts,
@@ -128,6 +129,9 @@ export function ProductSearch({
                   <span className={styles.optionCode}>
                     #{product.sku}
                     {product.barcode && ` • EAN ${product.barcode}`}
+                  </span>
+                  <span className={styles.optionStock}>
+                    {describeStock(product.stockQuantity)}
                   </span>
                 </span>
                 <span className={styles.optionPrice}>
