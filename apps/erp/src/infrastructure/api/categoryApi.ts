@@ -1,27 +1,41 @@
+import type { Category } from '../../domain/category/category.types.js';
 import { requestBackend } from './backendApi.js';
 
-// Categorias de produto, guardadas e trocadas só pelo nome: é o nome que o
-// produto leva no campo `category`.
+// Categorias de produto. O produto leva só o nome no campo `category`; o id
+// serve para a gestão de categorias excluir a certa.
 const CATEGORIES_PATH = '/api/v1/categories';
 
-interface CategoryResponse {
-  id: string;
-  name: string;
+export async function fetchCategoryList(): Promise<Category[]> {
+  const res = await requestBackend(CATEGORIES_PATH);
+  const categories = (await res.json()) as Category[];
+  return categories.map(({ id, name }) => ({ id, name }));
 }
 
 export async function fetchCategories(): Promise<string[]> {
-  const res = await requestBackend(CATEGORIES_PATH);
-  const categories = (await res.json()) as CategoryResponse[];
+  const categories = await fetchCategoryList();
   return categories.map((category) => category.name);
 }
 
-/** Cria a categoria e devolve o nome com que ela ficou guardada. */
-export async function createCategory(name: string): Promise<string> {
+/** Cria a categoria e devolve como ela ficou guardada. */
+export async function createCategoryRecord(name: string): Promise<Category> {
   const res = await requestBackend(CATEGORIES_PATH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
   });
-  const created = (await res.json()) as CategoryResponse;
+  const { id, name: savedName } = (await res.json()) as Category;
+  return { id, name: savedName };
+}
+
+/** Cria a categoria e devolve o nome com que ela ficou guardada. */
+export async function createCategory(name: string): Promise<string> {
+  const created = await createCategoryRecord(name);
   return created.name;
+}
+
+// O backend recusa (409) a categoria que algum produto ainda usa.
+export async function deleteCategory(id: string): Promise<void> {
+  await requestBackend(`${CATEGORIES_PATH}/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
 }

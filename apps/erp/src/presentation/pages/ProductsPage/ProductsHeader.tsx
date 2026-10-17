@@ -73,11 +73,13 @@ interface ProductsHeaderProps {
   bulkPriceDisabled: boolean;
   importExportRef: Ref<ActionMenuHandle>;
   importExportItems: ActionMenuItem[];
+  onNewCategory: () => void;
   newProductRef: RefObject<HTMLButtonElement | null>;
   onNewProduct: () => void;
 }
 
-// Trilha, título, contadores e os três botões do topo do Figma.
+// Trilha, título, contadores e os botões do topo: os três do Figma e o
+// "Nova Categoria", que abre a gestão de categorias.
 export function ProductsHeader({
   titleRef,
   totalCount,
@@ -87,6 +89,7 @@ export function ProductsHeader({
   bulkPriceDisabled,
   importExportRef,
   importExportItems,
+  onNewCategory,
   newProductRef,
   onNewProduct,
 }: ProductsHeaderProps) {
@@ -149,6 +152,9 @@ export function ProductsHeader({
             Importar / Exportar
           </span>
         </ActionMenu>
+        <Button variant="outline" icon={<IconPlus />} onClick={onNewCategory}>
+          Nova Categoria
+        </Button>
         <button
           ref={newProductRef}
           type="button"

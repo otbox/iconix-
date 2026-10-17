@@ -37,7 +37,7 @@ function sortCategories(categories: string[]): string[] {
   return [...categories].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
 
-function describeCreateError(error: unknown): string {
+export function describeCreateError(error: unknown): string {
   if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
   if (hasBackendStatus(error, HTTP_STATUS.BAD_REQUEST)) {
     return 'O servidor não aceitou esse nome de categoria. Confira o nome e tente novamente.';
