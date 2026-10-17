@@ -6,7 +6,7 @@ import type { Product } from '../../../domain/product/product.types.js';
 import { CategoryField } from './CategoryField.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
-import { parsePriceToCents } from './priceInput.js';
+import { parsePriceToCents, sanitizePriceInput } from './priceInput.js';
 import { buildProductChanges, toProductFormText } from './productEdit.js';
 import {
   PRODUCT_FORM_FIELDS,
@@ -556,7 +556,11 @@ export function ProductModal({
                   placeholder="0,00"
                   value={sellingPrice}
                   onChange={(e) =>
-                    changeField('sellingPrice', e.target.value, setSellingPrice)
+                    changeField(
+                      'sellingPrice',
+                      sanitizePriceInput(e.target.value),
+                      setSellingPrice,
+                    )
                   }
                   {...errorAttributes('sellingPrice')}
                 />
@@ -584,7 +588,11 @@ export function ProductModal({
                   placeholder="0,00"
                   value={costPrice}
                   onChange={(e) =>
-                    changeField('costPrice', e.target.value, setCostPrice)
+                    changeField(
+                      'costPrice',
+                      sanitizePriceInput(e.target.value),
+                      setCostPrice,
+                    )
                   }
                   aria-describedby="product-cost-price-hint"
                   {...errorAttributes('costPrice')}

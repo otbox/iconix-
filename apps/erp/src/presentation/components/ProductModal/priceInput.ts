@@ -10,6 +10,16 @@ const DOT_DECIMAL_PRICE = /^\d+\.\d{1,2}$/;
 // é conferido no formulário (R$ 21.474.836,47).
 export const MAX_PRICE_CENTS = 2_147_483_647;
 
+// Fora dígitos, ponto, vírgula, "-" (preço negativo, que a validação recusa
+// com mensagem própria) e "R$" (prefixo que parsePriceToCents aceita), tudo é
+// descartado ao digitar — sobretudo letras, que nunca compõem um preço.
+const PRICE_INPUT_DISALLOWED = /[^0-9.,\-\sR$]/g;
+
+/** Remove da entrada tudo que não possa compor um preço, tecla a tecla. */
+export function sanitizePriceInput(value: string): string {
+  return value.replace(PRICE_INPUT_DISALLOWED, '');
+}
+
 /**
  * Converte o texto do campo de preço em centavos; inválido vira undefined.
  * O limite MAX_PRICE_CENTS fica com a validação do formulário, que avisa
