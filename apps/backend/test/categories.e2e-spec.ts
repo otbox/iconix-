@@ -8,20 +8,33 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../src/app.config.js';
 import { AppModule } from '../src/app.module.js';
 import { Category } from '../src/categories/entities/category.entity.js';
+import {
+  createTestUser,
+  deleteTestUser,
+  loginAs,
+  type TestUser,
+} from './auth-helper.js';
 
 describe('CategoriesController (e2e)', () => {
   let app: INestApplication<App>;
+  let moduleFixture: TestingModule;
+  let testUser: TestUser;
+  // Rotas de escrita exigem login (veja test/auth.e2e-spec.ts).
+  let authorization: string;
   let categoriesRepository: Repository<Category>;
   const createdCategoryIds: string[] = [];
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
+    moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
     app = moduleFixture.createNestApplication();
     configureApp(app);
     await app.init();
+
+    testUser = await createTestUser(moduleFixture);
+    authorization = await loginAs(app, testUser);
 
     categoriesRepository = moduleFixture.get(getRepositoryToken(Category));
   });
@@ -34,6 +47,7 @@ describe('CategoriesController (e2e)', () => {
   });
 
   afterAll(async () => {
+    await deleteTestUser(moduleFixture, testUser);
     await app.close();
   });
 
@@ -50,6 +64,7 @@ describe('CategoriesController (e2e)', () => {
   it('cadastra uma nova categoria (201)', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/categories')
+      .set('Authorization', authorization)
       .send({ name: 'Bijuterias' })
       .expect(201);
 
@@ -67,6 +82,7 @@ describe('CategoriesController (e2e)', () => {
 
     await request(app.getHttpServer())
       .post('/api/v1/categories')
+      .set('Authorization', authorization)
       .send({ name: 'tenis' })
       .expect(409);
   });
@@ -74,6 +90,7 @@ describe('CategoriesController (e2e)', () => {
   it('rejeita payload sem nome (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/categories')
+      .set('Authorization', authorization)
       .send({})
       .expect(400);
   });

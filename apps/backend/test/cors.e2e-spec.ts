@@ -36,6 +36,15 @@ describe('CORS (e2e)', () => {
     expect(response.headers['access-control-allow-origin']).toBe(origin);
   });
 
+  it('aceita credenciais, para o cookie de refresh do ERP', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/catalog/products')
+      .set('Origin', 'http://localhost:5174')
+      .expect(200);
+
+    expect(response.headers['access-control-allow-credentials']).toBe('true');
+  });
+
   it('não permite requisições de origens não autorizadas', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/v1/catalog/products')
