@@ -1,0 +1,119 @@
+/* O Figma não desenha o login: cartão branco centralizado, com os mesmos
+   tokens, campos e botão das outras telas. */
+.page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--space-xl) var(--gutter-mobile);
+  background: var(--color-background);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  width: 100%;
+  max-width: 24rem;
+  padding: var(--space-xl);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-md);
+}
+
+.brandName {
+  font: var(--font-headline-sm);
+  color: var(--color-primary);
+}
+
+.brandSub {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.title {
+  font: var(--font-headline-md);
+  letter-spacing: var(--tracking-headline);
+  color: var(--color-on-surface);
+}
+
+.subtitle {
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+}
+
+.error {
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-error-container);
+  font: var(--font-body-md);
+  color: var(--color-on-error-container);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.label {
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
+}
+
+/* Mesmo campo do formulário de produto (painel "Input Fields"). */
+.input {
+  min-height: var(--control-height);
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-xs);
+  outline: var(--border-width-focus) solid transparent;
+  outline-offset: -1px;
+  background: var(--color-surface-container-lowest);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  transition: border-color 0.15s;
+}
+
+.input:focus {
+  border-color: var(--color-on-surface);
+  outline-color: var(--color-on-surface);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.submit {
+  width: 100%;
+  margin-top: var(--space-xs);
+}
+
+/* Celular: área de toque de 44px e o cartão ocupando a largura. */
+@media (max-width: 767px) {
+  .card {
+    padding: var(--space-lg) var(--space-md);
+  }
+
+  .input {
+    min-height: var(--touch-target-min);
+    font: var(--font-body-lg);
+  }
+
+  .submit {
+    min-height: var(--touch-target-min);
+  }
+}

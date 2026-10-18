@@ -4,6 +4,8 @@ export const ROUTE_PATHS = {
   products: '/produtos',
   stock: '/estoque',
   settings: '/configuracoes',
+  // Fora da moldura e do menu lateral.
+  login: '/login',
 } as const;
 
 // Telas de caixa que vieram da moldura do Figma e saíram do ERP (o caixa é o

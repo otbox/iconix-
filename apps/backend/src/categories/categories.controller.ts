@@ -7,8 +7,10 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -16,7 +18,9 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CategoriesService } from './categories.service.js';
 import { CreateCategoryDto } from './dto/create-category.dto.js';
 import { Category } from './entities/category.entity.js';
@@ -34,6 +38,9 @@ export class CategoriesController {
   }
 
   @Post()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
   @ApiOperation({ summary: 'Cadastra uma nova categoria de produto' })
   @ApiCreatedResponse({
     description: 'Categoria cadastrada com sucesso.',
@@ -46,6 +53,9 @@ export class CategoriesController {
     return this.categoriesService.create(dto.name);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Remove uma categoria de produto sem uso' })

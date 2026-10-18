@@ -96,9 +96,9 @@ export const ALL_PRODUCTS = [...FIGMA_PRODUCTS, ...OTHER_PRODUCTS];
 /** O EAN da Pilha AA no Figma. */
 export const PILHA_EAN = '7891033481023';
 
-// Backend de hoje: só GET /api/v1/products. As rotas de estoque, sessão e
-// categorias respondem como o NestJS responde a uma rota que não tem, e o
-// ERP usa os dados provisórios.
+// Backend de hoje: o Sergio já logado (o cookie de refresh retoma a sessão)
+// e GET /api/v1/products. As rotas de estoque e categorias respondem como o
+// NestJS responde a uma rota que não tem, e o ERP usa os dados provisórios.
 export function mockBackend(products: Product[] = ALL_PRODUCTS) {
   return vi
     .spyOn(globalThis, 'fetch')
@@ -107,6 +107,12 @@ export function mockBackend(products: Product[] = ALL_PRODUCTS) {
       const method = init?.method ?? 'GET';
       if (method === 'GET' && path === '/api/v1/products') {
         return Response.json(products);
+      }
+      if (path === '/api/v1/auth/refresh') {
+        return Response.json({
+          accessToken: 'at-1',
+          user: { name: 'Sergio', role: 'Administrador' },
+        });
       }
       return Response.json(
         { statusCode: 404, message: `Cannot ${method} ${path}` },

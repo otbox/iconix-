@@ -47,7 +47,7 @@ interface ActionMenuProps {
 const MENU_GAP_PX = 4;
 
 // Menu de ações de um botão (o ⋮ da linha e o "Importar / Exportar"), no
-// padrão de botão de menu da WAI-ARIA, como o menu de lojas do topo: setas,
+// padrão de botão de menu da WAI-ARIA, como o menu da conta no topo: setas,
 // Home e End andam pelos itens, Enter ou Espaço escolhe, Esc fecha e devolve
 // o foco ao botão, e Tab ou um clique fora fecham. O menu fica em posição
 // fixa, calculada pelo botão: a tabela rola de lado dentro do quadro, e um

@@ -8,6 +8,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../src/app.config.js';
 import { AppModule } from '../src/app.module.js';
 import { Product } from '../src/products/entities/product.entity.js';
+import {
+  createTestUser,
+  deleteTestUser,
+  loginAs,
+  type TestUser,
+} from './auth-helper.js';
 
 // PNG 1x1 transparente válido, usado como fixture de imagem sem commitar um arquivo binário.
 const VALID_PNG = Buffer.from(
@@ -17,17 +23,24 @@ const VALID_PNG = Buffer.from(
 
 describe('ProductsController (e2e)', () => {
   let app: INestApplication<App>;
+  let moduleFixture: TestingModule;
+  let testUser: TestUser;
+  // Rotas de escrita exigem login (veja test/auth.e2e-spec.ts).
+  let authorization: string;
   let productsRepository: Repository<Product>;
   const createdProductIds: string[] = [];
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
+    moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
     app = moduleFixture.createNestApplication();
     configureApp(app);
     await app.init();
+
+    testUser = await createTestUser(moduleFixture);
+    authorization = await loginAs(app, testUser);
 
     productsRepository = moduleFixture.get(getRepositoryToken(Product));
   });
@@ -40,12 +53,14 @@ describe('ProductsController (e2e)', () => {
   });
 
   afterAll(async () => {
+    await deleteTestUser(moduleFixture, testUser);
     await app.close();
   });
 
   it('cadastra um produto com sucesso (201)', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
       .field('cashPrice', '999')
@@ -74,6 +89,7 @@ describe('ProductsController (e2e)', () => {
   it('usa costPrice 0 quando não informado (201)', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
       .field('cashPrice', '999')
@@ -92,6 +108,7 @@ describe('ProductsController (e2e)', () => {
   it('rejeita quando falta um campo obrigatório (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('category', 'Bebidas')
       .field('cashPrice', '999')
       .attach('image', VALID_PNG, {
@@ -104,6 +121,7 @@ describe('ProductsController (e2e)', () => {
   it('rejeita preço de venda menor ou igual a zero (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
       .field('cashPrice', '0')
@@ -118,6 +136,7 @@ describe('ProductsController (e2e)', () => {
   it('rejeita preço de venda não inteiro (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
       .field('cashPrice', '9.99')
@@ -132,6 +151,7 @@ describe('ProductsController (e2e)', () => {
   it('rejeita preço de cartão menor ou igual a zero (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
       .field('cashPrice', '999')
@@ -146,6 +166,7 @@ describe('ProductsController (e2e)', () => {
   it('rejeita quando o preço de cartão não é enviado (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
       .field('cashPrice', '999')
@@ -159,6 +180,7 @@ describe('ProductsController (e2e)', () => {
   it('rejeita preço de custo negativo (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
       .field('cashPrice', '999')
@@ -174,6 +196,7 @@ describe('ProductsController (e2e)', () => {
   it('rejeita categoria inválida (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Categoria Inexistente')
       .field('cashPrice', '999')
@@ -188,6 +211,7 @@ describe('ProductsController (e2e)', () => {
   it('rejeita arquivo com formato não suportado (415)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
       .field('cashPrice', '999')
@@ -204,6 +228,7 @@ describe('ProductsController (e2e)', () => {
 
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
       .field('cashPrice', '999')
@@ -295,6 +320,7 @@ describe('ProductsController (e2e)', () => {
 
       await request(app.getHttpServer())
         .delete(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .expect(204);
 
       await expect(
@@ -305,12 +331,14 @@ describe('ProductsController (e2e)', () => {
     it('retorna 404 quando o produto não existe', async () => {
       await request(app.getHttpServer())
         .delete('/api/v1/products/00000000-0000-0000-0000-000000000000')
+        .set('Authorization', authorization)
         .expect(404);
     });
 
     it('retorna 400 quando o id não é um uuid válido', async () => {
       await request(app.getHttpServer())
         .delete('/api/v1/products/not-a-uuid')
+        .set('Authorization', authorization)
         .expect(400);
     });
   });
@@ -338,6 +366,7 @@ describe('ProductsController (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('cashPrice', '999')
         .expect(200);
 
@@ -357,6 +386,7 @@ describe('ProductsController (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('costPrice', '350')
         .expect(200);
 
@@ -370,6 +400,7 @@ describe('ProductsController (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('stockQuantity', '12')
         .expect(200);
 
@@ -381,10 +412,12 @@ describe('ProductsController (e2e)', () => {
 
       await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('stockQuantity', '-1')
         .expect(400);
       await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('stockQuantity', '1.5')
         .expect(400);
     });
@@ -394,6 +427,7 @@ describe('ProductsController (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .attach('image', VALID_PNG, {
           filename: 'photo.png',
           contentType: 'image/png',
@@ -409,6 +443,7 @@ describe('ProductsController (e2e)', () => {
 
       await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('category', 'Categoria Inexistente')
         .expect(400);
     });
@@ -416,6 +451,7 @@ describe('ProductsController (e2e)', () => {
     it('retorna 404 quando o produto não existe', async () => {
       await request(app.getHttpServer())
         .patch('/api/v1/products/00000000-0000-0000-0000-000000000000')
+        .set('Authorization', authorization)
         .field('name', 'Novo nome')
         .expect(404);
     });
@@ -423,6 +459,7 @@ describe('ProductsController (e2e)', () => {
     it('retorna 400 quando o id não é um uuid válido', async () => {
       await request(app.getHttpServer())
         .patch('/api/v1/products/not-a-uuid')
+        .set('Authorization', authorization)
         .field('name', 'Novo nome')
         .expect(400);
     });
@@ -432,12 +469,14 @@ describe('ProductsController (e2e)', () => {
 
       const deactivated = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('isActiveInCatalog', 'false')
         .expect(200);
       expect(deactivated.body.isActiveInCatalog).toBe(false);
 
       const reactivated = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('isActiveInCatalog', 'true')
         .expect(200);
       expect(reactivated.body.isActiveInCatalog).toBe(true);

@@ -1,17 +1,14 @@
-// Quem está usando o ERP e em que loja: o topo da moldura mostra estes dados
-// em todas as páginas.
-
-export interface Store {
-  id: string;
-  name: string; // ex.: "Loja Principal - Centro"
-}
+// Quem está usando o ERP: o topo da moldura mostra estes dados em todas as
+// páginas.
 
 export interface User {
   name: string; // ex.: "Sergio"
   role: string; // perfil, como aparece no topo: "Administrador"
 }
 
-export interface WorkSession {
+// Resposta do login e do refresh. O refresh token não aparece aqui: ele fica
+// num cookie httpOnly, que o JavaScript da página não lê.
+export interface AuthSession {
+  accessToken: string;
   user: User;
-  stores: Store[];
 }

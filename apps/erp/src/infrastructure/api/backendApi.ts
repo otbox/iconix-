@@ -1,3 +1,5 @@
+import type { AuthSession } from '../../domain/session/session.types.js';
+
 // Em desenvolvimento, o proxy do Vite encaminha as chamadas. No build web,
 // use VITE_API_URL ou configure /backend no proxy reverso da hospedagem.
 export const BACKEND_BASE_PATH = import.meta.env.DEV
@@ -17,6 +19,7 @@ export class BackendRequestError extends Error {
 // Códigos de erro do backend que o ERP trata de um jeito próprio.
 export const HTTP_STATUS = {
   BAD_REQUEST: 400,
+  UNAUTHORIZED: 401,
   NOT_FOUND: 404,
   CONFLICT: 409,
   PAYLOAD_TOO_LARGE: 413,
@@ -44,11 +47,108 @@ async function readErrorDetail(
   }
 }
 
+// ── Sessão ──────────────────────────────────────────────────────────────
+// O access token (15 minutos) fica só em memória, nunca no localStorage: um
+// script injetado na página não o encontra guardado. Recarregar a página o
+// apaga, e o refresh token, num cookie httpOnly, consegue outro.
+export const AUTH_PATHS = {
+  login: '/api/v1/auth/login',
+  refresh: '/api/v1/auth/refresh',
+  logout: '/api/v1/auth/logout',
+} as const;
+
+// O cookie de refresh só vale nestas rotas (Path=/api/v1/auth no backend).
+const AUTH_PATH_PREFIX = '/api/v1/auth/';
+
+let accessToken: string | null = null;
+let pendingRefresh: Promise<AuthSession | null> | null = null;
+const sessionExpiredListeners = new Set<() => void>();
+
+export function setAccessToken(token: string): void {
+  accessToken = token;
+}
+
+export function clearAccessToken(): void {
+  accessToken = null;
+}
+
+/** Avisa quando a sessão acaba sem volta (refresh recusado). */
+export function onSessionExpired(listener: () => void): () => void {
+  sessionExpiredListeners.add(listener);
+  return () => sessionExpiredListeners.delete(listener);
+}
+
+/**
+ * Pede outro access token pelo cookie de refresh. null quando não há sessão
+ * (401); erro de rede ou do servidor sobe como exceção. Chamadas ao mesmo
+ * tempo dividem o mesmo pedido: o backend aceita cada refresh token uma vez
+ * só, e um segundo pedido com ele derrubaria a sessão.
+ */
+export function refreshAccessToken(): Promise<AuthSession | null> {
+  pendingRefresh ??= requestRefresh().finally(() => {
+    pendingRefresh = null;
+  });
+  return pendingRefresh;
+}
+
+async function requestRefresh(): Promise<AuthSession | null> {
+  const response = await sendRequest(AUTH_PATHS.refresh, { method: 'POST' });
+  if (response.status === HTTP_STATUS.UNAUTHORIZED) {
+    accessToken = null;
+    return null;
+  }
+  if (!response.ok) {
+    throw new BackendRequestError(
+      response.status,
+      AUTH_PATHS.refresh,
+      await readErrorDetail(response),
+    );
+  }
+
+  const session = (await response.json()) as AuthSession;
+  accessToken = session.accessToken;
+  return session;
+}
+
+function sendRequest(path: string, init?: RequestInit): Promise<Response> {
+  const isAuthRoute = path.startsWith(AUTH_PATH_PREFIX);
+  // credentials: 'include' leva o cookie também quando o backend está em
+  // outra origem (VITE_API_URL); nas outras rotas o cookie não vale.
+  const requestInit: RequestInit | undefined = isAuthRoute
+    ? { ...init, credentials: 'include' }
+    : init;
+
+  return fetch(`${BACKEND_BASE_PATH}${path}`, withAccessToken(requestInit));
+}
+
+function withAccessToken(init?: RequestInit): RequestInit | undefined {
+  if (!accessToken) return init;
+
+  const headers = new Headers(init?.headers);
+  headers.set('Authorization', `Bearer ${accessToken}`);
+  return { ...init, headers };
+}
+
 export async function requestBackend(
   path: string,
   init?: RequestInit,
 ): Promise<Response> {
-  const response = await fetch(`${BACKEND_BASE_PATH}${path}`, init);
+  let response = await sendRequest(path, init);
+
+  // Access token vencido: renova pelo cookie e repete a chamada uma vez. Sem
+  // sessão, a moldura volta para o login. Login e logout não passam por aqui:
+  // o 401 deles é senha errada ou sessão que já acabou.
+  if (
+    response.status === HTTP_STATUS.UNAUTHORIZED &&
+    !path.startsWith(AUTH_PATH_PREFIX)
+  ) {
+    const session = await refreshAccessToken();
+    if (session) {
+      response = await sendRequest(path, init);
+    } else {
+      sessionExpiredListeners.forEach((listener) => listener());
+    }
+  }
 
   if (!response.ok) {
     throw new BackendRequestError(

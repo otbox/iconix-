@@ -1,35 +1,52 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthProvider } from '../../../application/session/AuthProvider.js';
+import { clearAccessToken } from '../../../infrastructure/api/backendApi.js';
 import { ROUTE_PATHS } from '../../../routePaths.js';
 import { AppLayout } from './AppLayout.js';
 
-// A moldura busca o usuário e as lojas; sem essas rotas no backend (404),
-// ela usa os valores provisórios.
+// A moldura mostra o usuário da sessão, retomada pelo cookie de refresh.
 beforeEach(() => {
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
-    Response.json({ message: 'Not Found' }, { status: 404 }),
+  clearAccessToken();
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+    String(input).endsWith('/api/v1/auth/refresh')
+      ? Response.json({
+          accessToken: 'at-1',
+          user: { name: 'Sergio', role: 'Administrador' },
+        })
+      : Response.json({ message: 'Not Found' }, { status: 404 }),
   );
 });
 
 // Páginas de mentira: o teste é do menu, não do conteúdo de cada rota.
-function renderLayout() {
+async function renderLayout() {
   const router = createMemoryRouter(
     [
       {
-        path: ROUTE_PATHS.home,
-        element: <AppLayout />,
+        element: (
+          <AuthProvider>
+            <Outlet />
+          </AuthProvider>
+        ),
         children: [
-          { index: true, element: <h1>Início</h1> },
-          { path: ROUTE_PATHS.products, element: <h1>Produtos</h1> },
-          { path: ROUTE_PATHS.stock, element: <h1>Estoque</h1> },
+          {
+            path: ROUTE_PATHS.home,
+            element: <AppLayout />,
+            children: [
+              { index: true, element: <h1>Início</h1> },
+              { path: ROUTE_PATHS.products, element: <h1>Produtos</h1> },
+              { path: ROUTE_PATHS.stock, element: <h1>Estoque</h1> },
+            ],
+          },
         ],
       },
     ],
     { initialEntries: [ROUTE_PATHS.home] },
   );
   render(<RouterProvider router={router} />);
+  await screen.findByText('Sergio');
   return { user: userEvent.setup() };
 }
 
@@ -44,7 +61,7 @@ function getContent() {
 
 describe('AppLayout — menu lateral no celular', () => {
   it('abre a gaveta pelo botão do topo e leva o foco para dentro dela', async () => {
-    const { user } = renderLayout();
+    const { user } = await renderLayout();
     const menuButton = getMenuButton();
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
     expect(menuButton).toHaveAttribute('aria-controls', 'app-sidebar');
@@ -57,7 +74,7 @@ describe('AppLayout — menu lateral no celular', () => {
   });
 
   it('fecha ao escolher uma página e devolve o foco ao botão de menu', async () => {
-    const { user } = renderLayout();
+    const { user } = await renderLayout();
     await user.click(getMenuButton());
 
     await user.click(screen.getByRole('link', { name: /Gestão & Estoque/ }));
@@ -71,7 +88,7 @@ describe('AppLayout — menu lateral no celular', () => {
   });
 
   it('fecha com Esc e pelo botão de fechar', async () => {
-    const { user } = renderLayout();
+    const { user } = await renderLayout();
 
     await user.click(getMenuButton());
     await user.keyboard('{Escape}');

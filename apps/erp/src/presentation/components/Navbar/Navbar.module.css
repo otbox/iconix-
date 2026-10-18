@@ -1,5 +1,5 @@
 /* Topo das telas desktop do Figma: 64px, branco, separado do conteúdo só
-   pela sombra. Fica acima do conteúdo para o menu de lojas abrir por cima
+   pela sombra. Fica acima do conteúdo para o menu da conta abrir por cima
    da página. */
 .navbar {
   position: relative;
@@ -14,19 +14,12 @@
   flex-shrink: 0;
 }
 
-/* ── Esquerda: loja ── */
-.left {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-}
-
 /* ── Direita: atalho "F2 Catálogo" ── */
 .shortcuts {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
+  margin-left: auto;
   flex-shrink: 0;
 }
 
@@ -46,10 +39,27 @@
 .user {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
   padding-left: var(--space-md);
   border-left: 1px solid var(--color-surface-container-high);
   flex-shrink: 0;
+}
+
+/* Botão do menu da conta: nome, perfil e avatar. */
+.userButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-2xs);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  text-align: right;
+}
+
+.userButton:hover,
+.userButton[aria-expanded='true'] {
+  background: var(--color-surface-container-low);
 }
 
 .userInfo {
@@ -85,11 +95,17 @@
 
 /* ── Tablet e janela estreita ──
    Tudo junto precisa de uns 850px de tela (com o menu lateral e a barra de
-   rolagem); abaixo disso sai o nome do usuário. Ficam a loja (com o nome
-   inteiro), o "F2 Catálogo", que é um botão, e o avatar. */
+   rolagem); abaixo disso sai o nome do usuário. Ficam o "F2 Catálogo", que
+   é um botão, e o avatar. Nome e perfil saem só da tela: continuam como o
+   nome do botão da conta para o leitor de tela. */
 @media (min-width: 768px) and (max-width: 899px) {
   .userInfo {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -127,14 +143,29 @@
   }
 
   /* Sem teclado físico os atalhos não servem, e o resto não cabe em 360px:
-     fica só a loja e o avatar do usuário. */
-  .shortcuts,
-  .userInfo {
+     fica só o avatar do usuário. */
+  .shortcuts {
     display: none;
   }
 
+  .userInfo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .user {
+    margin-left: auto;
     padding-left: 0;
     border-left: none;
+  }
+
+  .userButton {
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+    justify-content: center;
   }
 }
