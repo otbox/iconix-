@@ -3,9 +3,12 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CategoriesController } from './categories.controller.js';
 import { CategoriesService } from './categories.service.js';
 import { Category } from './entities/category.entity.js';
+import { Product } from '../products/entities/product.entity.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Category])],
+  // Product só para contar quem usa a categoria antes de excluí-la; o
+  // ProductsModule importa este módulo, então o repositório vem direto.
+  imports: [TypeOrmModule.forFeature([Category, Product])],
   controllers: [CategoriesController],
   providers: [CategoriesService],
   exports: [CategoriesService],

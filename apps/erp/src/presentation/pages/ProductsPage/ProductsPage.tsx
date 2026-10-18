@@ -10,6 +10,7 @@ import type {
 } from '../../components/ActionMenu/ActionMenu.js';
 import { BulkPriceDialog } from '../../components/BulkPriceDialog/BulkPriceDialog.js';
 import type { BulkPriceProduct } from '../../components/BulkPriceDialog/bulkPriceForm.js';
+import { CategoriesDialog } from '../../components/CategoriesDialog/CategoriesDialog.js';
 import { DeleteProductDialog } from '../../components/DeleteProductDialog/DeleteProductDialog.js';
 import {
   LabelSheet,
@@ -115,6 +116,7 @@ export function ProductsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
+  const [showCategories, setShowCategories] = useState(false);
   const [bulkPrice, setBulkPrice] = useState<{
     scope: 'selected' | 'filtered';
     products: BulkPriceProduct[];
@@ -407,6 +409,7 @@ export function ProductsPage() {
         bulkPriceDisabled={filtered.length === 0}
         importExportRef={importExportRef}
         importExportItems={importExportItems}
+        onNewCategory={() => setShowCategories(true)}
         newProductRef={newProductRef}
         onNewProduct={openNewProduct}
       />
@@ -574,6 +577,10 @@ export function ProductsPage() {
           product={historyProduct}
           onClose={() => setHistoryProduct(null)}
         />
+      )}
+
+      {showCategories && (
+        <CategoriesDialog onClose={() => setShowCategories(false)} />
       )}
 
       {bulkPrice && (

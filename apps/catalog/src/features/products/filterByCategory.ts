@@ -14,3 +14,17 @@ export function filterByCategory(
   if (!category) return products;
   return products.filter((product) => product.category === category);
 }
+
+export type CategoryGroup = {
+  category: string;
+  products: CatalogProduct[];
+};
+
+// Um grupo por categoria, na mesma ordem dos chips da vitrine. Só entram as
+// categorias que têm produto no catálogo, então nenhum grupo vem vazio.
+export function groupByCategory(products: CatalogProduct[]): CategoryGroup[] {
+  return listCategories(products).map((category) => ({
+    category,
+    products: filterByCategory(products, category),
+  }));
+}

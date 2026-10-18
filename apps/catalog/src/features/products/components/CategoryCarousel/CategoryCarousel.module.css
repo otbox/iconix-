@@ -1,0 +1,138 @@
+.carousel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* Título à esquerda; setas e "Ver todas" à direita. */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.title {
+  min-width: 0;
+  color: var(--color-on-surface);
+  font: var(--font-headline-sm);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+/* No celular o cliente arrasta a linha; as setas são do computador. */
+.arrows {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .arrows {
+    display: flex;
+    gap: var(--space-2xs);
+  }
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.arrow:hover:not(:disabled) {
+  background: var(--color-surface-container-low);
+}
+
+.arrow:focus-visible {
+  outline: 2px solid var(--color-on-surface);
+  outline-offset: 2px;
+}
+
+.arrow:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Mesmo link do "Ver todas" das sugestões do produto esgotado. */
+.seeAll {
+  position: relative;
+  color: var(--color-primary);
+  font: var(--font-label-md);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.seeAll:hover {
+  text-decoration: underline;
+}
+
+/* Amplia a área de toque até 44px sem mudar o tamanho visual. */
+.seeAll::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--touch-target-min));
+  height: var(--touch-target-min);
+  transform: translate(-50%, -50%);
+}
+
+/* Linha que rola para o lado, parando sempre no começo de um card. No
+   celular aparecem dois cards e um pedaço do terceiro, que mostra que a
+   linha continua; no tablet três e no computador quatro, com a mesma
+   largura dos cards da vitrine. O respiro em cima e embaixo deixa a sombra
+   e o contorno do foco aparecerem, já que o overflow corta o que passa. */
+.list {
+  display: grid;
+  grid-auto-columns: calc((100% - 2 * var(--space-sm)) / 2.3);
+  grid-auto-flow: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: var(--space-2xs) 0 var(--space-sm);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .list {
+    grid-auto-columns: calc((100% - 2 * var(--space-lg)) / 3);
+    gap: var(--space-lg);
+  }
+}
+
+@media (min-width: 1024px) {
+  .list {
+    grid-auto-columns: calc((100% - 3 * var(--space-lg)) / 4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list {
+    scroll-behavior: auto;
+  }
+}
+
+.item {
+  scroll-snap-align: start;
+}

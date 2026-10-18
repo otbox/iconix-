@@ -46,10 +46,7 @@ export class ProductsController {
       required: ['name', 'category', 'cashPrice', 'cardPrice', 'image'],
       properties: {
         name: { type: 'string', maxLength: 150 },
-        category: {
-          type: 'string',
-          enum: PRODUCT_CATEGORIES as unknown as string[],
-        },
+        category: { type: 'string', maxLength: 100 },
         cashPrice: {
           type: 'integer',
           description:
@@ -118,10 +115,7 @@ export class ProductsController {
       type: 'object',
       properties: {
         name: { type: 'string', maxLength: 150 },
-        category: {
-          type: 'string',
-          enum: PRODUCT_CATEGORIES as unknown as string[],
-        },
+        category: { type: 'string', maxLength: 100 },
         cashPrice: {
           type: 'integer',
           description:
