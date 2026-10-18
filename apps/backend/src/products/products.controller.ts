@@ -48,7 +48,8 @@ export class ProductsController {
         name: { type: 'string', maxLength: 150 },
         category: {
           type: 'string',
-          enum: PRODUCT_CATEGORIES as unknown as string[],
+          description:
+            'Nome de uma categoria cadastrada (veja GET /api/v1/categories).',
         },
         cashPrice: {
           type: 'integer',
@@ -120,7 +121,8 @@ export class ProductsController {
         name: { type: 'string', maxLength: 150 },
         category: {
           type: 'string',
-          enum: PRODUCT_CATEGORIES as unknown as string[],
+          description:
+            'Nome de uma categoria cadastrada (veja GET /api/v1/categories).',
         },
         cashPrice: {
           type: 'integer',
