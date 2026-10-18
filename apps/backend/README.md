@@ -25,6 +25,33 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## Login do ERP
+
+O módulo `src/auth` cuida do login do ERP:
+
+- **Access token:** JWT de 15 minutos, enviado em `Authorization: Bearer`.
+- **Refresh token:** valor aleatório de 7 dias, num cookie httpOnly (`iconix_refresh`, `SameSite=Strict`, `Path=/api/v1/auth`). O banco guarda só o sha256 dele, na tabela `refresh_tokens`.
+- **Rotação:** cada `POST /api/v1/auth/refresh` revoga o token usado e emite outro. Se um token já revogado voltar, todas as sessões do usuário são revogadas.
+- **Senhas:** guardadas com `scrypt` (`node:crypto`), na tabela `users`.
+
+| Rota | Proteção |
+| --- | --- |
+| `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout` | Abertas (refresh e logout leem o cookie) |
+| `GET /api/v1/me` | `JwtAuthGuard` |
+| `POST`, `PATCH` e `DELETE /api/v1/products` e `POST /api/v1/categories` | `JwtAuthGuard` |
+| `GET /api/v1/products`, `/categories`, `/catalog/*` e `/sales` | Abertas: o PDV e o catálogo ainda não têm login |
+
+Uma rota nova do ERP fica protegida com `@UseGuards(JwtAuthGuard)` e `@ApiBearerAuth()`, e o módulo dela importa o `AuthModule`. No Swagger (`/docs`), o botão "Authorize" recebe o `accessToken` do login.
+
+Variáveis (veja `.env.example`):
+
+| Variável | Uso |
+| --- | --- |
+| `JWT_SECRET` | Assina os access tokens. Obrigatória em produção (`openssl rand -base64 48`). Em dev, sem ela, cada boot sorteia um segredo, e o ERP renova a sessão sozinho pelo refresh |
+| `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD` | Administrador criado no boot, só se a tabela `users` estiver vazia. Mudar os valores depois não altera o usuário já criado |
+
+Em produção (`NODE_ENV=production`) o cookie sai com `Secure`. O ERP precisa falar com o backend pelo mesmo site: veja "Backend hospedado futuramente" no README do ERP.
+
 ## Project setup
 
 ```bash

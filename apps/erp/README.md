@@ -35,7 +35,7 @@ O ERP é o painel de gestão da loja (produtos, preços e estoque). Ele segue as
 
 - **Tokens:** `src/index.css` tem as cores, a escala de texto, os espaços (4 a 64px), os raios (4, 8, 12 e 16px e redondo) e as sombras, com os mesmos nomes do catálogo (papéis de cor do Material 3). Atenção: `--color-primary` é o oliva (#705d00); o amarelo da marca é `--color-primary-container` (#ffd700). Os módulos CSS usam só esses tokens. A fonte é a Plus Jakarta Sans (`@fontsource-variable/plus-jakarta-sans`, a mesma versão do catálogo), e `--font-family-mono` fica para SKU, EAN, valores e teclas.
 - **Menu lateral (256px):** bloco "Loja ES / GESTÃO DA LOJA" e as telas de gestão: Produtos & Preços, Gestão & Estoque e Configurações. Os atalhos ficam na barra de cada página. No celular o menu vira gaveta.
-- **Topo (64px):** chip da loja com o menu de lojas (a escolha fica no navegador e, por enquanto, é só visual), "F2 Catálogo" e o usuário do ERP (nome e perfil, como "Sergio / Administrador") com o avatar oliva. Entre 768 e 899px (tablet ou janela estreita) sai o nome do usuário, para o nome da loja caber inteiro; no celular fica só a loja e o avatar.
+- **Topo (64px):** "F2 Catálogo" e o usuário logado (nome e perfil, como "Sergio / Administrador") com o avatar oliva. Nome e avatar abrem o menu da conta, com "Sair". Entre 768 e 899px (tablet ou janela estreita), o nome do usuário sai da tela; no celular fica só o avatar. O seletor de lojas fictícias saiu na #274: o Sergio tem uma loja só.
 - **F2:** é da moldura. Leva o foco ao campo da página marcado com `data-page-search`; numa página sem busca, abre Produtos & Preços e foca a busca de lá. Uma página nova só precisa marcar a sua busca, sem registrar o F2.
 
 ### Componentes e hooks para as telas
@@ -52,16 +52,28 @@ O ERP é o painel de gestão da loja (produtos, preços e estoque). Ele segue as
 | `useBarcodeScanner` | `presentation/hooks` | Leitura do leitor de código de barras (dígitos rápidos seguidos de Enter) fora dos campos de texto |
 | `downloadCsv` | `infrastructure/browser` | Planilha com `;` e BOM, que abre certo no Excel em português. Texto que começa com = + - @ ganha um apóstrofo para não virar fórmula; só um número negativo puro ("-16") passa como está |
 
-### Dados provisórios da moldura
+### Login e sessão
 
-Loja, lista de lojas e usuário vêm de `src/infrastructure/api/sessionApi.ts`, no mesmo padrão do adaptador de categorias: ele tenta as rotas abaixo e, enquanto elas respondem 404, usa valores fixos: o Sergio, dono da loja, como Administrador, e a "Loja Principal - Centro" do Figma. As outras lojas não existem no Figma; estão lá só para o menu de lojas ter o que mostrar.
+Todas as páginas do ERP exigem login. Sem sessão, qualquer endereço leva a `/login` e, depois de entrar, volta para a página pedida. "Sair", no menu da conta (nome e avatar no topo), encerra a sessão e mostra o login de novo.
 
-| Dado | Rota esperada |
+O backend cria o administrador no primeiro boot a partir de `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL` e `ERP_ADMIN_PASSWORD` (veja `apps/backend/.env.example`), só se ainda não houver usuários. Ainda não existe cadastro de usuários nem "esqueci a senha".
+
+| Rota | O que faz |
 | --- | --- |
-| Usuário e perfil | `GET /api/v1/me` devolve `{ "name": "Sergio", "role": "Administrador" }`, com o perfil escrito como aparece no topo |
-| Lojas | `GET /api/v1/stores` devolve `[{ "id": "...", "name": "Loja Principal - Centro" }]` |
+| `POST /api/v1/auth/login` | Recebe `{ "email", "password" }` e devolve `{ "accessToken", "user": { "name", "role" } }`; grava o refresh token num cookie httpOnly. Senha ou e-mail errados: 401 |
+| `POST /api/v1/auth/refresh` | Troca o refresh token do cookie por um novo e devolve outro access token. Sem sessão: 401 |
+| `POST /api/v1/auth/logout` | Revoga o refresh token e apaga o cookie (204) |
+| `GET /api/v1/me` | Com `Authorization: Bearer`, devolve `{ "name": "Sergio", "role": "Administrador" }` |
 
-Quando as rotas existirem, o 404 deixa de acontecer e os dados reais aparecem sem mudar a tela; aí basta apagar o bloco PROVISÓRIO do adaptador. Se o backend falhar de outro jeito (fora do ar, erro 500), a moldura continua funcionando, só sem loja e usuário.
+Como funciona (`src/infrastructure/api/backendApi.ts` e `sessionApi.ts`, `src/application/session/AuthProvider.tsx`):
+
+- **Access token:** JWT de 15 minutos, guardado só em memória (nunca no `localStorage`) e enviado em toda chamada ao backend. Quando uma chamada recebe 401, o ERP renova o token pelo cookie e repete a chamada uma vez. Várias chamadas ao mesmo tempo dividem um único refresh.
+- **Refresh token:** vale 7 dias e fica num cookie httpOnly (`iconix_refresh`, `SameSite=Strict`, `Path=/api/v1/auth`), que a página não lê. Cada refresh troca o token por outro. Um token já trocado que volta (cookie copiado) derruba todas as sessões do usuário.
+- **Ao abrir o ERP:** "Carregando…" enquanto o refresh confere o cookie. Recarregar a página mantém a sessão. Com o backend fora do ar, o login aparece com o aviso "Não foi possível conectar ao servidor".
+
+Protegidas no backend: `POST`, `PATCH` e `DELETE /api/v1/products` e `POST /api/v1/categories`. `GET /api/v1/products`, as vendas e o catálogo continuam abertos, porque o PDV ainda não tem login. As rotas que o ERP vai ganhar (estoque, histórico de preço) devem usar o mesmo `JwtAuthGuard` quando existirem.
+
+O cookie só volta ao backend se o ERP falar com ele pelo mesmo site. Em dev, o proxy `/backend` do Vite cuida disso e reescreve o `Path` do cookie (`cookiePathRewrite` em `vite.config.ts`). Veja "Backend hospedado futuramente" para a produção.
 
 ## Produtos
 
@@ -224,10 +236,17 @@ pnpm preview:erp
 
 O build fica em `apps/erp/dist`. Configure o servidor web para servir `index.html` nas rotas do frontend (`/produtos`, por exemplo). As variáveis `VITE_*` são públicas e incorporadas ao build: não use segredos e gere um novo build quando mudar a URL. Sem `VITE_API_URL`, o build usa `/backend`, que deve ser encaminhado à API por um proxy reverso na hospedagem. O preview não substitui um servidor de produção.
 
+Para o login funcionar, o cookie de refresh (`SameSite=Strict`, `Secure` em produção) precisa voltar ao backend:
+
+- **Com o proxy `/backend`:** reescreva também o `Path` do cookie de `/api/v1/auth` para `/backend/api/v1/auth` (no nginx, `proxy_cookie_path /api/v1/auth /backend/api/v1/auth;`).
+- **Com `VITE_API_URL`:** o backend precisa estar no mesmo site do ERP (por exemplo, `erp.loja.com.br` e `api.loja.com.br`), e a origem do ERP precisa estar em `CORS_ORIGINS`.
+- **Em produção:** defina `JWT_SECRET` no backend.
+
 ## Rotas e validação
 
 | Caminho | Página |
 | --- | --- |
+| `/login` | Login do ERP, fora da moldura; todas as outras rotas exigem a sessão |
 | `/` | Estado da conexão com o backend |
 | `/produtos` | Listagem, cadastro, edição e exclusão de produtos |
 | `/estoque` | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão, planilha e o painel Nova Entrada & Movimentação |
