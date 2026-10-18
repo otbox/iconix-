@@ -33,6 +33,11 @@ export class RefreshToken {
   @Column({ type: 'timestamptz', nullable: true })
   revokedAt!: Date | null;
 
+  // O token que substituiu este na rotação. Nulo no logout: só um token
+  // trocado (e não encerrado) tem a tolerância de reuso.
+  @Column({ type: 'uuid', nullable: true })
+  replacedByTokenId!: string | null;
+
   @CreateDateColumn()
   createdAt!: Date;
 }

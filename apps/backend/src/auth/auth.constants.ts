@@ -7,6 +7,12 @@ export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const REFRESH_TOKEN_BYTES = 32;
 
+// Duas abas do ERP podem pedir o refresh juntas, com o mesmo cookie: a
+// segunda chega logo depois que a primeira trocou o token. Nesta janela, o
+// token recém-trocado ainda rende uma sessão, em vez de ser tratado como
+// cookie roubado.
+export const REFRESH_TOKEN_REUSE_INTERVAL_MS = 10_000;
+
 // O refresh token vive só neste cookie httpOnly, que o JavaScript da página
 // não lê, e só é enviado para as rotas de login (/api/v1/auth/*).
 export const REFRESH_COOKIE_NAME = 'iconix_refresh';
