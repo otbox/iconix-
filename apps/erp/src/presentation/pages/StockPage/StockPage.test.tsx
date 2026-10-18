@@ -53,10 +53,9 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     const { user, router } = renderApp(ROUTE_PATHS.products);
 
     await user.click(
-      within(screen.getByRole('complementary', { name: 'Menu' })).getByRole(
-        'link',
-        { name: 'Gestão & Estoque' },
-      ),
+      within(
+        await screen.findByRole('complementary', { name: 'Menu' }),
+      ).getByRole('link', { name: 'Gestão & Estoque' }),
     );
 
     expect(router.state.location.pathname).toBe(ROUTE_PATHS.stock);
