@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import cookieParser from 'cookie-parser';
 
 // Origens permitidas em dev: ERP (5174), Catalog (5175) e o PDV Local API
 // (3001). Em produção, defina CORS_ORIGINS com uma lista separada por
@@ -24,7 +25,9 @@ function getCorsOrigins(): string[] {
 // aplicação via Test.createTestingModule() e não passam por main.ts.
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix('api/v1', { exclude: ['/'] });
-  app.enableCors({ origin: getCorsOrigins() });
+  // O refresh token do ERP chega por cookie (veja src/auth/refresh-cookie.ts).
+  app.use(cookieParser());
+  app.enableCors({ origin: getCorsOrigins(), credentials: true });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
