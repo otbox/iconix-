@@ -1,0 +1,130 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.label {
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
+}
+
+/* Campo e "Criar" na mesma linha; o campo ocupa o que sobra. */
+.createRow {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+/* Mesmo visual dos campos do formulário de produto. */
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-xs);
+  outline: var(--border-width-focus) solid transparent;
+  outline-offset: -1px;
+  background: var(--color-surface-container-lowest);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  transition: border-color 0.15s;
+}
+
+.input:focus {
+  border-color: var(--color-on-surface);
+  outline-color: var(--color-on-surface);
+}
+
+.input.invalid {
+  border-color: var(--color-error);
+}
+
+.fieldError {
+  font: var(--font-body-sm);
+  color: var(--color-error);
+}
+
+/* Vazia, a região de status sai do fluxo para não somar um espaço do gap,
+   mas continua na árvore de acessibilidade. */
+.status {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.status:empty {
+  position: absolute;
+}
+
+.message {
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.alert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-error-container);
+  font: var(--font-body-md);
+  color: var(--color-on-error-container);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-xs) 0;
+  border-bottom: 1px solid var(--color-surface-container);
+}
+
+.item:last-child {
+  border-bottom: none;
+}
+
+/* Nomes longos quebram em vez de empurrar o botão para fora. */
+.name {
+  min-width: 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.removeBtn {
+  flex-shrink: 0;
+  min-height: var(--button-height);
+  padding: 0 var(--space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font: var(--font-label-md);
+  color: var(--color-error);
+  transition: background-color 0.12s;
+}
+
+.removeBtn:hover:not([aria-disabled='true']) {
+  background: var(--color-error-container);
+}
+
+.removeBtn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Celular (abaixo de 768px): alvo de toque de 44px. */
+@media (max-width: 767px) {
+  .removeBtn {
+    min-height: var(--touch-target-min);
+    font: var(--font-body-lg);
+  }
+}

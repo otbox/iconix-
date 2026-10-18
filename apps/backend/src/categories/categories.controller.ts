@@ -1,8 +1,20 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -39,5 +51,20 @@ export class CategoriesController {
   })
   async create(@Body() dto: CreateCategoryDto): Promise<Category> {
     return this.categoriesService.create(dto.name);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
+  @Delete(':id')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Remove uma categoria de produto sem uso' })
+  @ApiNoContentResponse({ description: 'Categoria removida com sucesso.' })
+  @ApiNotFoundResponse({ description: 'Categoria não encontrada.' })
+  @ApiConflictResponse({
+    description: 'A categoria ainda é usada por um ou mais produtos.',
+  })
+  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.categoriesService.remove(id);
   }
 }

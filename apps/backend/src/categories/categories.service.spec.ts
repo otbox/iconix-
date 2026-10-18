@@ -1,9 +1,10 @@
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Test } from '@nestjs/testing';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CategoriesService } from './categories.service.js';
 import { DEFAULT_CATEGORIES } from './default-categories.constant.js';
+import { Product } from '../products/entities/product.entity.js';
 import { Category } from './entities/category.entity.js';
 
 describe('CategoriesService', () => {
@@ -13,7 +14,10 @@ describe('CategoriesService', () => {
     save: ReturnType<typeof vi.fn>;
     find: ReturnType<typeof vi.fn>;
     count: ReturnType<typeof vi.fn>;
+    findOneBy: ReturnType<typeof vi.fn>;
+    delete: ReturnType<typeof vi.fn>;
   };
+  let productsRepository: { countBy: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     repository = {
@@ -25,12 +29,19 @@ describe('CategoriesService', () => {
       ),
       find: vi.fn(async () => []),
       count: vi.fn(async () => 0),
+      findOneBy: vi.fn(async () => null),
+      delete: vi.fn(async () => ({ affected: 1 })),
     };
+    productsRepository = { countBy: vi.fn(async () => 0) };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         CategoriesService,
         { provide: getRepositoryToken(Category), useValue: repository },
+        {
+          provide: getRepositoryToken(Product),
+          useValue: productsRepository,
+        },
       ],
     }).compile();
 
@@ -95,6 +106,48 @@ describe('CategoriesService', () => {
       await expect(service.create('Bebidas')).rejects.toBeInstanceOf(
         ConflictException,
       );
+    });
+  });
+
+  describe('remove', () => {
+    it('exclui a categoria que nenhum produto usa', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ id: '1', name: 'Bebidas' });
+
+      await service.remove('1');
+
+      expect(productsRepository.countBy).toHaveBeenCalledWith({
+        category: 'Bebidas',
+      });
+      expect(repository.delete).toHaveBeenCalledWith('1');
+    });
+
+    it('recusa a exclusão quando algum produto usa a categoria', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ id: '1', name: 'Bebidas' });
+      productsRepository.countBy.mockResolvedValueOnce(3);
+
+      await expect(service.remove('1')).rejects.toThrow(
+        'Não é possível excluir "Bebidas": 3 produtos usam essa categoria.',
+      );
+      expect(repository.delete).not.toHaveBeenCalled();
+    });
+
+    it('usa o singular quando só um produto usa a categoria', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ id: '1', name: 'Bebidas' });
+      productsRepository.countBy.mockResolvedValueOnce(1);
+
+      const error = await service.remove('1').catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(ConflictException);
+      expect((error as Error).message).toContain(
+        '1 produto usa essa categoria',
+      );
+    });
+
+    it('lança NotFound quando a categoria não existe', async () => {
+      await expect(service.remove('1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(repository.delete).not.toHaveBeenCalled();
     });
   });
 

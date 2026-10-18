@@ -1,0 +1,19 @@
+/* 32px entre um carrossel e o próximo, para cada categoria se ler como um
+   bloco. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.title {
+  color: var(--color-on-surface);
+  font: var(--font-headline-md);
+  letter-spacing: var(--tracking-headline);
+}
+
+/* O foco por código (no "Tentar novamente") não precisa de contorno: o
+   título não é clicável. */
+.title:focus {
+  outline: none;
+}

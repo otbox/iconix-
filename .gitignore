@@ -55,3 +55,5 @@ lerna-debug.log*
 
 # QR Code da loja (gerado por apps/catalog/scripts/generate-store-qr.ts)
 apps/catalog/store-qr/
+
+products.csv
