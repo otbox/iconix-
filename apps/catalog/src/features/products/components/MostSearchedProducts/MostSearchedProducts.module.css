@@ -15,8 +15,8 @@
   gap: var(--space-2xs) var(--space-md);
 }
 
-/* Sem espaço entre o ícone e o texto, como no título "Destaques da
-   Semana": o próprio desenho do ícone tem respiro. */
+/* Sem espaço entre o ícone e o texto, como no título "Todos os
+   produtos": o próprio desenho do ícone tem respiro. */
 .title {
   display: flex;
   align-items: center;

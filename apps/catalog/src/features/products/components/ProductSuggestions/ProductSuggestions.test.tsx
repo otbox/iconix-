@@ -31,7 +31,7 @@ function renderSuggestions(initialPath: string) {
 }
 
 describe('ProductSuggestions', () => {
-  it('shows a compact card with photo, category, name and price, without cart or favorite', () => {
+  it('shows a compact card with photo, category, name and price, without cart', () => {
     renderSuggestions('/');
 
     expect(

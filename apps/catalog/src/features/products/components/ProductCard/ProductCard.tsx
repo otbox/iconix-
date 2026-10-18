@@ -1,7 +1,6 @@
 import { ShoppingCartMinus, ShoppingCartPlus } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import { getProductDetailsPath } from '../../../../routePaths.js';
-import { FavoriteButton } from '../../../favorites/components/FavoriteButton/FavoriteButton.js';
 import { formatPriceInCents } from '../../formatPrice.js';
 import { getProductExtras } from '../../placeholders/productExtras.js';
 import { createShowcaseReturnState } from '../../showcaseReturn.js';
@@ -37,9 +36,6 @@ export function ProductCard({
       <div className={styles.media}>
         <ProductImage src={product.imageUrl} alt={product.name} />
         {isOnSale && <span className={styles.saleTag}>Promo</span>}
-        <div className={styles.favorite}>
-          <FavoriteButton productId={product.id} productName={product.name} />
-        </div>
       </div>
       <div className={styles.info}>
         <p className={styles.category}>{product.category}</p>

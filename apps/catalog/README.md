@@ -18,7 +18,6 @@ A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend 
 | `/`                    | `HomePage`           | vitrine com filtro e busca     |
 | `/categorias`          | `CategoriesPage`     | em construção                  |
 | `/carrinho`            | `CartPage`           | resumo do carrinho com o total |
-| `/perfil`              | `ProfilePage`        | em construção                  |
 | `/produtos/:productId` | `ProductDetailsPage` | produto normal e em promoção   |
 | qualquer outro         | `NotFoundPage`       | 404                            |
 
@@ -28,7 +27,7 @@ Os filtros da vitrine ficam na URL (`/?categoria=Eletrônicos&busca=som`), para 
 
 Os chips de categoria seguem a ordem do Figma ("Todos", "Roupas", "Eletrônicos", "Bijuterias", "Relógios"), guardada em `features/products/placeholders/categoryOrder.ts`; as categorias fora dessa lista vêm depois, em ordem alfabética. É um dado provisório: quando a API de categorias informar a ordem de exibição (#92), o arquivo sai. O backend ainda não tem "Roupas", "Bijuterias" nem "Relógios", então os chips mostram só as categorias que vierem nos produtos.
 
-Sem filtro e sem busca, a vitrine fica como a tela "Catálogo de Produtos" do Figma: a faixa amarela da loja ("Loja Aberta • Entrega expressa na Grande Vitória" e "Hoje até 19h"), de ponta a ponta e, no celular, colada nos chips; o título "Destaques da Semana" com a contagem de itens; e, depois da grade, o card "Garantia Loja ES". Com uma categoria ou uma busca, os três somem. A faixa (`StoreStatusBanner`) e o card (`WarrantyCard`) ficam em `features/store/components` e leem os textos de `storeInfo.ts` (dados provisórios, ver abaixo).
+Sem filtro e sem busca, a vitrine fica como a tela "Catálogo de Produtos" do Figma: a faixa amarela da loja ("Loja Aberta • Entrega expressa na Grande Vitória" e "Hoje até 19h"), de ponta a ponta e, no celular, colada nos chips; o título "Todos os produtos" com a contagem de itens; e, depois da grade, o card "Garantia Loja ES". Com uma categoria ou uma busca, os três somem. A faixa (`StoreStatusBanner`) e o card (`WarrantyCard`) ficam em `features/store/components` e leem os textos de `storeInfo.ts` (dados provisórios, ver abaixo).
 
 Com uma categoria ou uma busca, a vitrine fica como a tela "Eletrônicos Filtrados": sem título visível (o `h2` continua para o leitor de tela), só a linha "3 produtos encontrados em [Eletrônicos ×]" e o botão de ajustes à direita. O Figma não mostra o que esse botão abre; por enquanto ele leva o foco ao chip ativo (a confirmar com o PO). Com um número ímpar de produtos, o card "Procurando mais?" (`LookingForMoreCard`) ocupa a célula que sobra na grade, e o "Ver todas" dele tira categoria e busca (`clearFilters` do `useCatalogFilters`). Na grade de 3 colunas do tablet, o card fica escondido quando cairia sozinho numa linha nova (`ProductGrid.module.css`).
 
@@ -49,9 +48,9 @@ Nos CSS Modules, use só os tokens, nunca cores ou tamanhos soltos.
 
 Layout responsivo: abaixo de 1024px a navegação principal é a barra de abas fixa no rodapé (como no Figma); a partir de 1024px ela sobe para o header, ao lado da busca.
 
-No celular, a vitrine tem o topo fixo do Figma, com 144px: marca e perfil, busca e a faixa dos chips de categoria. Os chips continuam sendo renderizados pela vitrine (`CategoryFilter`, com as categorias que ela já carregou, sem outra chamada ao backend), mas a faixa deles gruda logo abaixo da busca, sobe sobre os 12px de baixo do header e cobre a sombra dele. Nas páginas sem chips, o header tem 104px. A partir de 768px os chips voltam a rolar com a página, e em telas muito baixas (até 480px de altura: celular deitado, zoom alto) header e chips rolam juntos com ela.
+No celular, a vitrine tem o topo fixo do Figma, com 144px: marca, busca e a faixa dos chips de categoria. Os chips continuam sendo renderizados pela vitrine (`CategoryFilter`, com as categorias que ela já carregou, sem outra chamada ao backend), mas a faixa deles gruda logo abaixo da busca, sobe sobre os 12px de baixo do header e cobre a sombra dele. Nas páginas sem chips, o header tem 104px. A partir de 768px os chips voltam a rolar com a página, e em telas muito baixas (até 480px de altura: celular deitado, zoom alto) header e chips rolam juntos com ela.
 
-A exceção são as telas de detalhe (hoje, a página do produto): no celular elas trocam o header pela barra do Figma ("← Vitrine | Detalhes Do Produto | compartilhar | perfil", com o texto do Figma) e ficam sem a barra de abas. Para uma rota nova ter essa barra, basta declarar `handle: { detailsBarTitle: '...' }` nela (tipo em `src/routeHandle.ts`); o `AppLayout` lê esse valor com `useMatches`. No computador continua o header normal. A barra tem 64px e o título usa 18px, como no Figma, a partir de 390px; abaixo disso ele fica menor (16px nos 375px do Figma, 14px nos 360px dos Androids) e, em 320px, quebra em até duas linhas em vez de ser cortado.
+A exceção são as telas de detalhe (hoje, a página do produto): no celular elas trocam o header pela barra do Figma ("← Vitrine | Detalhes Do Produto | compartilhar", com o texto do Figma) e ficam sem a barra de abas. Para uma rota nova ter essa barra, basta declarar `handle: { detailsBarTitle: '...' }` nela (tipo em `src/routeHandle.ts`); o `AppLayout` lê esse valor com `useMatches`. No computador continua o header normal. A barra tem 64px e o título usa 18px, como no Figma, a partir de 390px; abaixo disso ele fica menor (16px nos 375px do Figma, 14px nos 360px dos Androids) e, em 320px, quebra em até duas linhas em vez de ser cortado.
 
 ## Compartilhar o produto
 
@@ -137,7 +136,6 @@ src/
 ├── components/       # componentes genéricos (layout, header, botão, navegação, caixa modal, copiar)
 ├── features/         # código de cada domínio do catálogo
 │   ├── cart/         # estado do carrinho (CartProvider e useCart), salvo no navegador
-│   ├── favorites/    # coração de favoritar (useFavoriteProduct), salvo no navegador
 │   ├── products/     # tipos, chamadas à API, hooks e componentes de produto
 │   │   └── placeholders/  # PROVISÓRIO: dados que o backend ainda não manda
 │   ├── store/        # faixa da loja e card de garantia; dados da loja PROVISÓRIOS (storeInfo.ts)
@@ -164,14 +162,6 @@ O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em 
 - Depois de tocar em "Pedir", a página mostra um aviso e o link "Abrir o WhatsApp", para o caso de o navegador não abrir a aba sozinho. O carrinho não é esvaziado, porque o cliente pode voltar sem ter enviado a mensagem; se ele remover um item, o link some até ele tocar em "Pedir" de novo.
 - Nos testes, use `CartProvider` como `wrapper` do Testing Library. Para começar com itens, chame `saveCartItems` antes de renderizar. O `setupTests.ts` limpa o `localStorage` depois de cada teste.
 
-## Favoritos
-
-O coração sobre a foto do card (`FavoriteButton`, em `features/favorites`) marca e desmarca o produto (`aria-pressed`). Ainda não há tela de favoritos nem conta de cliente, então a lista fica só no navegador e não depende do backend.
-
-- A lista de ids é salva no `localStorage`, na chave `loja-es:favoritos:v1`, com o mesmo cuidado do carrinho: valor inválido vira lista vazia e, com o `localStorage` bloqueado, o coração funciona só até recarregar a página.
-- Não há provider: o hook `useFavoriteProduct(productId)` lê uma lista em memória compartilhada (`useSyncExternalStore`), carregada do `localStorage` no primeiro uso. Marcar um produto renderiza de novo só o card dele.
-- Nos testes, o `setupTests.ts` chama `clearFavoritesCache` depois de cada teste. Para simular uma página recarregada no meio do teste, chame `clearFavoritesCache` e renderize de novo.
-
 ## Produto esgotado
 
 Para um produto esgotado, a `ProductDetailsPage` mostra o `OutOfStockDetails` (`features/products/components/OutOfStockDetails`) no lugar da página normal, como na tela "Produto Indisponível: Casaco de Lã" do Figma: faixa "Status: Esgotado" colada no header, foto em cinza com "Item Fora de Estoque", preço riscado como valor de referência, aviso de produto indisponível, "Voltar para a vitrine" (o mesmo voltar do "← Vitrine", com `useBackToShowcase`), o cartão "Avise-me quando chegar" e as "Sugestões disponíveis". A página não tem descrição, carrinho nem "Falar sobre este produto".
@@ -188,7 +178,6 @@ O Figma mostra dados que o backend ainda não manda (hoje o `GET /api/v1/catalog
 
 - **`features/products/placeholders/`**: `getProductExtras(produto)` devolve código de referência, coleção, estoque, preço original (promoção), destaques e galeria. Os produtos do Figma, cadastrados no ERP com o mesmo nome, recebem os valores das telas (`exampleProducts.ts`): Relógio Simples (#RL-065, Coleção Essencial), Caixinha de Som BT (#EL-099, de R$ 119,90, 3 destaques e galeria), Carregador Rápido (de R$ 49,90), Casaco de Lã (#LJ-4491, esgotado) e Suéter Tricô Grafite (últimas 2 unidades). Os demais ficam em estoque, sem promoção e com uma referência derivada da categoria e do id. A promoção só aparece quando o preço original é maior que o `sellingPrice`, que continua sendo o preço real. `getMostSearchedProducts(produtos, n)` devolve os primeiros produtos da lista até existir um ranking de buscas (a seção "Mais buscados na semana" da busca sem resultado mostra os 2 primeiros do catálogo). `sortCategories` (`categoryOrder.ts`) põe os chips de categoria na ordem do Figma até a API de categorias informar a ordem (#92).
 - **`features/store/storeInfo.ts`**: dados da loja num lugar só (horário de atendimento e de hoje, área de entrega, retirada, garantia, parcelas, formas de pagamento, "Estoque Central" e o aviso de novidades). Os textos seguem o Figma; o PO confirma e troca ali. A faixa da vitrine mostra sempre "Loja Aberta" e "Hoje até 19h", mesmo com a loja fechada, até um endpoint da loja informar o status e o horário do dia.
-- **"Destaques da Semana"**: a vitrine sem filtro lista todos os produtos com esse título, porque o backend ainda não marca os produtos em destaque (ex.: `isFeatured`).
 
 Cada uso nos componentes leva o comentário `// Dado provisório` (procure com `grep -rn "Dado provisório" src`). Quando o backend mandar um campo, ele entra no `CatalogProduct` (`types.ts`), `getProductExtras` passa a ler o campo e o exemplo sai de `exampleProducts.ts`. Quando todos chegarem, apague a pasta `placeholders/` e troque cada uso pela leitura direta do produto.
 

@@ -72,7 +72,7 @@ describe('ProductShowcase', () => {
 
     expect(screen.getByText('Carregando produtos…')).toBeInTheDocument();
     expect(
-      await screen.findByRole('heading', { name: 'Destaques da Semana' }),
+      await screen.findByRole('heading', { name: 'Todos os produtos' }),
     ).toBeInTheDocument();
     expect(getProductNames()).toHaveLength(4);
     expect(screen.getByText('4 itens')).toBeInTheDocument();
@@ -82,7 +82,7 @@ describe('ProductShowcase', () => {
     expect(screen.getAllByText(/R\$\s99,90/)).toHaveLength(4);
   });
 
-  it('shows the store banner, "Destaques da Semana" and the warranty card without filters', async () => {
+  it('shows the store banner, "Todos os produtos" and the warranty card without filters', async () => {
     mockCatalogResponse(catalogProducts);
 
     renderShowcase();
@@ -96,7 +96,7 @@ describe('ProductShowcase', () => {
 
     const title = await screen.findByRole('heading', {
       level: 2,
-      name: 'Destaques da Semana',
+      name: 'Todos os produtos',
     });
     expect(getResultsSummary()).toHaveTextContent('4 itens');
     expect(
@@ -121,7 +121,7 @@ describe('ProductShowcase', () => {
     ['a category', '/?categoria=Eletr%C3%B4nicos'],
     ['a search', '/?busca=som'],
   ])(
-    'hides the store banner, "Destaques da Semana" and the warranty card with %s',
+    'hides the store banner, "Todos os produtos" and the warranty card with %s',
     async (_, path) => {
       mockCatalogResponse(catalogProducts);
 
@@ -133,7 +133,7 @@ describe('ProductShowcase', () => {
       expect(screen.queryByText(/Loja Aberta/)).not.toBeInTheDocument();
       expect(screen.queryByText(/Hoje até/)).not.toBeInTheDocument();
       expect(
-        screen.queryByRole('heading', { name: 'Destaques da Semana' }),
+        screen.queryByRole('heading', { name: 'Todos os produtos' }),
       ).not.toBeInTheDocument();
       expect(
         screen.queryByRole('complementary', { name: 'Garantia Loja ES' }),
@@ -198,7 +198,7 @@ describe('ProductShowcase', () => {
     expect(getProductNames()).toHaveLength(4);
     // O selo sumiu com o filtro: o foco vai para o título da seção.
     expect(
-      screen.getByRole('heading', { name: 'Destaques da Semana' }),
+      screen.getByRole('heading', { name: 'Todos os produtos' }),
     ).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Vestuário' }));
@@ -275,7 +275,7 @@ describe('ProductShowcase', () => {
     renderShowcase('/?busca=%20%20');
 
     expect(
-      await screen.findByRole('heading', { name: 'Destaques da Semana' }),
+      await screen.findByRole('heading', { name: 'Todos os produtos' }),
     ).toBeInTheDocument();
     expect(getResultsSummary()).toHaveTextContent('4 itens');
     expect(
@@ -359,7 +359,7 @@ describe('ProductShowcase', () => {
       expect(router.state.location.search).toBe('');
       expect(getProductNames()).toHaveLength(5);
       expect(
-        screen.getByRole('heading', { name: 'Destaques da Semana' }),
+        screen.getByRole('heading', { name: 'Todos os produtos' }),
       ).toHaveFocus();
     });
 
@@ -571,7 +571,7 @@ describe('ProductShowcase', () => {
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Destaques da Semana' }),
+      await screen.findByRole('heading', { name: 'Todos os produtos' }),
     ).toBeInTheDocument();
     expect(getProductNames()).toHaveLength(4);
     // O botão sumiu com a mensagem de erro, mas o foco não caiu no começo da

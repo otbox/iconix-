@@ -6,17 +6,17 @@
   box-shadow: var(--shadow-raised);
 }
 
-/* Mobile first: marca e perfil na primeira linha, busca na segunda. A
-   navegação fica fixa no rodapé (ver MainNavigation). Medidas do Figma: 8px
-   até a linha da marca (32px, a altura do perfil), 12px até a busca e 12px
+/* Mobile first: marca na primeira linha, busca na segunda. A navegação
+   fica fixa no rodapé (ver MainNavigation). Medidas do Figma: 8px até a
+   linha da marca (32px), 12px até a busca e 12px
    embaixo (--header-height). Na vitrine, a faixa dos chips sobe sobre esses
    12px de baixo e cobre a sombra (ver CategoryFilter). */
 .content {
   display: grid;
   grid-template-areas:
-    'brand profile'
-    'search search';
-  grid-template-columns: 1fr auto;
+    'brand'
+    'search';
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--space-sm) var(--space-md);
   max-width: var(--container-max);
@@ -39,6 +39,8 @@
   grid-area: brand;
   justify-self: start;
   display: inline-flex;
+  /* Mantém os 32px da linha da marca do Figma (--header-height). */
+  min-height: var(--icon-button-size);
   align-items: center;
   gap: var(--space-xs);
   color: var(--color-on-surface);
@@ -58,25 +60,6 @@
   color: var(--color-on-primary-container);
   font: var(--font-label-sm);
   letter-spacing: var(--tracking-label-sm);
-}
-
-/* 32px como no Figma; o ::after amplia a área de toque até 44px. */
-.profileButton {
-  grid-area: profile;
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--icon-button-size);
-  height: var(--icon-button-size);
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.profileButton::after {
-  content: '';
-  position: absolute;
-  inset: calc((var(--icon-button-size) - var(--touch-target-min)) / 2);
 }
 
 .search {
@@ -101,27 +84,16 @@
     padding-bottom: var(--space-md);
   }
 
-  /* O Perfil já aparece na navegação do header. */
-  .profileButton {
-    display: none;
-  }
-
   .navigation {
     grid-area: navigation;
   }
 }
 
-/* Barra de detalhe do Figma (só no celular): voltar | título | compartilhar |
-   perfil, com 64px de altura. */
+/* Barra de detalhe do Figma (só no celular): voltar | título | compartilhar,
+   com 64px de altura. */
 .detailsBar {
-  /* O compartilhar fica antes do perfil: a caixa "Copie o link" se alinha
-     pela margem da tela, e não pelo botão (ver ShareButton.module.css). */
-  --share-popover-offset: calc(
-    -1 * (var(--icon-button-size) + var(--space-xs))
-  );
-
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-xs);
   max-width: var(--container-max);
@@ -142,8 +114,8 @@
 }
 
 /* headline-sm (18px) do Figma, a partir de 390px: o título ocupa 180px e a
-   coluna dele, a largura da tela menos 200px (voltar, compartilhar, perfil e
-   margens). */
+   coluna dele, a largura da tela menos o voltar, o compartilhar e as
+   margens. */
 .detailsTitle {
   overflow: hidden;
   color: var(--color-on-surface);
@@ -176,13 +148,6 @@
     font: var(--font-label-lg);
     white-space: normal;
   }
-}
-
-/* O botão de perfil reaproveita o visual do header da vitrine, mas não a
-   posição no grid de lá. */
-.detailsProfileButton {
-  grid-area: auto;
-  justify-self: end;
 }
 
 /* Na página com barra de detalhe, o header da vitrine (marca, busca e

@@ -162,7 +162,6 @@ describe('routes', () => {
   it.each([
     [ROUTE_PATHS.categories, 'Categorias'],
     [ROUTE_PATHS.cart, 'Carrinho'],
-    [ROUTE_PATHS.profile, 'Perfil'],
   ])('renders the page at %s', (path, heading) => {
     renderAt(path);
 
@@ -225,12 +224,6 @@ describe('routes', () => {
     expect(
       within(header).getByRole('button', { name: 'Compartilhar produto' }),
     ).toBeInTheDocument();
-    // Um na barra do celular e outro no header do computador (CSS).
-    for (const profileLink of within(header).getAllByRole('link', {
-      name: 'Abrir perfil',
-    })) {
-      expect(profileLink).toHaveAttribute('href', ROUTE_PATHS.profile);
-    }
   });
 
   it('offers to share a loaded product, as in the Figma', async () => {

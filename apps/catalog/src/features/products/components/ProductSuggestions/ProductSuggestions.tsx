@@ -34,7 +34,7 @@ type ProductSuggestionCardProps = {
 
 // Card compacto das sugestões ("Mais buscados na semana" na busca sem
 // resultado, as sugestões do produto esgotado e os carrosséis da página
-// Categorias): sem carrinho e sem favoritar, só abre o produto.
+// Categorias): sem carrinho, só abre o produto.
 export function ProductSuggestionCard({
   product,
   showStock = false,

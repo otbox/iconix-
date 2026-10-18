@@ -8,7 +8,7 @@
   background: var(--color-surface-container-lowest);
 }
 
-/* Foto com o selo "Promo" e o coração por cima, nos cantos (Figma). */
+/* Foto com o selo "Promo" por cima, no canto (Figma). */
 .media {
   position: relative;
 }
@@ -26,16 +26,6 @@
   color: var(--color-on-primary-container);
   font: var(--font-label-sm);
   letter-spacing: var(--tracking-label-sm);
-}
-
-/* Fica acima do ::after do link, como o botão do carrinho: tocar no
-   coração favorita e não abre a página do produto. */
-.favorite {
-  position: absolute;
-  z-index: 1;
-  top: var(--space-xs);
-  right: var(--space-xs);
-  display: flex;
 }
 
 .info {

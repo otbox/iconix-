@@ -39,13 +39,11 @@
   padding: 0;
 }
 
-/* Alinhada pela direita do botão. Quem usa o botão longe da margem (como a
-   barra do celular, com o perfil à direita) passa a distância até a margem em
-   --share-popover-offset, para a caixa não sair da tela pela esquerda. */
+/* Alinhada pela direita do botão, que fica junto da margem direita. */
 .manualCopy {
   position: absolute;
   top: calc(100% + var(--space-2xs));
-  right: var(--share-popover-offset, 0);
+  right: 0;
   z-index: 20;
   display: flex;
   flex-direction: column;

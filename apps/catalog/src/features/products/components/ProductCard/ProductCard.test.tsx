@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import { clearFavoritesCache } from '../../../favorites/useFavoriteProduct.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductCard } from './ProductCard.js';
 
@@ -138,40 +137,5 @@ describe('ProductCard', () => {
     expect(screen.queryByText('Promo')).not.toBeInTheDocument();
     expect(screen.getAllByText(/R\$\s49,90/)).toHaveLength(1);
     expect(getCartButton('Carregador Rápido').className).not.toMatch(/onSale/);
-  });
-
-  it('keeps the product marked as favorite after reloading the page', async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderCard(watch);
-    const heart = screen.getByRole('button', {
-      name: 'Favoritar Relógio Simples',
-    });
-    expect(heart).toHaveAttribute('aria-pressed', 'false');
-
-    await user.click(heart);
-    expect(heart).toHaveAttribute('aria-pressed', 'true');
-
-    // Recarregar a página apaga a lista em memória; ela volta do localStorage.
-    unmount();
-    clearFavoritesCache();
-    renderCard(watch);
-
-    expect(
-      screen.getByRole('button', { name: 'Favoritar Relógio Simples' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('unmarks the favorite on a second tap without touching the cart', async () => {
-    const user = userEvent.setup();
-    const { onToggleCart } = renderCard(watch);
-    const heart = screen.getByRole('button', {
-      name: 'Favoritar Relógio Simples',
-    });
-
-    await user.click(heart);
-    await user.click(heart);
-
-    expect(heart).toHaveAttribute('aria-pressed', 'false');
-    expect(onToggleCart).not.toHaveBeenCalled();
   });
 });
