@@ -67,8 +67,8 @@ O backend cria o administrador no primeiro boot a partir de `ERP_ADMIN_NAME`, `E
 
 Como funciona (`src/infrastructure/api/backendApi.ts` e `sessionApi.ts`, `src/application/session/AuthProvider.tsx`):
 
-- **Access token:** JWT de 15 minutos, guardado só em memória (nunca no `localStorage`) e enviado em toda chamada ao backend. Quando uma chamada recebe 401, o ERP renova o token pelo cookie e repete a chamada uma vez. Várias chamadas ao mesmo tempo dividem um único refresh.
-- **Refresh token:** vale 7 dias e fica num cookie httpOnly (`iconix_refresh`, `SameSite=Strict`, `Path=/api/v1/auth`), que a página não lê. Cada refresh troca o token por outro. Um token já trocado que volta (cookie copiado) derruba todas as sessões do usuário.
+- **Access token:** JWT de 15 minutos, guardado só em memória (nunca no `localStorage`) e enviado em toda chamada ao backend. Quando uma chamada recebe 401, o ERP renova o token pelo cookie e repete a chamada uma vez. Várias chamadas ao mesmo tempo dividem um único refresh. Entre abas, uma trava da Web Locks API (`navigator.locks`, só em HTTPS e `localhost`) faz cada aba esperar a anterior terminar o refresh e usar o cookie já trocado.
+- **Refresh token:** vale 7 dias e fica num cookie httpOnly (`iconix_refresh`, `SameSite=Strict`, `Path=/api/v1/auth`), que a página não lê. Cada refresh troca o token por outro. Por 10 segundos, o token recém-trocado ainda vale (duas abas renovando juntas, mesmo sem a trava). Depois disso, um token já trocado que volta (cookie copiado) derruba todas as sessões do usuário.
 - **Ao abrir o ERP:** "Carregando…" enquanto o refresh confere o cookie. Recarregar a página mantém a sessão. Com o backend fora do ar, o login aparece com o aviso "Não foi possível conectar ao servidor".
 
 Protegidas no backend: `POST`, `PATCH` e `DELETE /api/v1/products` e `POST /api/v1/categories`. `GET /api/v1/products`, as vendas e o catálogo continuam abertos, porque o PDV ainda não tem login. As rotas que o ERP vai ganhar (estoque, histórico de preço) devem usar o mesmo `JwtAuthGuard` quando existirem.
