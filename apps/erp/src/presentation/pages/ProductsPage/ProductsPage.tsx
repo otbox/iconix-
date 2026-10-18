@@ -1,127 +1,65 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useProductExtras } from '../../../application/product/useProductExtras.js';
 import { useProducts } from '../../../application/product/useProducts.js';
+import { useStock } from '../../../application/stock/useStock.js';
 import type { Product } from '../../../domain/product/product.types.js';
+import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
+import type {
+  ActionMenuHandle,
+  ActionMenuItem,
+} from '../../components/ActionMenu/ActionMenu.js';
+import { BulkPriceDialog } from '../../components/BulkPriceDialog/BulkPriceDialog.js';
+import type { BulkPriceProduct } from '../../components/BulkPriceDialog/bulkPriceForm.js';
+import { CategoriesDialog } from '../../components/CategoriesDialog/CategoriesDialog.js';
+import { DeleteProductDialog } from '../../components/DeleteProductDialog/DeleteProductDialog.js';
+import {
+  LabelSheet,
+  type ProductLabel,
+} from '../../components/LabelSheet/LabelSheet.js';
+import { useLabelPrinting } from '../../components/LabelSheet/useLabelPrinting.js';
+import { focusPageSearch } from '../../components/Navbar/pageSearch.js';
+import { Pagination } from '../../components/Pagination/Pagination.js';
+import { PriceHistoryDialog } from '../../components/PriceHistoryDialog/PriceHistoryDialog.js';
 import { ProductModal } from '../../components/ProductModal/ProductModal.js';
+import {
+  StatusToast,
+  type ToastMessage,
+} from '../../components/StatusToast/StatusToast.js';
+import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
+import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
+import { useRowSelection } from '../../hooks/useRowSelection.js';
+import { useShortcuts } from '../../hooks/useShortcuts.js';
+import { ProductCardList } from './ProductCardList.js';
+import { buildProductCsvRows } from './productCsv.js';
+import {
+  EMPTY_FILTERS,
+  hasActiveFilters,
+  isInPromotion,
+  isLowStock,
+  matchesProductFilters,
+  type ProductFilters,
+} from './productFilters.js';
+import {
+  buildProductListItems,
+  type ProductListItem,
+} from './productListItem.js';
+import { ProductRow } from './ProductRow.js';
+import { ProductsFilters } from './ProductsFilters.js';
+import { ProductsHeader } from './ProductsHeader.js';
 import styles from './ProductsPage.module.css';
+import {
+  ProductsShortcutsBar,
+  type ShortcutAction,
+} from './ProductsShortcutsBar.js';
+import { ProductsSummaryCards } from './ProductsSummaryCards.js';
+import { useProductDeletion } from './useProductDeletion.js';
 
 const PAGE_SIZE = 6;
-
-function formatPrice(cents: number) {
-  return (cents / 100).toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
-function IconPlus() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <line x1="12" y1="5" x2="12" y2="19" />
-      <line x1="5" y1="12" x2="19" y2="12" />
-    </svg>
-  );
-}
-
-function IconTag() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-      <line x1="7" y1="7" x2="7.01" y2="7" />
-    </svg>
-  );
-}
-
-function IconAlertTriangle() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-      <line x1="12" y1="9" x2="12" y2="13" />
-      <line x1="12" y1="17" x2="12.01" y2="17" />
-    </svg>
-  );
-}
-
-function IconSearch() {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-  );
-}
-
-function IconEdit() {
-  return (
-    <svg
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-    </svg>
-  );
-}
-
-function IconTrash() {
-  return (
-    <svg
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6l-1 14H6L5 6" />
-      <path d="M10 11v6M14 11v6M9 6V4h6v2" />
-    </svg>
-  );
-}
+// Linhas da tabela: caixa, produto, SKU/EAN, categoria, estoque, custo,
+// Pix/dinheiro, cartão, status e ações.
+const COLUMN_COUNT = 10;
+// Um EAN tem de 8 a 14 dígitos: só uma busca assim destaca o produto.
+const BARCODE_SEARCH = /^\d{8,14}$/;
 
 function IconBox() {
   return (
@@ -140,385 +78,400 @@ function IconBox() {
   );
 }
 
-function IconImage() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="3" width="18" height="18" rx="2" />
-      <circle cx="8.5" cy="8.5" r="1.5" />
-      <polyline points="21 15 16 10 5 21" />
-    </svg>
-  );
+function toLabel({ product, extras }: ProductListItem): ProductLabel {
+  return {
+    id: product.id,
+    name: product.name,
+    cashPrice: product.cashPrice,
+    sku: extras.sku,
+    barcode: extras.barcode,
+  };
 }
 
-interface ProductRowProps {
-  product: Product;
+function toBulkPriceProduct({ product }: ProductListItem): BulkPriceProduct {
+  return {
+    id: product.id,
+    name: product.name,
+    cashPrice: product.cashPrice,
+  };
 }
 
-function ProductRow({ product }: ProductRowProps) {
-  return (
-    <tr className={styles.tableRow}>
-      <td className={styles.checkboxCell}>
-        <input type="checkbox" className={styles.checkbox} />
-      </td>
+// "produtos-2026-10-05.csv", com a data de hoje no fuso de quem exporta.
+function exportFileName(now: Date) {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `produtos-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.csv`;
+}
 
-      {/* Produto & Marca */}
-      <td>
-        <div className={styles.productCell}>
-          {product.imageUrl ? (
-            <img
-              src={product.imageUrl}
-              alt={product.name}
-              className={styles.productThumb}
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = 'none';
-              }}
-            />
-          ) : (
-            <div className={styles.productThumbPlaceholder}>
-              <IconImage />
-            </div>
-          )}
-          <div>
-            <div className={styles.productName}>{product.name}</div>
-            {product.description && (
-              <div className={styles.productDesc}>{product.description}</div>
-            )}
-          </div>
-        </div>
-      </td>
-
-      {/* Cadastrado em */}
-      <td>
-        <div className={styles.skuPrimary}>
-          {new Date(product.createdAt).toLocaleDateString('pt-BR')}
-        </div>
-        <div className={styles.skuSecondary}>
-          {new Date(product.createdAt).toLocaleTimeString('pt-BR', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-        </div>
-      </td>
-
-      {/* Categoria */}
-      <td>
-        <span className={styles.categoryPill}>{product.category}</span>
-      </td>
-
-      {/* Preço de custo */}
-      <td>
-        <div className={styles.priceSub}>R$</div>
-        <div className={styles.priceMain}>{formatPrice(product.costPrice)}</div>
-      </td>
-
-      {/* Preço de venda */}
-      <td>
-        <div className={styles.priceSub}>R$</div>
-        <div className={styles.priceMain} style={{ fontSize: '1.0625rem' }}>
-          {formatPrice(product.sellingPrice)}
-        </div>
-      </td>
-
-      {/* Status */}
-      <td>
-        <span
-          className={`${styles.statusBadge} ${product.isActiveInCatalog ? styles.active : styles.inactive}`}
-        >
-          {product.isActiveInCatalog ? 'Ativo' : 'Inativo'}
-        </span>
-      </td>
-
-      {/* Ações */}
-      <td>
-        <div className={styles.actions}>
-          <button
-            className={styles.actionBtn}
-            title="Editar"
-            aria-label="Editar produto"
-          >
-            <IconEdit />
-          </button>
-          <button
-            className={`${styles.actionBtn} ${styles.danger}`}
-            title="Excluir"
-            aria-label="Excluir produto"
-          >
-            <IconTrash />
-          </button>
-        </div>
-      </td>
-    </tr>
-  );
+function countProducts(count: number) {
+  return count === 1 ? '1 produto' : `${count} produtos`;
 }
 
 export function ProductsPage() {
   const { products, loading, error, refetch } = useProducts();
+  // Marca, SKU, EAN, promoção e estoque ainda vêm dos dados provisórios
+  // (#131), sempre pelos hooks; nome, foto, categoria, preços e status são
+  // os do backend.
+  const { extrasById } = useProductExtras(products);
+  const stock = useStock();
   const [showModal, setShowModal] = useState(false);
-  const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
+  const [showCategories, setShowCategories] = useState(false);
+  const [bulkPrice, setBulkPrice] = useState<{
+    scope: 'selected' | 'filtered';
+    products: BulkPriceProduct[];
+  } | null>(null);
+  const [filters, setFilters] = useState<ProductFilters>(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
+  const [focusedRowId, setFocusedRowId] = useState<string | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const newProductRef = useRef<HTMLButtonElement>(null);
+  const importExportRef = useRef<ActionMenuHandle>(null);
+  const rowRefs = useRef(new Map<string, HTMLTableRowElement>());
+  // A linha que o leitor de código de barras achou, para receber o foco
+  // assim que aparecer na tabela.
+  const rowToFocusRef = useRef<string | null>(null);
+  // A última linha que teve foco, para o chip "[Espaço] Marcar".
+  const lastFocusedRowRef = useRef<string | null>(null);
+  const [feedback, setFeedback] = useState<ToastMessage | null>(null);
+  // Estável: o aviso reinicia a contagem para sumir se ela mudar.
+  const dismissFeedback = useCallback(() => setFeedback(null), []);
+  const labelPrinting = useLabelPrinting();
 
-  const categories = useMemo(
-    () => Array.from(new Set(products.map((p) => p.category))).sort(),
-    [products],
+  // O formulário, as confirmações e as ações em lote fecham ou terminam
+  // sem mudar o lugar da tela; sem o aviso, não fica claro que deu certo.
+  // Um aviso novo substitui o anterior.
+  function notify(text: string, tone: ToastMessage['tone'] = 'success') {
+    setFeedback((prev) => ({ id: (prev?.id ?? 0) + 1, text, tone }));
+  }
+
+  function handleProductChanged(text: string) {
+    refetch();
+    notify(text);
+  }
+
+  // O produto novo entra no topo da lista: a página volta para a primeira,
+  // onde ele aparece junto com o aviso. O estoque é buscado de novo para o
+  // produto novo ter o seu.
+  function handleProductCreated() {
+    setPage(1);
+    stock.reload();
+    handleProductChanged('Produto cadastrado');
+  }
+
+  // O produto em edição foi excluído (em outra aba ou por outra pessoa): a
+  // lista recarrega sem ele. O foco vai para o título, porque o botão que
+  // abriu o formulário sai da lista junto com o produto.
+  function handleEditedProductGone() {
+    refetch();
+    titleRef.current?.focus();
+  }
+
+  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
+  const deletion = useProductDeletion({
+    onDeleted: () => handleProductChanged('Produto excluído'),
+    focusAfterDeleteRef: titleRef,
+  });
+
+  const items = useMemo(
+    () => buildProductListItems(products, extrasById, stock.itemsByProductId),
+    [products, extrasById, stock.itemsByProductId],
   );
 
-  const filtered = useMemo(() => {
-    const q = search.toLowerCase();
-    return products.filter((p) => {
-      if (q && !p.name.toLowerCase().includes(q)) return false;
-      if (categoryFilter && p.category !== categoryFilter) return false;
-      if (statusFilter === 'ativo' && !p.isActiveInCatalog) return false;
-      if (statusFilter === 'inativo' && p.isActiveInCatalog) return false;
-      return true;
-    });
-  }, [products, search, categoryFilter, statusFilter]);
+  // A categoria filtrada continua entre as opções mesmo quando nenhum
+  // produto a tem mais (o último mudou de categoria ou saiu da lista). Fora
+  // das opções, o campo mostraria "Todas as categorias" com a lista vazia.
+  const categories = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          [...products.map((p) => p.category), filters.category].filter(
+            Boolean,
+          ),
+        ),
+      ).sort(),
+    [products, filters.category],
+  );
+
+  const filtered = useMemo(
+    () => items.filter((item) => matchesProductFilters(item, filters)),
+    [items, filters],
+  );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  // A lista encolhe quando um produto editado sai do filtro ou da lista: a
+  // página guardada acompanha a última que sobrou, para "Anterior" e um novo
+  // crescimento da lista não partirem de uma página que não existe mais.
+  if (page > totalPages) setPage(totalPages);
   const currentPage = Math.min(page, totalPages);
-  const pageItems = filtered.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
+  const pageItems = useMemo(
+    () =>
+      filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filtered, currentPage],
+  );
+  const pageIds = useMemo(
+    () => pageItems.map((item) => item.product.id),
+    [pageItems],
+  );
+  const filteredIds = useMemo(
+    () => filtered.map((item) => item.product.id),
+    [filtered],
+  );
+  // A marcação vale para as linhas da lista filtrada: uma linha marcada que
+  // o filtro escondeu não entra no reajuste nem nas etiquetas.
+  const selection = useRowSelection(pageIds, filteredIds);
+  const selectedItems = filtered.filter((item) =>
+    selection.isSelected(item.product.id),
   );
 
-  const activeCount = products.filter((p) => p.isActiveInCatalog).length;
-  const inactiveCount = products.length - activeCount;
+  const promotionItems = items.filter(isInPromotion);
+  const lowStockItems = items.filter(isLowStock);
 
-  function handleSearch(value: string) {
-    setSearch(value);
+  // O produto do EAN buscado (lido pelo leitor ou digitado) fica destacado.
+  const searchedCode = filters.search.trim();
+  const highlightedId = BARCODE_SEARCH.test(searchedCode)
+    ? (filtered.find((item) => item.extras.barcode === searchedCode)?.product
+        .id ?? null)
+    : null;
+
+  // No celular, os produtos aparecem em cartões. Com eles na tela, a tabela
+  // só fica escondida: é ela que mostra os avisos de carregando, erro e lista
+  // vazia, no celular e no computador.
+  const showCards = isPhone && !loading && !error && pageItems.length > 0;
+
+  // A linha achada pelo leitor recebe o foco quando aparece: o Espaço já
+  // a marca.
+  useEffect(() => {
+    const productId = rowToFocusRef.current;
+    if (!productId) return;
+    const row = rowRefs.current.get(productId);
+    if (!row) return;
+    rowToFocusRef.current = null;
+    row.focus();
+  });
+
+  // Todo filtro volta para a página 1.
+  function updateFilters(changes: Partial<ProductFilters>) {
+    setFilters((prev) => ({ ...prev, ...changes }));
     setPage(1);
   }
 
-  function handleFilter() {
+  // O botão de limpar fica desabilitado depois do clique: o foco vai para a
+  // busca, em vez de se perder.
+  function clearFilters() {
+    setFilters(EMPTY_FILTERS);
+    setPage(1);
+    searchRef.current?.focus();
+  }
+
+  function showOnly(changes: Partial<ProductFilters>) {
+    setFilters({ ...EMPTY_FILTERS, ...changes });
     setPage(1);
   }
 
-  function renderPagination() {
-    if (totalPages <= 1) return null;
-    const pages: (number | '...')[] = [];
+  // O F6 leva o foco ao botão antes de abrir: ao fechar, o formulário
+  // devolve o foco para ele, e não para onde a pessoa estava na página.
+  function openNewProduct() {
+    newProductRef.current?.focus();
+    setShowModal(true);
+  }
 
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (currentPage > 3) pages.push('...');
-      for (
-        let i = Math.max(2, currentPage - 1);
-        i <= Math.min(totalPages - 1, currentPage + 1);
-        i++
-      ) {
-        pages.push(i);
-      }
-      if (currentPage < totalPages - 2) pages.push('...');
-      pages.push(totalPages);
+  function printSelectedLabels() {
+    if (selectedItems.length === 0) {
+      notify('Marque os produtos na lista para imprimir as etiquetas.', 'info');
+      return;
     }
-
-    return (
-      <>
-        <button
-          className={styles.pageBtn}
-          disabled={currentPage === 1}
-          onClick={() => setPage((p) => p - 1)}
-        >
-          Anterior
-        </button>
-        {pages.map((p, i) =>
-          p === '...' ? (
-            <span key={`dots-${i}`} className={styles.pageDots}>
-              ...
-            </span>
-          ) : (
-            <button
-              key={p}
-              className={`${styles.pageBtn}${currentPage === p ? ` ${styles.active}` : ''}`}
-              onClick={() => setPage(p as number)}
-            >
-              {p}
-            </button>
-          ),
-        )}
-        <button
-          className={styles.pageBtn}
-          disabled={currentPage === totalPages}
-          onClick={() => setPage((p) => p + 1)}
-        >
-          Próxima
-        </button>
-      </>
-    );
+    labelPrinting.print(selectedItems.map(toLabel));
   }
+
+  function toggleRow(productId: string) {
+    selection.toggle(productId);
+  }
+
+  // "[Espaço] Marcar" clicado: marca a última linha que teve foco (ou a do
+  // leitor) e devolve o foco a ela, para o Espaço continuar marcando.
+  function markCurrentRow() {
+    const productId = lastFocusedRowRef.current ?? highlightedId;
+    const row = productId ? rowRefs.current.get(productId) : undefined;
+    if (!productId || !row) {
+      notify(
+        'Clique numa linha da lista e aperte Espaço para marcá-la.',
+        'info',
+      );
+      return;
+    }
+    selection.toggle(productId);
+    row.focus();
+  }
+
+  function handleRowFocusChange(productId: string | null) {
+    setFocusedRowId(productId);
+    if (productId) lastFocusedRowRef.current = productId;
+  }
+
+  // O leitor "digita" o EAN e um Enter: a busca passa a ser o código, os
+  // outros filtros saem (o produto pode estar escondido por eles) e a linha
+  // dele recebe o foco.
+  function handleScan(code: string) {
+    showOnly({ search: code });
+    const match = items.find((item) => item.extras.barcode === code);
+    if (match) {
+      rowToFocusRef.current = match.product.id;
+    } else {
+      notify(`Nenhum produto com o EAN ${code}.`, 'info');
+    }
+  }
+
+  function exportSpreadsheet() {
+    if (filtered.length === 0) {
+      notify('Nenhum produto na lista para exportar.', 'info');
+      return;
+    }
+    downloadCsv(exportFileName(new Date()), buildProductCsvRows(filtered));
+    notify(`Planilha exportada: ${countProducts(filtered.length)}`);
+  }
+
+  // O reajuste vale para as linhas marcadas ou, sem nenhuma marcada, para
+  // toda a lista filtrada. A lista é guardada ao abrir: ela não muda
+  // enquanto o diálogo está na tela.
+  function openBulkPrice() {
+    const marked = selectedItems.length > 0;
+    setBulkPrice({
+      scope: marked ? 'selected' : 'filtered',
+      products: (marked ? selectedItems : filtered).map(toBulkPriceProduct),
+    });
+  }
+
+  function handlePricesSaved(savedCount: number, complete: boolean) {
+    refetch();
+    if (!complete) return;
+    setBulkPrice(null);
+    notify(`Preços atualizados: ${countProducts(savedCount)}`);
+  }
+
+  const importExportItems: ActionMenuItem[] = [
+    {
+      id: 'export',
+      label: 'Exportar planilha (CSV)',
+      onSelect: exportSpreadsheet,
+    },
+    // PROVISÓRIO até o backend importar a planilha
+    // (POST /api/v1/products/import): hoje o cadastro exige foto, uma a uma.
+    { id: 'import', label: 'Importar planilha', disabledHint: 'Em breve' },
+  ];
+
+  const shortcuts: ShortcutAction[] = [
+    { key: 'F2', ariaKey: 'F2', label: 'Busca', onClick: focusPageSearch },
+    { key: 'F6', ariaKey: 'F6', label: 'Novo Item', onClick: openNewProduct },
+    {
+      key: 'F7',
+      ariaKey: 'F7',
+      label: 'Planilha',
+      onClick: () => importExportRef.current?.open(),
+    },
+    {
+      key: 'F8',
+      ariaKey: 'F8',
+      label: 'Imprimir Etiquetas',
+      onClick: printSelectedLabels,
+    },
+    {
+      key: 'Espaço',
+      ariaKey: 'Space',
+      label: 'Marcar',
+      onClick: markCurrentRow,
+      subtle: true,
+    },
+  ];
+
+  // O F2 é da moldura (topo), que leva o foco à busca marcada com
+  // data-page-search. O Espaço só é da página com uma linha em foco: fora
+  // dela, ele continua rolando a tela.
+  useShortcuts({
+    F6: openNewProduct,
+    F7: () => importExportRef.current?.open(),
+    F8: printSelectedLabels,
+    ...(focusedRowId ? { Space: () => toggleRow(focusedRowId) } : {}),
+  });
+  useBarcodeScanner({ onScan: handleScan });
+
+  const filtering = hasActiveFilters(filters);
 
   return (
     <div className={styles.page}>
-      {/* ── Cabeçalho ── */}
-      <div className={styles.header}>
-        <div className={styles.headerLeft}>
-          <h1 className={styles.pageTitle}>
-            Catálogo de Produtos
-            <br />& Gestão de Preços
-          </h1>
-          <div className={styles.pageStats}>
-            <span className={styles.statDot} />
-            <span>{products.length} produtos cadastrados</span>
-            <span className={styles.statSep}>•</span>
-            <span style={{ color: '#16a34a' }}>{activeCount} ativos</span>
-            {inactiveCount > 0 && (
-              <>
-                <span className={styles.statSep}>•</span>
-                <span style={{ color: 'var(--color-text-muted)' }}>
-                  {inactiveCount} inativos
-                </span>
-              </>
-            )}
-          </div>
-        </div>
+      <ProductsHeader
+        titleRef={titleRef}
+        totalCount={products.length}
+        promotionCount={promotionItems.length}
+        lowStockCount={lowStockItems.length}
+        onBulkPrice={openBulkPrice}
+        bulkPriceDisabled={filtered.length === 0}
+        importExportRef={importExportRef}
+        importExportItems={importExportItems}
+        onNewCategory={() => setShowCategories(true)}
+        newProductRef={newProductRef}
+        onNewProduct={openNewProduct}
+      />
 
-        <div className={styles.headerActions}>
-          <button className={styles.btnSecondary}>
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="23 4 23 10 17 10" />
-              <polyline points="1 20 1 14 7 14" />
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-            </svg>
-            Reajuste em Lote
-          </button>
-          <button
-            className={styles.btnPrimary}
-            onClick={() => setShowModal(true)}
-          >
-            <IconPlus />
-            Novo Produto [F6]
-          </button>
-        </div>
-      </div>
+      <ProductsSummaryCards
+        promotionNames={promotionItems.map((item) => item.product.name)}
+        lowStockNames={lowStockItems.map((item) => item.product.name)}
+        onShowPromotions={() => showOnly({ status: 'promocao' })}
+        onShowLowStock={() => showOnly({ stock: 'baixo' })}
+      />
 
-      {/* ── Cards de alerta ── */}
-      <div className={styles.alertCards}>
-        <div className={`${styles.alertCard} ${styles.yellow}`}>
-          <div className={styles.alertIconWrap}>
-            <IconTag />
-          </div>
-          <div className={styles.alertContent}>
-            <div className={styles.alertMeta}>
-              <span className={styles.alertType}>Produtos ativos</span>
-              <span className={`${styles.alertBadge} ${styles.yellow}`}>
-                Ativo
-              </span>
-            </div>
-            <div className={styles.alertValue}>{activeCount}</div>
-            <div className={styles.alertDesc}>
-              Disponíveis no catálogo público e PDV
-            </div>
-          </div>
-          <button className={styles.alertAction}>Ver todos →</button>
-        </div>
+      <ProductsFilters
+        filters={filters}
+        categories={categories}
+        searchRef={searchRef}
+        onChange={updateFilters}
+        onClear={clearFilters}
+        canClear={filtering}
+      />
 
-        <div className={`${styles.alertCard} ${styles.red}`}>
-          <div className={styles.alertIconWrap}>
-            <IconAlertTriangle />
-          </div>
-          <div className={styles.alertContent}>
-            <div className={styles.alertMeta}>
-              <span className={styles.alertType}>Inativos / Ocultos</span>
-              <span className={`${styles.alertBadge} ${styles.red}`}>
-                Atenção
-              </span>
-            </div>
-            <div className={styles.alertValue}>{inactiveCount}</div>
-            <div className={styles.alertDesc}>
-              Não aparecem no catálogo e PDV
-            </div>
-          </div>
-          <button className={styles.alertAction}>Revisar →</button>
-        </div>
-      </div>
-
-      {/* ── Filtros ── */}
-      <div className={styles.filters}>
-        <div className={styles.searchWrap}>
-          <span className={styles.searchIcon}>
-            <IconSearch />
-          </span>
-          <input
-            type="text"
-            className={styles.searchInput}
-            placeholder="Buscar por nome, descrição ou categoria... [F2]"
-            value={search}
-            onChange={(e) => handleSearch(e.target.value)}
-          />
-          <span className={styles.searchBadge}>F2</span>
-        </div>
-
-        <div className={styles.filterDivider} />
-
-        <select
-          className={styles.filterSelect}
-          value={categoryFilter}
-          onChange={(e) => {
-            setCategoryFilter(e.target.value);
-            handleFilter();
-          }}
-        >
-          <option value="">Todas as categorias</option>
-          {categories.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </select>
-
-        <select
-          className={styles.filterSelect}
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            handleFilter();
-          }}
-        >
-          <option value="">Status: Todos</option>
-          <option value="ativo">Ativo</option>
-          <option value="inativo">Inativo</option>
-        </select>
-      </div>
-
-      {/* ── Tabela ── */}
       <div className={styles.tableWrapper}>
-        <table className={styles.table}>
+        {showCards && (
+          <ProductCardList
+            items={pageItems}
+            onEdit={setEditingProduct}
+            onDelete={deletion.open}
+          />
+        )}
+        <table className={styles.table} hidden={showCards}>
           <thead>
             <tr>
-              <th className={styles.checkboxCell}></th>
+              <th className={styles.checkboxCell}>
+                {/* O traço (indeterminate) aparece com só parte da página
+                    marcada. */}
+                <input
+                  ref={(input) => {
+                    if (input)
+                      input.indeterminate = selection.pageState === 'some';
+                  }}
+                  type="checkbox"
+                  className={styles.checkbox}
+                  aria-label="Selecionar todos os produtos da página"
+                  checked={selection.pageState === 'all'}
+                  disabled={pageItems.length === 0}
+                  onChange={selection.togglePage}
+                />
+              </th>
               <th>Produto &amp; Marca</th>
-              <th>Cadastrado em</th>
+              <th>SKU / EAN</th>
               <th>Categoria</th>
-              <th>P. Custo</th>
-              <th>Preço de Venda</th>
-              <th>Status</th>
-              <th>Ações</th>
+              <th className={styles.center}>Estoque</th>
+              <th className={styles.end}>P. Custo</th>
+              <th className={styles.end}>Pix/Dinheiro</th>
+              <th className={styles.end}>Cartão</th>
+              <th className={styles.center}>Status</th>
+              <th className={styles.end}>Ações</th>
             </tr>
           </thead>
           <tbody>
             {loading && (
               <tr className={styles.stateRow}>
-                <td colSpan={8}>
+                <td colSpan={COLUMN_COUNT}>
                   <div className={styles.emptyIcon}>
                     <IconBox />
                   </div>
@@ -528,18 +481,18 @@ export function ProductsPage() {
             )}
             {!loading && error && (
               <tr className={styles.stateRow}>
-                <td colSpan={8} style={{ color: 'var(--color-danger)' }}>
+                <td colSpan={COLUMN_COUNT} className={styles.errorText}>
                   {error}
                 </td>
               </tr>
             )}
             {!loading && !error && pageItems.length === 0 && (
               <tr className={styles.stateRow}>
-                <td colSpan={8}>
+                <td colSpan={COLUMN_COUNT}>
                   <div className={styles.emptyIcon}>
                     <IconBox />
                   </div>
-                  {search || categoryFilter || statusFilter
+                  {filtering
                     ? 'Nenhum produto encontrado para os filtros aplicados.'
                     : 'Nenhum produto cadastrado ainda. Clique em "Novo Produto" para começar.'}
                 </td>
@@ -547,15 +500,34 @@ export function ProductsPage() {
             )}
             {!loading &&
               !error &&
-              pageItems.map((product) => (
-                <ProductRow key={product.id} product={product} />
-              ))}
+              pageItems.map((item) => {
+                const productId = item.product.id;
+                return (
+                  <ProductRow
+                    key={productId}
+                    item={item}
+                    selected={selection.isSelected(productId)}
+                    highlighted={productId === highlightedId}
+                    rowRef={(row) => {
+                      if (row) rowRefs.current.set(productId, row);
+                      else rowRefs.current.delete(productId);
+                    }}
+                    onToggleSelected={toggleRow}
+                    onRowFocusChange={handleRowFocusChange}
+                    onPrintLabel={(row) => labelPrinting.print([toLabel(row)])}
+                    onShowHistory={setHistoryProduct}
+                    onEdit={setEditingProduct}
+                    onDelete={deletion.open}
+                  />
+                );
+              })}
           </tbody>
         </table>
 
-        {/* Paginação */}
         <div className={styles.tableFooter}>
-          <div className={styles.footerInfo}>
+          {/* O Figma também diz "Preços sincronizam em tempo real no PDV":
+              o aviso saiu porque é do caixa, e essa sincronização não existe. */}
+          <p className={styles.footerInfo}>
             {filtered.length > 0 && (
               <>
                 Exibindo {(currentPage - 1) * PAGE_SIZE + 1} a{' '}
@@ -563,51 +535,66 @@ export function ProductsPage() {
                 {filtered.length} produtos
               </>
             )}
-            <span className={styles.syncBadge}>
-              <svg
-                width="11"
-                height="11"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-              >
-                <polyline points="13 2 13 9 20 9" />
-                <polyline points="11 22 11 15 4 15" />
-                <path d="M3.29 13a9 9 0 1 0 .49-4.56" />
-              </svg>
-              Preços sincronizam em tempo real com o PDV
-            </span>
-          </div>
-          <div className={styles.pagination}>{renderPagination()}</div>
+          </p>
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
         </div>
       </div>
 
-      {/* ── Barra de atalhos ── */}
-      <div className={styles.shortcutsBar}>
-        <span className={styles.shortcutsLabel}>Atalhos operacionais:</span>
-        <div className={styles.shortcutsList}>
-          {[
-            { key: 'F2', label: 'Busca' },
-            { key: 'F6', label: 'Novo Item' },
-            { key: 'F8', label: 'Imprimir Etiquetas' },
-            { key: 'ESC', label: 'Limpar filtro' },
-          ].map(({ key, label }) => (
-            <span key={key} className={styles.shortcutItem}>
-              <span className={styles.kbd}>{key}</span> {label}
-            </span>
-          ))}
-        </div>
-        <div className={styles.eanStatus}>
-          <span className={styles.eanDot} />
-          Leitor EAN pronto
-        </div>
-      </div>
+      <ProductsShortcutsBar shortcuts={shortcuts} />
 
-      {/* ── Modal ── */}
       {showModal && (
-        <ProductModal onClose={() => setShowModal(false)} onSuccess={refetch} />
+        <ProductModal
+          onClose={() => setShowModal(false)}
+          onSuccess={handleProductCreated}
+        />
       )}
+      {/* A key remonta o formulário quando outro produto é aberto: os campos
+          começam com os dados dele, e não com os do produto anterior. */}
+      {editingProduct && (
+        <ProductModal
+          key={editingProduct.id}
+          product={editingProduct}
+          onClose={() => setEditingProduct(null)}
+          onSuccess={() => handleProductChanged('Produto atualizado')}
+          onProductGone={handleEditedProductGone}
+        />
+      )}
+
+      {deletion.productToDelete && (
+        <DeleteProductDialog
+          product={deletion.productToDelete}
+          onCancel={deletion.cancel}
+          onDeleted={deletion.finish}
+        />
+      )}
+
+      {historyProduct && (
+        <PriceHistoryDialog
+          product={historyProduct}
+          onClose={() => setHistoryProduct(null)}
+        />
+      )}
+
+      {showCategories && (
+        <CategoriesDialog onClose={() => setShowCategories(false)} />
+      )}
+
+      {bulkPrice && (
+        <BulkPriceDialog
+          products={bulkPrice.products}
+          scope={bulkPrice.scope}
+          onClose={() => setBulkPrice(null)}
+          onSaved={handlePricesSaved}
+        />
+      )}
+
+      {labelPrinting.labels && <LabelSheet labels={labelPrinting.labels} />}
+
+      <StatusToast message={feedback} onDismiss={dismissFeedback} />
     </div>
   );
 }

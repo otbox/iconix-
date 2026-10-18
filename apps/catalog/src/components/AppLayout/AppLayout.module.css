@@ -4,19 +4,51 @@
   min-height: 100svh;
 }
 
+/* Pontos de quebra: a partir de 768px a margem lateral cresce; a partir de
+   1024px a barra de abas sai do rodapé e sobe para o header (ver
+   MainNavigation), então a folga embaixo deixa de ser necessária. */
 .main {
+  --gutter: var(--gutter-mobile);
+  --bottom-navigation-clearance: calc(
+    var(--bottom-navigation-height) + env(safe-area-inset-bottom)
+  );
+
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-md);
   width: 100%;
-  max-width: var(--content-max-width);
+  max-width: var(--container-max);
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
+  /* 12px no celular, como no Figma (ver --page-top-spacing). */
+  padding-top: var(--page-top-spacing);
+  padding-bottom: calc(var(--bottom-navigation-clearance) + var(--space-lg));
+  /* max() com a safe-area: no iPhone deitado, o conteúdo não fica embaixo
+     do recorte da câmera (o viewport-fit=cover libera essa área). */
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
 }
 
 @media (min-width: 768px) {
   .main {
-    padding: var(--space-8) var(--space-6);
+    --gutter: var(--gutter-desktop);
+
+    padding-bottom: calc(var(--bottom-navigation-clearance) + var(--space-xl));
+  }
+}
+
+.main.withoutBottomNavigation {
+  padding-bottom: var(--space-lg);
+}
+
+@media (min-width: 768px) {
+  .main.withoutBottomNavigation {
+    padding-bottom: var(--space-xl);
+  }
+}
+
+@media (min-width: 1024px) {
+  .main {
+    padding-bottom: var(--space-xl);
   }
 }

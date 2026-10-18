@@ -1,0 +1,332 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import type { CatalogProduct } from '../../features/products/types.js';
+import { ROUTE_PATHS } from '../../routePaths.js';
+import { ProductDetailsPage } from './ProductDetailsPage.js';
+
+// Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
+const watch: CatalogProduct = {
+  id: '6d9b1c2e-3f4a-4b5c-8d6e-7f8091a2b3c4',
+  name: 'Relógio Simples',
+  category: 'Outros',
+  cashPrice: 6500,
+  cardPrice: 7150,
+  description: 'Relógio de pulso analógico, resistente e confortável.',
+  imageUrl: 'https://cdn.test/relogio.jpg',
+};
+
+// Os nomes da Caixinha e do Carregador são os exemplos provisórios de
+// promoção (placeholders/exampleProducts.ts): a Caixinha sai de R$ 119,90,
+// com 3 destaques e 3 fotos; o Carregador sai de R$ 49,90, sem destaques e
+// com uma foto só.
+const speaker: CatalogProduct = {
+  id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
+  name: 'Caixinha de Som BT',
+  category: 'Eletrônicos',
+  cashPrice: 9990,
+  cardPrice: 10989,
+  description: 'Caixinha de som sem fio com conexão rápida.',
+  imageUrl: 'https://cdn.test/caixinha.jpg',
+};
+
+const charger: CatalogProduct = {
+  id: '7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b',
+  name: 'Carregador Rápido',
+  category: 'Eletrônicos',
+  cashPrice: 3990,
+  cardPrice: 4389,
+  description: null,
+  imageUrl: 'https://cdn.test/carregador.jpg',
+};
+
+const ring: CatalogProduct = {
+  id: '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b',
+  name: 'Anel Dourado',
+  category: 'Outros',
+  cashPrice: 2990,
+  cardPrice: 3289,
+  description: null,
+  imageUrl: null,
+};
+
+function mockCatalogResponse(products: CatalogProduct[]) {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+    new Response(JSON.stringify(products)),
+  );
+}
+
+function renderDetailsPage(productId: string) {
+  const router = createMemoryRouter(
+    [
+      { path: ROUTE_PATHS.productDetails, element: <ProductDetailsPage /> },
+      { path: ROUTE_PATHS.home, element: <p>Vitrine</p> },
+    ],
+    { initialEntries: [`/produtos/${productId}`] },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+describe('ProductDetailsPage', () => {
+  it('shows the photo, name, price and description of the product', async () => {
+    mockCatalogResponse([watch, ring]);
+
+    renderDetailsPage(watch.id);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Relógio Simples' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Relógio Simples' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/R\$\s65,00/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Relógio de pulso analógico, resistente e confortável.'),
+    ).toBeInTheDocument();
+    expect(document.title).toBe('Relógio Simples | Loja ES');
+  });
+
+  it('keeps the focus on the page when "Tentar novamente" is used', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(JSON.stringify([watch])));
+    renderDetailsPage(watch.id);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Tentar novamente' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: watch.name }),
+    ).toBeInTheDocument();
+    expect(document.body).not.toHaveFocus();
+  });
+
+  it('shares the product link with the same title as the tab', async () => {
+    const user = userEvent.setup();
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', {
+      value: share,
+      configurable: true,
+    });
+    mockCatalogResponse([watch, ring]);
+    renderDetailsPage(watch.id);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Compartilhar produto' }),
+    );
+
+    expect(share).toHaveBeenCalledWith({
+      title: 'Relógio Simples | Loja ES',
+      url: `${window.location.origin}/produtos/${watch.id}`,
+    });
+  });
+
+  it('shows a regular product as in the Figma, with stock, reference, installments and store info', async () => {
+    mockCatalogResponse([watch, ring]);
+
+    renderDetailsPage(watch.id);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Relógio Simples' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Pronta Entrega na Grande Vitória'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Em Estoque')).toBeInTheDocument();
+    expect(screen.getByText('Outros • Coleção Essencial')).toBeInTheDocument();
+    expect(screen.getByText('Ref: #RL-065')).toBeInTheDocument();
+    expect(screen.getByText(/^R\$\s65,00$/)).toBeInTheDocument();
+    expect(screen.getByText(/^em até 2× de R\$\s32,50$/)).toBeInTheDocument();
+    expect(screen.getByText('Garantia Loja ES')).toBeInTheDocument();
+    expect(screen.getByText('3 meses oficial')).toBeInTheDocument();
+    expect(screen.getByText('Retirada Local')).toBeInTheDocument();
+    expect(screen.getByText('Vitória & Vila Velha')).toBeInTheDocument();
+    expect(
+      screen.getByText('Atendimento humanizado • Ateliê Loja ES'),
+    ).toBeInTheDocument();
+    // Só o produto em promoção tem selo de oferta e foto ampliada.
+    expect(screen.queryByText('Oferta Ativa')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ampliar foto' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a product on sale with the offer, the old price struck through and the savings', async () => {
+    mockCatalogResponse([speaker]);
+
+    renderDetailsPage(speaker.id);
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Caixinha de Som BT',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Pronta entrega na Loja ES • Retirada em até 2h'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Oferta Ativa')).toBeInTheDocument();
+    expect(screen.getByText('Promoção')).toBeInTheDocument();
+    expect(screen.getByText(/^R\$\s119,90$/).tagName).toBe('S');
+    expect(screen.getByText(/^R\$\s99,90$/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^Economia de R\$\s20,00 • Pagamento via Pix ou Cartão na entrega$/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('list', { name: 'Destaques do produto' }),
+      ).getAllByRole('listitem'),
+    ).toHaveLength(3);
+    expect(screen.getByText('3 meses balcão')).toBeInTheDocument();
+    // O parcelamento e o selo de estoque são da tela do produto normal.
+    expect(screen.queryByText(/em até \d+×/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Em Estoque')).not.toBeInTheDocument();
+  });
+
+  it('shows the thumbnails when there is more than one photo and switches the photo', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse([speaker]);
+    renderDetailsPage(speaker.id);
+
+    const thumbnails = within(
+      await screen.findByRole('list', { name: 'Fotos do produto' }),
+    ).getAllByRole('button');
+
+    expect(thumbnails).toHaveLength(3);
+    expect(thumbnails[0]).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Foto 2 de 3' }));
+
+    expect(thumbnails[0]).toHaveAttribute('aria-pressed', 'false');
+    expect(thumbnails[1]).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('opens the photo in full screen and closes it on the X or on Esc, back on the zoom button', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse([speaker]);
+    renderDetailsPage(speaker.id);
+
+    const zoomButton = await screen.findByRole('button', {
+      name: 'Ampliar foto',
+    });
+    await user.click(zoomButton);
+
+    const viewer = screen.getByRole('dialog', {
+      name: 'Foto ampliada de Caixinha de Som BT',
+    });
+    expect(
+      within(viewer).getByRole('img', { name: 'Caixinha de Som BT' }),
+    ).toHaveAttribute('src', speaker.imageUrl);
+
+    await user.click(within(viewer).getByRole('button', { name: 'Fechar' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(zoomButton).toHaveFocus();
+
+    await user.click(zoomButton);
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(zoomButton).toHaveFocus();
+  });
+
+  it.each([
+    ['a regular product', ring],
+    ['a product on sale', charger],
+  ])(
+    'hides the description, highlights and thumbnails of %s that has none',
+    async (_, product) => {
+      mockCatalogResponse([product]);
+
+      renderDetailsPage(product.id);
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: product.name }),
+      ).toBeInTheDocument();
+      // Sem descrição, a caixa dela não aparece vazia.
+      expect(
+        screen
+          .getAllByRole('paragraph')
+          .filter((paragraph) => !paragraph.textContent?.trim()),
+      ).toEqual([]);
+      expect(
+        screen.queryByRole('list', { name: 'Destaques do produto' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('list', { name: 'Fotos do produto' }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it('shows "Produto não encontrado" with a way back for an unknown product', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse([watch]);
+    const router = renderDetailsPage('9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Produto não encontrado' }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('link', { name: 'Voltar para a vitrine' }),
+    );
+
+    expect(router.state.location.pathname).toBe(ROUTE_PATHS.home);
+  });
+
+  it('shows an error with a retry button when the backend cannot be reached', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(JSON.stringify([watch])));
+
+    renderDetailsPage(watch.id);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar o produto',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Relógio Simples' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the out-of-stock page for a sold-out product', async () => {
+    // Dado provisório: "Casaco de Lã" é o exemplo de produto esgotado.
+    const coat: CatalogProduct = {
+      id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+      name: 'Casaco de Lã',
+      category: 'Vestuário',
+      cashPrice: 8990,
+      cardPrice: 9889,
+      description: 'Casaco de lã batida, forrado.',
+      imageUrl: 'https://cdn.test/casaco.jpg',
+    };
+    mockCatalogResponse([watch, coat]);
+
+    renderDetailsPage(coat.id);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Casaco de Lã' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Status: Esgotado')).toBeInTheDocument();
+    expect(screen.getByText('Item Fora de Estoque')).toBeInTheDocument();
+    expect(screen.getByText('(Valor de referência)')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Casaco de lã batida, forrado.'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Falar sobre este produto/ }),
+    ).not.toBeInTheDocument();
+  });
+});

@@ -1,0 +1,362 @@
+.card,
+.nextBar {
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.featureIcon,
+.featureIconSmall {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.featureIcon {
+  width: var(--feature-icon-size);
+  height: var(--feature-icon-size);
+  margin-top: var(--space-lg);
+}
+
+.featureIconSmall {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.headline {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+.metaChip {
+  padding: 0.125rem var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  color: var(--color-on-surface);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+  text-transform: uppercase;
+}
+
+.title {
+  color: var(--color-on-surface);
+  font: var(--font-display-lg);
+  font-size: 1.875rem;
+  line-height: 2.5rem;
+  letter-spacing: var(--tracking-headline);
+}
+
+.title:focus {
+  outline: none;
+}
+
+.saleNumber {
+  color: var(--color-primary);
+  white-space: nowrap;
+  font-family: var(--font-family-mono);
+  font-weight: 700;
+}
+
+.headerActions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-xs);
+}
+
+.headerActions > button {
+  min-height: 3.25rem;
+  max-width: 11rem;
+}
+
+.warning,
+.stockWarnings {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-warning-container);
+  color: var(--color-on-surface);
+  font: var(--font-body-md);
+}
+
+.stockWarnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  margin: 0;
+  list-style: none;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr);
+  gap: var(--space-md);
+  align-items: start;
+}
+
+.receipt,
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+
+.receipt:focus-visible {
+  outline: 2px solid var(--color-on-surface);
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.panelTitle {
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+  text-transform: uppercase;
+}
+
+.numberChip {
+  padding: 0.125rem var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+  font: var(--font-label-md);
+  font-family: var(--font-family-mono);
+}
+
+.count {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+.receiptRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.receiptRows > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+}
+
+.receiptRows dd {
+  margin: 0;
+  color: var(--color-on-surface);
+  text-align: right;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.receiptRows .payment {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  max-width: 60%;
+  text-align: left;
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+}
+
+/* Mais específico que ".receiptRows dd", que pinta os valores de escuro. */
+.receiptRows .discount {
+  color: var(--color-error);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-weight: 600;
+}
+
+.receiptRows .status {
+  color: var(--color-primary);
+}
+
+.statusDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+}
+
+.totalBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+}
+
+.totalLabel {
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+  text-transform: uppercase;
+}
+
+.totalValue {
+  color: var(--color-on-surface);
+  font: var(--font-headline-lg);
+  font-family: var(--font-family-mono);
+}
+
+.change {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+}
+
+.change strong {
+  color: var(--color-on-surface);
+}
+
+.buffer {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: var(--space-2xs);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+  font-weight: 500;
+}
+
+.nextBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+}
+
+.nextText {
+  flex: 1;
+  min-width: 0;
+}
+
+.nextTitle {
+  color: var(--color-on-surface);
+  font: var(--font-label-lg);
+  font-size: 1rem;
+}
+
+.nextSub {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+}
+
+/* Como no Figma: Ver Cupom e Imprimir em cima, Nova Venda embaixo. */
+.nextActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+  max-width: 25rem;
+}
+
+.newSale {
+  min-width: 15rem;
+}
+
+@media (max-width: 1100px) {
+  .header,
+  .nextBar {
+    flex-wrap: wrap;
+  }
+
+  /*
+   * Com base 0, o título encolhia até sumir atrás dos botões (janela do
+   * Tauri, 800 x 600). Com uma base de verdade, os botões descem de linha.
+   */
+  .headline {
+    flex: 1 1 18rem;
+  }
+
+  .headerActions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+
+  /* minmax(0, ...): o código dos itens (sem quebra) não alarga a coluna. */
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Celular: menos respiro, título menor e os botões ocupando a largura toda. */
+@media (max-width: 767px) {
+  .card,
+  .nextBar {
+    padding: var(--space-md);
+  }
+
+  .featureIcon {
+    margin-top: 0;
+  }
+
+  .title {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+
+  .headerActions,
+  .nextActions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    max-width: none;
+  }
+
+  .headerActions > button,
+  .nextActions > button {
+    flex: 1 1 8rem;
+    max-width: none;
+  }
+
+  .nextActions > .newSale {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+}

@@ -1,51 +1,154 @@
-/* Design tokens — paleta amarelo/dark baseada no Figma */
+/* Tokens do design system "Loja ES" (Figma, setembro/2026), com os mesmos
+   nomes do catálogo (apps/catalog/src/index.css): papéis de cor do Material 3,
+   para designer e dev falarem a mesma língua. Atenção: --color-primary é o
+   oliva; o amarelo da marca é --color-primary-container. Os módulos CSS usam
+   só estes tokens, nunca valores soltos. */
 :root {
-  /* Amarelo primário */
-  --color-primary: #ffd600;
-  --color-primary-hover: #e6c100;
-  --color-primary-text: #111827;
+  /* Cores — superfícies */
+  --color-background: #f9f9f9;
+  --color-on-background: #1a1c1c;
+  --color-surface: #f9f9f9;
+  --color-surface-dim: #dadada;
+  --color-surface-bright: #f9f9f9;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f3f3f3;
+  --color-surface-container: #eeeeee;
+  --color-surface-container-high: #e8e8e8;
+  --color-surface-container-highest: #e2e2e2;
+  --color-surface-variant: #e2e2e2;
+  --color-surface-tint: #705d00;
+  --color-on-surface: #1a1c1c;
+  --color-on-surface-variant: #4d4732;
+  --color-inverse-surface: #2f3131;
+  --color-inverse-on-surface: #f0f1f1;
+  --color-outline: #7e775f;
+  --color-outline-variant: #d0c6ab;
 
-  /* Sidebar */
-  --color-sidebar-bg: #ffffff;
-  --color-sidebar-text: #111827;
-  --color-sidebar-text-muted: #6b7280;
-  --color-sidebar-active-bg: #ffd600;
-  --color-sidebar-active-text: #111827;
-  --color-sidebar-hover-bg: #f9fafb;
-  --color-sidebar-border: #e5e7eb;
-  --sidebar-width: 15rem;
+  /* Cores — primária (amarelo-âmbar da marca) */
+  --color-primary: #705d00;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #ffd700;
+  --color-on-primary-container: #705e00;
+  --color-inverse-primary: #e9c400;
 
-  /* Navbar */
-  --color-navbar-bg: #ffffff;
-  --color-navbar-border: #e5e7eb;
-  --navbar-height: 56px;
+  /* Cores — secundária e terciária (azul-acinzentado) */
+  --color-secondary: #555f6f;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #d6e0f3;
+  --color-on-secondary-container: #596373;
+  --color-tertiary: #585f6c;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #d3daea;
+  --color-on-tertiary-container: #585f6d;
 
-  /* Conteúdo */
-  --color-background: #f3f4f6;
-  --color-surface: #ffffff;
-  --color-text: #111827;
-  --color-text-muted: #6b7280;
-  --color-border: #e5e7eb;
-  --color-success: #16a34a;
-  --color-danger: #dc2626;
+  /* Cores — erro */
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
 
-  /* Espaçamentos */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
+  /* Cores — selos das telas do ERP (Produtos & Preços, Gestão & Estoque e
+     painel Nova Entrada). Os outros selos usam os papéis acima: Reposição é
+     error-container, CRÍTICO é error, NORMAL é secondary-container, Ativo é
+     surface-container-high e Promoção é primary-container. */
+  --color-on-promotion-container: #221b00;
+  --color-best-seller-container: #ffef99;
+  --color-on-best-seller-container: #544600;
+  --color-attention-container: #fff3b3;
+  --color-highlight-container: #ffeb80;
+  --color-goal-container: #bdebdc;
+  --color-on-goal-container: #065f46;
 
-  /* Bordas */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  /* Cores — selos de status de estoque (painel "Badges & Chips" do Figma) */
+  --color-success-container: #def7ec;
+  --color-on-success-container: #03543f;
+  --color-warning-container: #fef08a;
+  --color-on-warning-container: #713f12;
+  --color-danger-container: #fde8e8;
+  --color-on-danger-container: #9b1c1c;
 
-  font-family: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-  color: var(--color-text);
+  /* Fundo escuro atrás de diálogos e da gaveta do menu; o "stacked" é o de
+     uma pergunta aberta sobre outro diálogo, que já escureceu a tela. */
+  --color-scrim: rgb(0 0 0 / 45%);
+  --color-scrim-stacked: rgb(0 0 0 / 35%);
+
+  /* Tipografia — Plus Jakarta Sans em todos os estilos */
+  --font-family-base:
+    'Plus Jakarta Sans Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* SKU, EAN, valores e teclas de atalho: as telas do Figma usam uma
+     monoespaçada tipo Courier. */
+  --font-family-mono: 'Courier New', Courier, ui-monospace, monospace;
+  --font-display-lg: 700 2.5rem / 3rem var(--font-family-base);
+  --font-display-lg-mobile: 700 1.875rem / 2.375rem var(--font-family-base);
+  --font-headline-lg: 700 1.75rem / 2.25rem var(--font-family-base);
+  --font-headline-md: 600 1.375rem / 1.875rem var(--font-family-base);
+  --font-headline-sm: 600 1.125rem / 1.625rem var(--font-family-base);
+  --font-body-lg: 400 1rem / 1.5rem var(--font-family-base);
+  --font-body-md: 400 0.875rem / 1.25rem var(--font-family-base);
+  --font-body-sm: 400 0.75rem / 1.125rem var(--font-family-base);
+  --font-label-lg: 600 0.875rem / 1.25rem var(--font-family-base);
+  --font-label-md: 600 0.75rem / 1rem var(--font-family-base);
+  --font-label-sm: 600 0.6875rem / 0.875rem var(--font-family-base);
+  --tracking-display-lg: -0.02em;
+  --tracking-headline: -0.01em;
+  --tracking-label-lg: 0.01em;
+  --tracking-label-md: 0.02em;
+  --tracking-label-sm: 0.03em;
+  /* Rótulos em caixa alta (cabeçalho da tabela, "ATALHOS OPERACIONAIS"). */
+  --tracking-caps: 0.06em;
+
+  /* Espaçamento — ritmo de 8px com micro-incrementos de 4px */
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4rem;
+  --gutter-mobile: 1rem;
+  --gutter-desktop: 1.5rem;
+  --container-max: 1200px;
+
+  /* Bordas arredondadas. O painel de raios saiu cortado na exportação do
+     Figma; os valores foram medidos nas telas (tags e botões 4px, cards e
+     tabela 8px, seções 12px). */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* Cards, botões, menu e topo não têm borda no Figma, só esta sombra. */
+  --shadow-raised: 0 1px 3px rgb(26 28 28 / 8%), 0 1px 2px rgb(26 28 28 / 4%);
+  /* Diálogos, gaveta do menu e avisos, que ficam por cima da tela. */
+  --shadow-overlay: 0 20px 60px rgb(0 0 0 / 20%);
+
+  /* Moldura do Figma: menu lateral de 256px e topo de 64px. */
+  --sidebar-width: 16rem;
+  --navbar-height: 4rem;
+  /* Área mínima de toque no celular (abaixo de 768px). O breakpoint em si não
+     pode ser token, porque var() não funciona dentro de @media; ele se repete
+     nos módulos. */
+  --touch-target-min: 44px;
+  /* No computador, campos e filtros têm 36px e botões 32px, como nas telas
+     desktop do Figma; no celular, os dois sobem para --touch-target-min. */
+  --control-height: 2.25rem;
+  --button-height: 2rem;
+  /* Borda do campo em foco ("1,5px charcoal" no painel de componentes). */
+  --border-width-focus: 1.5px;
+  /* Selos e tags de estoque ("20PX HEIGHT, 4PX RADIUS" no Figma) e chips
+     de atalho com rótulo ("F2 Catálogo"). */
+  --tag-height: 1.25rem;
+  --chip-height: 1.75rem;
+  /* Avatar do usuário no topo. */
+  --avatar-size: 2.125rem;
+  /* Largura máxima confortável para textos de aviso. */
+  --measure-narrow: 32ch;
+  --measure-wide: 60ch;
+
+  font: var(--font-body-lg);
+  color: var(--color-on-background);
   color-scheme: light;
   -webkit-font-smoothing: antialiased;
 }
@@ -74,7 +177,32 @@ a {
   text-decoration: none;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 button {
   cursor: pointer;
-  font-family: inherit;
+}
+
+/* Contorno de foco do teclado em tudo que não define o seu. */
+:focus-visible {
+  outline: 2px solid var(--color-on-surface);
+  outline-offset: 2px;
+}
+
+/* Esconde da tela, mas mantém para leitores de tela. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }

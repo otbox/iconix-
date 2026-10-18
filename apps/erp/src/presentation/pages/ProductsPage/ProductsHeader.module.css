@@ -1,0 +1,119 @@
+/* Como no Figma: trilha em cima, título com os botões à direita e os
+   contadores embaixo, na largura toda. */
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'crumb crumb'
+    'title actions'
+    'stats stats';
+  align-items: center;
+  gap: var(--space-2xs) var(--space-md);
+}
+
+.breadcrumbNav {
+  grid-area: crumb;
+}
+
+/* "Catálogo › Produtos & Gestão de Preços": a página atual mais escura. */
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.breadcrumb li + li::before {
+  content: '›';
+  margin-right: var(--space-2xs);
+}
+
+.breadcrumb [aria-current='page'] {
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.pageTitle {
+  grid-area: title;
+  font: var(--font-headline-md);
+  font-weight: 700;
+  letter-spacing: var(--tracking-headline);
+  color: var(--color-on-surface);
+}
+
+.pageStats {
+  grid-area: stats;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  flex-wrap: wrap;
+}
+
+.statDot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+}
+
+.statSep {
+  color: var(--color-on-surface-variant);
+  user-select: none;
+}
+
+/* O "3" de "3 com estoque baixo" fica vermelho, como no Figma. */
+.statAlert {
+  font-weight: 600;
+  color: var(--color-error);
+}
+
+.headerActions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* Sem espaço para o título e os três botões lado a lado (tablet, janela
+   estreita), os botões descem para baixo dos contadores, em vez de sair da
+   tela. */
+@media (max-width: 1199px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'crumb'
+      'title'
+      'stats'
+      'actions';
+  }
+
+  .headerActions {
+    flex-wrap: wrap;
+    margin-top: var(--space-xs);
+  }
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* Celular: botões na largura toda, com 44px (o Button já cuida da altura),
+   e sem os atalhos de teclado. */
+@media (max-width: 767px) {
+  .headerActions > *,
+  .headerActions > * > button {
+    flex: 1 1 auto;
+  }
+
+  .shortcutHint {
+    display: none;
+  }
+}

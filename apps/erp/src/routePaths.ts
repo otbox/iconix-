@@ -1,5 +1,17 @@
+// Na ordem do menu lateral.
 export const ROUTE_PATHS = {
   home: '/',
   products: '/produtos',
-  cashRegister: '/fechamento-de-caixa',
+  stock: '/estoque',
+  settings: '/configuracoes',
+  // Fora da moldura e do menu lateral.
+  login: '/login',
 } as const;
+
+// Telas de caixa que vieram da moldura do Figma e saíram do ERP (o caixa é o
+// app PDV). Um link antigo para elas cai em Produtos & Preços.
+export const REMOVED_CASHIER_PATHS = [
+  '/caixa-pdv',
+  '/historico-de-vendas',
+  '/fechamento-de-caixa',
+] as const;

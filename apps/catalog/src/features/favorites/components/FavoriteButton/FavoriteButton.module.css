@@ -1,0 +1,42 @@
+/* Círculo branco sobre a foto, como no Figma ("Catálogo de Produtos"). */
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--favorite-button-size);
+  height: var(--favorite-button-size);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  /* Branco a 90%: a foto aparece de leve por trás do círculo. */
+  background: color-mix(
+    in srgb,
+    var(--color-surface-container-lowest) 90%,
+    transparent
+  );
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+}
+
+/* Amplia a área de toque até 44px sem mudar o tamanho visual. */
+.button::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--favorite-button-size) - var(--touch-target-min)) / 2);
+}
+
+.button:hover {
+  background: var(--color-surface-container-lowest);
+}
+
+/* O anel escuro do foco global ficaria 2px fora do círculo, sobre a foto, e
+   sumiria em fotos escuras; colado no círculo branco, contrasta com qualquer foto. */
+.button:focus-visible {
+  outline-offset: 0;
+}
+
+/* Marcado, o coração fica preenchido: muda a forma, e não só a cor. */
+.button[aria-pressed='true'] svg {
+  fill: currentColor;
+}

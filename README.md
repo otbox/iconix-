@@ -71,19 +71,50 @@ Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do 
 | raiz | `.env.example` | Credenciais do Postgres e do MinIO para o `docker-compose.yml` |
 | `apps/backend` | `.env.example` | `PORT`, `NODE_ENV`, `DB_*` — bate com a instância Postgres da raiz por padrão |
 | `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (o app PDV sobrescreve `LOCAL_DB_PATH` ao subir a API como sidecar) |
-| `apps/pdv` | `.env.example` | `VITE_LOCAL_API_URL` — onde encontrar o `pdv-local-api` |
-| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL base da API; para o ERP, use o backend do MR !12 (veja apps/erp/README.md) |
+| `apps/pdv` | `.env.example` | `VITE_API_URL` (backend principal, como no ERP) e `VITE_LOCAL_API_URL` — onde encontrar o `pdv-local-api` |
+| `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL base da API (`apps/backend`); para o ERP, veja apps/erp/README.md |
 
 ## Banco de dados do backend
 
 `apps/backend` conecta ao Postgres via TypeORM (`@nestjs/typeorm`), configurado através do `ConfigModule`/variáveis de ambiente (ver tabela acima). O `synchronize` fica ativo fora de `NODE_ENV=production` — tranquilo por enquanto já que ainda não há entidades; troque para migrations antes de adicionar dados reais que importem.
 
+## Vendas e estoque no backend
+
+O produto tem `stockQuantity` (unidades, padrão 0), que volta no `GET /api/v1/products` e é corrigido pelo `PATCH /api/v1/products/:id` (inteiro, 0 ou mais). Ele não vai para o catálogo público.
+
+`POST /api/v1/sales` registra uma venda do caixa: numa só transação, grava a venda e os itens e desconta o `stockQuantity` de cada produto.
+
+```json
+{
+  "id": "6f1c2a3e-8a4b-4c1d-9e2f-0a1b2c3d4e5f",
+  "items": [{ "productId": "uuid do produto", "quantity": 2, "unitPrice": 1990 }],
+  "paymentMethod": "cash",
+  "receivedAmount": 5000,
+  "discount": 0,
+  "soldAt": "2026-10-05T14:30:00.000Z"
+}
+```
+
+- Valores em centavos. O `id` é gerado pelo terminal; `receivedAmount`, `discount` (padrão 0) e `soldAt` (padrão: o momento do envio) são opcionais
+- A venda nunca é bloqueada por falta de saldo: o estoque pode ficar negativo, e os produtos da venda que estão abaixo de zero voltam em `stockWarnings` (`productId`, `name`, `stockQuantity`)
+- Resposta 201: `id`, `subtotal`, `discount`, `total`, `paymentMethod`, `receivedAmount`, `soldAt`, `items` e `stockWarnings`
+- Reenviar o mesmo `id` (retry da sincronização offline) devolve a venda já gravada com 200, sem descontar o estoque de novo
+- 400 para quantidade que não é inteira e positiva ou desconto maior que o subtotal; 404, com o id, para produto que não existe
+
+`GET /api/v1/sales/:id` devolve uma venda gravada. As duas rotas estão no Swagger (`/docs`). Fora de produção, o `synchronize` cria as tabelas `sales` e `sale_items` e a coluna `stockQuantity`.
+
+## Frontends web (ERP e Catálogo)
+
+`apps/erp` e `apps/catalog` seguem a mesma estrutura: rotas com [React Router](https://reactrouter.com/), layout responsivo (mobile first, com header e área de conteúdo) e CSS Modules. No ERP, a página inicial faz uma chamada de teste ao health check do backend (`GET /`). No catálogo, a página inicial é a vitrine, que busca os produtos em `GET /api/v1/catalog/products`; ele também organiza o código de cada assunto em `src/features/`. Detalhes de rotas e pastas no README de cada app.
+
+Chamadas ao backend passam pelo prefixo `/backend`, que o dev server do Vite repassa para `VITE_API_URL`, removendo o prefixo (`/backend/api/v1/products` → `http://localhost:3000/api/v1/products`). Assim o navegador fala só com a origem do próprio front e não esbarra em CORS. Em produção, o catálogo chama direto a URL de `VITE_API_URL` definida no build (o backend libera o endereço do catálogo em `CORS_ORIGINS`); se ela apontar para esta máquina, como no `.env.example`, o build continua no `/backend`, que o `vite preview` também repassa. Ver o README do catálogo.
+
 ## PDV local API
 
-`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world, chamado pelo botão "Call local API" do app PDV pra provar a conexão) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente.
+`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente. O caixa do PDV grava cada venda pelo `POST /sales` e usa o `GET /sales` para saber se a API local está no ar; a mesma venda também vai para o `POST /api/v1/sales` do backend principal (detalhes em [apps/pdv/README.md](apps/pdv/README.md)).
 
 **Ainda não implementado / decisões em aberto:**
-- Lógica de sincronização com o backend principal (enviar vendas locais, buscar atualizações de catálogo/preço) — precisa que os endpoints de sincronização correspondentes sejam projetados primeiro no backend.
+- Lógica de sincronização com o backend principal (enviar vendas locais, buscar atualizações de catálogo/preço). O backend já recebe as vendas pelo `POST /api/v1/sales` (ver [Vendas e estoque no backend](#vendas-e-estoque-no-backend)); falta a API local enviar as pendentes. A busca de catálogo/preço ainda precisa ser projetada no backend.
 
 ### Como é empacotado como sidecar do Tauri
 
@@ -94,7 +125,7 @@ O app PDV sobe o `pdv-local-api` automaticamente como um [sidecar do Tauri](http
 
 Ambos são gerados por `apps/pdv/scripts/prepare-sidecar.sh` (acionado por `pnpm tauri:dev` / `pnpm tauri:build`, ver abaixo) e estão no gitignore — regenere em qualquer máquina que precise buildar/rodar o app PDV. Em tempo de execução, o Rust (`apps/pdv/src-tauri/src/lib.rs`) sobe o sidecar passando o diretório de dados do app como `LOCAL_DB_PATH`, encaminha seu stdout/stderr, e o encerra quando o app fecha (saída normal, ou Ctrl+C/SIGTERM em um terminal de dev — um `kill -9` nunca pode ser interceptado por nenhum processo, então esse caminho ainda deixa o sidecar vazando).
 
-Verificado de ponta a ponta nesta máquina: tanto `pnpm tauri:dev` quanto um `pnpm tauri:build` completo (gerando `iconix-pdv.app`/`.dmg`) sobem o sidecar corretamente, servem `http://localhost:3001`, e o botão "Call local API" da UI do PDV renderiza a resposta.
+Verificado de ponta a ponta nesta máquina: tanto `pnpm tauri:dev` quanto um `pnpm tauri:build` completo (gerando `iconix-pdv.app`/`.dmg`) sobem o sidecar corretamente e servem `http://localhost:3001` (na época, conferido pelo botão "Call local API" do modelo do Tauri; hoje o caixa do PDV grava as vendas pelo `POST /sales`).
 
 ## Como começar
 
@@ -125,7 +156,7 @@ Para rodar o PDV como janela desktop nativa via Tauri (requer Rust; builda e sob
 pnpm tauri:dev
 ```
 
-Para trabalhar no ERP web com o backend de produtos do MR !12, siga [o guia do ERP](apps/erp/README.md). O frontend inicia com `pnpm dev:erp`; Docker e backend são executados separadamente.
+Para trabalhar no ERP web com o backend de produtos, siga [o guia do ERP](apps/erp/README.md). O frontend inicia com `pnpm dev:erp`; Docker e backend são executados separadamente.
 
 Buildar tudo:
 

@@ -1,0 +1,171 @@
+/* Três cards brancos lado a lado: ícone num quadrado colorido, rótulo em
+   caixa alta, o número e um selo; embaixo de um fio, o detalhe e o link.
+   Quando falta espaço (tablet, janela estreita), descem para a linha de
+   baixo em vez de espremer o texto. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-md);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--color-surface-container);
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-xs);
+}
+
+.critical .icon {
+  background: var(--color-error-container);
+  color: var(--color-error);
+}
+
+.entries .icon {
+  background: var(--color-attention-container);
+  color: var(--color-primary);
+}
+
+.accuracy .icon {
+  background: var(--color-secondary-container);
+  color: var(--color-secondary);
+}
+
+.heading {
+  flex: 1;
+  min-width: 0;
+}
+
+/* O selo fica na ponta da linha do rótulo; o número usa a largura toda
+   embaixo, como no Figma. */
+.labelRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.label {
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
+}
+
+.value {
+  font: var(--font-headline-sm);
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+.critical .value {
+  color: var(--color-error);
+}
+
+/* Sem produto crítico, o número não precisa chamar atenção. */
+.critical .valueCalm {
+  color: var(--color-on-surface);
+}
+
+.badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Anel amarelo do Figma sobre um trilho cinza claro. */
+.ring {
+  flex-shrink: 0;
+}
+
+.ringTrack,
+.ringValue {
+  fill: none;
+  stroke-width: 3;
+}
+
+.ringTrack {
+  stroke: var(--color-surface-container);
+}
+
+.ringValue {
+  stroke: var(--color-primary-container);
+  stroke-linecap: round;
+}
+
+.bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+/* Os nomes dos críticos ficam numa linha só, com reticências, como no
+   Figma ("Pilha AA, Bobina Térmica, Café..."). */
+.detail {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex-shrink: 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: var(--font-label-md);
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* Celular: um card por linha, com os nomes inteiros e os links na área de
+   toque de 44px. */
+@media (max-width: 767px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .detail {
+    white-space: normal;
+  }
+
+  .link {
+    min-height: var(--touch-target-min);
+  }
+}

@@ -13,6 +13,14 @@
 
 .main {
   flex: 1;
-  padding: var(--space-6);
+  padding: var(--gutter-desktop);
   overflow-y: auto;
+}
+
+/* Celular: o menu lateral sai do fluxo (vira gaveta) e o conteúdo usa a
+   largura toda, com o respiro menor do design system. */
+@media (max-width: 767px) {
+  .main {
+    padding: var(--gutter-mobile);
+  }
 }

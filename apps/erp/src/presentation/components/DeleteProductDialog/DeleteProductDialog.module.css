@@ -1,0 +1,150 @@
+/* Mesmo fundo e cantos do ProductModal; o Figma não tem esta confirmação. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  background: var(--color-scrim);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: 440px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-overlay);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-error-container);
+  color: var(--color-error);
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+/* Nomes longos quebram em vez de alargar a caixa no celular. */
+.title {
+  font: var(--font-headline-sm);
+  font-weight: 700;
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.hint {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-secondary-container);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.error {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-error-container);
+  font: var(--font-body-md);
+  color: var(--color-on-error-container);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
+.cancelBtn,
+.confirmBtn {
+  min-height: var(--button-height);
+  padding: 0 var(--space-lg);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font: var(--font-label-lg);
+  letter-spacing: var(--tracking-label-lg);
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    opacity 0.12s;
+}
+
+.cancelBtn {
+  border-color: var(--color-surface-container-high);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
+}
+
+.cancelBtn:hover:not([aria-disabled='true']) {
+  border-color: var(--color-outline);
+  background: var(--color-surface-container-low);
+}
+
+.confirmBtn {
+  background: var(--color-error);
+  color: var(--color-on-error);
+}
+
+.confirmBtn:hover:not([aria-disabled='true']) {
+  background: var(--color-on-error-container);
+}
+
+.cancelBtn[aria-disabled='true'],
+.confirmBtn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Celular (abaixo de 768px, o mesmo corte do resto do ERP): margens do
+   gutter e botões empilhados na largura toda, com o alvo de toque de 44px,
+   como na confirmação de descarte do cadastro. O "Cancelar" fica embaixo,
+   mais perto do polegar, e a exclusão por cima. */
+@media (max-width: 767px) {
+  .overlay {
+    padding: var(--gutter-mobile);
+  }
+
+  .dialog {
+    padding: var(--space-lg) var(--gutter-mobile);
+  }
+
+  .footer {
+    flex-direction: column-reverse;
+  }
+
+  .cancelBtn,
+  .confirmBtn {
+    width: 100%;
+    min-height: var(--touch-target-min);
+    font: var(--font-body-lg);
+  }
+}

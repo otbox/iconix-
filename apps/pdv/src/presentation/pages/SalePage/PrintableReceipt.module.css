@@ -1,0 +1,47 @@
+/* Largura de bobina térmica (80 mm), em fonte monoespaçada. */
+.receipt {
+  width: 72mm;
+  color: var(--color-on-surface);
+  font: 400 11px / 1.4 var(--font-family-mono);
+}
+
+.receipt p,
+.items,
+.totals {
+  margin: 0 0 3mm;
+}
+
+.center {
+  text-align: center;
+}
+
+.items {
+  width: 100%;
+  border-top: 1px dashed var(--color-on-surface);
+  border-bottom: 1px dashed var(--color-on-surface);
+  border-collapse: collapse;
+}
+
+.items td {
+  padding: 1mm 0;
+  vertical-align: top;
+}
+
+.amount {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: 2mm;
+}
+
+.totals dd {
+  margin: 0;
+}
+
+.grandTotal {
+  font-weight: 700;
+}

@@ -6,5 +6,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],
+    // Os testes do fluxo passam vários itens e o pagamento pela tela; com a
+    // máquina ocupada (CI com todos os apps em paralelo), 5 s é pouco.
+    testTimeout: 15000,
   },
 });

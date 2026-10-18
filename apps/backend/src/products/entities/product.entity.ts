@@ -6,10 +6,6 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  PRODUCT_CATEGORIES,
-  type ProductCategory,
-} from '../../common/constants/product-categories.constant.js';
 
 @Entity('products')
 export class Product {
@@ -21,19 +17,29 @@ export class Product {
   @Column({ length: 150 })
   name!: string;
 
-  @ApiProperty({ enum: PRODUCT_CATEGORIES })
+  @ApiProperty({ maxLength: 100 })
   @Column({ type: 'varchar', length: 100 })
-  category!: ProductCategory;
+  category!: string;
 
   // Armazenado em centavos (ex: 1990 = R$19,90) pra evitar imprecisão de ponto flutuante.
   @ApiProperty({
-    description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+    description:
+      'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
     example: 1990,
   })
   @Column({ type: 'int' })
-  sellingPrice!: number;
+  cashPrice!: number;
 
-  // Armazenado em centavos, igual sellingPrice. Não exposto no catálogo público.
+  // Preço repassado com os juros da maquininha. Sempre exibido junto do
+  // cashPrice no catálogo, com menos destaque visual.
+  @ApiProperty({
+    description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+    example: 2090,
+  })
+  @Column({ type: 'int' })
+  cardPrice!: number;
+
+  // Armazenado em centavos, igual cashPrice/cardPrice. Não exposto no catálogo público.
   // Default 0 quando não informado no cadastro (custo desconhecido/nulo != erro).
   @ApiProperty({
     description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
@@ -41,6 +47,16 @@ export class Product {
   })
   @Column({ type: 'int', default: 0 })
   costPrice!: number;
+
+  // Pode ficar negativo: a venda nunca é bloqueada por falta de saldo (o PDV
+  // vende o que está no balcão), só avisa. Não exposto no catálogo público.
+  @ApiProperty({
+    description:
+      'Quantidade em estoque, em unidades. Fica negativa quando uma venda sai sem saldo.',
+    example: 12,
+  })
+  @Column({ type: 'int', default: 0 })
+  stockQuantity!: number;
 
   @ApiProperty({ maxLength: 2000, nullable: true })
   @Column({ type: 'text', nullable: true })

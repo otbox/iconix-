@@ -1,0 +1,102 @@
+/* Selo do painel "Badges & Chips": 20px de altura, cantos de 4px, sem
+   borda. Texto longo ("Promoção -17%") quebra em vez de alargar a tabela. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: var(--tag-height);
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.withDot::before {
+  content: '';
+  flex-shrink: 0;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.active {
+  background: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+}
+
+.muted {
+  background: var(--color-surface-container-high);
+  color: var(--color-on-surface-variant);
+}
+
+.bestSeller {
+  background: var(--color-best-seller-container);
+  color: var(--color-on-best-seller-container);
+}
+
+.promotion {
+  background: var(--color-primary-container);
+  color: var(--color-on-promotion-container);
+}
+
+.restock {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.highlight {
+  background: var(--color-highlight-container);
+  color: var(--color-on-primary-container);
+}
+
+/* CRÍTICO, NORMAL e ATENÇÃO, ao lado do nome na tela de estoque: menores e
+   em caixa alta. */
+.critical,
+.normal,
+.attention {
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+  text-transform: uppercase;
+}
+
+.critical {
+  background: var(--color-error);
+  color: var(--color-on-error);
+}
+
+.normal {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.attention {
+  background: var(--color-attention-container);
+  color: var(--color-on-primary-container);
+}
+
+.goal {
+  border-radius: var(--radius-full);
+  background: var(--color-goal-container);
+  color: var(--color-on-goal-container);
+}
+
+.inStock {
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
+}
+
+.lowStock {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+}
+
+.outOfStock {
+  background: var(--color-danger-container);
+  color: var(--color-on-danger-container);
+}

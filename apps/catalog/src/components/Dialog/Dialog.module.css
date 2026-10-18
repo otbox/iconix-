@@ -1,0 +1,51 @@
+/* Base comum às caixas: cada uso define tamanho, posição e fundo pela
+   className (ver ProductGallery). O conteúdo fica num elemento de dentro, sem
+   recuo no <dialog>, para um toque fora do conteúdo cair só no fundo. */
+.dialog {
+  max-width: 100%;
+  max-height: 100%;
+  padding: 0;
+  border: none;
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--color-inverse-surface) 60%, transparent);
+}
+
+/* Com a caixa aberta, a página de trás não rola junto. */
+:global(html):has(.dialog[open]) {
+  overflow: hidden;
+}
+
+/* Folha presa ao rodapé (variant="sheet"): largura toda no celular e, no
+   computador, centralizada embaixo com largura de folha. Sobra um espaço em
+   cima para a página continuar aparecendo; um conteúdo mais alto que a tela
+   rola dentro da folha. */
+.sheet {
+  width: 100%;
+  max-width: var(--sheet-max-width);
+  max-height: calc(100% - var(--space-2xl));
+  margin: auto auto 0;
+  overflow-y: auto;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+/* No Figma a página atrás da folha fica escurecida e desfocada. */
+.sheet::backdrop {
+  backdrop-filter: blur(var(--backdrop-blur));
+}
+
+/* Sobe do rodapé ao abrir, menos para quem pediu menos movimento. */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: slide-up 0.2s ease-out;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}

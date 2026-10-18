@@ -1,0 +1,52 @@
+/* Na tela a folha nunca aparece; ela só existe durante a impressão. */
+.sheet {
+  display: none;
+}
+
+@media print {
+  /* Com a folha no <body>, só ela sai no papel: a moldura e a página ficam
+     de fora. O :has limita a regra ao momento em que a folha existe, então
+     as outras páginas imprimem normalmente. */
+  :global(body):has(> .sheet) > :not(.sheet) {
+    display: none !important;
+  }
+
+  .sheet {
+    display: block;
+    font: var(--font-body-sm);
+    color: var(--color-on-surface);
+  }
+
+  .title {
+    font: var(--font-headline-sm);
+  }
+
+  .subtitle {
+    margin-bottom: var(--space-sm);
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table th,
+  .table td {
+    padding: var(--space-2xs) var(--space-xs);
+    border: 1px solid var(--color-on-surface);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  /* SKU e quantidades numa linha só: "#EL-012" e "60 un" não quebram. */
+  .table td:nth-child(1),
+  .table td:nth-child(6),
+  .table td:nth-child(7),
+  .table td:nth-child(8) {
+    white-space: nowrap;
+  }
+
+  .table tr {
+    break-inside: avoid;
+  }
+}

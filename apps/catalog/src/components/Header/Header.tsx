@@ -1,37 +1,50 @@
-import { Link, NavLink } from 'react-router';
+import { User } from 'lucide-react';
+import { Link } from 'react-router';
+import { useCart } from '../../features/cart/useCart.js';
+import { useCatalogFilters } from '../../features/products/hooks/useCatalogFilters.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
+import { MainNavigation } from '../MainNavigation/MainNavigation.js';
+import { SearchBar } from '../SearchBar/SearchBar.js';
 import styles from './Header.module.css';
+import { HeaderDetailsBar } from './HeaderDetailsBar.js';
 
-// `end: true` faz o link só ficar ativo na rota exata. "Produtos" fica sem
-// `end` de propósito, para continuar ativo na página de detalhe do produto.
-const NAVIGATION_LINKS = [
-  { label: 'Início', to: ROUTE_PATHS.home, end: true },
-  { label: 'Produtos', to: ROUTE_PATHS.products, end: false },
-];
+type HeaderProps = {
+  /** Quando definido, o celular mostra a barra de detalhe do Figma no lugar
+      do header da vitrine (ver routeHandle.ts). */
+  detailsBarTitle?: string;
+};
 
-function getNavLinkClassName({ isActive }: { isActive: boolean }): string {
-  return isActive ? `${styles.navLink} ${styles.active}` : styles.navLink;
-}
+export function Header({ detailsBarTitle }: HeaderProps) {
+  const { searchTerm, search } = useCatalogFilters();
+  const { items: cartItems } = useCart();
+  const contentClassName = detailsBarTitle
+    ? `${styles.content} ${styles.desktopOnly}`
+    : styles.content;
 
-export function Header() {
   return (
     <header className={styles.header}>
-      <div className={styles.content}>
+      {detailsBarTitle && <HeaderDetailsBar title={detailsBarTitle} />}
+      <div className={contentClassName}>
         <Link to={ROUTE_PATHS.home} className={styles.brand}>
-          Iconix <span className={styles.appName}>Catálogo</span>
+          Loja ES <span className={styles.storeTag}>Variedades</span>
         </Link>
 
-        <nav aria-label="Navegação principal" className={styles.nav}>
-          <ul className={styles.navList}>
-            {NAVIGATION_LINKS.map(({ label, to, end }) => (
-              <li key={to}>
-                <NavLink to={to} end={end} className={getNavLinkClassName}>
-                  {label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <Link
+          to={ROUTE_PATHS.profile}
+          className={styles.profileButton}
+          aria-label="Abrir perfil"
+        >
+          <User size={16} />
+        </Link>
+
+        <div className={styles.search}>
+          <SearchBar searchTerm={searchTerm} onSearch={search} />
+        </div>
+
+        <MainNavigation
+          className={styles.navigation}
+          cartItemCount={cartItems.length}
+        />
       </div>
     </header>
   );

@@ -1,72 +1,344 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useCreateProduct } from '../../../application/product/useCreateProduct.js';
+import { useUpdateProduct } from '../../../application/product/useUpdateProduct.js';
+import type { Product } from '../../../domain/product/product.types.js';
+import { CategoryField } from './CategoryField.js';
+import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
+import { keepTabInside } from './keepTabInside.js';
+import { parsePriceToCents, sanitizePriceInput } from './priceInput.js';
+import { buildProductChanges, toProductFormText } from './productEdit.js';
 import {
-  PRODUCT_CATEGORIES,
-  type ProductCategory,
-} from '../../../domain/product/product.types.js';
+  PRODUCT_FORM_FIELDS,
+  validateProductField,
+  validateProductForm,
+  type ProductFormErrors,
+  type ProductFormField,
+  type ProductFormValues,
+} from './productFormValidation.js';
+import {
+  prepareProductImage,
+  ProductImageError,
+  UNREADABLE_IMAGE_MESSAGE,
+} from './productImage.js';
 import styles from './ProductModal.module.css';
 
 interface ProductModalProps {
+  // Com um produto, o formulário edita esse produto; sem ele, cadastra um
+  // novo.
+  product?: Product;
   onClose: () => void;
   onSuccess: () => void;
+  // Chamado, antes do onClose, ao fechar a edição de um produto que o
+  // servidor diz não existir mais: a página recarrega a lista sem ele.
+  onProductGone?: () => void;
 }
 
-function toCents(value: string): number {
-  const num = parseFloat(value.replace(',', '.'));
-  return isNaN(num) ? 0 : Math.round(num * 100);
+// Elemento que recebe o foco quando o campo tem erro. A imagem não tem campo
+// visível: o foco vai para "Escolher da galeria", que aparece em qualquer
+// tela ("Tirar foto" some no computador).
+const FIELD_FOCUS_IDS: Record<ProductFormField, string> = {
+  image: 'product-image-gallery-button',
+  name: 'product-name',
+  category: 'product-category',
+  cashPrice: 'product-cash-price',
+  cardPrice: 'product-card-price',
+  costPrice: 'product-cost-price',
+};
+
+// Id da mensagem de erro de cada campo, que o campo cita no
+// aria-describedby para o leitor de tela ler o erro junto com ele.
+function errorIdOf(field: ProductFormField): string {
+  return `product-${field}-error`;
 }
 
-export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
-  const { create, loading, error } = useCreateProduct();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+function FieldError({
+  field,
+  message,
+}: {
+  field: ProductFormField;
+  message?: string;
+}) {
+  if (!message) return null;
+  return (
+    <span id={errorIdOf(field)} className={styles.fieldError}>
+      {message}
+    </span>
+  );
+}
 
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState<ProductCategory | ''>('');
-  const [sellingPrice, setSellingPrice] = useState('');
-  const [costPrice, setCostPrice] = useState('');
-  const [description, setDescription] = useState('');
+// O que a região de status diz sobre a foto. A recusa não entra aqui: ela
+// vai pelo alerta do campo.
+type ImageStatus = 'idle' | 'preparing' | 'ready';
+const IMAGE_STATUS_TEXT: Record<ImageStatus, string> = {
+  idle: '',
+  preparing: 'Preparando a foto...',
+  ready: 'Foto pronta.',
+};
+
+export function ProductModal({
+  product,
+  onClose,
+  onSuccess,
+  onProductGone,
+}: ProductModalProps) {
+  const isEditing = product !== undefined;
+  const creation = useCreateProduct();
+  const edition = useUpdateProduct();
+  const { loading, error } = isEditing ? edition : creation;
+  // Excluído no servidor durante a edição: não há mais o que salvar.
+  const productGone = edition.notFound;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const formErrorRef = useRef<HTMLDivElement>(null);
+
+  // O que os campos mostram ao abrir: vazios no cadastro, os dados do
+  // produto na edição. Também é a referência para saber se algo mudou.
+  const [initial] = useState(() => toProductFormText(product));
+  const [name, setName] = useState(initial.name);
+  const [category, setCategory] = useState(initial.category);
+  const [cashPrice, setCashPrice] = useState(initial.cashPrice);
+  const [cardPrice, setCardPrice] = useState(initial.cardPrice);
+  const [costPrice, setCostPrice] = useState(initial.costPrice);
+  const [description, setDescription] = useState(initial.description);
+  const [isActiveInCatalog, setIsActiveInCatalog] = useState(
+    initial.isActiveInCatalog,
+  );
+  // Só a foto escolhida agora. Na edição, sem foto nova, fica a atual.
   const [image, setImage] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [imageStatus, setImageStatus] = useState<ImageStatus>('idle');
+  const preparingImage = imageStatus === 'preparing';
+  const [fieldErrors, setFieldErrors] = useState<ProductFormErrors>({});
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  // URL da prévia atual, para liberá-la ao trocar de foto ou ao fechar.
+  const previewUrlRef = useRef<string | null>(null);
+  // Conta as fotos escolhidas: se outra chega enquanto a anterior ainda é
+  // preparada, o resultado da anterior é descartado.
+  const imageRequestRef = useRef(0);
+  // Onde estava o foco quando a pergunta de descarte abriu, para voltar
+  // para lá se a pessoa continuar editando.
+  const focusBeforeDiscardRef = useRef<HTMLElement | null>(null);
+
+  const values: ProductFormValues = {
+    image,
+    name,
+    category,
+    cashPrice,
+    cardPrice,
+    costPrice,
+  };
+  // Algo se perde ao fechar: um campo diferente de como abriu (preenchido,
+  // no cadastro; alterado, na edição) ou uma foto, mesmo que ainda em
+  // preparo.
+  const hasUnsavedData = Boolean(
+    name.trim() !== initial.name.trim() ||
+    category !== initial.category ||
+    cashPrice.trim() !== initial.cashPrice ||
+    cardPrice.trim() !== initial.cardPrice ||
+    costPrice.trim() !== initial.costPrice ||
+    description.trim() !== initial.description.trim() ||
+    isActiveInCatalog !== initial.isActiveInCatalog ||
+    image ||
+    preparingImage,
+  );
+
+  // Quem abriu o formulário (o botão "Novo Produto" ou o "Editar" da
+  // linha), guardado na primeira renderização, antes de o foco ir para o
+  // diálogo. Guardado no efeito, o StrictMode do `pnpm dev`, que roda o
+  // efeito duas vezes, guardaria o próprio diálogo na segunda.
+  const [trigger] = useState(() => document.activeElement);
+
+  // Ao abrir, o foco vai para o diálogo e não para um campo, para o teclado
+  // do celular não cobrir o formulário logo de cara. Ao fechar, ele volta
+  // para quem abriu, a não ser que a página já o tenha levado para outro
+  // lugar: o "Editar" de um produto excluído sai da lista junto com ele.
+  useEffect(() => {
+    dialogRef.current?.focus();
+    return () => {
+      const focusWasLost =
+        !document.activeElement || document.activeElement === document.body;
+      if (focusWasLost && trigger instanceof HTMLElement) trigger.focus();
+    };
+  }, [trigger]);
+
+  // Esc, clique fora, "✕" e "Cancelar" passam por aqui. Com dados
+  // preenchidos, um Esc ou um toque fora sem querer apagaria tudo, inclusive
+  // a foto: antes de fechar, a pessoa confirma. Durante o envio não fecha:
+  // o cadastro chegaria ao servidor mesmo depois de "descartado".
+  const requestClose = useCallback(() => {
+    if (loading) return;
+    // Com o produto excluído, as alterações não têm onde ser salvas: fecha
+    // sem perguntar, e a lista recarrega.
+    if (productGone) {
+      onProductGone?.();
+      onClose();
+      return;
+    }
+    if (!hasUnsavedData) {
+      onClose();
+      return;
+    }
+    const active = document.activeElement;
+    focusBeforeDiscardRef.current =
+      active instanceof HTMLElement && dialogRef.current?.contains(active)
+        ? active
+        : dialogRef.current;
+    setConfirmingDiscard(true);
+  }, [loading, productGone, hasUnsavedData, onClose, onProductGone]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      // Com a pergunta aberta, o Esc fica com a opção que não perde nada.
+      if (confirmingDiscard) setConfirmingDiscard(false);
+      else requestClose();
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [onClose]);
+  }, [confirmingDiscard, requestClose]);
 
-  function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImage(file);
-    setImagePreviewUrl(URL.createObjectURL(file));
+  // Ao continuar editando, o foco volta para onde estava. Roda depois da
+  // renderização porque, com a pergunta aberta, o formulário fica inerte e
+  // não aceita o foco.
+  useEffect(() => {
+    if (confirmingDiscard) return;
+    focusBeforeDiscardRef.current?.focus();
+    focusBeforeDiscardRef.current = null;
+  }, [confirmingDiscard]);
+
+  // Ao fechar, libera a prévia e descarta uma foto ainda em preparo.
+  useEffect(() => {
+    return () => {
+      imageRequestRef.current += 1;
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    };
+  }, []);
+
+  // O erro do backend fica no fim do formulário; no celular, com a tela
+  // rolada para cima, ele apareceria fora da vista.
+  useEffect(() => {
+    if (error) formErrorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
+
+  // Cada prévia ocupa memória até ser liberada, e uma foto de celular pesa
+  // vários MB: a anterior sai assim que outra entra.
+  function showPreview(file: File | null) {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = file ? URL.createObjectURL(file) : null;
+    setImagePreviewUrl(previewUrlRef.current);
   }
 
-  function validate(): boolean {
-    const errors: Record<string, string> = {};
-    if (!name.trim()) errors.name = 'Nome é obrigatório';
-    if (!category) errors.category = 'Categoria é obrigatória';
-    if (!sellingPrice || toCents(sellingPrice) <= 0)
-      errors.sellingPrice = 'Informe um preço de venda válido';
-    if (!image) errors.image = 'Imagem é obrigatória';
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+  async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    // Limpa o campo para que escolher de novo a mesma foto avise de novo.
+    input.value = '';
+    if (!file) return;
+
+    const request = ++imageRequestRef.current;
+    setImageStatus('preparing');
+    try {
+      const prepared = await prepareProductImage(file);
+      if (request !== imageRequestRef.current) return;
+      setImage(prepared);
+      showPreview(prepared);
+      setFieldErrors((prev) => ({ ...prev, image: undefined }));
+      setImageStatus('ready');
+    } catch (err) {
+      if (request !== imageRequestRef.current) return;
+      // A foto recusada não fica como escolhida: a prévia some e o aviso
+      // diz o que fazer, antes de qualquer envio.
+      setImage(null);
+      showPreview(null);
+      setFieldErrors((prev) => ({
+        ...prev,
+        image:
+          err instanceof ProductImageError
+            ? err.message
+            : UNREADABLE_IMAGE_MESSAGE,
+      }));
+      setImageStatus('idle');
+    }
+  }
+
+  // Depois de um envio recusado, a mensagem de um campo some assim que o
+  // valor passa a valer. Um valor ainda errado não troca a mensagem a cada
+  // tecla: ela só é refeita no próximo envio.
+  function changeField<F extends Exclude<ProductFormField, 'image'>>(
+    field: F,
+    value: ProductFormValues[F],
+    setValue: (value: ProductFormValues[F]) => void,
+  ) {
+    setValue(value);
+    if (
+      fieldErrors[field] &&
+      !validateProductField(field, { ...values, [field]: value })
+    ) {
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
+  }
+
+  // Marca de erro dos campos com aria-describedby apontando para a mensagem.
+  function errorAttributes(field: ProductFormField) {
+    return fieldErrors[field]
+      ? { 'aria-invalid': true, 'aria-describedby': errorIdOf(field) }
+      : {};
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!validate() || !image || !category) return;
+    if (preparingImage || productGone) return;
+    const errors = validateProductForm(values, { requireImage: !isEditing });
+    // O campo precisa já estar marcado como inválido, e ligado à mensagem,
+    // quando o foco chegar nele; senão o leitor de tela o lê sem o erro.
+    flushSync(() => setFieldErrors(errors));
+    // Com o formulário rolado (celular), o erro pode estar fora da tela: o
+    // foco leva o usuário até o primeiro campo errado e a tela rola junto.
+    const firstInvalid = PRODUCT_FORM_FIELDS.find((field) => errors[field]);
+    if (firstInvalid) {
+      document.getElementById(FIELD_FOCUS_IDS[firstInvalid])?.focus();
+      return;
+    }
 
-    const ok = await create({
-      name: name.trim(),
-      category: category as ProductCategory,
-      sellingPrice: toCents(sellingPrice),
-      costPrice: costPrice ? toCents(costPrice) : undefined,
-      description: description.trim() || undefined,
-      image,
-    });
+    const cashCents = parsePriceToCents(cashPrice);
+    const cardCents = parsePriceToCents(cardPrice);
+    const costCents = costPrice.trim()
+      ? parsePriceToCents(costPrice)
+      : undefined;
+    if (!category || cashCents === undefined || cardCents === undefined) return;
+
+    let ok: boolean;
+    if (product) {
+      const changes = buildProductChanges(product, {
+        name: name.trim(),
+        category,
+        cashPrice: cashCents,
+        cardPrice: cardCents,
+        costPrice: costCents ?? 0,
+        description: description.trim(),
+        isActiveInCatalog,
+        image,
+      });
+      // Sem nada alterado, salvar é o mesmo que fechar.
+      if (Object.keys(changes).length === 0) {
+        onClose();
+        return;
+      }
+      ok = await edition.update(product.id, changes);
+    } else {
+      if (!image) return;
+      ok = await creation.create({
+        name: name.trim(),
+        category,
+        cashPrice: cashCents,
+        cardPrice: cardCents,
+        costPrice: costCents,
+        description: description.trim() || undefined,
+        image,
+      });
+    }
 
     if (ok) {
       onSuccess();
@@ -77,23 +349,30 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
   return (
     <div
       className={styles.overlay}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => e.target === e.currentTarget && requestClose()}
     >
+      {/* Inerte enquanto a pergunta de descarte está aberta: o teclado e o
+          leitor de tela ficam só nela. */}
       <div
+        ref={dialogRef}
+        onKeyDown={(e) => keepTabInside(e, e.currentTarget)}
         className={styles.modal}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
+        tabIndex={-1}
+        inert={confirmingDiscard}
       >
         {/* Header */}
         <div className={styles.modalHeader}>
           <h2 className={styles.modalTitle} id="modal-title">
-            Novo Produto
+            {isEditing ? 'Editar produto' : 'Novo Produto'}
           </h2>
           <button
             className={styles.closeBtn}
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Fechar"
+            disabled={loading}
           >
             ✕
           </button>
@@ -109,10 +388,12 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
           <div className={styles.imageUpload}>
             <div
               className={styles.imagePreview}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => galleryInputRef.current?.click()}
             >
               {imagePreviewUrl ? (
-                <img src={imagePreviewUrl} alt="Preview" />
+                <img src={imagePreviewUrl} alt="Prévia da foto do produto" />
+              ) : product ? (
+                <img src={product.imageUrl} alt="Foto atual do produto" />
               ) : (
                 <span className={styles.imagePreviewIcon}>
                   <svg
@@ -136,40 +417,97 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
             <div className={styles.imageInfo}>
               <span className={styles.imageLabel}>Foto do produto</span>
               <span className={styles.imageHint}>
-                JPG, PNG ou WEBP · máx. 5 MB
+                JPG, PNG ou WEBP · fotos grandes são reduzidas
               </span>
+              {isEditing && (
+                <span className={styles.imageHint}>
+                  Opcional: sem foto nova, fica a atual.
+                </span>
+              )}
+              {/* A região fica sempre na página e só o texto muda: leitores
+                  de tela (o VoiceOver do iPhone, sobretudo) costumam calar
+                  uma região que já entra preenchida ou que some. */}
+              <span
+                className={`${styles.imageHint} ${styles.imageStatus}`}
+                role="status"
+              >
+                {IMAGE_STATUS_TEXT[imageStatus]}
+              </span>
+              {/* A foto é conferida assim que escolhida, sem esperar o envio:
+                  o alerta avisa o leitor de tela na hora. */}
               {fieldErrors.image && (
                 <span
-                  style={{ fontSize: '0.75rem', color: 'var(--color-danger)' }}
+                  id={errorIdOf('image')}
+                  role="alert"
+                  className={styles.fieldError}
                 >
                   {fieldErrors.image}
                 </span>
               )}
-              <button
-                type="button"
-                className={styles.imageBrowseBtn}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+              <div className={styles.imageActions}>
+                <button
+                  type="button"
+                  className={`${styles.imageBrowseBtn} ${styles.cameraBtn}`}
+                  onClick={() => cameraInputRef.current?.click()}
                 >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-                {image ? 'Trocar imagem' : 'Selecionar imagem'}
-              </button>
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                  Tirar foto
+                </button>
+                {/* Botão não aceita aria-invalid: só o aria-describedby,
+                    para o erro ser lido quando o foco chega aqui. */}
+                <button
+                  id={FIELD_FOCUS_IDS.image}
+                  type="button"
+                  className={styles.imageBrowseBtn}
+                  aria-describedby={
+                    fieldErrors.image ? errorIdOf('image') : undefined
+                  }
+                  onClick={() => galleryInputRef.current?.click()}
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  Escolher da galeria
+                </button>
+              </div>
+              {/* image/* e não só os formatos do backend: o que o navegador
+                  conseguir abrir é convertido para JPEG antes do envio. O
+                  capture abre direto a câmera traseira no celular. */}
               <input
-                ref={fileInputRef}
+                ref={cameraInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*"
+                capture="environment"
+                className={styles.fileInput}
+                onChange={handleImageChange}
+              />
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*"
                 className={styles.fileInput}
                 onChange={handleImageChange}
               />
@@ -189,106 +527,120 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                 placeholder="Ex: Caixa de Som Portátil"
                 maxLength={150}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => changeField('name', e.target.value, setName)}
+                {...errorAttributes('name')}
               />
-              {fieldErrors.name && (
-                <span
-                  className={styles.fieldHint}
-                  style={{ color: 'var(--color-danger)' }}
-                >
-                  {fieldErrors.name}
-                </span>
-              )}
+              <FieldError field="name" message={fieldErrors.name} />
             </div>
 
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-category">
-                Categoria <span className={styles.required}>*</span>
-              </label>
-              <select
-                id="product-category"
-                className={`${styles.select}${fieldErrors.category ? ` ${styles.error}` : ''}`}
-                value={category}
-                onChange={(e) => setCategory(e.target.value as ProductCategory)}
-              >
-                <option value="" disabled>
-                  Selecione...
-                </option>
-                {PRODUCT_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-              {fieldErrors.category && (
-                <span
-                  className={styles.fieldHint}
-                  style={{ color: 'var(--color-danger)' }}
-                >
-                  {fieldErrors.category}
-                </span>
-              )}
-            </div>
+            <CategoryField
+              id={FIELD_FOCUS_IDS.category}
+              value={category}
+              onChange={(value) => changeField('category', value, setCategory)}
+              error={fieldErrors.category}
+              errorId={errorIdOf('category')}
+            />
           </div>
 
-          {/* Preços */}
+          {/* Preços: Pix/dinheiro e cartão aparecem sempre juntos no
+              catálogo, por isso ficam lado a lado aqui também. */}
           <div className={styles.row}>
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-selling-price">
-                Preço de venda <span className={styles.required}>*</span>
+              <label className={styles.label} htmlFor="product-cash-price">
+                Preço Pix/dinheiro <span className={styles.required}>*</span>
               </label>
               <div
-                className={`${styles.pricePrefix}${fieldErrors.sellingPrice ? ` ${styles.error}` : ''}`}
+                className={`${styles.pricePrefix}${fieldErrors.cashPrice ? ` ${styles.error}` : ''}`}
+              >
+                <span className={styles.pricePrefixLabel}>R$</span>
+                {/* Texto com teclado decimal, e não type="number": no
+                    celular o número aceita mal a vírgula dos centavos. */}
+                <input
+                  id="product-cash-price"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  className={styles.priceInput}
+                  placeholder="0,00"
+                  value={cashPrice}
+                  onChange={(e) =>
+                    changeField('cashPrice', e.target.value, setCashPrice)
+                  }
+                  {...errorAttributes('cashPrice')}
+                />
+              </div>
+              <FieldError field="cashPrice" message={fieldErrors.cashPrice} />
+            </div>
+
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="product-card-price">
+                Preço no cartão <span className={styles.required}>*</span>
+              </label>
+              <div
+                className={`${styles.pricePrefix}${fieldErrors.cardPrice ? ` ${styles.error}` : ''}`}
               >
                 <span className={styles.pricePrefixLabel}>R$</span>
                 <input
-                  id="product-selling-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  id="product-card-price"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
                   className={styles.priceInput}
                   placeholder="0,00"
-                  value={sellingPrice}
-                  onChange={(e) => setSellingPrice(e.target.value)}
+                  value={cardPrice}
+                  onChange={(e) =>
+                    changeField('cardPrice', e.target.value, setCardPrice)
+                  }
+                  {...errorAttributes('cardPrice')}
                 />
               </div>
-              {fieldErrors.sellingPrice && (
-                <span
-                  className={styles.fieldHint}
-                  style={{ color: 'var(--color-danger)' }}
-                >
-                  {fieldErrors.sellingPrice}
-                </span>
-              )}
+              <FieldError field="cardPrice" message={fieldErrors.cardPrice} />
             </div>
+          </div>
 
-            <div className={styles.field}>
+          <div className={styles.row}>
+            <div className={`${styles.field} ${styles.fullWidth}`}>
               <label className={styles.label} htmlFor="product-cost-price">
                 Preço de custo
               </label>
-              <div className={styles.pricePrefix}>
+              <div
+                className={`${styles.pricePrefix}${fieldErrors.costPrice ? ` ${styles.error}` : ''}`}
+              >
                 <span className={styles.pricePrefixLabel}>R$</span>
                 <input
                   id="product-cost-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
                   className={styles.priceInput}
                   placeholder="0,00"
                   value={costPrice}
-                  onChange={(e) => setCostPrice(e.target.value)}
+                  onChange={(e) =>
+                    changeField(
+                      'costPrice',
+                      sanitizePriceInput(e.target.value),
+                      setCostPrice,
+                    )
+                  }
+                  aria-describedby="product-cost-price-hint"
+                  {...errorAttributes('costPrice')}
                 />
               </div>
-              <span className={styles.fieldHint}>
-                Opcional — não aparece no catálogo
-              </span>
+              {fieldErrors.costPrice ? (
+                <FieldError field="costPrice" message={fieldErrors.costPrice} />
+              ) : (
+                <span id="product-cost-price-hint" className={styles.fieldHint}>
+                  Opcional — não aparece no catálogo
+                </span>
+              )}
             </div>
           </div>
 
-          {/* Descrição */}
+          {/* Descrição: não é obrigatória para o backend, mas é o que o
+              cliente lê no catálogo para decidir. */}
           <div className={styles.field}>
             <label className={styles.label} htmlFor="product-description">
-              Descrição
+              Descrição <span className={styles.labelNote}>(recomendada)</span>
             </label>
             <textarea
               id="product-description"
@@ -297,43 +649,90 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
               maxLength={2000}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              aria-describedby="product-description-hint"
             />
+            <span id="product-description-hint" className={styles.fieldHint}>
+              O cliente vê a descrição no catálogo. Conte o que ajuda na
+              escolha, como tamanho, sabor ou material.
+            </span>
           </div>
 
-          {/* Nota informativa — status só editável após criação */}
-          <div className={styles.infoNote}>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            Produto criado como <strong>ativo</strong> por padrão. O status pode
-            ser alterado após o cadastro.
-          </div>
+          {isEditing ? (
+            // A linha toda é o rótulo: tocar em qualquer parte dela liga ou
+            // desliga, um alvo bem maior que a chave no celular.
+            <label className={styles.toggleRow}>
+              <span className={styles.toggleLabel}>
+                <span
+                  id="product-active-in-catalog-label"
+                  className={styles.toggleTitle}
+                >
+                  Aparece no catálogo
+                </span>
+                <span
+                  id="product-active-in-catalog-hint"
+                  className={styles.toggleDesc}
+                >
+                  Desligado, o produto sai do catálogo público e continua aqui
+                  no ERP.
+                </span>
+              </span>
+              <span className={styles.toggle}>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={isActiveInCatalog}
+                  onChange={(e) => setIsActiveInCatalog(e.target.checked)}
+                  aria-labelledby="product-active-in-catalog-label"
+                  aria-describedby="product-active-in-catalog-hint"
+                />
+                <span className={styles.toggleSlider} aria-hidden="true" />
+              </span>
+            </label>
+          ) : (
+            // No cadastro o produto entra no catálogo; a chave fica na edição.
+            <div className={styles.infoNote}>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              Produto criado como <strong>ativo</strong> por padrão. O status
+              pode ser alterado após o cadastro.
+            </div>
+          )}
 
           {/* Erro global */}
-          {error && <div className={styles.formError}>{error}</div>}
+          {error && (
+            <div ref={formErrorRef} className={styles.formError} role="alert">
+              {error}
+            </div>
+          )}
         </form>
 
         {/* Footer */}
         <div className={styles.modalFooter}>
-          <button type="button" className={styles.cancelBtn} onClick={onClose}>
+          <button
+            type="button"
+            className={styles.cancelBtn}
+            onClick={requestClose}
+            disabled={loading}
+          >
             Cancelar
           </button>
           <button
             type="submit"
             form="product-form"
             className={styles.submitBtn}
-            disabled={loading}
+            disabled={loading || preparingImage || productGone}
           >
             {loading ? (
               'Salvando...'
@@ -351,12 +750,21 @@ export function ProductModal({ onClose, onSuccess }: ProductModalProps) {
                 >
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                Salvar produto
+                {isEditing ? 'Salvar alterações' : 'Salvar produto'}
               </>
             )}
           </button>
         </div>
       </div>
+
+      {confirmingDiscard && (
+        <DiscardConfirmDialog
+          editing={isEditing}
+          hasPhoto={Boolean(image) || preparingImage}
+          onKeepEditing={() => setConfirmingDiscard(false)}
+          onDiscard={onClose}
+        />
+      )}
     </div>
   );
 }

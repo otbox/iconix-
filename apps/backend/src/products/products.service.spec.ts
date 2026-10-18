@@ -2,6 +2,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Test } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CategoriesService } from '../categories/categories.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { Product } from './entities/product.entity.js';
 import { ProductsService } from './products.service.js';
@@ -39,6 +40,9 @@ describe('ProductsService', () => {
     uploadFile: ReturnType<typeof vi.fn>;
     deleteFile: ReturnType<typeof vi.fn>;
   };
+  let categoriesService: {
+    resolveName: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     repository = {
@@ -55,12 +59,18 @@ describe('ProductsService', () => {
       })),
       deleteFile: vi.fn(async () => undefined),
     };
+    categoriesService = {
+      resolveName: vi.fn(async (name: string) =>
+        name.trim().toLowerCase() === 'bebidas' ? 'Bebidas' : undefined,
+      ),
+    };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         ProductsService,
         { provide: getRepositoryToken(Product), useValue: repository },
         { provide: StorageService, useValue: storageService },
+        { provide: CategoriesService, useValue: categoriesService },
       ],
     }).compile();
 
@@ -70,7 +80,8 @@ describe('ProductsService', () => {
   const dto: CreateProductDto = {
     name: 'Refrigerante 2L',
     category: 'Bebidas',
-    sellingPrice: 999,
+    cashPrice: 999,
+    cardPrice: 1090,
     description: 'Refrigerante de cola',
   };
 
@@ -85,7 +96,8 @@ describe('ProductsService', () => {
       id: 'generated-id',
       name: 'Refrigerante 2L',
       category: 'Bebidas',
-      sellingPrice: 999,
+      cashPrice: 999,
+      cardPrice: 1090,
       costPrice: 0,
       imageUrl: expect.stringContaining(
         'http://localhost:9000/iconix-product-images/',
@@ -184,8 +196,10 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L',
         category: 'Bebidas',
-        sellingPrice: 999,
+        cashPrice: 999,
+        cardPrice: 1090,
         costPrice: 400,
+        stockQuantity: 5,
         description: 'Refrigerante de cola',
         imageUrl: 'http://localhost:9000/iconix-product-images/old.jpg',
         imageKey: 'products/old.jpg',
@@ -205,8 +219,10 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L Zero',
         category: 'Bebidas',
-        sellingPrice: 999,
+        cashPrice: 999,
+        cardPrice: 1090,
         costPrice: 400,
+        stockQuantity: 5,
         description: 'Refrigerante de cola',
         imageKey: 'products/old.jpg',
       });
@@ -224,6 +240,18 @@ describe('ProductsService', () => {
       );
 
       expect(result.costPrice).toBe(600);
+    });
+
+    it('atualiza stockQuantity quando enviado', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { stockQuantity: 0 },
+        undefined,
+      );
+
+      expect(result.stockQuantity).toBe(0);
     });
 
     it('normaliza a categoria enviada antes de persistir', async () => {

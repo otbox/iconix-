@@ -1,0 +1,67 @@
+/* Medidas do Figma: fundo cinza, mesmo raio e mesma altura do card ao lado
+   (a célula da grade estica), conteúdo no centro. Caixa de 40px com o
+   ícone de loja, 8px até o título de 12px, o aviso de 12px logo abaixo e
+   12px até o botão branco em pílula. */
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+  text-align: center;
+}
+
+.iconBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-box-size);
+  height: var(--icon-box-size);
+  margin-bottom: var(--space-xs);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-highest);
+  color: var(--color-secondary);
+}
+
+/* 12px em negrito, com a mesma altura de linha do aviso. */
+.title {
+  color: var(--color-on-surface);
+  font: var(--font-body-sm);
+  font-weight: 700;
+}
+
+.text {
+  color: var(--color-secondary);
+  font: var(--font-body-sm);
+  text-wrap: balance;
+}
+
+/* Pílula de 28px, a altura dos chips; a área de toque é ampliada até 44px
+   sem mudar o tamanho visual. */
+.button {
+  position: relative;
+  min-height: var(--chip-height);
+  margin-top: var(--space-sm);
+  padding: 0 var(--space-sm);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-on-surface);
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+  cursor: pointer;
+}
+
+.button::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--chip-height) - var(--touch-target-min)) / 2) 0;
+}
+
+.button:hover {
+  background: var(--color-surface-container);
+}

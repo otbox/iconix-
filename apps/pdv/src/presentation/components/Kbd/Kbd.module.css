@@ -1,0 +1,18 @@
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  padding: 0.125rem var(--space-2xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+  font: var(--font-label-sm);
+  font-family: var(--font-family-mono);
+  letter-spacing: var(--tracking-label-sm);
+  text-transform: uppercase;
+}
+
+.light {
+  background: var(--color-surface-container-lowest);
+}

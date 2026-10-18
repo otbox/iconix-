@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CreateProductPayload } from '../../domain/product/product.types.js';
 import { createProduct } from '../../infrastructure/api/productApi.js';
+import { describeProductSaveError } from './productSaveError.js';
 
 interface UseCreateProductResult {
   create: (payload: CreateProductPayload) => Promise<boolean>;
@@ -18,9 +19,13 @@ export function useCreateProduct(): UseCreateProductResult {
     try {
       await createProduct(payload);
       return true;
-    } catch {
+    } catch (err) {
       setError(
-        'Erro ao cadastrar produto. Verifique os dados e tente novamente.',
+        describeProductSaveError(
+          err,
+          'Erro ao cadastrar produto. Verifique os dados e tente novamente.',
+          payload.category,
+        ),
       );
       return false;
     } finally {

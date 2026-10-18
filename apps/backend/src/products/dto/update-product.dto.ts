@@ -6,14 +6,11 @@ import {
   IsOptional,
   IsPositive,
   IsString,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
-import { IsValidCategory } from '../../common/validators/is-valid-category.decorator.js';
-import {
-  PRODUCT_CATEGORIES,
-  type ProductCategory,
-} from '../../common/constants/product-categories.constant.js';
+import { INT4_MAX } from '../../common/constants/int4.constant.js';
 
 export class UpdateProductDto {
   @ApiPropertyOptional({ maxLength: 150 })
@@ -22,20 +19,32 @@ export class UpdateProductDto {
   @MaxLength(150)
   name?: string;
 
-  @ApiPropertyOptional({ enum: PRODUCT_CATEGORIES })
+  @ApiPropertyOptional({ maxLength: 100 })
   @IsOptional()
-  @IsValidCategory()
-  category?: ProductCategory;
+  @IsString()
+  @MaxLength(100)
+  category?: string;
 
   @ApiPropertyOptional({
-    description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+    description:
+      'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
     example: 1990,
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @IsPositive()
-  sellingPrice?: number;
+  cashPrice?: number;
+
+  @ApiPropertyOptional({
+    description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+    example: 2090,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @IsPositive()
+  cardPrice?: number;
 
   @ApiPropertyOptional({
     description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
@@ -46,6 +55,19 @@ export class UpdateProductDto {
   @IsInt()
   @Min(0)
   costPrice?: number;
+
+  @ApiPropertyOptional({
+    description: 'Quantidade em estoque, em unidades (inteiro, 0 ou mais)',
+    example: 12,
+    minimum: 0,
+    maximum: INT4_MAX,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(INT4_MAX)
+  stockQuantity?: number;
 
   @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()

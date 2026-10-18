@@ -8,6 +8,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../src/app.config.js';
 import { AppModule } from '../src/app.module.js';
 import { Product } from '../src/products/entities/product.entity.js';
+import {
+  createTestUser,
+  deleteTestUser,
+  loginAs,
+  type TestUser,
+} from './auth-helper.js';
 
 // PNG 1x1 transparente válido, usado como fixture de imagem sem commitar um arquivo binário.
 const VALID_PNG = Buffer.from(
@@ -17,17 +23,24 @@ const VALID_PNG = Buffer.from(
 
 describe('ProductsController (e2e)', () => {
   let app: INestApplication<App>;
+  let moduleFixture: TestingModule;
+  let testUser: TestUser;
+  // Rotas de escrita exigem login (veja test/auth.e2e-spec.ts).
+  let authorization: string;
   let productsRepository: Repository<Product>;
   const createdProductIds: string[] = [];
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
+    moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
     app = moduleFixture.createNestApplication();
     configureApp(app);
     await app.init();
+
+    testUser = await createTestUser(moduleFixture);
+    authorization = await loginAs(app, testUser);
 
     productsRepository = moduleFixture.get(getRepositoryToken(Product));
   });
@@ -40,15 +53,18 @@ describe('ProductsController (e2e)', () => {
   });
 
   afterAll(async () => {
+    await deleteTestUser(moduleFixture, testUser);
     await app.close();
   });
 
   it('cadastra um produto com sucesso (201)', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('sellingPrice', '999')
+      .field('cashPrice', '999')
+      .field('cardPrice', '1090')
       .field('costPrice', '400')
       .field('description', 'Refrigerante de cola')
       .attach('image', VALID_PNG, {
@@ -60,7 +76,8 @@ describe('ProductsController (e2e)', () => {
     expect(response.body).toMatchObject({
       name: 'Refrigerante 2L',
       category: 'Bebidas',
-      sellingPrice: 999,
+      cashPrice: 999,
+      cardPrice: 1090,
       costPrice: 400,
     });
     expect(response.body.id).toBeDefined();
@@ -72,9 +89,11 @@ describe('ProductsController (e2e)', () => {
   it('usa costPrice 0 quando não informado (201)', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('sellingPrice', '999')
+      .field('cashPrice', '999')
+      .field('cardPrice', '1090')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -89,8 +108,9 @@ describe('ProductsController (e2e)', () => {
   it('rejeita quando falta um campo obrigatório (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('category', 'Bebidas')
-      .field('sellingPrice', '999')
+      .field('cashPrice', '999')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -101,9 +121,11 @@ describe('ProductsController (e2e)', () => {
   it('rejeita preço de venda menor ou igual a zero (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('sellingPrice', '0')
+      .field('cashPrice', '0')
+      .field('cardPrice', '1090')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -114,9 +136,40 @@ describe('ProductsController (e2e)', () => {
   it('rejeita preço de venda não inteiro (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('sellingPrice', '9.99')
+      .field('cashPrice', '9.99')
+      .field('cardPrice', '1090')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(400);
+  });
+
+  it('rejeita preço de cartão menor ou igual a zero (400)', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('cashPrice', '999')
+      .field('cardPrice', '0')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(400);
+  });
+
+  it('rejeita quando o preço de cartão não é enviado (400)', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('cashPrice', '999')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -127,9 +180,11 @@ describe('ProductsController (e2e)', () => {
   it('rejeita preço de custo negativo (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('sellingPrice', '999')
+      .field('cashPrice', '999')
+      .field('cardPrice', '1090')
       .field('costPrice', '-1')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
@@ -141,9 +196,11 @@ describe('ProductsController (e2e)', () => {
   it('rejeita categoria inválida (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Categoria Inexistente')
-      .field('sellingPrice', '999')
+      .field('cashPrice', '999')
+      .field('cardPrice', '1090')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -154,9 +211,11 @@ describe('ProductsController (e2e)', () => {
   it('rejeita arquivo com formato não suportado (415)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('sellingPrice', '999')
+      .field('cashPrice', '999')
+      .field('cardPrice', '1090')
       .attach('image', Buffer.from('not-an-image'), {
         filename: 'file.txt',
         contentType: 'text/plain',
@@ -169,9 +228,11 @@ describe('ProductsController (e2e)', () => {
 
     await request(app.getHttpServer())
       .post('/api/v1/products')
+      .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('sellingPrice', '999')
+      .field('cashPrice', '999')
+      .field('cardPrice', '1090')
       .attach('image', oversizedImage, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -185,7 +246,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Refrigerante 2L',
           category: 'Bebidas',
-          sellingPrice: 999,
+          cashPrice: 999,
+          cardPrice: 1090,
           costPrice: 400,
           description: 'Refrigerante de cola',
           imageUrl: 'http://localhost:9000/iconix-product-images/fake.png',
@@ -204,7 +266,8 @@ describe('ProductsController (e2e)', () => {
             id: product.id,
             name: 'Refrigerante 2L',
             category: 'Bebidas',
-            sellingPrice: 999,
+            cashPrice: 999,
+            cardPrice: 1090,
             costPrice: 400,
           }),
         ]),
@@ -220,7 +283,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Suco de Uva 1L',
           category: 'Bebidas',
-          sellingPrice: 799,
+          cashPrice: 799,
+          cardPrice: 879,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake2.png',
           imageKey: 'products/fake2.png',
@@ -246,7 +310,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Água Mineral 500ml',
           category: 'Bebidas',
-          sellingPrice: 350,
+          cashPrice: 350,
+          cardPrice: 390,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake3.png',
           imageKey: 'products/fake3.png',
@@ -255,6 +320,7 @@ describe('ProductsController (e2e)', () => {
 
       await request(app.getHttpServer())
         .delete(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .expect(204);
 
       await expect(
@@ -265,12 +331,14 @@ describe('ProductsController (e2e)', () => {
     it('retorna 404 quando o produto não existe', async () => {
       await request(app.getHttpServer())
         .delete('/api/v1/products/00000000-0000-0000-0000-000000000000')
+        .set('Authorization', authorization)
         .expect(404);
     });
 
     it('retorna 400 quando o id não é um uuid válido', async () => {
       await request(app.getHttpServer())
         .delete('/api/v1/products/not-a-uuid')
+        .set('Authorization', authorization)
         .expect(400);
     });
   });
@@ -281,7 +349,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Suco de Laranja 1L',
           category: 'Bebidas',
-          sellingPrice: 899,
+          cashPrice: 899,
+          cardPrice: 979,
           costPrice: 300,
           description: 'Suco natural',
           imageUrl: 'http://localhost:9000/iconix-product-images/fake4.png',
@@ -297,14 +366,15 @@ describe('ProductsController (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
-        .field('sellingPrice', '999')
+        .set('Authorization', authorization)
+        .field('cashPrice', '999')
         .expect(200);
 
       expect(response.body).toMatchObject({
         id: product.id,
         name: 'Suco de Laranja 1L',
         category: 'Bebidas',
-        sellingPrice: 999,
+        cashPrice: 999,
         costPrice: 300,
         description: 'Suco natural',
         imageKey: 'products/fake4.png',
@@ -316,11 +386,40 @@ describe('ProductsController (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('costPrice', '350')
         .expect(200);
 
       expect(response.body.costPrice).toBe(350);
-      expect(response.body.sellingPrice).toBe(899);
+      expect(response.body.cashPrice).toBe(899);
+    });
+
+    it('atualiza stockQuantity (200)', async () => {
+      const product = await createProduct();
+      expect(product.stockQuantity).toBe(0);
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
+        .field('stockQuantity', '12')
+        .expect(200);
+
+      expect(response.body.stockQuantity).toBe(12);
+    });
+
+    it('rejeita stockQuantity negativo ou não inteiro (400)', async () => {
+      const product = await createProduct();
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
+        .field('stockQuantity', '-1')
+        .expect(400);
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
+        .field('stockQuantity', '1.5')
+        .expect(400);
     });
 
     it('substitui a imagem quando uma nova é enviada (200)', async () => {
@@ -328,6 +427,7 @@ describe('ProductsController (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .attach('image', VALID_PNG, {
           filename: 'photo.png',
           contentType: 'image/png',
@@ -343,6 +443,7 @@ describe('ProductsController (e2e)', () => {
 
       await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('category', 'Categoria Inexistente')
         .expect(400);
     });
@@ -350,6 +451,7 @@ describe('ProductsController (e2e)', () => {
     it('retorna 404 quando o produto não existe', async () => {
       await request(app.getHttpServer())
         .patch('/api/v1/products/00000000-0000-0000-0000-000000000000')
+        .set('Authorization', authorization)
         .field('name', 'Novo nome')
         .expect(404);
     });
@@ -357,6 +459,7 @@ describe('ProductsController (e2e)', () => {
     it('retorna 400 quando o id não é um uuid válido', async () => {
       await request(app.getHttpServer())
         .patch('/api/v1/products/not-a-uuid')
+        .set('Authorization', authorization)
         .field('name', 'Novo nome')
         .expect(400);
     });
@@ -366,12 +469,14 @@ describe('ProductsController (e2e)', () => {
 
       const deactivated = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('isActiveInCatalog', 'false')
         .expect(200);
       expect(deactivated.body.isActiveInCatalog).toBe(false);
 
       const reactivated = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
         .field('isActiveInCatalog', 'true')
         .expect(200);
       expect(reactivated.body.isActiveInCatalog).toBe(true);
@@ -384,7 +489,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Café Torrado 500g',
           category: 'Alimentos',
-          sellingPrice: 1500,
+          cashPrice: 1500,
+          cardPrice: 1650,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake5.png',
           imageKey: 'products/fake5.png',
@@ -396,7 +502,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Chá Verde 20un',
           category: 'Alimentos',
-          sellingPrice: 800,
+          cashPrice: 800,
+          cardPrice: 880,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake6.png',
           imageKey: 'products/fake6.png',
@@ -426,7 +533,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Achocolatado 400g',
           category: 'Alimentos',
-          sellingPrice: 1200,
+          cashPrice: 1200,
+          cardPrice: 1320,
           costPrice: 500,
           description: 'Achocolatado em pó',
           imageUrl: 'http://localhost:9000/iconix-product-images/fake7.png',
@@ -447,11 +555,13 @@ describe('ProductsController (e2e)', () => {
         id: product.id,
         name: 'Achocolatado 400g',
         category: 'Alimentos',
-        sellingPrice: 1200,
+        cashPrice: 1200,
+        cardPrice: 1320,
         description: 'Achocolatado em pó',
         imageUrl: expect.stringContaining('http'),
       });
       expect(returned).not.toHaveProperty('costPrice');
+      expect(returned).not.toHaveProperty('stockQuantity');
       expect(returned).not.toHaveProperty('imageKey');
       expect(returned).not.toHaveProperty('isActiveInCatalog');
       expect(returned).not.toHaveProperty('createdAt');

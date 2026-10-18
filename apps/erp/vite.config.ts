@@ -5,8 +5,12 @@ const DEV_SERVER_PORT = 5174;
 const DEFAULT_BACKEND_URL = 'http://127.0.0.1:3000';
 
 // Prefixo que o front usa para falar com o backend. Precisa bater com
-// BACKEND_BASE_PATH em src/services/backendApi.ts.
+// BACKEND_BASE_PATH em src/infrastructure/api/backendApi.ts.
 const BACKEND_PROXY_PATH = '/backend';
+
+// O backend grava o cookie de refresh com Path=/api/v1/auth, mas o navegador
+// chama /backend/api/v1/auth: sem reescrever o Path, o cookie não voltaria.
+const AUTH_COOKIE_PATH = '/api/v1/auth';
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -27,6 +31,9 @@ export default defineConfig(({ mode }) => {
           target: backendUrl,
           changeOrigin: true,
           rewrite: (path) => path.slice(BACKEND_PROXY_PATH.length) || '/',
+          cookiePathRewrite: {
+            [AUTH_COOKIE_PATH]: `${BACKEND_PROXY_PATH}${AUTH_COOKIE_PATH}`,
+          },
         },
       },
     },

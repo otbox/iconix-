@@ -1,0 +1,192 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+}
+
+/* Foto com o selo "Promo" e o coração por cima, nos cantos (Figma). */
+.media {
+  position: relative;
+}
+
+.saleTag {
+  position: absolute;
+  top: var(--space-xs);
+  left: var(--space-xs);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tag-height);
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+}
+
+/* Fica acima do ::after do link, como o botão do carrinho: tocar no
+   coração favorita e não abre a página do produto. */
+.favorite {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-xs);
+  right: var(--space-xs);
+  display: flex;
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-sm);
+}
+
+.category {
+  color: var(--color-secondary);
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+  text-transform: uppercase;
+}
+
+/* Nomes longos param em 2 linhas para não empurrar o preço para fora. */
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--color-on-surface);
+  font: var(--font-body-md);
+  font-weight: 500;
+}
+
+.link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* O foco do teclado aparece no card inteiro, não só no texto do nome. */
+.link:focus-visible {
+  outline: none;
+}
+
+.card:has(.link:focus-visible) {
+  outline: 2px solid var(--color-on-surface);
+  outline-offset: 2px;
+}
+
+/* Hover no link, e não no card: o ::after do link cobre o card (o hover nele
+   conta como hover no link), mas o botão do carrinho fica por cima. Assim o
+   nome não sublinha quando o cursor está no botão, que não abre o produto. */
+.link:hover {
+  text-decoration: underline;
+}
+
+/* Preço e botão do carrinho na mesma linha, no pé do card (Figma). Com um
+   preço muito longo no celular, o botão desce para a linha de baixo. Na
+   promoção, o preço antigo fica acima e o botão acompanha o preço atual. */
+.priceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin-top: auto;
+  padding-top: var(--space-xs);
+}
+
+.priceGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.price {
+  display: flex;
+  flex-direction: column;
+}
+
+.originalPrice {
+  color: var(--color-secondary);
+  font: var(--font-body-sm);
+}
+
+/* Mesma altura do botão, para o preço ficar centralizado com ele. */
+.currentPrice {
+  display: flex;
+  align-items: center;
+  min-height: var(--icon-button-size);
+  color: var(--color-on-surface);
+  font: var(--font-headline-sm);
+  font-weight: 700;
+}
+
+/* Menos destaque que o preço Pix/dinheiro (currentPrice): fonte menor e cor
+   secundária, mas sempre visível — nenhum dos dois preços fica escondido. */
+.cardPrice {
+  color: var(--color-secondary);
+  font: var(--font-body-sm);
+}
+
+.cartButton {
+  /* Fica acima do ::after do link, que cobre o card todo: tocar no botão
+     mexe no carrinho e não abre a página do produto. */
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+/* Amplia a área de toque até 44px sem mudar o tamanho visual. */
+.cartButton::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--icon-button-size) - var(--touch-target-min)) / 2);
+}
+
+.cartButton:hover {
+  background: var(--color-surface-container-high);
+}
+
+/* Produto em promoção: botão amarelo, como no Figma. No hover o texto
+   escurece para manter o contraste (igual ao Button primário). */
+.cartButton.onSale {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.cartButton.onSale:hover {
+  background: var(--color-inverse-primary);
+  color: var(--color-on-surface);
+}
+
+/* Produto já no carrinho: fundo escuro, com ou sem promoção. */
+.cartButton.inCart {
+  background: var(--color-inverse-surface);
+  color: var(--color-inverse-on-surface);
+}
+
+.cartButton.inCart:hover {
+  background: var(--color-on-surface);
+}

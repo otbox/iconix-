@@ -1,0 +1,113 @@
+/* Faixa dos chips, de ponta a ponta (classe global full-bleed). No celular
+   ela gruda logo abaixo da busca, com o fundo do header, e a sombra do topo
+   passa para baixo dela, como no Figma. */
+@media (max-width: 767px) {
+  .bar {
+    position: sticky;
+    /* Sobe sobre os 12px de baixo do header, que nas páginas sem chips só
+       separam a busca da sombra, e cancela o espaço do topo da página. */
+    top: calc(var(--header-height) - var(--space-sm));
+    /* Acima do header (z-index 10), para cobrir a sombra dele. */
+    z-index: 11;
+    margin-top: calc(-1 * (var(--page-top-spacing) + var(--space-sm)));
+    background: var(--color-surface);
+    box-shadow: var(--shadow-raised);
+    /* Corta a parte de cima da sombra, que riscaria uma linha entre a busca
+       e os chips. */
+    clip-path: inset(0 0 calc(-1 * var(--space-xs)) 0);
+  }
+}
+
+/* Como o header (Header.module.css): em telas muito baixas (celular
+   deitado, zoom alto), a faixa rola junto com a página. O relative mantém o
+   z-index sobre a sombra do header; o top: auto desfaz o top do sticky, que
+   no relative empurraria a faixa para baixo, por cima do conteúdo. */
+@media (max-width: 767px) and (max-height: 30rem) {
+  .bar {
+    position: relative;
+    top: auto;
+  }
+}
+
+/* No celular os chips rolam na horizontal e a linha é cortada na margem de
+   16px dos dois lados, como no Figma; no computador quebram em várias linhas
+   se não couberem. */
+.chips {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  /* 14px acima dos chips e 10px abaixo. Esse espaço também cabe a área de
+     toque ampliada dos chips, que o overflow da rolagem cortaria. */
+  height: var(--category-bar-height);
+  padding-top: var(--category-bar-padding-top);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  position: relative;
+  flex-shrink: 0;
+  min-height: var(--chip-height);
+  padding: 0 var(--space-sm);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Amplia a área de toque até 44px de altura sem mudar o tamanho visual. */
+.chip::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--chip-height) - var(--touch-target-min)) / 2) 0;
+}
+
+/* Contorno de foco por dentro: por fora, a rolagem cortaria o dos chips
+   encostados nas pontas da linha. */
+.chip:focus-visible {
+  outline-offset: -2px;
+}
+
+.chip:hover {
+  background: var(--color-surface-container-low);
+}
+
+.chip.selected {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+@media (min-width: 768px) {
+  .chips {
+    flex-wrap: wrap;
+    /* Entre as linhas, espaço para as áreas de toque não se sobreporem. */
+    gap: var(--space-md) var(--space-xs);
+    height: auto;
+    padding: var(--space-2xs) 0;
+    overflow-x: visible;
+  }
+}
+
+.skeletonChip {
+  flex: 0 0 20%;
+  height: var(--chip-height);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonChip {
+    animation: none;
+  }
+}

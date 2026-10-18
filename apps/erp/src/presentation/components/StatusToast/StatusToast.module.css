@@ -1,0 +1,36 @@
+/* Aviso no canto de baixo, acima do conteúdo; não bloqueia cliques na tela. */
+.region {
+  position: fixed;
+  right: var(--space-lg);
+  bottom: var(--space-lg);
+  z-index: 110;
+  pointer-events: none;
+}
+
+/* Superfície escura (inverse-surface), como os avisos do Material 3, com o
+   ✓ no amarelo claro da marca, de "deu certo". */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-inverse-surface);
+  box-shadow: var(--shadow-overlay);
+  font: var(--font-label-lg);
+  color: var(--color-inverse-on-surface);
+}
+
+.toast svg {
+  flex-shrink: 0;
+  color: var(--color-inverse-primary);
+}
+
+/* Celular (abaixo de 768px): ocupa a largura entre as margens laterais. */
+@media (max-width: 767px) {
+  .region {
+    left: var(--gutter-mobile);
+    right: var(--gutter-mobile);
+    bottom: var(--gutter-mobile);
+  }
+}

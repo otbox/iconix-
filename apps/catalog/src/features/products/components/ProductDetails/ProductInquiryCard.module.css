@@ -1,0 +1,164 @@
+/* Card branco próprio, abaixo das informações do produto. Na tela do
+   Relógio os blocos ficam a 12px um do outro; na da Caixinha, a 16px. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* Produto normal: botão de 44px com raio de 8px (o padrão dos botões é 4px). */
+.regularCta {
+  width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+/* Caixa cinza com a prévia da mensagem. */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+
+/* "Mensagem pré-formatada para o WhatsApp:" à esquerda (em até duas linhas)
+   e "Preview" à direita. */
+.previewLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+}
+
+.previewLabelStart {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.previewLabelIcon {
+  flex-shrink: 0;
+}
+
+/* Campo branco com a mensagem numa linha só, cortada no fim. */
+.previewField {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+}
+
+.previewMessage {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-on-surface);
+  font: var(--font-body-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  quotes: '"' '"';
+}
+
+.previewCheck {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+/* Botão cinza de 32px; a área de toque vai até 44px sem mudar o visual. */
+.regularCopy {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  min-height: var(--compact-button-height);
+  padding: var(--space-2xs) var(--space-sm);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface);
+  font: var(--font-body-md);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.regularCopy::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--compact-button-height) - var(--touch-target-min)) / 2) 0;
+}
+
+.regularCopy:hover {
+  background: var(--color-surface-container);
+}
+
+/* Produto em promoção: blocos a 16px um do outro. */
+.onSaleCard {
+  gap: var(--space-md);
+}
+
+.onSaleHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.headerIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--icon-tile-size);
+  height: var(--icon-tile-size);
+  border-radius: var(--radius-md);
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.onSaleTitle {
+  color: var(--color-on-surface);
+  font: var(--font-label-lg);
+}
+
+.onSaleSubtitle {
+  color: var(--color-secondary);
+  font: var(--font-label-md);
+  font-weight: 500;
+}
+
+/* Botão de 48px, com o raio padrão de 4px e o texto mais leve (Figma). */
+.onSaleCta {
+  width: 100%;
+  min-height: var(--control-height-lg);
+  font-weight: 500;
+}
+
+.onSaleNote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+.onSaleNoteIcon {
+  flex-shrink: 0;
+  color: var(--color-secondary);
+}
+
+.onSaleNoteProduct {
+  color: var(--color-on-surface);
+  font-weight: 700;
+}
+
+.onSaleCopy {
+  width: 100%;
+  font-weight: 500;
+}

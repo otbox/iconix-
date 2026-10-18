@@ -1,0 +1,72 @@
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-2xl) var(--space-md);
+  text-align: center;
+}
+
+.icon {
+  margin-bottom: var(--space-xs);
+  color: var(--color-secondary-container);
+}
+
+.title {
+  color: var(--color-on-surface);
+  font: var(--font-headline-sm);
+}
+
+.description {
+  max-width: var(--measure-narrow);
+  color: var(--color-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: 100%;
+  max-width: var(--actions-max-width);
+  margin-top: var(--space-md);
+}
+
+/* Painel da vitrine (Figma "Nenhum Produto Encontrado"): branco, de ponta a
+   ponta, com linha e sombra embaixo. Medidas do Figma: 32px até o ícone
+   (desenho de 72px de altura), 16px até o título, 4px até a descrição de
+   14px, 24px até os botões (8px entre eles) e 32px embaixo. */
+.panel {
+  padding-top: var(--space-xl);
+  padding-bottom: var(--space-xl);
+  border-bottom: 1px solid var(--color-surface-container);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.panelMessage {
+  gap: var(--space-2xs);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.panelMessage .icon {
+  margin-bottom: var(--space-sm);
+}
+
+/* pretty: o navegador evita deixar uma palavra sozinha na última linha, e a
+   frase quebra como no Figma ("...categoria ou / pesquise novamente."). */
+.panelMessage .description {
+  font: var(--font-body-md);
+  text-wrap: pretty;
+}
+
+.panelMessage .actions {
+  gap: var(--space-xs);
+  margin-top: calc(var(--space-lg) - var(--space-2xs));
+}
+
+/* Nos botões com ícone ("Limpar busca"), o ícone fica mais perto do texto,
+   como no Figma. */
+.panelMessage .actions > * {
+  gap: var(--space-2xs);
+}

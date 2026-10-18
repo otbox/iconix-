@@ -1,133 +1,103 @@
+import { type ReactNode, useEffect, useRef } from 'react';
 import { NavLink } from 'react-router';
 import { ROUTE_PATHS } from '../../../routePaths.js';
 import styles from './Sidebar.module.css';
+import {
+  IconArchive,
+  IconClose,
+  IconSliders,
+  IconStorefront,
+  IconWarehouse,
+} from './SidebarIcons.js';
 
-function IconMonitor() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="2" y="3" width="20" height="14" rx="2" />
-      <line x1="8" y1="21" x2="16" y2="21" />
-      <line x1="12" y1="17" x2="12" y2="21" />
-    </svg>
-  );
-}
+// Liga o botão de menu da Navbar (aria-controls) a esta gaveta.
+export const SIDEBAR_ID = 'app-sidebar';
 
-function IconBox() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-    </svg>
-  );
-}
+// Só as telas de gestão da loja. O menu do Figma veio da moldura do caixa
+// (Caixa PDV, Histórico de Vendas, Fechamento de Caixa); o caixa é o app PDV.
+// Configurações abre, por enquanto, a página "Em construção".
+const NAV_ITEMS: { to: string; label: string; icon: ReactNode }[] = [
+  {
+    to: ROUTE_PATHS.products,
+    label: 'Produtos & Preços',
+    icon: <IconArchive />,
+  },
+  { to: ROUTE_PATHS.stock, label: 'Gestão & Estoque', icon: <IconWarehouse /> },
+  { to: ROUTE_PATHS.settings, label: 'Configurações', icon: <IconSliders /> },
+];
 
-function IconCashRegister() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="M7 8h10M7 12h4" />
-      <circle cx="16" cy="14" r="2" />
-    </svg>
-  );
-}
-
-type NavItemProps = {
-  to: string;
-  icon: React.ReactNode;
-  label: string;
+type SidebarProps = {
+  /** Só tem efeito no celular, onde o menu é uma gaveta; no computador ele fica sempre visível. */
+  open: boolean;
+  onClose: () => void;
 };
 
-function NavItem({ to, icon, label }: NavItemProps) {
+export function Sidebar({ open, onClose }: SidebarProps) {
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Aberta, a gaveta se comporta como um diálogo: o foco entra nela e o Esc
+  // fecha. Devolver o foco ao botão de menu fica com o AppLayout, que é
+  // quem conhece esse botão.
+  useEffect(() => {
+    if (!open) return;
+    closeButtonRef.current?.focus();
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
+
   return (
-    <NavLink
-      to={to}
-      className={({ isActive }) =>
-        `${styles.navItem}${isActive ? ` ${styles.active}` : ''}`
-      }
-    >
-      <span className={styles.navItemIcon}>{icon}</span>
-      {label}
-    </NavLink>
-  );
-}
-
-export function Sidebar() {
-  return (
-    <aside className={styles.sidebar}>
-      <div className={styles.logoArea}>
-        <div className={styles.logoIcon}>
-          <IconMonitor />
-        </div>
-        <div className={styles.logoText}>
-          <span className={styles.logoName}>Iconix</span>
-          <span className={styles.logoSub}>Painel Admin</span>
-        </div>
-      </div>
-
-      <div className={styles.storeInfo}>
-        <div className={styles.storeInfoRow}>
-          <span className={styles.storeInfoLabel}>Loja Principal</span>
-          <span className={styles.storeInfoBadge}>
-            <span className={styles.statusDot} />
-            Online
+    <>
+      {open && (
+        <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
+      )}
+      {/* data-modal-layer: com a gaveta aberta, os atalhos de teclado da
+          página ficam quietos, como com um diálogo aberto. */}
+      <aside
+        id={SIDEBAR_ID}
+        className={`${styles.sidebar}${open ? ` ${styles.open}` : ''}`}
+        aria-label="Menu"
+        data-modal-layer={open ? '' : undefined}
+      >
+        <div className={styles.logoArea}>
+          <span className={styles.logoIcon} aria-hidden="true">
+            <IconStorefront />
           </span>
+          <div className={styles.logoText}>
+            <span className={styles.logoName}>Loja ES</span>
+            <span className={styles.logoSub}>Gestão da loja</span>
+          </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className={styles.closeBtn}
+            onClick={onClose}
+            aria-label="Fechar menu"
+          >
+            <IconClose />
+          </button>
         </div>
-        <div className={styles.storeInfoRow}>
-          <span className={styles.storeInfoLabel} style={{ opacity: 0.6 }}>
-            ERP v1.0
-          </span>
-          <span className={styles.storeInfoBadge} style={{ opacity: 0.6 }}>
-            Turno 01
-          </span>
-        </div>
-      </div>
 
-      <nav className={styles.nav}>
-        <NavItem
-          to={ROUTE_PATHS.products}
-          icon={<IconBox />}
-          label="Produtos &amp; Preços"
-        />
-        <NavItem
-          to={ROUTE_PATHS.cashRegister}
-          icon={<IconCashRegister />}
-          label="Fechamento de Caixa"
-        />
-      </nav>
-
-      <div className={styles.footer}>
-        <div className={styles.footerAvatar}>A</div>
-        <div className={styles.footerInfo}>
-          <span className={styles.footerName}>Administrador</span>
-          <span className={styles.footerRole}>Admin</span>
-        </div>
-      </div>
-    </aside>
+        <nav className={styles.nav}>
+          {NAV_ITEMS.map(({ to, label, icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={onClose}
+              className={({ isActive }) =>
+                `${styles.navItem}${isActive ? ` ${styles.active}` : ''}`
+              }
+            >
+              <span className={styles.navItemIcon} aria-hidden="true">
+                {icon}
+              </span>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+    </>
   );
 }

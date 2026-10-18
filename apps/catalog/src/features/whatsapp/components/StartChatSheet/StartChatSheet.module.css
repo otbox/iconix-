@@ -1,0 +1,188 @@
+/* Conteúdo da folha (Figma "Iniciar Atendimento"): o recuo fica aqui, e não
+   no <dialog>, para só um toque no fundo escurecido fechar a folha. Embaixo,
+   soma a área da barra de gestos do iPhone. Os espaços entre os blocos são
+   margens, e não gap: o aviso de "Enviar Mensagem", vazio, não abre espaço. */
+.content {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-lg) var(--space-lg)
+    calc(var(--space-lg) + env(safe-area-inset-bottom));
+}
+
+/* Alça de 48x4 no topo, só visual. */
+.handle {
+  align-self: center;
+  width: var(--sheet-handle-width);
+  height: var(--sheet-handle-height);
+  margin-bottom: var(--space-md);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-variant);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.headerIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--icon-tile-size);
+  height: var(--icon-tile-size);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.title {
+  flex: 1;
+  font: var(--font-headline-sm);
+}
+
+/* 36px visíveis, como no Figma; a área de toque vai até 44px. */
+.closeButton {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--icon-button-size-lg);
+  height: var(--icon-button-size-lg);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.closeButton::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--icon-button-size-lg) - var(--touch-target-min)) / 2);
+}
+
+.closeButton:hover {
+  background: var(--color-surface-container);
+}
+
+.intro {
+  margin-top: var(--space-xs);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+/* "Loja ES" não se divide entre duas linhas. */
+.storeName {
+  color: var(--color-on-surface);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.messageCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  margin-top: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+
+/* "• Mensagem pronta" à esquerda e "WhatsApp" à direita. */
+.messageLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-sm);
+}
+
+.messageLabelStart {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.messageDot {
+  width: var(--status-dot-size);
+  height: var(--status-dot-size);
+  border-radius: var(--radius-full);
+  background: var(--color-inverse-primary);
+}
+
+/* A mensagem que vai para o WhatsApp, em itálico e entre aspas curvas. Um
+   nome de produto longo quebra em vez de passar da folha. */
+.message {
+  display: block;
+  padding: var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-on-surface);
+  font: var(--font-body-md-relaxed);
+  font-style: italic;
+  overflow-wrap: anywhere;
+  quotes: '“' '”';
+}
+
+.sendButton {
+  margin-top: var(--space-md);
+}
+
+.sentNotice {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+  text-align: center;
+}
+
+.sentNotice:not(:empty) {
+  margin-top: var(--space-sm);
+}
+
+.fallbackLink {
+  margin-top: var(--space-xs);
+}
+
+/* Botão só de texto, centralizado logo abaixo do envio, com 44px de altura
+   para o toque. */
+.copyButton {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: var(--space-2xs);
+  min-height: var(--touch-target-min);
+  margin-top: var(--space-2xs);
+  padding: 0 var(--space-xs);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+  cursor: pointer;
+}
+
+.copyButton:hover {
+  background: var(--color-surface-container-low);
+}
+
+/* Relógio à esquerda e o texto centralizado na largura que sobra. */
+.serviceHours {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+}
+
+.serviceHoursIcon {
+  flex-shrink: 0;
+}
+
+.serviceHoursText {
+  flex: 1;
+  text-align: center;
+}

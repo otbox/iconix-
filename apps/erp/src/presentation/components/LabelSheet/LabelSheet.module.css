@@ -1,0 +1,50 @@
+/* Na tela a folha não aparece: ela só existe para a impressão. */
+.sheet {
+  display: none;
+}
+
+/* Na impressão, só a folha aparece. O :has limita a regra a quando a folha
+   está na página: imprimir a tela pelo Ctrl+P continua normal. Etiquetas de
+   gôndola em 3 colunas, do tamanho das folhas A4 de etiquetas adesivas
+   (63,5 × 38,1 mm). */
+@media print {
+  body:has(> .sheet) > :not(.sheet) {
+    display: none !important;
+  }
+
+  .sheet {
+    display: grid;
+    grid-template-columns: repeat(3, 63.5mm);
+    grid-auto-rows: 38.1mm;
+    gap: 2mm;
+    color: var(--color-on-surface);
+  }
+
+  .label {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 3mm;
+    overflow: hidden;
+    border: 0.2mm dashed var(--color-outline);
+    break-inside: avoid;
+  }
+
+  .name {
+    font: var(--font-label-lg);
+    overflow-wrap: anywhere;
+  }
+
+  .price {
+    font: var(--font-headline-md);
+    font-weight: 700;
+  }
+
+  .codes {
+    display: flex;
+    justify-content: space-between;
+    gap: 2mm;
+    font: var(--font-body-sm);
+    font-family: var(--font-family-mono);
+  }
+}

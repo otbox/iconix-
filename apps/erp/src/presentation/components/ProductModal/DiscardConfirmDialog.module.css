@@ -1,0 +1,97 @@
+/* Cobre o formulário de cadastro (z-index 100) e escurece mais um pouco,
+   para a pergunta ficar à frente dele. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  background: var(--color-scrim-stacked);
+}
+
+/* Mesmo cartão do formulário: superfície branca, cantos e sombra. */
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  width: 100%;
+  max-width: 400px;
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-overlay);
+}
+
+.title {
+  font: var(--font-headline-sm);
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+.description {
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.keepEditingBtn,
+.discardBtn {
+  min-height: var(--button-height);
+  padding: 0 var(--space-lg);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font: var(--font-label-lg);
+  letter-spacing: var(--tracking-label-lg);
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+
+.keepEditingBtn {
+  border-color: var(--color-surface-container-high);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
+}
+
+.keepEditingBtn:hover {
+  border-color: var(--color-outline);
+  background: var(--color-surface-container-low);
+}
+
+/* Vermelho de ação destrutiva, o mesmo das mensagens de erro. */
+.discardBtn {
+  background: var(--color-error);
+  color: var(--color-on-error);
+}
+
+.discardBtn:hover {
+  background: var(--color-on-error-container);
+}
+
+/* ── Celular: margens do gutter e botões com alvo de toque de 44px ── */
+@media (max-width: 767px) {
+  .backdrop {
+    padding: var(--gutter-mobile);
+  }
+
+  .dialog {
+    padding: var(--space-lg) var(--gutter-mobile);
+  }
+
+  /* Dividem a linha; sem espaço, um fica embaixo do outro. */
+  .keepEditingBtn,
+  .discardBtn {
+    flex: 1 1 auto;
+    min-height: var(--touch-target-min);
+    font: var(--font-body-lg);
+  }
+}

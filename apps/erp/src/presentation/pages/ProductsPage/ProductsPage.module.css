@@ -1,302 +1,25 @@
 /* ── Layout da página ── */
+/* Cabeçalho, cards, filtros, linha e barra de atalhos têm o módulo do
+   próprio componente; aqui ficam a tabela e o rodapé dela. */
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-md);
   min-height: 100%;
-}
-
-/* ── Cabeçalho ── */
-.header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.headerLeft {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.pageTitle {
-  font-size: 1.375rem;
-  font-weight: 800;
-  color: var(--color-text);
-  line-height: 1.2;
-}
-
-.pageStats {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 0.8125rem;
-  color: var(--color-text-muted);
-  flex-wrap: wrap;
-}
-
-.statDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-primary);
-}
-
-.statSep {
-  color: var(--color-border);
-  user-select: none;
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-shrink: 0;
-}
-
-.btnSecondary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 8px var(--space-4);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text);
-  transition:
-    background 0.12s,
-    border-color 0.12s;
-  white-space: nowrap;
-}
-
-.btnSecondary:hover {
-  background: #f3f4f6;
-  border-color: #d1d5db;
-}
-
-.btnPrimary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 8px var(--space-4);
-  border-radius: var(--radius-sm);
-  border: none;
-  background: var(--color-primary);
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--color-primary-text);
-  transition: background 0.12s;
-  white-space: nowrap;
-}
-
-.btnPrimary:hover {
-  background: var(--color-primary-hover);
-}
-
-/* ── Cards de alerta ── */
-.alertCards {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-4);
-}
-
-.alertCard {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.alertCard.yellow {
-  border-color: #fde68a;
-  background: #fffbeb;
-}
-
-.alertCard.red {
-  border-color: #fecaca;
-  background: #fff5f5;
-}
-
-.alertIconWrap {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.alertCard.yellow .alertIconWrap {
-  background: #fef3c7;
-  color: #d97706;
-}
-
-.alertCard.red .alertIconWrap {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.alertContent {
-  flex: 1;
-  min-width: 0;
-}
-
-.alertMeta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-1);
-}
-
-.alertType {
-  font-size: 0.625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--color-text-muted);
-}
-
-.alertBadge {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  padding: 1px 7px;
-  border-radius: 20px;
-}
-
-.alertBadge.yellow {
-  background: #fef3c7;
-  color: #b45309;
-}
-
-.alertBadge.red {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.alertValue {
-  font-size: 1.375rem;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.alertCard.yellow .alertValue {
-  color: #d97706;
-}
-.alertCard.red .alertValue {
-  color: #dc2626;
-}
-
-.alertDesc {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.alertAction {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-text);
-  background: none;
-  border: none;
-  padding: 0;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-/* ── Barra de filtros ── */
-.filters {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
-  flex-wrap: wrap;
-}
-
-.searchWrap {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex: 1;
-  min-width: 240px;
-}
-
-.searchIcon {
-  color: var(--color-text-muted);
-  flex-shrink: 0;
-  display: flex;
-}
-
-.searchInput {
-  flex: 1;
-  border: none;
-  outline: none;
-  font-size: 0.875rem;
-  font-family: inherit;
-  color: var(--color-text);
-  background: transparent;
-}
-
-.searchInput::placeholder {
-  color: var(--color-text-muted);
-}
-
-.searchBadge {
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: #f3f4f6;
-  border: 1px solid var(--color-border);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
-
-.filterDivider {
-  width: 1px;
-  height: 20px;
-  background: var(--color-border);
-  flex-shrink: 0;
-}
-
-.filterSelect {
-  padding: 6px 28px 6px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
-  font-family: inherit;
-  color: var(--color-text);
-  background: var(--color-surface);
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-  cursor: pointer;
-  outline: none;
-  white-space: nowrap;
-}
-
-.filterSelect:focus {
-  border-color: var(--color-primary);
 }
 
 /* ── Tabela ── */
 .tableWrapper {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
+  /* Os textos só para leitor de tela (.visually-hidden, em posição
+     absoluta) ficam presos no quadro: sem isso, numa tela estreita eles
+     escapariam da rolagem da tabela e fariam a página toda rolar de lado. */
+  position: relative;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+  /* Em telas estreitas que ainda mostram a tabela (tablet, janela pequena),
+     as colunas que não cabem rolam dentro do quadro em vez de sumir. */
+  overflow-x: auto;
 }
 
 .table {
@@ -304,344 +27,118 @@
   border-collapse: collapse;
 }
 
+/* Respiro lateral menor que o dos cards e títulos que quebram em duas
+   linhas quando falta espaço ("PREÇO DE / VENDA", como no Figma): as 9
+   colunas cabem de 1280px para cima sem rolar de lado, mesmo com a barra de
+   rolagem de 15px do Windows. */
 .table th {
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-sm) var(--space-xs);
+  border-bottom: 1px solid var(--color-surface-container);
+  background: var(--color-surface-container-low);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-caps);
   text-align: left;
-  font-size: 0.6875rem;
-  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--color-text-muted);
-  background: #f9fafb;
-  border-bottom: 1px solid var(--color-border);
-  white-space: nowrap;
-}
-
-.table th.center,
-.table td.center {
-  text-align: center;
-}
-
-.checkboxCell {
-  width: 36px;
-  padding-left: var(--space-4) !important;
+  color: var(--color-on-surface-variant);
 }
 
 .table td {
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid #f3f4f6;
+  padding: var(--space-sm) var(--space-xs);
+  border-bottom: 1px solid var(--color-surface-container);
   vertical-align: middle;
 }
 
-.tableRow:last-child td {
+.table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.tableRow:hover td {
-  background: #fafafa;
+.table th:first-child,
+.table td:first-child {
+  padding-left: var(--space-md);
 }
 
-/* Produto & marca */
-.productCell {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+.table th:last-child,
+.table td:last-child {
+  padding-right: var(--space-md);
 }
 
-.productThumb {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-  flex-shrink: 0;
-  background: #f3f4f6;
-  border: 1px solid var(--color-border);
+.table th.center {
+  text-align: center;
 }
 
-.productThumbPlaceholder {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-sm);
-  background: #f3f4f6;
-  border: 1px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: var(--color-text-muted);
+.table th.end {
+  text-align: right;
 }
 
-.productName {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 200px;
+.checkboxCell {
+  width: 2.25rem;
 }
 
-.productDesc {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 200px;
+.checkbox {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-on-surface);
+  cursor: pointer;
 }
 
-/* SKU */
-.skuPrimary {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.skuSecondary {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-}
-
-/* Categoria */
-.categoryPill {
-  display: inline-flex;
-  padding: 3px 10px;
-  border-radius: 20px;
-  background: #f3f4f6;
-  border: 1px solid var(--color-border);
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-/* Preço */
-.priceMain {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-.priceSub {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-/* Status badges */
-.statusBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.statusBadge.active {
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
-}
-
-.statusBadge.inactive {
-  background: #f9fafb;
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border);
-}
-
-/* Ações */
-.actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.actionBtn {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-muted);
-  transition:
-    background 0.12s,
-    color 0.12s;
-}
-
-.actionBtn:hover {
-  background: #f3f4f6;
-  color: var(--color-text);
-}
-
-.actionBtn.danger:hover {
-  background: #fef2f2;
-  color: var(--color-danger);
-  border-color: #fecaca;
+.checkbox:disabled {
+  cursor: not-allowed;
 }
 
 /* ── Estado vazio / carregando ── */
 .stateRow td {
+  padding: var(--space-2xl) var(--space-md);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
   text-align: center;
-  padding: 3rem var(--space-4);
-  color: var(--color-text-muted);
-  font-size: 0.9375rem;
+}
+
+.stateRow td.errorText {
+  color: var(--color-error);
 }
 
 .emptyIcon {
   display: flex;
   justify-content: center;
-  margin-bottom: var(--space-3);
-  color: #d1d5db;
+  margin-bottom: var(--space-sm);
+  color: var(--color-outline-variant);
 }
 
-/* ── Rodapé: paginação ── */
+/* No celular a tabela só aparece com esses avisos (os produtos viram
+   cartões), então o cabeçalho das 9 colunas sai. */
+@media (max-width: 767px) {
+  .table thead {
+    display: none;
+  }
+}
+
+/* ── Rodapé: contagem e paginação ── */
 .tableFooter {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--color-border);
-  background: #fafafa;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-surface-container-low);
   flex-wrap: wrap;
-  gap: var(--space-3);
+  /* Fica parado quando a tabela rola de lado dentro do quadro. */
+  position: sticky;
+  left: 0;
 }
 
 .footerInfo {
-  font-size: 0.8125rem;
-  color: var(--color-text-muted);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
 }
 
-.syncBadge {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.75rem;
-  color: #16a34a;
-  font-weight: 500;
-}
+/* Celular: contagem e paginação centralizadas, quebrando linha quando há
+   muitas páginas. */
+@media (max-width: 767px) {
+  .tableFooter {
+    flex-direction: column;
+  }
 
-.pagination {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.pageBtn {
-  min-width: 32px;
-  height: 32px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: none;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--color-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background 0.12s,
-    border-color 0.12s;
-}
-
-.pageBtn:hover:not(:disabled) {
-  background: #f3f4f6;
-}
-
-.pageBtn.active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-primary-text);
-  font-weight: 700;
-}
-
-.pageBtn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.pageDots {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
-  padding: 0 var(--space-1);
-}
-
-/* ── Barra de atalhos ── */
-.shortcutsBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.shortcutsLabel {
-  font-size: 0.625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--color-text-muted);
-  flex-shrink: 0;
-}
-
-.shortcutsList {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.shortcutItem {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: 0.8125rem;
-  color: var(--color-text-muted);
-}
-
-.kbd {
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  font-family: monospace;
-}
-
-.eanStatus {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  font-weight: 500;
-}
-
-.eanDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #16a34a;
-}
-
-/* ── Checkbox ── */
-.checkbox {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--color-primary);
-  cursor: pointer;
+  .footerInfo {
+    text-align: center;
+  }
 }

@@ -1,0 +1,122 @@
+/* Mesmas colunas da grade da vitrine, para o card compacto ter a largura do
+   card normal em qualquer tela. */
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-lg);
+  }
+}
+
+@media (min-width: 1024px) {
+  .list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Figma ("Nenhum Produto Encontrado"): card branco com sombra leve e a foto
+   dentro do recuo de 12px, com cantos de 4px. */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  height: 100%;
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+/* Foto com o selo de estoque por cima, no canto de baixo. */
+.media {
+  position: relative;
+  margin-bottom: var(--space-2xs);
+}
+
+.image {
+  border-radius: var(--radius-xs);
+}
+
+/* Figma ("Produto Indisponível: Casaco de Lã"): selo branco translúcido a
+   4px da borda da foto, com o texto escuro e sem as cores dos selos de
+   status do painel de componentes. */
+.stockTag {
+  position: absolute;
+  bottom: var(--space-2xs);
+  left: var(--space-2xs);
+  max-width: calc(100% - 2 * var(--space-2xs));
+  padding: 0 var(--space-2xs);
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: color-mix(
+    in srgb,
+    var(--color-surface-container-lowest) 90%,
+    transparent
+  );
+  color: var(--color-on-surface);
+  font: var(--font-label-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Aqui a categoria vem como cadastrada ("Relógios"), sem maiúsculas. */
+.category {
+  color: var(--color-secondary);
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+}
+
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--color-on-surface);
+  font: var(--font-body-md);
+}
+
+.link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* O foco do teclado aparece no card inteiro, não só no texto do nome. */
+.link:focus-visible {
+  outline: none;
+}
+
+.card:has(.link:focus-visible) {
+  outline: 2px solid var(--color-on-surface);
+  outline-offset: 2px;
+}
+
+.price {
+  margin-top: auto;
+  color: var(--color-primary);
+  font: var(--font-label-md);
+}
+
+/* Nas sugestões do produto esgotado o preço é escuro, como no Figma. */
+.withStock .price {
+  color: var(--color-on-surface);
+}

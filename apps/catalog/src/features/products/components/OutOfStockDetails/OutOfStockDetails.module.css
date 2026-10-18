@@ -1,0 +1,292 @@
+/* Medidas do Figma "Produto Indisponível: Casaco de Lã" (390px de largura). */
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Faixa "• Loja ES • Estoque Central | Status: Esgotado": 30px, colada no
+   header (sobe o espaço do topo da página) e de ponta a ponta. Em telas
+   estreitas demais, o status desce para uma segunda linha. */
+.stockBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-sm);
+  margin-top: calc(-1 * var(--page-top-spacing));
+  padding-top: var(--space-xs);
+  padding-bottom: var(--space-xs);
+  background: var(--color-surface-container-high);
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+}
+
+.stockLocation {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+/* Ponto de 6px. */
+.stockDot {
+  flex-shrink: 0;
+  width: calc(var(--space-2xs) * 1.5);
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: var(--color-outline);
+}
+
+/* Como na página normal: só no computador, onde o header é o da vitrine. */
+.topRow {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .topRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* Celular: foto em cima, informações embaixo. Computador: lado a lado. O
+   minmax(0, ...) deixa a coluna encolher abaixo da largura natural do campo
+   do aviso, que empurraria a página para os lados em telas de 320px. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+
+@media (min-width: 768px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-2xl);
+  }
+}
+
+/* Foto 4:3 com cantos de 8px e sombra leve, com o chip da categoria e o
+   selo "Item Fora de Estoque" por cima. */
+.media {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-raised);
+}
+
+/* O .media na frente vence o quadrado padrão do ProductImage. Só a foto
+   fica em cinza; os selos por cima continuam com as cores. */
+.media .image {
+  aspect-ratio: 4 / 3;
+  filter: grayscale(1);
+}
+
+/* Chip de 20px, a 12px dos cantos. */
+.categoryTag {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  max-width: calc(100% - 2 * var(--space-sm));
+  padding: calc(var(--space-2xs) / 2) var(--space-xs);
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: color-mix(
+    in srgb,
+    var(--color-surface-container-lowest) 95%,
+    transparent
+  );
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Selo de 32px no centro da foto. */
+.outOfStockTag {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: color-mix(
+    in srgb,
+    var(--color-surface-container-lowest) 95%,
+    transparent
+  );
+  color: var(--color-on-surface);
+  font: var(--font-label-md);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.outOfStockIcon {
+  flex-shrink: 0;
+  color: var(--color-error);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+}
+
+/* "VESTUÁRIO UNISSEX" à esquerda e "Cód: #LJ-4491" à direita. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-sm);
+  color: var(--color-outline);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+}
+
+.collection {
+  text-transform: uppercase;
+}
+
+/* Nome e preço apagados (contorno da paleta), como no Figma. O preço e o
+   "(Valor de referência)" usam o contorno inteiro, e não o contorno a 70% e
+   o bege-claro do Figma, que ficariam com contraste baixo demais para ler. */
+.name {
+  margin-top: var(--space-2xs);
+  color: var(--color-outline);
+  font: var(--font-headline-md);
+  letter-spacing: var(--tracking-headline);
+  overflow-wrap: anywhere;
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-xs);
+  margin-top: var(--space-xs);
+  color: var(--color-outline);
+}
+
+.referencePrice {
+  font: var(--font-headline-sm);
+  font-weight: 700;
+}
+
+.referenceNote {
+  font: var(--font-body-sm);
+}
+
+/* Aviso "Produto indisponível no momento": cartão cinza com o alerta num
+   quadrado amarelo a 30%. */
+.unavailableNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container);
+}
+
+.noticeIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  border-radius: var(--radius-xs);
+  background: color-mix(
+    in srgb,
+    var(--color-primary-container) 30%,
+    transparent
+  );
+  color: var(--color-on-primary-container);
+}
+
+.noticeTitle {
+  color: var(--color-on-surface);
+  font: var(--font-label-md);
+}
+
+.noticeText {
+  margin-top: var(--space-2xs);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+/* Botão branco de 48px com sombra leve, sem borda. */
+.backButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: calc(var(--touch-target-min) + var(--space-2xs));
+  margin-top: var(--space-lg);
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-on-surface);
+  font: var(--font-label-lg);
+  letter-spacing: var(--tracking-label-lg);
+  text-decoration: none;
+}
+
+.backButton:hover {
+  background: var(--color-surface-container-low);
+}
+
+.backIcon {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.restockAlert {
+  margin-top: var(--space-md);
+}
+
+/* 32px entre o cartão do aviso e o título (16px do gap mais estes 16px). */
+.suggestions {
+  margin-top: var(--space-md);
+}
+
+.suggestionsHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.suggestionsTitle {
+  color: var(--color-on-surface);
+  font: var(--font-headline-sm);
+}
+
+.seeAll {
+  position: relative;
+  flex-shrink: 0;
+  color: var(--color-primary);
+  font: var(--font-label-md);
+  text-decoration: none;
+}
+
+.seeAll:hover {
+  text-decoration: underline;
+}
+
+/* Amplia a área de toque até 44px sem mudar o tamanho visual. */
+.seeAll::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--touch-target-min));
+  height: var(--touch-target-min);
+  transform: translate(-50%, -50%);
+}

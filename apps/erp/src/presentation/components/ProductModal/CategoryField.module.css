@@ -1,0 +1,76 @@
+/* Vazia, a região de status sai do fluxo para não somar um espaço do gap,
+   mas continua na árvore de acessibilidade (display: none a tiraria). */
+.status:empty {
+  position: absolute;
+}
+
+.loadError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+/* Caixa da categoria nova, logo abaixo do campo: o fundo cinza a separa dos
+   outros campos do formulário. */
+.newCategory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+}
+
+.newCategoryActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+/* Botões menores que os do rodapé, no tamanho dos botões da foto. */
+.primaryBtn,
+.secondaryBtn {
+  min-height: var(--button-height);
+  padding: 0 var(--space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font: var(--font-label-md);
+  color: var(--color-on-surface);
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+
+.primaryBtn {
+  background: var(--color-primary-container);
+}
+
+.primaryBtn:hover {
+  background: var(--color-inverse-primary);
+}
+
+.secondaryBtn {
+  border-color: var(--color-surface-container-high);
+  background: var(--color-surface-container-lowest);
+}
+
+.secondaryBtn:hover:not(:disabled) {
+  border-color: var(--color-outline);
+  background: var(--color-surface-container-low);
+}
+
+.secondaryBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── Celular: alvo de toque de 44px e botões dividindo a linha ── */
+@media (max-width: 767px) {
+  .primaryBtn,
+  .secondaryBtn {
+    flex: 1 1 auto;
+    min-height: var(--touch-target-min);
+    font: var(--font-body-lg);
+  }
+}

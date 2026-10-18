@@ -16,6 +16,7 @@ async function bootstrap() {
     .setTitle('Iconix API')
     .setDescription('Documentação da API do backend Iconix')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
   const documentFactory = () => SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, documentFactory);

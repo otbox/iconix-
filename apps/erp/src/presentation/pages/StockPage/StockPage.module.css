@@ -1,0 +1,218 @@
+/* Tela "Gestão & Movimentação de Estoque" do Figma: cabeçalho, cards,
+   filtros, tabela e a barra de atalhos, um embaixo do outro. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-height: 100%;
+}
+
+/* ── Cabeçalho ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.breadcrumbRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--font-body-md);
+}
+
+.crumbLink {
+  color: var(--color-on-surface-variant);
+}
+
+.crumbLink:hover {
+  text-decoration: underline;
+}
+
+.crumbCurrent {
+  display: flex;
+  align-items: center;
+  color: var(--color-on-surface);
+  font-weight: 500;
+}
+
+.crumbSep {
+  display: flex;
+  margin: 0 var(--space-2xs);
+  color: var(--color-on-surface-variant);
+}
+
+/* Chip "v2.4" ao lado da trilha. */
+.version {
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-high);
+  font: var(--font-label-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.title {
+  font: var(--font-headline-md);
+  font-weight: 700;
+  letter-spacing: var(--tracking-headline);
+  color: var(--color-on-surface);
+}
+
+/* O título recebe o foco quando o formulário fecha sem o botão que o abriu
+   (o produto foi excluído); o contorno ali só atrapalharia. */
+.title:focus {
+  outline: none;
+}
+
+.noWrap {
+  white-space: nowrap;
+}
+
+/* Pontinho amarelo depois do título. */
+.titleDot {
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-left: var(--space-xs);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-xs);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.statSep {
+  user-select: none;
+}
+
+/* "3 críticos" em vermelho, que aplica o filtro. */
+.criticalLink {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--color-error);
+}
+
+.criticalLink:hover {
+  text-decoration: underline;
+}
+
+/* "0 críticos" não precisa do vermelho. */
+.criticalNone {
+  color: inherit;
+}
+
+/* Numa janela estreita (tablet), os botões descem de linha em vez de sair
+   da tela. */
+.headerActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+/* "Nova Entrada / Ajuste" é um bloco amarelo alto, com o texto em três
+   linhas, como no Figma. */
+.newEntry {
+  max-width: 9rem;
+  min-height: 4.25rem;
+  padding: var(--space-xs) var(--space-md);
+  line-height: 1.375rem;
+  text-align: center;
+  white-space: normal;
+}
+
+/* ── Tabela ── */
+.tableCard {
+  /* Os textos escondidos dos botões (.visually-hidden, posição absoluta)
+     ficam presos ao quadro; sem isso, na tabela rolada de lado eles
+     alargariam a página inteira. */
+  position: relative;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+  /* Numa janela estreita que ainda mostra a tabela (tablet), as colunas
+     que não cabem rolam dentro do quadro em vez de sair da tela. */
+  overflow-x: auto;
+}
+
+.tableFooter {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--color-surface-container);
+  background: var(--color-surface-container-low);
+}
+
+.footerInfo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+/* ── Celular ── */
+/* Os botões do topo dividem a largura, com 44px de toque (o Button já
+   esconde o chip da tecla), e o "Nova Entrada / Ajuste" fica numa linha
+   própria, na largura toda. */
+@media (max-width: 767px) {
+  .title {
+    font: var(--font-headline-sm);
+    font-weight: 700;
+  }
+
+  .headerActions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .headerActions > * {
+    flex: 1 1 8rem;
+  }
+
+  .newEntry {
+    flex-basis: 100%;
+    max-width: none;
+    min-height: var(--touch-target-min);
+    padding: 0 var(--space-md);
+  }
+
+  .tableFooter {
+    flex-direction: column;
+  }
+
+  .footerInfo {
+    justify-content: center;
+  }
+}

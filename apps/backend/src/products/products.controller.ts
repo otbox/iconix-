@@ -9,11 +9,13 @@ import {
   Patch,
   Post,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiBody,
   ApiConsumes,
   ApiCreatedResponse,
@@ -23,9 +25,10 @@ import {
   ApiOperation,
   ApiPayloadTooLargeResponse,
   ApiTags,
+  ApiUnauthorizedResponse,
   ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger';
-import { PRODUCT_CATEGORIES } from '../common/constants/product-categories.constant.js';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { Product } from './entities/product.entity.js';
@@ -38,23 +41,33 @@ export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
   @Post()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
   @UseInterceptors(FileInterceptor('image', productImageMulterOptions))
   @ApiOperation({ summary: 'Cadastra um novo produto no ERP' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['name', 'category', 'sellingPrice', 'image'],
+      required: ['name', 'category', 'cashPrice', 'cardPrice', 'image'],
       properties: {
         name: { type: 'string', maxLength: 150 },
         category: {
           type: 'string',
-          enum: PRODUCT_CATEGORIES as unknown as string[],
+          description:
+            'Nome de uma categoria cadastrada (veja GET /api/v1/categories).',
         },
-        sellingPrice: {
+        cashPrice: {
           type: 'integer',
-          description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+          description:
+            'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
           example: 1990,
+        },
+        cardPrice: {
+          type: 'integer',
+          description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+          example: 2090,
         },
         costPrice: {
           type: 'integer',
@@ -90,6 +103,9 @@ export class ProductsController {
 
   @Delete(':id')
   @HttpCode(204)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
   @ApiOperation({ summary: 'Remove um produto do ERP' })
   @ApiNoContentResponse({ description: 'Produto removido com sucesso.' })
   @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
@@ -98,6 +114,9 @@ export class ProductsController {
   }
 
   @Patch(':id')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
   @UseInterceptors(FileInterceptor('image', productImageMulterOptions))
   @ApiOperation({
     summary: 'Atualiza campos de um produto existente no ERP',
@@ -115,17 +134,30 @@ export class ProductsController {
         name: { type: 'string', maxLength: 150 },
         category: {
           type: 'string',
-          enum: PRODUCT_CATEGORIES as unknown as string[],
+          description:
+            'Nome de uma categoria cadastrada (veja GET /api/v1/categories).',
         },
-        sellingPrice: {
+        cashPrice: {
           type: 'integer',
-          description: 'Preço de venda em centavos (ex: 1990 = R$19,90)',
+          description:
+            'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
           example: 1990,
+        },
+        cardPrice: {
+          type: 'integer',
+          description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+          example: 2090,
         },
         costPrice: {
           type: 'integer',
           description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
           example: 990,
+        },
+        stockQuantity: {
+          type: 'integer',
+          minimum: 0,
+          description: 'Quantidade em estoque, em unidades',
+          example: 12,
         },
         description: { type: 'string', maxLength: 2000 },
         image: { type: 'string', format: 'binary' },
