@@ -1,4 +1,3 @@
-import { User } from 'lucide-react';
 import { Link } from 'react-router';
 import { useCart } from '../../features/cart/useCart.js';
 import { useCatalogFilters } from '../../features/products/hooks/useCatalogFilters.js';
@@ -27,14 +26,6 @@ export function Header({ detailsBarTitle }: HeaderProps) {
       <div className={contentClassName}>
         <Link to={ROUTE_PATHS.home} className={styles.brand}>
           Loja ES <span className={styles.storeTag}>Variedades</span>
-        </Link>
-
-        <Link
-          to={ROUTE_PATHS.profile}
-          className={styles.profileButton}
-          aria-label="Abrir perfil"
-        >
-          <User size={16} />
         </Link>
 
         <div className={styles.search}>

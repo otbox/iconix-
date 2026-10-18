@@ -2,10 +2,8 @@ import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
-  type Ref,
   useEffect,
   useId,
-  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -17,15 +15,8 @@ export interface ActionMenuItem {
   label: string;
   /** Recebe o botão do menu, para quem abre um diálogo devolver o foco a ele. */
   onSelect?: (trigger: HTMLButtonElement) => void;
-  /** Ação que ainda não existe: aparece apagada, com a dica ao lado. */
-  disabledHint?: string;
   tone?: 'danger';
   icon?: ReactNode;
-}
-
-export interface ActionMenuHandle {
-  /** Abre o menu com o foco no primeiro item (a tecla F7, por exemplo). */
-  open: () => void;
 }
 
 interface ActionMenuProps {
@@ -38,20 +29,18 @@ interface ActionMenuProps {
   /** Nome do botão quando ele só tem ícone (o ⋮ da linha). */
   buttonLabel?: string;
   buttonTitle?: string;
-  shortcut?: string;
   /** De que lado do botão o menu se alinha. */
   align?: 'start' | 'end';
-  ref?: Ref<ActionMenuHandle>;
 }
 
 const MENU_GAP_PX = 4;
 
-// Menu de ações de um botão (o ⋮ da linha e o "Importar / Exportar"), no
-// padrão de botão de menu da WAI-ARIA, como o menu da conta no topo: setas,
-// Home e End andam pelos itens, Enter ou Espaço escolhe, Esc fecha e devolve
-// o foco ao botão, e Tab ou um clique fora fecham. O menu fica em posição
-// fixa, calculada pelo botão: a tabela rola de lado dentro do quadro, e um
-// menu dentro dela seria cortado na última linha.
+// Menu de ações de um botão (o ⋮ da linha de produto), no padrão de botão
+// de menu da WAI-ARIA, como o menu da conta no topo: setas, Home e End andam
+// pelos itens, Enter ou Espaço escolhe, Esc fecha e devolve o foco ao botão,
+// e Tab ou um clique fora fecham. O menu fica em posição fixa, calculada pelo
+// botão: a tabela rola de lado dentro do quadro, e um menu dentro dela seria
+// cortado na última linha.
 export function ActionMenu({
   menuLabel,
   items,
@@ -59,9 +48,7 @@ export function ActionMenu({
   buttonClassName,
   buttonLabel,
   buttonTitle,
-  shortcut,
   align = 'start',
-  ref,
 }: ActionMenuProps) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<CSSProperties>({});
@@ -70,8 +57,6 @@ export function ActionMenu({
   const menuRef = useRef<HTMLUListElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const menuId = useId();
-
-  useImperativeHandle(ref, () => ({ open: () => setOpen(true) }), []);
 
   function focusItem(index: number) {
     const count = items.length;
@@ -159,7 +144,7 @@ export function ActionMenu({
   // O foco volta ao botão antes da ação: um diálogo aberto por ela (Editar,
   // Excluir) guarda o botão como o lugar para onde devolver o foco ao fechar.
   function choose(item: ActionMenuItem) {
-    if (item.disabledHint || !item.onSelect) return;
+    if (!item.onSelect) return;
     closeAndReturnFocus();
     if (buttonRef.current) item.onSelect(buttonRef.current);
   }
@@ -181,7 +166,6 @@ export function ActionMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-keyshortcuts={shortcut}
         onClick={() => setOpen((prev) => !prev)}
         onKeyDown={handleButtonKeyDown}
       >
@@ -207,9 +191,6 @@ export function ActionMenu({
                 type="button"
                 role="menuitem"
                 tabIndex={-1}
-                // aria-disabled, e não disabled: o item continua na
-                // navegação pelas setas, e o leitor de tela lê o "Em breve".
-                aria-disabled={item.disabledHint ? true : undefined}
                 className={`${styles.item}${item.tone === 'danger' ? ` ${styles.danger}` : ''}`}
                 onClick={() => choose(item)}
               >
@@ -219,9 +200,6 @@ export function ActionMenu({
                   </span>
                 )}
                 <span className={styles.label}>{item.label}</span>
-                {item.disabledHint && (
-                  <span className={styles.hint}>{item.disabledHint}</span>
-                )}
               </button>
             </li>
           ))}

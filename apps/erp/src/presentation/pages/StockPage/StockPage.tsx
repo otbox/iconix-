@@ -156,8 +156,8 @@ export function StockPage() {
   }, [selection.count, selection.selectedIds, filtered, rows]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
-  function showNotice(text: string, tone: ToastMessage['tone'] = 'success') {
-    setNotice((prev) => ({ id: (prev?.id ?? 0) + 1, text, tone }));
+  function showNotice(text: string) {
+    setNotice((prev) => ({ id: (prev?.id ?? 0) + 1, text }));
   }
 
   // ── Ponto de ligação com o painel Nova Entrada & Movimentação (#134) ──
@@ -359,9 +359,6 @@ export function StockPage() {
         summary={statsReady ? stock.summary : null}
         now={now}
         onFilterCritical={filterCritical}
-        onOpenAccuracyReport={() =>
-          showNotice('Em breve: relatório de acurácia do inventário', 'info')
-        }
       />
 
       <StockFilters

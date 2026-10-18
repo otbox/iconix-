@@ -200,16 +200,6 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
       screen.getByRole('searchbox', { name: 'Buscar por SKU, EAN ou nome' }),
     ).not.toHaveFocus();
   });
-
-  it('"Ver Relatório" da acurácia avisa "Em breve"', async () => {
-    const { user } = await renderStockPage();
-
-    await user.click(
-      screen.getByRole('button', { name: 'Ver Relatório de acurácia' }),
-    );
-
-    expectNotice('Em breve: relatório de acurácia do inventário');
-  });
 });
 
 describe('movimentações', () => {

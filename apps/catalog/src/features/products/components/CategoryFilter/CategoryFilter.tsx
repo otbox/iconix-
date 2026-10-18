@@ -1,8 +1,8 @@
 import { type ReactNode, type Ref, useImperativeHandle, useRef } from 'react';
 import styles from './CategoryFilter.module.css';
 
-// Para a vitrine levar o foco até os chips (o botão de ajustes e o "Ver
-// todas as categorias" da busca sem resultado).
+// Para a vitrine levar o foco até os chips (o "Ver todas as categorias" da
+// busca sem resultado).
 export type CategoryFilterHandle = {
   // null é o chip "Todos". O próprio foco faz o navegador rolar até o chip.
   focusChip: (category: string | null) => void;

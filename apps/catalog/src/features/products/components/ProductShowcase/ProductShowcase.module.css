@@ -57,7 +57,7 @@
   }
 }
 
-/* Vitrine sem filtro ("Destaques da Semana" no Figma): título de 18px com o
+/* Vitrine sem filtro ("Todos os produtos"; "Destaques da Semana" no Figma): título de 18px com o
    ícone de fogo, contagem de 12px no meio da altura do título e 20px até a
    grade (16px do espaço da seção + 4px). */
 .highlightsHeader {
@@ -83,9 +83,9 @@
 }
 
 /* Vitrine com filtro ou busca (Figma "Eletrônicos Filtrados"): sem título
-   visível, só a linha "3 produtos encontrados em [Eletrônicos ×]" de 12px,
-   com o botão de ajustes na direita, e a grade 8px abaixo. Um termo de busca
-   longo quebra o resumo em várias linhas e o botão continua na direita. */
+   visível, só a linha "3 produtos encontrados em [Eletrônicos ×]" de 12px e
+   a grade 8px abaixo. Um termo de busca longo quebra o resumo em várias
+   linhas. O botão de ajustes (tune) do Figma não entrou: não tem ação. */
 .filteredSection {
   gap: var(--space-xs);
 }
@@ -107,30 +107,6 @@
   margin-inline: var(--space-2xs);
 }
 
-/* Botão de ajustes (ícone "tune" do Figma, desenho de 14px) do tamanho do
-   ícone, para a linha continuar com os 18px do selo; a área de toque é
-   ampliada até 44px sem mudar o tamanho visual. */
-.filtersButton {
-  position: relative;
-  display: flex;
-  flex-shrink: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-secondary);
-  cursor: pointer;
-}
-
-.filtersButton::after {
-  content: '';
-  position: absolute;
-  inset: calc((100% - var(--touch-target-min)) / 2);
-}
-
-.filtersButton:hover {
-  color: var(--color-on-surface);
-}
-
 /* Painel dos estados vazio e de erro, colado no header no celular, como no
    Figma: logo abaixo dos chips (cancela o espaço da vitrine) ou, quando não
    há chips (erro e catálogo vazio), logo abaixo da busca (cancela o espaço
@@ -145,9 +121,9 @@
   }
 }
 
-/* "Mais buscados na semana" 24px abaixo do painel no celular (12px do
-   espaço da vitrine + 12px). */
-.mostSearched {
+/* "Confira também" 24px abaixo do painel no celular (12px do espaço da
+   vitrine + 12px). */
+.seeAlso {
   margin-top: var(--space-sm);
 }
 

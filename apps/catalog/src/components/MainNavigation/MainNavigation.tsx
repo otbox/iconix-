@@ -1,4 +1,4 @@
-import { House, LayoutGrid, ShoppingBag, User } from 'lucide-react';
+import { House, LayoutGrid, ShoppingBag } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { ROUTE_PATHS } from '../../routePaths.js';
 import styles from './MainNavigation.module.css';
@@ -14,7 +14,6 @@ const NAVIGATION_ITEMS = [
     icon: ShoppingBag,
     showsCartCount: true,
   },
-  { label: 'Perfil', to: ROUTE_PATHS.profile, icon: User },
 ];
 
 // Acima disso o selo mostra "9+", para caber sobre o ícone.
