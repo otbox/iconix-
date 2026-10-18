@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router';
-import { useWorkSession } from '../../../application/session/useWorkSession.js';
+import { useAuth } from '../../../application/session/authContext.js';
 import { Navbar } from '../../components/Navbar/Navbar.js';
 import { Sidebar } from '../../components/Sidebar/Sidebar.js';
 import styles from './AppLayout.module.css';
@@ -12,7 +12,7 @@ export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasMenuOpen = useRef(false);
-  const { session, currentStore, selectStore } = useWorkSession();
+  const { user, logout } = useAuth();
 
   const openMenu = useCallback(() => setMenuOpen(true), []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -47,9 +47,8 @@ export function AppLayout() {
           menuOpen={menuOpen}
           onMenuClick={openMenu}
           menuButtonRef={menuButtonRef}
-          session={session}
-          currentStore={currentStore}
-          onSelectStore={selectStore}
+          user={user}
+          onLogout={logout}
         />
         <main className={styles.main}>
           <Outlet />

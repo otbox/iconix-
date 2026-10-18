@@ -1,16 +1,13 @@
 import { type Ref, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
-import type {
-  Store,
-  WorkSession,
-} from '../../../domain/session/session.types.js';
+import type { User } from '../../../domain/session/session.types.js';
 import { ROUTE_PATHS } from '../../../routePaths.js';
 import { useShortcuts } from '../../hooks/useShortcuts.js';
+import { ActionMenu } from '../ActionMenu/ActionMenu.js';
 import { Kbd } from '../Kbd/Kbd.js';
 import { SIDEBAR_ID } from '../Sidebar/Sidebar.js';
 import styles from './Navbar.module.css';
 import { focusPageSearch, focusPageSearchWhenReady } from './pageSearch.js';
-import { StoreMenu } from './StoreMenu.js';
 
 function IconMenu() {
   return (
@@ -49,25 +46,40 @@ function IconUser() {
   );
 }
 
+function IconLogout() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+  );
+}
+
 type NavbarProps = {
   menuOpen: boolean;
   onMenuClick: () => void;
   /** O AppLayout devolve o foco a este botão quando a gaveta fecha. */
   menuButtonRef: Ref<HTMLButtonElement>;
-  // null enquanto a sessão carrega ou se o backend falhar: loja e usuário
-  // só aparecem com ela.
-  session: WorkSession | null;
-  currentStore: Store | null;
-  onSelectStore: (id: string) => void;
+  user: User | null;
+  onLogout: () => Promise<void>;
 };
 
 export function Navbar({
   menuOpen,
   onMenuClick,
   menuButtonRef,
-  session,
-  currentStore,
-  onSelectStore,
+  user,
+  onLogout,
 }: NavbarProps) {
   const navigate = useNavigate();
   const cancelPendingFocus = useRef<(() => void) | null>(null);
@@ -100,16 +112,6 @@ export function Navbar({
         <IconMenu />
       </button>
 
-      <div className={styles.left}>
-        {session && currentStore && (
-          <StoreMenu
-            stores={session.stores}
-            current={currentStore}
-            onSelect={onSelectStore}
-          />
-        )}
-      </div>
-
       <div className={styles.shortcuts}>
         <button
           type="button"
@@ -123,17 +125,33 @@ export function Navbar({
         </button>
       </div>
 
-      <div className={styles.user}>
-        {session && (
-          <div className={styles.userInfo}>
-            <span className={styles.userName}>{session.user.name}</span>
-            <span className={styles.userRole}>{session.user.role}</span>
-          </div>
-        )}
-        <span className={styles.avatar} aria-hidden="true">
-          <IconUser />
-        </span>
-      </div>
+      {/* Nome, perfil e avatar abrem o menu da conta. Ao sair, o RequireAuth
+          leva ao login. */}
+      {user && (
+        <div className={styles.user}>
+          <ActionMenu
+            menuLabel="Conta"
+            align="end"
+            buttonClassName={styles.userButton}
+            items={[
+              {
+                id: 'logout',
+                label: 'Sair',
+                icon: <IconLogout />,
+                onSelect: () => void onLogout(),
+              },
+            ]}
+          >
+            <span className={styles.userInfo}>
+              <span className={styles.userName}>{user.name}</span>
+              <span className={styles.userRole}>{user.role}</span>
+            </span>
+            <span className={styles.avatar} aria-hidden="true">
+              <IconUser />
+            </span>
+          </ActionMenu>
+        </div>
+      )}
     </header>
   );
 }

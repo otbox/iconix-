@@ -2,7 +2,7 @@
   display: inline-flex;
 }
 
-/* Mesma cara do menu de lojas do topo; o Figma não desenha estes menus. */
+/* O Figma não desenha estes menus; o da conta, no topo, usa o mesmo. */
 .menu {
   position: fixed;
   z-index: 30;
