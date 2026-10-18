@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogProduct } from '../types.js';
 import { getProductExtras } from './productExtras.js';
-import { getMostSearchedProducts } from './productRankings.js';
 
 function createProduct(overrides: Partial<CatalogProduct>): CatalogProduct {
   return {
@@ -116,21 +115,5 @@ describe('getProductExtras', () => {
       stockStatus: 'low_stock',
       stockQuantity: 2,
     });
-  });
-});
-
-describe('getMostSearchedProducts', () => {
-  const products = [
-    createProduct({ id: '1', name: 'Relógio Simples' }),
-    createProduct({ id: '2', name: 'Caixinha de Som BT' }),
-    createProduct({ id: '3', name: 'Casaco de Lã' }),
-  ];
-
-  it('returns the first products of the list for now', () => {
-    expect(getMostSearchedProducts(products, 2)).toEqual(products.slice(0, 2));
-  });
-
-  it('returns every product when the list is shorter than asked', () => {
-    expect(getMostSearchedProducts(products.slice(0, 1), 2)).toHaveLength(1);
   });
 });

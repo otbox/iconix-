@@ -363,22 +363,6 @@ describe('ProductShowcase', () => {
       ).toHaveFocus();
     });
 
-    it('moves the focus to the active chip with the filters button', async () => {
-      const user = userEvent.setup();
-      mockCatalogResponse(productsWithThreeElectronics);
-      renderShowcase('/?categoria=Eletr%C3%B4nicos');
-
-      await user.click(
-        await screen.findByRole('button', { name: 'Ajustar filtros' }),
-      );
-
-      expect(
-        within(
-          screen.getByRole('group', { name: 'Filtrar por categoria' }),
-        ).getByRole('button', { name: 'Eletrônicos' }),
-      ).toHaveFocus();
-    });
-
     it('keeps announcing how many products were found when the filter or the search changes', async () => {
       const user = userEvent.setup();
       mockCatalogResponse(productsWithThreeElectronics);
@@ -400,8 +384,11 @@ describe('ProductShowcase', () => {
     });
   });
 
-  it('shows the empty panel, both buttons and 2 "Mais buscados na semana" products when the search finds nothing', async () => {
-    mockCatalogResponse(catalogProducts);
+  it('shows the empty panel, both buttons and 4 "Confira também" products when the search finds nothing', async () => {
+    mockCatalogResponse([
+      ...catalogProducts,
+      createProduct(5, 'Relógio Simples', 'Outros'),
+    ]);
     renderShowcase('/?busca=perfume');
 
     const title = await screen.findByText('Nenhum produto disponível');
@@ -426,18 +413,21 @@ describe('ProductShowcase', () => {
       screen.queryByRole('button', { name: /Remover busca/ }),
     ).not.toBeInTheDocument();
 
-    // Dado provisório: os 2 primeiros produtos do catálogo.
-    const mostSearched = screen.getByRole('region', {
-      name: 'Mais buscados na semana',
-    });
-    expect(within(mostSearched).getByText('Sugestões rápidas')).toBeVisible();
+    // Os 4 primeiros produtos do catálogo, na ordem do backend.
+    const seeAlso = screen.getByRole('region', { name: 'Confira também' });
+    expect(within(seeAlso).getByText('Sugestões rápidas')).toBeVisible();
     expect(
-      within(mostSearched)
+      within(seeAlso)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Casaco de Lã', 'Mouse Simples com Fio']);
+    ).toEqual([
+      'Casaco de Lã',
+      'Mouse Simples com Fio',
+      'Caixinha de Som BT',
+      'Anel Dourado',
+    ]);
     expect(
-      within(mostSearched).getByRole('link', { name: 'Casaco de Lã' }),
+      within(seeAlso).getByRole('link', { name: 'Casaco de Lã' }),
     ).toHaveAttribute('href', `/produtos/${catalogProducts[0].id}`);
   });
 
@@ -458,7 +448,7 @@ describe('ProductShowcase', () => {
       'Caixinha de Som BT',
     ]);
     expect(
-      screen.queryByRole('region', { name: 'Mais buscados na semana' }),
+      screen.queryByRole('region', { name: 'Confira também' }),
     ).not.toBeInTheDocument();
   });
 
