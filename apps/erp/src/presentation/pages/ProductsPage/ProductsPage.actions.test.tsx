@@ -8,8 +8,13 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
 import { ProductsPage } from './ProductsPage.js';
 import { mockProductsBackend } from './productsTestBackend.js';
+
+vi.mock('../../../infrastructure/browser/downloadCsv.js', () => ({
+  downloadCsv: vi.fn(),
+}));
 
 // O leitor manda os dígitos quase juntos (menos de 50ms entre eles). Disparar as
 // teclas de uma vez imita isso sem depender do tempo da máquina, que com
@@ -23,6 +28,7 @@ function scanBarcode(code: string) {
 
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(downloadCsv).mockReset();
 });
 
 function getRow(name: string) {
@@ -159,20 +165,16 @@ describe('Produtos & Preços — teclas', () => {
     expect(screen.getByRole('button', { name: /Novo Produto/ })).toHaveFocus();
   });
 
-  it('F7 abre o menu Importar / Exportar', async () => {
+  it('F7 exporta a planilha', async () => {
     mockProductsBackend();
     const user = await renderPage();
 
     await user.keyboard('{F7}');
 
+    expect(downloadCsv).toHaveBeenCalledTimes(1);
     expect(
-      screen.getByRole('menuitem', { name: 'Exportar planilha (CSV)' }),
-    ).toHaveFocus();
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Importar \/ Exportar/ }),
-    ).toHaveFocus();
+      screen.getByRole('button', { name: /Exportar planilha/ }),
+    ).toHaveAttribute('aria-keyshortcuts', 'F7');
   });
 
   it('Espaço marca a linha em foco', async () => {

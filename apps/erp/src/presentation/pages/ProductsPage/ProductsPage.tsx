@@ -4,10 +4,6 @@ import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
-import type {
-  ActionMenuHandle,
-  ActionMenuItem,
-} from '../../components/ActionMenu/ActionMenu.js';
 import { BulkPriceDialog } from '../../components/BulkPriceDialog/BulkPriceDialog.js';
 import type { BulkPriceProduct } from '../../components/BulkPriceDialog/bulkPriceForm.js';
 import { CategoriesDialog } from '../../components/CategoriesDialog/CategoriesDialog.js';
@@ -127,7 +123,6 @@ export function ProductsPage() {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const newProductRef = useRef<HTMLButtonElement>(null);
-  const importExportRef = useRef<ActionMenuHandle>(null);
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>());
   // A linha que o leitor de código de barras achou, para receber o foco
   // assim que aparecer na tabela.
@@ -350,17 +345,6 @@ export function ProductsPage() {
     notify(`Preços atualizados: ${countProducts(savedCount)}`);
   }
 
-  const importExportItems: ActionMenuItem[] = [
-    {
-      id: 'export',
-      label: 'Exportar planilha (CSV)',
-      onSelect: exportSpreadsheet,
-    },
-    // PROVISÓRIO até o backend importar a planilha
-    // (POST /api/v1/products/import): hoje o cadastro exige foto, uma a uma.
-    { id: 'import', label: 'Importar planilha', disabledHint: 'Em breve' },
-  ];
-
   const shortcuts: ShortcutAction[] = [
     { key: 'F2', ariaKey: 'F2', label: 'Busca', onClick: focusPageSearch },
     { key: 'F6', ariaKey: 'F6', label: 'Novo Item', onClick: openNewProduct },
@@ -368,7 +352,7 @@ export function ProductsPage() {
       key: 'F7',
       ariaKey: 'F7',
       label: 'Planilha',
-      onClick: () => importExportRef.current?.open(),
+      onClick: exportSpreadsheet,
     },
     {
       key: 'F8',
@@ -390,7 +374,7 @@ export function ProductsPage() {
   // dela, ele continua rolando a tela.
   useShortcuts({
     F6: openNewProduct,
-    F7: () => importExportRef.current?.open(),
+    F7: exportSpreadsheet,
     F8: printSelectedLabels,
     ...(focusedRowId ? { Space: () => toggleRow(focusedRowId) } : {}),
   });
@@ -407,8 +391,7 @@ export function ProductsPage() {
         lowStockCount={lowStockItems.length}
         onBulkPrice={openBulkPrice}
         bulkPriceDisabled={filtered.length === 0}
-        importExportRef={importExportRef}
-        importExportItems={importExportItems}
+        onExport={exportSpreadsheet}
         onNewCategory={() => setShowCategories(true)}
         newProductRef={newProductRef}
         onNewProduct={openNewProduct}

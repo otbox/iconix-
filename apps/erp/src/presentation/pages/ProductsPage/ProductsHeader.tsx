@@ -1,9 +1,4 @@
 import type { Ref, RefObject } from 'react';
-import {
-  ActionMenu,
-  type ActionMenuHandle,
-  type ActionMenuItem,
-} from '../../components/ActionMenu/ActionMenu.js';
 import { Button } from '../../components/Button/Button.js';
 import { getButtonClassName } from '../../components/Button/buttonClassName.js';
 import styles from './ProductsHeader.module.css';
@@ -71,8 +66,7 @@ interface ProductsHeaderProps {
   lowStockCount: number;
   onBulkPrice: () => void;
   bulkPriceDisabled: boolean;
-  importExportRef: Ref<ActionMenuHandle>;
-  importExportItems: ActionMenuItem[];
+  onExport: () => void;
   onNewCategory: () => void;
   newProductRef: RefObject<HTMLButtonElement | null>;
   onNewProduct: () => void;
@@ -87,8 +81,7 @@ export function ProductsHeader({
   lowStockCount,
   onBulkPrice,
   bulkPriceDisabled,
-  importExportRef,
-  importExportItems,
+  onExport,
   onNewCategory,
   newProductRef,
   onNewProduct,
@@ -133,12 +126,11 @@ export function ProductsHeader({
         >
           Reajuste em Lote
         </Button>
-        <ActionMenu
-          ref={importExportRef}
-          menuLabel="Importar / Exportar"
-          buttonClassName={getButtonClassName('outline')}
-          shortcut="F7"
-          items={importExportItems}
+        <button
+          type="button"
+          className={getButtonClassName('outline')}
+          aria-keyshortcuts="F7"
+          onClick={onExport}
         >
           <span className={styles.icon} aria-hidden="true">
             <IconSwap />
@@ -149,9 +141,9 @@ export function ProductsHeader({
             <span className={styles.shortcutHint} aria-hidden="true">
               [F7]{' '}
             </span>
-            Importar / Exportar
+            Exportar planilha
           </span>
-        </ActionMenu>
+        </button>
         <Button variant="outline" icon={<IconPlus />} onClick={onNewCategory}>
           Nova Categoria
         </Button>

@@ -5,7 +5,6 @@ import styles from './Sidebar.module.css';
 import {
   IconArchive,
   IconClose,
-  IconSliders,
   IconStorefront,
   IconWarehouse,
 } from './SidebarIcons.js';
@@ -15,7 +14,7 @@ export const SIDEBAR_ID = 'app-sidebar';
 
 // Só as telas de gestão da loja. O menu do Figma veio da moldura do caixa
 // (Caixa PDV, Histórico de Vendas, Fechamento de Caixa); o caixa é o app PDV.
-// Configurações abre, por enquanto, a página "Em construção".
+// Configurações volta ao menu quando tiver tela.
 const NAV_ITEMS: { to: string; label: string; icon: ReactNode }[] = [
   {
     to: ROUTE_PATHS.products,
@@ -23,7 +22,6 @@ const NAV_ITEMS: { to: string; label: string; icon: ReactNode }[] = [
     icon: <IconArchive />,
   },
   { to: ROUTE_PATHS.stock, label: 'Gestão & Estoque', icon: <IconWarehouse /> },
-  { to: ROUTE_PATHS.settings, label: 'Configurações', icon: <IconSliders /> },
 ];
 
 type SidebarProps = {

@@ -30,6 +30,10 @@ function mockBackend({ loggedIn = true } = {}) {
   });
 }
 
+// Página da moldura que não carrega nada nem tem busca: a de endereço
+// inexistente.
+const PAGE_WITHOUT_SEARCH = '/pagina-que-nao-existe';
+
 // As rotas de verdade do ERP, com a sessão, a moldura e as páginas.
 function startApp(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -60,29 +64,27 @@ beforeEach(() => {
 
 describe('menu lateral', () => {
   it('mostra só as telas de gestão, com a página atual marcada', async () => {
-    await renderApp(ROUTE_PATHS.settings);
+    await renderApp(ROUTE_PATHS.products);
 
     const links = within(getMenu()).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
       'Produtos & Preços',
       'Gestão & Estoque',
-      'Configurações',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/produtos',
       '/estoque',
-      '/configuracoes',
     ]);
     expect(
-      within(getMenu()).getByRole('link', { name: 'Configurações' }),
+      within(getMenu()).getByRole('link', { name: 'Produtos & Preços' }),
     ).toHaveAttribute('aria-current', 'page');
     expect(
-      within(getMenu()).getByRole('link', { name: 'Produtos & Preços' }),
+      within(getMenu()).getByRole('link', { name: 'Gestão & Estoque' }),
     ).not.toHaveAttribute('aria-current');
   });
 
   it('mostra a marca de gestão, sem o terminal e os atalhos do caixa', async () => {
-    await renderApp(ROUTE_PATHS.settings);
+    await renderApp(PAGE_WITHOUT_SEARCH);
     const menu = getMenu();
 
     expect(within(menu).getByText('Loja ES')).toBeInTheDocument();
@@ -96,30 +98,24 @@ describe('menu lateral', () => {
   });
 
   it('na gaveta do celular mostra os itens e segura os atalhos da página', async () => {
-    const { router, user } = await renderApp(ROUTE_PATHS.settings);
+    const { router, user } = await renderApp(PAGE_WITHOUT_SEARCH);
 
     await user.click(screen.getByRole('button', { name: 'Abrir menu' }));
-    expect(within(getMenu()).getAllByRole('link')).toHaveLength(3);
+    expect(within(getMenu()).getAllByRole('link')).toHaveLength(2);
 
     await user.keyboard('{F2}');
-    expect(router.state.location.pathname).toBe(ROUTE_PATHS.settings);
+    expect(router.state.location.pathname).toBe(PAGE_WITHOUT_SEARCH);
   });
 });
 
-describe('páginas em construção e links antigos', () => {
-  it('Configurações mostra "Em construção", e não uma página em branco', async () => {
-    const { user } = await renderApp(ROUTE_PATHS.products);
+describe('página inicial e links antigos', () => {
+  it('a página inicial abre Produtos & Preços', async () => {
+    const { router } = startApp(ROUTE_PATHS.home);
 
-    await user.click(
-      within(getMenu()).getByRole('link', { name: 'Configurações' }),
-    );
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Configurações' }),
+      await screen.findByRole('textbox', { name: 'Buscar produtos' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Em construção')).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Depende de' }),
-    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(ROUTE_PATHS.products);
   });
 
   it.each(REMOVED_CASHIER_PATHS)(
@@ -139,7 +135,7 @@ describe('páginas em construção e links antigos', () => {
 
 describe('topo', () => {
   it('mostra o "F2 Catálogo" e o usuário do ERP, sem menu de lojas nem nada do caixa', async () => {
-    await renderApp(ROUTE_PATHS.settings);
+    await renderApp(PAGE_WITHOUT_SEARCH);
     const topBar = getTopBar();
 
     expect(
@@ -159,7 +155,7 @@ describe('topo', () => {
   });
 
   it('F2 numa página sem busca abre Produtos & Preços com o foco na busca', async () => {
-    const { router, user } = await renderApp(ROUTE_PATHS.settings);
+    const { router, user } = await renderApp(PAGE_WITHOUT_SEARCH);
 
     await user.keyboard('{F2}');
 
@@ -187,7 +183,7 @@ describe('topo', () => {
 describe('login e sessão', () => {
   it('sem sessão, a página pedida abre o login e volta para ela depois de entrar', async () => {
     mockBackend({ loggedIn: false });
-    const { router, user } = startApp(ROUTE_PATHS.settings);
+    const { router, user } = startApp(PAGE_WITHOUT_SEARCH);
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Entrar' }),
@@ -202,15 +198,15 @@ describe('login e sessão', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Configurações' }),
+      await screen.findByRole('heading', { name: 'Página não encontrada' }),
     ).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(ROUTE_PATHS.settings);
+    expect(router.state.location.pathname).toBe(PAGE_WITHOUT_SEARCH);
     expect(within(getTopBar()).getByText('Sergio')).toBeInTheDocument();
   });
 
   it('o menu da conta tem "Sair", que encerra a sessão e mostra o login', async () => {
     const fetchSpy = mockBackend();
-    const { router, user } = await renderApp(ROUTE_PATHS.settings);
+    const { router, user } = await renderApp(PAGE_WITHOUT_SEARCH);
 
     await user.click(
       within(getTopBar()).getByRole('button', { name: /Sergio/ }),
@@ -229,7 +225,7 @@ describe('login e sessão', () => {
   });
 
   it('o menu da conta abre e fecha só com o teclado', async () => {
-    const { user } = await renderApp(ROUTE_PATHS.settings);
+    const { user } = await renderApp(PAGE_WITHOUT_SEARCH);
     const accountButton = within(getTopBar()).getByRole('button', {
       name: /Sergio/,
     });
@@ -252,7 +248,7 @@ describe('login e sessão', () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(
       new TypeError('Failed to fetch'),
     );
-    startApp(ROUTE_PATHS.settings);
+    startApp(PAGE_WITHOUT_SEARCH);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não foi possível conectar ao servidor',

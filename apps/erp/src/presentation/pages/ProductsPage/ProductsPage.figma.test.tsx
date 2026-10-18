@@ -229,8 +229,8 @@ describe('Produtos & Preços — filtros e busca', () => {
   });
 });
 
-describe('Produtos & Preços — Importar / Exportar', () => {
-  it('exporta a planilha das linhas filtradas; importar fica para depois', async () => {
+describe('Produtos & Preços — Exportar planilha', () => {
+  it('exporta a planilha das linhas filtradas', async () => {
     mockProductsBackend();
     const user = await renderPage();
     await user.selectOptions(
@@ -238,18 +238,7 @@ describe('Produtos & Preços — Importar / Exportar', () => {
       'Eletrônicos',
     );
 
-    await user.click(
-      screen.getByRole('button', { name: /Importar \/ Exportar/ }),
-    );
-    expect(
-      screen.getByRole('menuitem', { name: /Importar planilha/ }),
-    ).toHaveAttribute('aria-disabled', 'true');
-    expect(
-      screen.getByRole('menuitem', { name: /Importar planilha/ }),
-    ).toHaveTextContent('Em breve');
-    await user.click(
-      screen.getByRole('menuitem', { name: 'Exportar planilha (CSV)' }),
-    );
+    await user.click(screen.getByRole('button', { name: /Exportar planilha/ }));
 
     expect(downloadCsv).toHaveBeenCalledTimes(1);
     const [fileName, rows] = vi.mocked(downloadCsv).mock.calls[0];

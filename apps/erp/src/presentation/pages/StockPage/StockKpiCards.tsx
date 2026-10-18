@@ -21,7 +21,6 @@ type StockKpiCardsProps = {
   summary: StockSummary | null;
   now: Date;
   onFilterCritical: () => void;
-  onOpenAccuracyReport: () => void;
 };
 
 const RING_RADIUS = 15;
@@ -65,7 +64,6 @@ export function StockKpiCards({
   summary,
   now,
   onFilterCritical,
-  onOpenAccuracyReport,
 }: StockKpiCardsProps) {
   const invoices = summary?.todayEntries.invoiceNumbers ?? [];
   return (
@@ -176,13 +174,6 @@ export function StockKpiCards({
               ? `Último balanço físico ${formatDaysAgo(summary.lastInventoryAt, now)}`
               : 'Nenhum balanço físico registrado'}
           </span>
-          <button
-            type="button"
-            className={styles.link}
-            onClick={onOpenAccuracyReport}
-          >
-            Ver Relatório <span className="visually-hidden">de acurácia</span>
-          </button>
         </div>
       </section>
     </div>
