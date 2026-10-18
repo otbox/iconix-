@@ -31,7 +31,8 @@ O módulo `src/auth` cuida do login do ERP:
 
 - **Access token:** JWT de 15 minutos, enviado em `Authorization: Bearer`.
 - **Refresh token:** valor aleatório de 7 dias, num cookie httpOnly (`iconix_refresh`, `SameSite=Strict`, `Path=/api/v1/auth`). O banco guarda só o sha256 dele, na tabela `refresh_tokens`.
-- **Rotação:** cada `POST /api/v1/auth/refresh` revoga o token usado e emite outro. Se um token já revogado voltar, todas as sessões do usuário são revogadas.
+- **Rotação:** cada `POST /api/v1/auth/refresh` revoga o token usado, grava qual token o substituiu (`replacedByTokenId`) e emite outro.
+- **Tolerância de reuso (10 s):** duas abas renovando juntas chegam com o mesmo cookie. Um token trocado há até 10 segundos ainda rende uma sessão, desde que o substituto continue valendo (`REFRESH_TOKEN_REUSE_INTERVAL_MS`). Fora disso, ou com um token encerrado no logout, o reuso conta como cookie copiado, e todas as sessões do usuário são revogadas.
 - **Senhas:** guardadas com `scrypt` (`node:crypto`), na tabela `users`.
 
 | Rota | Proteção |

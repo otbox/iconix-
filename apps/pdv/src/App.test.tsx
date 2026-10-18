@@ -50,7 +50,7 @@ const BACKEND_MOUSE_PAD = {
   id: '8d0c3f5e-6a1b-4c2d-9e3f-0a1b2c3d4e60',
   name: 'Mouse Pad Ergonômico',
   category: 'Acessórios',
-  sellingPrice: 2490,
+  cashPrice: 2490,
   imageUrl: 'https://cdn.exemplo/mouse-pad.png',
   stockQuantity: 5,
 };

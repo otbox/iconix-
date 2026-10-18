@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import {
   Injectable,
   Logger,
@@ -12,6 +12,7 @@ import { IsNull, Repository } from 'typeorm';
 import {
   ADMIN_ROLE,
   REFRESH_TOKEN_BYTES,
+  REFRESH_TOKEN_REUSE_INTERVAL_MS,
   REFRESH_TOKEN_TTL_MS,
 } from './auth.constants.js';
 import type { AccessTokenPayload, IssuedSession } from './auth.types.js';
@@ -78,7 +79,8 @@ export class AuthService implements OnModuleInit {
     return this.issueSession(user);
   }
 
-  // Troca o refresh token por um novo (rotação). Cada token vale uma vez só.
+  // Troca o refresh token por um novo (rotação). Cada token vale uma vez,
+  // com a tolerância de REFRESH_TOKEN_REUSE_INTERVAL_MS para várias abas.
   async refresh(rawToken: string | undefined): Promise<IssuedSession> {
     if (!rawToken) throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
 
@@ -88,28 +90,37 @@ export class AuthService implements OnModuleInit {
     });
     if (!stored) throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
 
-    if (stored.revokedAt) {
-      // Um token já trocado voltou: alguém pode ter copiado o cookie. Todas
-      // as sessões do usuário caem, e ele entra de novo com a senha.
-      await this.revokeAllSessions(stored.userId);
-      throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
+    let revoked: RefreshToken | null = stored;
+    if (!stored.revokedAt) {
+      if (stored.expiresAt.getTime() <= Date.now()) {
+        throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
+      }
+
+      // O UPDATE condicional garante que só um pedido troca este token, e
+      // grava junto qual token o substitui.
+      const replacementId = randomUUID();
+      const result = await this.refreshTokensRepository.update(
+        { id: stored.id, revokedAt: IsNull() },
+        { revokedAt: new Date(), replacedByTokenId: replacementId },
+      );
+      if (result.affected) return this.issueSession(stored.user, replacementId);
+
+      // Outro pedido revogou o token entre a leitura e o UPDATE.
+      revoked = await this.refreshTokensRepository.findOneBy({
+        id: stored.id,
+      });
+      if (!revoked) throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
     }
 
-    if (stored.expiresAt.getTime() <= Date.now()) {
-      throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
+    if (await this.isToleratedReuse(revoked)) {
+      return this.issueSession(stored.user);
     }
 
-    // O UPDATE condicional garante que só um pedido troca este token, mesmo
-    // com dois chegando ao mesmo tempo.
-    const result = await this.refreshTokensRepository.update(
-      { id: stored.id, revokedAt: IsNull() },
-      { revokedAt: new Date() },
-    );
-    if (!result.affected) {
-      throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
-    }
-
-    return this.issueSession(stored.user);
+    // Um token já trocado voltou fora da janela, ou depois do logout: alguém
+    // pode ter copiado o cookie. Todas as sessões do usuário caem, e ele
+    // entra de novo com a senha.
+    await this.revokeAllSessions(stored.userId);
+    throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
   }
 
   async logout(rawToken: string | undefined): Promise<void> {
@@ -121,6 +132,23 @@ export class AuthService implements OnModuleInit {
     );
   }
 
+  // Reuso tolerado: o token foi trocado (não encerrado) há poucos segundos e
+  // o que o substituiu continua valendo. Logout ou queda de todas as sessões
+  // revogam o substituto, e aí a tolerância acaba.
+  private async isToleratedReuse(token: RefreshToken): Promise<boolean> {
+    if (!token.revokedAt || !token.replacedByTokenId) return false;
+
+    const elapsed = Date.now() - token.revokedAt.getTime();
+    if (elapsed > REFRESH_TOKEN_REUSE_INTERVAL_MS) return false;
+
+    const replacement = await this.refreshTokensRepository.findOneBy({
+      id: token.replacedByTokenId,
+    });
+    // Sem a linha: o pedido que trocou o token ainda está gravando o
+    // substituto (tokens só somem junto com o usuário).
+    return !replacement || replacement.revokedAt === null;
+  }
+
   private async revokeAllSessions(userId: string): Promise<void> {
     await this.refreshTokensRepository.update(
       { userId, revokedAt: IsNull() },
@@ -128,7 +156,10 @@ export class AuthService implements OnModuleInit {
     );
   }
 
-  private async issueSession(user: User): Promise<IssuedSession> {
+  private async issueSession(
+    user: User,
+    refreshTokenId: string = randomUUID(),
+  ): Promise<IssuedSession> {
     const payload: AccessTokenPayload = {
       sub: user.id,
       name: user.name,
@@ -139,6 +170,7 @@ export class AuthService implements OnModuleInit {
     const refreshToken = randomBytes(REFRESH_TOKEN_BYTES).toString('base64url');
     await this.refreshTokensRepository.save(
       this.refreshTokensRepository.create({
+        id: refreshTokenId,
         userId: user.id,
         tokenHash: hashToken(refreshToken),
         expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),

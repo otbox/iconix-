@@ -111,6 +111,7 @@ describe('CategoriesController (e2e)', () => {
 
     await request(app.getHttpServer())
       .delete(`/api/v1/categories/${created.id}`)
+      .set('Authorization', authorization)
       .expect(204);
 
     await expect(
@@ -137,6 +138,7 @@ describe('CategoriesController (e2e)', () => {
 
     const response = await request(app.getHttpServer())
       .delete(`/api/v1/categories/${created.id}`)
+      .set('Authorization', authorization)
       .expect(409);
 
     expect(response.body.message).toContain('1 produto usa essa categoria');
@@ -148,12 +150,14 @@ describe('CategoriesController (e2e)', () => {
   it('responde 404 para categoria inexistente', async () => {
     await request(app.getHttpServer())
       .delete('/api/v1/categories/00000000-0000-4000-8000-000000000000')
+      .set('Authorization', authorization)
       .expect(404);
   });
 
   it('rejeita id que não é UUID (400)', async () => {
     await request(app.getHttpServer())
       .delete('/api/v1/categories/nao-e-uuid')
+      .set('Authorization', authorization)
       .expect(400);
   });
 });

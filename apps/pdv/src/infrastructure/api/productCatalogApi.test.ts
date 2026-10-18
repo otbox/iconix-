@@ -64,7 +64,7 @@ describe('listProducts', () => {
       'fetch',
       vi.fn(async () =>
         jsonResponse([
-          { id: 'p1', name: 'Garrafa', category: 'Casa', sellingPrice: 100 },
+          { id: 'p1', name: 'Garrafa', category: 'Casa', cashPrice: 100 },
         ]),
       ),
     );
