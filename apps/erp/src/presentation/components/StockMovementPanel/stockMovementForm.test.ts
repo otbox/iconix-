@@ -15,19 +15,11 @@ import {
 
 function makePanelProduct(
   name: string,
-  sku: string,
+  code: string,
   barcode: string | null,
 ): PanelProduct {
   return {
-    product: { id: sku, name } as Product,
-    extras: {
-      brand: null,
-      variant: null,
-      sku,
-      barcode,
-      originalPrice: null,
-      isBestSeller: false,
-    },
+    product: { id: code, name, code, barcode } as Product,
     stock: undefined,
   };
 }
@@ -58,7 +50,7 @@ const PILHA_STOCK: StockItem = {
 };
 
 describe('busca do produto pelo código', () => {
-  it('acha pelo EAN, pelo SKU com ou sem "#" e pelo nome sem acento', () => {
+  it('acha pelo EAN, pelo código com ou sem "#" e pelo nome sem acento', () => {
     expect(findProductByExactCode(products, '7891033481023')).toBe(pilha);
     expect(findProductByExactCode(products, '#el-012')).toBe(pilha);
     expect(findProductByExactCode(products, 'AL-402')).toBe(cafe);
@@ -72,7 +64,7 @@ describe('busca do produto pelo código', () => {
     expect(findProductsByCode(products, '   ')).toEqual([]);
   });
 
-  it('mostra o EAN e o nome no campo, ou o SKU sem EAN', () => {
+  it('mostra o EAN e o nome no campo, ou o código sem EAN', () => {
     expect(getProductCodeLabel(pilha)).toBe(
       '7891033481023 - Pilha AA Alcalina 4un',
     );
@@ -125,7 +117,8 @@ describe('validateMovementForm', () => {
         quantityText: '0',
       }),
     ).toEqual({
-      product: 'Escolha o produto pelo código de barras, SKU ou nome.',
+      product:
+        'Escolha o produto pelo código de barras, código interno ou nome.',
       invoiceNumber: 'Informe o número da NF-e.',
       supplier: 'Escolha o fornecedor.',
       quantity: 'Informe uma quantidade inteira maior que zero.',

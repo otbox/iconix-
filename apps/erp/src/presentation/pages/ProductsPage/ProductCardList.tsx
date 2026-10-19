@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Product } from '../../../domain/product/product.types.js';
-import { formatSku } from '../../../domain/product/productCodes.js';
+import { formatCode } from '../../../domain/product/productCodes.js';
 import styles from './ProductCardList.module.css';
 import type { ProductListItem } from './productListItem.js';
 import { ProductStockPill } from './ProductStockPill.js';
@@ -100,7 +100,7 @@ interface ProductCardProps {
 
 // Os botões levam o nome do produto no nome acessível: numa lista de
 // cartões, "Excluir" sozinho não diz qual produto sai. Da tabela, o cartão
-// traz também o SKU, a pílula de estoque e o preço "de" da promoção.
+// traz também o código, a pílula de estoque e o preço "de" da promoção.
 function ProductCard({ item, onEdit, onDelete }: ProductCardProps) {
   const { product, extras } = item;
   return (
@@ -110,7 +110,7 @@ function ProductCard({ item, onEdit, onDelete }: ProductCardProps) {
       <div className={styles.info}>
         <h2 className={styles.name}>{product.name}</h2>
         <div className={styles.tags}>
-          <span className={styles.sku}>{formatSku(extras.sku)}</span>
+          <span className={styles.code}>{formatCode(product.code)}</span>
           <span className={styles.category}>{product.category}</span>
           <ProductStockPill item={item} />
         </div>
@@ -166,7 +166,7 @@ interface ProductCardListProps {
 }
 
 // No celular a tabela de 9 colunas não cabe: cada produto vira um cartão com
-// o que importa na loja (foto, nome, SKU, categoria, estoque, preço e se está
+// o que importa na loja (foto, nome, código, categoria, estoque, preço e se está
 // no catálogo) e os mesmos botões de editar e excluir do menu ⋮ da tabela.
 export function ProductCardList({
   items,

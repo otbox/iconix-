@@ -477,8 +477,8 @@
   color: var(--color-on-surface-variant);
 }
 
-/* No painel o Figma escreve o SKU em negrito oliva, sem a monoespaçada. */
-.productSku {
+/* No painel o Figma escreve o código em negrito oliva, sem a monoespaçada. */
+.productCode {
   font-weight: 700;
   color: var(--color-primary);
 }

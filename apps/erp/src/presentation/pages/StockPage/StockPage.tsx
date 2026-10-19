@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router';
-import { useProductExtras } from '../../../application/product/useProductExtras.js';
 import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
 import type { Product } from '../../../domain/product/product.types.js';
@@ -72,7 +71,6 @@ export function StockPage() {
     error: productsError,
     refetch: refetchProducts,
   } = useProducts();
-  const { extrasById } = useProductExtras(products);
   const stock = useStock();
 
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -102,8 +100,8 @@ export function StockPage() {
   const error = productsError ?? stock.error;
 
   const rows = useMemo(
-    () => buildStockRows(products, extrasById, stock.itemsByProductId),
-    [products, extrasById, stock.itemsByProductId],
+    () => buildStockRows(products, stock.itemsByProductId),
+    [products, stock.itemsByProductId],
   );
   const rowsById = useMemo(
     () => new Map(rows.map((row) => [row.product.id, row])),

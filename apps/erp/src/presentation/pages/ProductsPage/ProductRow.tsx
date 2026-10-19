@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import type { Product } from '../../../domain/product/product.types.js';
 import {
   formatBarcode,
-  formatSku,
+  formatCode,
 } from '../../../domain/product/productCodes.js';
 import { ActionMenu } from '../../components/ActionMenu/ActionMenu.js';
 import {
@@ -187,10 +187,10 @@ export function ProductRow({
       </td>
 
       <td>
-        <div className={styles.sku}>{formatSku(extras.sku)}</div>
+        <div className={styles.code}>{formatCode(product.code)}</div>
         <div className={styles.barcode}>
-          {extras.barcode ? (
-            formatBarcode(extras.barcode)
+          {product.barcode ? (
+            formatBarcode(product.barcode)
           ) : (
             <>
               <span aria-hidden="true">{formatBarcode(null)}</span>

@@ -10,10 +10,10 @@ describe('toCsv', () => {
   it('separa as colunas por ponto e vírgula e as linhas por CRLF', () => {
     expect(
       toCsv([
-        ['Produto', 'SKU', 'Estoque'],
+        ['Produto', 'Código', 'Estoque'],
         ['Pilha AA Alcalina 4un', '#EL-012', 4],
       ]),
-    ).toBe('Produto;SKU;Estoque\r\nPilha AA Alcalina 4un;#EL-012;4');
+    ).toBe('Produto;Código;Estoque\r\nPilha AA Alcalina 4un;#EL-012;4');
   });
 
   it('escreve números com vírgula decimal e sem separador de milhar', () => {

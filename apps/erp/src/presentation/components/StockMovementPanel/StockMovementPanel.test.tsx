@@ -23,6 +23,8 @@ function makeProduct(
     costPrice: 1000,
     description: null,
     imageUrl: 'http://localhost:9000/foto.jpg',
+    code: 'K7P2Q',
+    barcode: null,
     imageKey: 'foto.jpg',
     isActiveInCatalog: true,
     createdAt: '2026-10-01T12:00:00.000Z',
@@ -36,6 +38,8 @@ function makeProduct(
 const PILHA = makeProduct({
   id: 'pilha',
   name: 'Pilha AA Alcalina 4un',
+  code: 'EL-012',
+  barcode: '7891033481023',
   cashPrice: 1590,
   cardPrice: 1749,
   costPrice: 820,
@@ -43,6 +47,8 @@ const PILHA = makeProduct({
 const CAIXINHA = makeProduct({
   id: 'caixinha',
   name: 'Caixinha de Som BT',
+  code: 'EL-890',
+  barcode: '7893322119011',
   cashPrice: 9990,
   cardPrice: 10989,
   costPrice: 5500,
@@ -185,7 +191,7 @@ describe('StockMovementPanel — Repor e custos', () => {
     ).toBeChecked();
     expect(
       within(dialog).getByRole('combobox', {
-        name: 'Código de Barras (EAN) ou SKU',
+        name: 'Código de Barras (EAN) ou Código Interno',
       }),
     ).toHaveValue('7891033481023 - Pilha AA Alcalina 4un');
     expect(within(dialog).getByText('Item Selecionado')).toBeInTheDocument();
@@ -325,11 +331,11 @@ describe('StockMovementPanel — gravação', () => {
     );
 
     const code = within(dialog).getByRole('combobox', {
-      name: 'Código de Barras (EAN) ou SKU',
+      name: 'Código de Barras (EAN) ou Código Interno',
     });
     expect(code).toHaveFocus();
     expect(code).toHaveAccessibleDescription(
-      'Escolha o produto pelo código de barras, SKU ou nome.',
+      'Escolha o produto pelo código de barras, código interno ou nome.',
     );
     expect(
       within(dialog).getByLabelText('Quantidade a Adicionar'),
@@ -490,7 +496,7 @@ describe('StockMovementPanel — produto pelo código', () => {
     const { user, dialog } = await openPanel();
 
     const code = within(dialog).getByRole('combobox', {
-      name: 'Código de Barras (EAN) ou SKU',
+      name: 'Código de Barras (EAN) ou Código Interno',
     });
     // Sem produto, o foco já está no código, pronto para o leitor.
     expect(code).toHaveFocus();
@@ -530,7 +536,7 @@ describe('StockMovementPanel — produto pelo código', () => {
 
     expect(
       within(dialog).getByRole('combobox', {
-        name: 'Código de Barras (EAN) ou SKU',
+        name: 'Código de Barras (EAN) ou Código Interno',
       }),
     ).toHaveValue('7893322119011 - Caixinha de Som BT');
     expect(within(dialog).getByText('12 UN (ATENÇÃO)')).toBeInTheDocument();
@@ -540,7 +546,7 @@ describe('StockMovementPanel — produto pelo código', () => {
     backendWithoutStock();
     const { user, dialog } = await openPanel({ initialProductId: 'pilha' });
     const code = within(dialog).getByRole('combobox', {
-      name: 'Código de Barras (EAN) ou SKU',
+      name: 'Código de Barras (EAN) ou Código Interno',
     });
 
     await user.click(within(dialog).getByRole('radio', { name: 'Devolução' }));

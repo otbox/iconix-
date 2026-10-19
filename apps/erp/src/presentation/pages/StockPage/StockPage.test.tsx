@@ -31,7 +31,9 @@ afterEach(() => {
 });
 
 function getSearch() {
-  return screen.getByRole('searchbox', { name: 'Buscar por SKU, EAN ou nome' });
+  return screen.getByRole('searchbox', {
+    name: 'Buscar por código, EAN ou nome',
+  });
 }
 
 function getCriticalChip() {
@@ -120,7 +122,7 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     // Os filtros.
     expect(getSearch()).toHaveAttribute(
       'placeholder',
-      'Buscar por SKU, EAN ou Nome... [F2]',
+      'Buscar por Código, EAN ou Nome... [F2]',
     );
     expect(screen.getByRole('combobox', { name: 'Categoria:' })).toHaveValue(
       '',
@@ -139,7 +141,7 @@ describe('tela Gestão & Movimentação de Estoque', () => {
       screen.getAllByRole('columnheader').map((cell) => cell.textContent),
     ).toEqual([
       '',
-      'Produto & SKU',
+      'Produto & Código',
       'Localização',
       'Estoque atual',
       'Mínimo',
@@ -398,7 +400,7 @@ describe('exportar', () => {
     const [fileName, rows] = vi.mocked(downloadCsv).mock.calls[0];
     expect(fileName).toBe('estoque-2026-10-05.csv');
     expect(rows[0]).toEqual([
-      'SKU',
+      'Código',
       'EAN',
       'Produto',
       'Categoria',

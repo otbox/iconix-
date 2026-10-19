@@ -15,6 +15,16 @@ import { PHONE_MEDIA_QUERY } from '../../hooks/useMediaQuery.js';
 /** Segunda-feira, 05/10/2026, 15:00 no fuso do navegador. */
 export const TEST_NOW = new Date(2026, 9, 5, 15, 0);
 
+// Código e EAN dos produtos do Figma, como o backend manda no produto.
+const FIGMA_CODES: Record<string, Pick<Product, 'code' | 'barcode'>> = {
+  pilha: { code: 'EL-012', barcode: '7891033481023' },
+  trico: { code: 'TR-108', barcode: '7894321908221' },
+  cafe: { code: 'AL-402', barcode: '7898877112040' },
+  caixinha: { code: 'EL-890', barcode: '7893322119011' },
+  mousepad: { code: 'AC-304', barcode: '7896655443210' },
+  relogio: { code: 'AC-110', barcode: '7899988776655' },
+};
+
 function makeProduct(
   id: string,
   name: string,
@@ -30,6 +40,7 @@ function makeProduct(
     costPrice: 820,
     description: null,
     imageUrl: `https://fotos.example/${id}.jpg`,
+    ...(FIGMA_CODES[id] ?? { code: 'K7P2Q', barcode: null }),
     imageKey: `products/${id}.jpg`,
     isActiveInCatalog: true,
     createdAt,

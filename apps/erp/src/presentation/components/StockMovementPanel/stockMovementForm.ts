@@ -1,6 +1,5 @@
 import type { Product } from '../../../domain/product/product.types.js';
-import { formatSku } from '../../../domain/product/productCodes.js';
-import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
+import { formatCode } from '../../../domain/product/productCodes.js';
 import type {
   StockItem,
   StockMovementInput,
@@ -96,10 +95,9 @@ export interface StockMovementSaved {
   message: string;
 }
 
-/** Produto como o painel procura e mostra: o cadastro, os extras e o estoque. */
+/** Produto como o painel procura e mostra: o cadastro e o estoque. */
 export interface PanelProduct {
   product: Product;
-  extras: ProductExtras;
   /** Undefined enquanto o estoque carrega ou se o produto não tem estoque. */
   stock: StockItem | undefined;
 }
@@ -108,18 +106,18 @@ const MAX_SUGGESTIONS = 6;
 
 /**
  * O que o campo do código mostra com o produto escolhido, como no Figma:
- * "7891033481023 - Pilha AA Alcalina 4un". Sem EAN, vale o SKU.
+ * "7891033481026 - Pilha AA Alcalina 4un". Sem EAN, vale o código.
  */
-export function getProductCodeLabel({ product, extras }: PanelProduct): string {
-  return `${extras.barcode ?? formatSku(extras.sku)} - ${product.name}`;
+export function getProductCodeLabel({ product }: PanelProduct): string {
+  return `${product.barcode ?? formatCode(product.code)} - ${product.name}`;
 }
 
-// O SKU aparece com "#" na tela; quem digita pode ou não colocar.
+// O código aparece com "#" na tela; quem digita pode ou não colocar.
 function toComparableCode(text: string): string {
   return toComparableText(text.trim().replace(/^#/, ''));
 }
 
-/** O produto cujo EAN ou SKU é exatamente o digitado (ou lido pelo leitor). */
+/** O produto cujo EAN ou código é exatamente o digitado (ou lido pelo leitor). */
 export function findProductByExactCode(
   products: readonly PanelProduct[],
   code: string,
@@ -127,19 +125,16 @@ export function findProductByExactCode(
   const wanted = toComparableCode(code);
   if (!wanted) return undefined;
   return products.find(
-    ({ extras }) =>
-      extras.barcode === wanted || toComparableCode(extras.sku) === wanted,
+    ({ product }) =>
+      product.barcode === wanted || toComparableCode(product.code) === wanted,
   );
 }
 
 // Quanto menor, mais acima na lista: o código exato, depois o começo do
 // código ou do nome, e por último o texto em qualquer parte. -1 fica de fora.
-function getMatchRank(
-  { product, extras }: PanelProduct,
-  query: string,
-): number {
+function getMatchRank({ product }: PanelProduct, query: string): number {
   const name = toComparableText(product.name);
-  const codes = [extras.barcode ?? '', toComparableCode(extras.sku)];
+  const codes = [product.barcode ?? '', toComparableCode(product.code)];
   if (codes.includes(query)) return 0;
   if (codes.some((code) => code.startsWith(query))) return 1;
   if (name.startsWith(query)) return 2;
@@ -149,7 +144,7 @@ function getMatchRank(
   return -1;
 }
 
-/** Sugestões do campo do código, pelo nome, pelo SKU ou pelo EAN. */
+/** Sugestões do campo do código, pelo nome, pelo código interno ou pelo EAN. */
 export function findProductsByCode(
   products: readonly PanelProduct[],
   query: string,
@@ -283,7 +278,8 @@ export function validateMovementForm(
 ): MovementFormErrors {
   const errors: MovementFormErrors = {};
   if (!values.stock) {
-    errors.product = 'Escolha o produto pelo código de barras, SKU ou nome.';
+    errors.product =
+      'Escolha o produto pelo código de barras, código interno ou nome.';
   }
   if (values.operation === 'purchase') {
     if (!values.invoiceNumber.trim()) {

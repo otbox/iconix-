@@ -12,9 +12,9 @@ import {
 } from '../../../domain/stock/stockRules.js';
 
 /**
- * Uma linha de Produtos & Preços: o produto do backend com os campos que
- * vêm dos dados provisórios (marca, SKU, EAN, promoção e estoque) e o que
- * sai deles (situação do estoque, desconto e selo).
+ * Uma linha de Produtos & Preços: o produto do backend (com o código e o
+ * EAN) com os campos que vêm dos dados provisórios (marca, promoção e
+ * estoque) e o que sai deles (situação do estoque, desconto e selo).
  */
 export interface ProductListItem {
   product: Product;

@@ -51,7 +51,7 @@ async function findPanel() {
 
 function getCodeField(panel: HTMLElement) {
   return within(panel).getByRole('combobox', {
-    name: 'Código de Barras (EAN) ou SKU',
+    name: 'Código de Barras (EAN) ou Código Interno',
   });
 }
 
@@ -197,7 +197,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     await user.keyboard('l');
     expect(getCodeField(panel)).toHaveFocus();
     expect(
-      screen.getByRole('searchbox', { name: 'Buscar por SKU, EAN ou nome' }),
+      screen.getByRole('searchbox', { name: 'Buscar por código, EAN ou nome' }),
     ).not.toHaveFocus();
   });
 });
@@ -323,14 +323,14 @@ describe('atalhos de teclado', () => {
 
     await user.keyboard('l');
     expect(
-      screen.getByRole('searchbox', { name: 'Buscar por SKU, EAN ou nome' }),
+      screen.getByRole('searchbox', { name: 'Buscar por código, EAN ou nome' }),
     ).toHaveFocus();
   });
 
   it('com um produto só na tela, o Espaço marca esse', async () => {
     const { user } = await renderStockPage();
     await user.type(
-      screen.getByRole('searchbox', { name: 'Buscar por SKU, EAN ou nome' }),
+      screen.getByRole('searchbox', { name: 'Buscar por código, EAN ou nome' }),
       'EL-890',
     );
     getTitle().focus();
@@ -348,7 +348,7 @@ describe('atalhos de teclado', () => {
     await user.keyboard('{F2}');
 
     expect(
-      screen.getByRole('searchbox', { name: 'Buscar por SKU, EAN ou nome' }),
+      screen.getByRole('searchbox', { name: 'Buscar por código, EAN ou nome' }),
     ).toHaveFocus();
   });
 });

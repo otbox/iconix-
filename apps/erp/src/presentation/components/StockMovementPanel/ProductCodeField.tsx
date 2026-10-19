@@ -1,7 +1,7 @@
 import { useId, useState, type KeyboardEvent, type RefObject } from 'react';
 import {
   formatBarcode,
-  formatSku,
+  formatCode,
 } from '../../../domain/product/productCodes.js';
 import { Kbd } from '../Kbd/Kbd.js';
 import styles from './StockMovementPanel.module.css';
@@ -47,7 +47,7 @@ function IconBarcode() {
   );
 }
 
-// Campo "Código de Barras (EAN) ou SKU" com sugestões (combobox): aceita o
+// Campo "Código de Barras (EAN) ou Código Interno" com sugestões (combobox): aceita o
 // que a pessoa digita e a leitura do leitor, que chega como dígitos rápidos
 // seguidos de Enter. A primeira sugestão já vem marcada, então o Enter
 // escolhe o produto mesmo sem usar as setas.
@@ -199,8 +199,8 @@ export function ProductCodeField({
                   {suggestion.product.name}
                 </span>
                 <span className={styles.suggestionCodes}>
-                  {formatSku(suggestion.extras.sku)} • EAN:{' '}
-                  {formatBarcode(suggestion.extras.barcode)}
+                  {formatCode(suggestion.product.code)} • EAN:{' '}
+                  {formatBarcode(suggestion.product.barcode)}
                 </span>
               </span>
             </li>

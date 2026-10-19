@@ -75,7 +75,7 @@ export function ProductsFilters({
           <IconBarcode />
         </span>
         {/* data-page-search: o F2 da moldura traz o foco para cá. A busca
-            acha nome, categoria, descrição, marca, SKU e EAN; "tag" no texto
+            acha nome, categoria, descrição, marca, código e EAN; "tag" no texto
             do Figma são a marca e a categoria, até o produto ter tags. */}
         <input
           ref={searchRef}
@@ -84,7 +84,7 @@ export function ProductsFilters({
           data-page-search
           aria-label="Buscar produtos"
           aria-keyshortcuts="F2"
-          placeholder="Buscar por nome, código de barras (EAN), SKU ou tag... [F2]"
+          placeholder="Buscar por nome, código, código de barras (EAN) ou tag... [F2]"
           value={filters.search}
           onChange={(e) => onChange({ search: e.target.value })}
         />

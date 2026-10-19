@@ -36,6 +36,8 @@ const PRODUCT: Product = {
   costPrice: 1250,
   description: 'Torra média',
   imageUrl: 'https://fotos.example/cafe.jpg',
+  code: 'K7P2Q',
+  barcode: null,
   imageKey: 'products/cafe.jpg',
   isActiveInCatalog: true,
   createdAt: '2026-10-01T10:00:00.000Z',

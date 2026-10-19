@@ -9,8 +9,6 @@
 // provisional/ e os trechos marcados "PROVISÓRIO" nos adaptadores.
 //
 // Divergências do Figma resolvidas aqui:
-// - o mesmo produto aparece com EANs diferentes nas duas telas; ficam os da
-//   tela de Estoque, que também aparecem no painel Nova Entrada;
 // - os nomes que mudam entre as telas viram apelidos (`names`);
 // - o preço à vista é sempre o real: o exemplo guarda só o preço "de".
 import { toComparableText } from '../../../domain/text/comparableText.js';
@@ -48,8 +46,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     extras: {
       brand: 'PowerMax',
       variant: 'Longa Duração',
-      sku: 'EL-012',
-      barcode: '7891033481023',
       originalPrice: null,
       isBestSeller: false,
     },
@@ -86,8 +82,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     extras: {
       brand: 'Malhas Sul',
       variant: 'Tam M/G',
-      sku: 'TR-108',
-      barcode: '7894321908221',
       originalPrice: null,
       isBestSeller: false,
     },
@@ -123,8 +117,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     extras: {
       brand: 'Fazenda Caparaó',
       variant: '100% Arábica',
-      sku: 'AL-402',
-      barcode: '7898877112040',
       originalPrice: null,
       isBestSeller: true,
     },
@@ -160,8 +152,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     extras: {
       brand: 'PulseTech',
       variant: '10W RMS IPX5',
-      sku: 'EL-890',
-      barcode: '7893322119011',
       // Promoção: de R$ 119,90 pelo preço à vista real (R$ 99,90 no Figma).
       originalPrice: 11990,
       isBestSeller: false,
@@ -198,8 +188,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     extras: {
       brand: 'DeskCare',
       variant: 'Gel Anatômico',
-      sku: 'AC-304',
-      barcode: '7896655443210',
       originalPrice: null,
       isBestSeller: false,
     },
@@ -230,8 +218,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
     extras: {
       brand: 'Nordic Studio',
       variant: 'Aço Inox',
-      sku: 'AC-110',
-      barcode: '7899988776655',
       originalPrice: null,
       isBestSeller: false,
     },
