@@ -25,6 +25,8 @@ type LocalApiSale = {
 // O que vai, em JSON, no campo `items` da venda.
 type SaleItemPayload = {
   productId: string;
+  // O código do produto. A chave continua `sku` para o JSON das vendas que
+  // já estão guardadas na pdv-local-api não mudar de formato.
   sku: string;
   barcode: string | null;
   name: string;
@@ -78,7 +80,7 @@ function takeNextSaleNumber(): string {
 function toItemsPayload(lines: CartLine[]): SaleItemPayload[] {
   return lines.map((line) => ({
     productId: line.product.id,
-    sku: line.product.sku,
+    sku: line.product.code,
     barcode: line.product.barcode,
     name: line.product.name,
     quantity: line.quantity,

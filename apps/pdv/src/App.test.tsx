@@ -34,10 +34,22 @@ function jsonResponse(body: unknown, status = 200) {
   } as Response;
 }
 
-// Produto do backend com o nome de um exemplo do Figma: ganha o EAN do
-// exemplo, mas o id e o preço (R$ 16,90, mudado no ERP) são os reais.
-const BACKEND_PILHA = {
+// Produto do backend com o nome de um exemplo do Figma: ganha o detalhe do
+// exemplo, mas o id, o código, o EAN e o preço (R$ 16,90, mudado no ERP)
+// são os reais.
+const BACKEND_PILHA: {
+  id: string;
+  code: string;
+  barcode: string | null;
+  name: string;
+  category: string;
+  cashPrice: number;
+  imageUrl: string;
+  stockQuantity: number;
+} = {
   id: '8d0c3f5e-6a1b-4c2d-9e3f-0a1b2c3d4e5f',
+  code: 'EL-012',
+  barcode: '7891033481023',
   name: 'Pilha AA Alcalina 4un',
   category: 'Eletrônicos',
   cashPrice: 1690,
@@ -48,6 +60,8 @@ const BACKEND_PILHA = {
 // Outro produto do backend com nome do Figma, para a leitura seguinte.
 const BACKEND_MOUSE_PAD = {
   id: '8d0c3f5e-6a1b-4c2d-9e3f-0a1b2c3d4e60',
+  code: 'AC-304',
+  barcode: '7896655443210',
   name: 'Mouse Pad Ergonômico',
   category: 'Acessórios',
   cashPrice: 2490,
@@ -140,7 +154,7 @@ function renderApp() {
 
 function searchBox() {
   return screen.getByRole('combobox', {
-    name: 'Buscar item por nome, SKU ou código de barras',
+    name: 'Buscar item por nome, código ou código de barras',
   });
 }
 

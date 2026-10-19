@@ -11,7 +11,7 @@ import { formatSaleNumber } from './sale.types.js';
 
 const withPlainSpaces = (text: string) => text.replace(/ /g, ' ');
 
-const pilha = EXAMPLE_PRODUCTS.find((product) => product.sku === 'EL-012')!;
+const pilha = EXAMPLE_PRODUCTS.find((product) => product.code === 'EL-012')!;
 
 const sale: RegisteredSale = {
   id: 'uuid-1',

@@ -12,16 +12,16 @@ import {
 } from './cart.js';
 import type { PdvProduct } from './product.types.js';
 
-function product(sku: string): PdvProduct {
-  const found = EXAMPLE_PRODUCTS.find((item) => item.sku === sku);
-  if (!found) throw new Error(`Produto de exemplo ${sku} não existe`);
+function product(code: string): PdvProduct {
+  const found = EXAMPLE_PRODUCTS.find((item) => item.code === code);
+  if (!found) throw new Error(`Produto de exemplo ${code} não existe`);
   return found;
 }
 
 // A venda do Figma: 5 linhas e 7 unidades.
 function figmaSale(): CartLine[] {
   let lines: CartLine[] = [];
-  for (const sku of [
+  for (const code of [
     'TR-108',
     'AL-402',
     'AL-402',
@@ -30,7 +30,7 @@ function figmaSale(): CartLine[] {
     'EL-012',
     'AC-304',
   ]) {
-    lines = addProductToCart(lines, product(sku));
+    lines = addProductToCart(lines, product(code));
   }
   return lines;
 }
@@ -58,11 +58,11 @@ describe('sacola', () => {
 
     const changed = changeCartLineQuantity(lines, product('AC-304').id, 3);
     expect(
-      changed.find((line) => line.product.sku === 'AC-304')?.quantity,
+      changed.find((line) => line.product.code === 'AC-304')?.quantity,
     ).toBe(3);
 
     const removed = changeCartLineQuantity(lines, product('AC-304').id, 0);
-    expect(removed.map((line) => line.product.sku)).not.toContain('AC-304');
+    expect(removed.map((line) => line.product.code)).not.toContain('AC-304');
   });
 
   it('conta as unidades do produto que já estão na sacola', () => {
@@ -75,7 +75,7 @@ describe('sacola', () => {
   it('remove uma linha', () => {
     const lines = removeCartLine(figmaSale(), product('EL-890').id);
 
-    expect(lines.map((line) => line.product.sku)).toEqual([
+    expect(lines.map((line) => line.product.code)).toEqual([
       'TR-108',
       'AL-402',
       'EL-012',
