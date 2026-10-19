@@ -274,6 +274,58 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
+  it('a quebra tira, o ajuste com sentido "in" soma e a devolução ao fornecedor tira', async () => {
+    backendWithoutStock();
+
+    await registerStockMovement({
+      productId: 'pilha',
+      type: 'breakage',
+      quantity: 2,
+      date: TODAY,
+      unitCost: 820,
+      reason: 'Embalagem violada',
+    });
+    await registerStockMovement({
+      productId: 'pilha',
+      type: 'adjustment',
+      direction: 'in',
+      quantity: 5,
+      date: TODAY,
+    });
+    const updated = await registerStockMovement({
+      productId: 'pilha',
+      type: 'return',
+      direction: 'out',
+      quantity: 1,
+      date: TODAY,
+    });
+
+    expect(updated.currentStock).toBe(4 - 2 + 5 - 1);
+    await expect(fetchStockMovements()).resolves.toMatchObject([
+      { type: 'breakage', previousStock: 4, resultingStock: 2, unitCost: 820 },
+      { type: 'adjustment', direction: 'in', resultingStock: 7 },
+      { type: 'return', direction: 'out', resultingStock: 6 },
+    ]);
+    // A devolução ao fornecedor não é entrada do dia.
+    const [pilha] = await fetchStockItems();
+    const summary = await fetchStockSummary([pilha]);
+    expect(summary.todayEntries.units).toBe(84);
+  });
+
+  it('recusa com 400 a quebra maior que o estoque, sem guardar nada', async () => {
+    backendWithoutStock();
+
+    await expect(
+      registerStockMovement({
+        productId: 'pilha',
+        type: 'breakage',
+        quantity: 5,
+        date: TODAY,
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
   it('recusa com 404 a movimentação de um produto que não existe', async () => {
     backendWithoutStock();
 

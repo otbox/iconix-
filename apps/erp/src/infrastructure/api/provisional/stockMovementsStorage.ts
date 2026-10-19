@@ -10,10 +10,12 @@ import type {
 
 const STOCK_MOVEMENTS_KEY = 'iconix.erp.movimentacoesEstoqueProvisorias';
 
+// A venda ('sale') não está aqui: só o backend a grava.
 const MOVEMENT_TYPES: readonly StockMovementType[] = [
   'purchase',
   'return',
   'adjustment',
+  'breakage',
   'inventory',
 ];
 
@@ -33,7 +35,11 @@ function isStoredMovement(value: unknown): value is StockMovement {
     typeof movement.quantity === 'number' &&
     Number.isFinite(movement.quantity) &&
     typeof movement.date === 'string' &&
-    typeof movement.createdAt === 'string'
+    typeof movement.createdAt === 'string' &&
+    // Gravada antes do sentido existir, fica sem ele (o de sempre do tipo).
+    (movement.direction == null ||
+      movement.direction === 'in' ||
+      movement.direction === 'out')
   );
 }
 

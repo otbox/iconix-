@@ -52,9 +52,13 @@ import {
 // esperado:
 // - GET /api/v1/stock → StockItem[] (domain/stock/stock.types.ts)
 // - POST /api/v1/stock/movements recebe StockMovementInput em JSON e
-//   devolve o StockItem atualizado; 400 para quantidade inválida ou ajuste
-//   maior que o estoque, 404 para produto inexistente
-// - GET /api/v1/stock/movements → StockMovement[]
+//   devolve o StockItem atualizado; 400 para quantidade inválida ou saída
+//   (ajuste, quebra, devolução ao fornecedor) maior que o estoque, 404 para
+//   produto inexistente. O tipo "breakage" (quebra) e o campo "direction"
+//   (sentido da devolução e do ajuste) entraram na #180 e são opcionais
+//   para quem já gravava: sem direction, a devolução soma e o ajuste tira
+// - GET /api/v1/stock/movements → StockMovement[], que pode trazer também
+//   a venda do PDV (type "sale"), se o PO confirmar
 // - PATCH /api/v1/stock/:productId recebe { minStock } em JSON e devolve o
 //   StockItem atualizado; 400 para mínimo negativo, decimal ou vazio, 404
 //   para produto inexistente (task [Back] #183)
@@ -131,6 +135,7 @@ function applyMovement(item: StockItem, movement: StockMovement): StockItem {
     item.currentStock,
     movement.type,
     movement.quantity,
+    movement.direction,
   );
   // O exemplo pode mudar entre uma carga e outra (o produto trocou de nome),
   // e um ajuste antigo tiraria mais do que há: o estoque para no zero.
@@ -204,7 +209,8 @@ function buildProvisionalSummary(
   const today = toLocalDateKey(now);
   const todayEntries = movements.filter(
     (movement) =>
-      (movement.type === 'purchase' || movement.type === 'return') &&
+      (movement.type === 'purchase' ||
+        (movement.type === 'return' && movement.direction !== 'out')) &&
       movement.date === today,
   );
   const invoiceNumbers = new Set([
@@ -297,7 +303,14 @@ async function registerProvisionalMovement(
   const minimums = readStoredMinimums();
   const now = new Date();
   const item = buildProductStock(product, movements, minimums, now);
-  if (validateStockMovement(item.currentStock, input.type, input.quantity)) {
+  if (
+    validateStockMovement(
+      item.currentStock,
+      input.type,
+      input.quantity,
+      input.direction,
+    )
+  ) {
     throw new BackendRequestError(
       HTTP_STATUS.BAD_REQUEST,
       STOCK_MOVEMENTS_PATH,
@@ -305,7 +318,12 @@ async function registerProvisionalMovement(
     );
   }
 
-  const delta = getMovementDelta(item.currentStock, input.type, input.quantity);
+  const delta = getMovementDelta(
+    item.currentStock,
+    input.type,
+    input.quantity,
+    input.direction,
+  );
   const movement: StockMovement = {
     ...input,
     id: createMovementId(),
