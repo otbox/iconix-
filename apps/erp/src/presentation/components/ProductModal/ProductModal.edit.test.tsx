@@ -329,3 +329,62 @@ describe('ProductModal — descartar a edição', () => {
     expect(updateProduct).not.toHaveBeenCalled();
   });
 });
+
+describe('ProductModal — código e EAN na edição', () => {
+  it('mostra o código do produto, que não se edita', async () => {
+    await renderEdit();
+
+    expect(screen.getByText('Código #K7P2Q')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('K7P2Q')).not.toBeInTheDocument();
+  });
+
+  it('abre com o EAN atual e manda só ele quando muda', async () => {
+    const { user } = await renderEdit({
+      ...PRODUCT,
+      barcode: '7891033481026',
+    });
+    const barcode = screen.getByLabelText('Código de barras (EAN)');
+    expect(barcode).toHaveValue('7891033481026');
+
+    await user.clear(barcode);
+    await user.type(barcode, '96385074');
+    await user.click(getSave());
+
+    expect(updateProduct).toHaveBeenCalledWith(PRODUCT.id, {
+      barcode: '96385074',
+    });
+  });
+
+  it('apagar o EAN manda o texto vazio, para o backend apagá-lo', async () => {
+    const { user } = await renderEdit({
+      ...PRODUCT,
+      barcode: '7891033481026',
+    });
+
+    await user.clear(screen.getByLabelText('Código de barras (EAN)'));
+    await user.click(getSave());
+
+    expect(updateProduct).toHaveBeenCalledWith(PRODUCT.id, { barcode: '' });
+  });
+
+  it('avisa quando outro produto já tem o EAN', async () => {
+    vi.mocked(updateProduct).mockRejectedValueOnce(
+      new BackendRequestError(
+        409,
+        `/api/v1/products/${PRODUCT.id}`,
+        'barcode já cadastrado em outro produto.',
+      ),
+    );
+    const { user } = await renderEdit();
+
+    await user.type(
+      screen.getByLabelText('Código de barras (EAN)'),
+      '7891033481026',
+    );
+    await user.click(getSave());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Já existe outro produto com este código de barras.',
+    );
+  });
+});

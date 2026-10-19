@@ -84,4 +84,22 @@ describe('describeProductSaveError', () => {
       FALLBACK,
     );
   });
+
+  it('diz que o código de barras já é de outro produto no 409', () => {
+    expect(
+      describeProductSaveError(
+        backendError(409, 'barcode já cadastrado em outro produto.'),
+        FALLBACK,
+      ),
+    ).toMatch(/^Já existe outro produto com este código de barras\./);
+  });
+
+  it('cita o código de barras recusado no 400', () => {
+    expect(
+      describeProductSaveError(
+        backendError(400, 'barcode must be a valid EAN/GTIN barcode'),
+        FALLBACK,
+      ),
+    ).toContain('o campo Código de barras (EAN)');
+  });
 });
