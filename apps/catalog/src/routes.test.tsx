@@ -10,6 +10,7 @@ import type { CatalogProduct } from './features/products/types.js';
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
+  code: 'Y5ZQC',
   name: 'Casaco de Lã',
   category: 'Vestuário',
   cashPrice: 8990,
@@ -20,6 +21,7 @@ const coat: CatalogProduct = {
 
 const speaker: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000002',
+  code: 'Y5ZQC',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
   cashPrice: 9990,
@@ -184,6 +186,7 @@ describe('routes', () => {
     const user = userEvent.setup();
     const coat: CatalogProduct = {
       id: '00000000-0000-4000-8000-000000000001',
+      code: 'Y5ZQC',
       name: 'Casaco de Lã',
       category: 'Vestuário',
       cashPrice: 8990,

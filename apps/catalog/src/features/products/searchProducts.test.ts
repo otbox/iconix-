@@ -5,6 +5,7 @@ import type { CatalogProduct } from './types.js';
 function createProduct(id: string, name: string): CatalogProduct {
   return {
     id,
+    code: 'Y5ZQC',
     name,
     category: 'Outros',
     cashPrice: 1000,

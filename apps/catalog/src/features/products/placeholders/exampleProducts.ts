@@ -18,15 +18,11 @@ type ExampleProduct = Partial<Omit<ProductExtras, 'gallery'>> & {
 // produto chamado "constructor" não achar o que o objeto herda.
 const EXAMPLE_PRODUCTS = new Map<string, ExampleProduct>([
   // "Detalhe do Produto: Relógio Simples"
-  [
-    'relogio simples',
-    { referenceCode: 'RL-065', collection: 'Coleção Essencial' },
-  ],
+  ['relogio simples', { collection: 'Coleção Essencial' }],
   // "Detalhe: Caixinha de Som BT (Promoção)" e "Eletrônicos Filtrados"
   [
     'caixinha de som bt',
     {
-      referenceCode: 'EL-099',
       originalPriceInCents: 11990,
       highlights: [
         'Conexão Bluetooth 5.0 estável',
@@ -42,7 +38,6 @@ const EXAMPLE_PRODUCTS = new Map<string, ExampleProduct>([
   [
     'casaco de la',
     {
-      referenceCode: 'LJ-4491',
       collection: 'Vestuário Unissex',
       stockStatus: 'out_of_stock',
       stockQuantity: 0,

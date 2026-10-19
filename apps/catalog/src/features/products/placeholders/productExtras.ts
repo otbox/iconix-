@@ -1,5 +1,5 @@
 // PROVISÓRIO: dados do produto que o Figma mostra, mas que o backend ainda
-// não manda (GET /api/v1/catalog/products só tem id, name, category,
+// não manda (GET /api/v1/catalog/products só tem id, code, name, category,
 // cashPrice, cardPrice, description e imageUrl). Os valores são de mentira,
 // para o catálogo já ficar com a cara do Figma.
 //
@@ -8,7 +8,6 @@
 // correspondente sai de exampleProducts.ts. Quando todos chegarem, apague esta
 // pasta e troque cada uso (marcado com "// Dado provisório") pela leitura
 // direta do produto.
-import { normalizeForSearch } from '../searchProducts.js';
 import type { CatalogProduct } from '../types.js';
 import { findExampleProduct } from './exampleProducts.js';
 
@@ -16,8 +15,6 @@ import { findExampleProduct } from './exampleProducts.js';
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
 
 export type ProductExtras = {
-  /** Código de referência, sem o "#" (a tela mostra "#RL-065"). Campo `code` do backend. */
-  referenceCode: string;
   /** Coleção ou subcategoria ("Coleção Essencial"). Campo `collection`. */
   collection: string | null;
   stockStatus: StockStatus;
@@ -34,28 +31,8 @@ export type ProductExtras = {
   gallery: string[];
 };
 
-const REFERENCE_NUMBER_DIGITS = 3;
-
-// Sigla da categoria nos códigos de mentira: "Eletrônicos" vira "EL".
-function getCategoryAcronym(category: string): string {
-  const letters = normalizeForSearch(category).replace(/[^a-z]/g, '');
-  return letters.slice(0, 2).toUpperCase() || 'PR';
-}
-
-// Número de 3 dígitos tirado do id, para o mesmo produto ter sempre o mesmo
-// código (os ids são UUIDs, com letras no meio).
-function getReferenceNumber(productId: string): string {
-  const modulus = 10 ** REFERENCE_NUMBER_DIGITS;
-  let hash = 0;
-  for (const character of productId) {
-    hash = (hash * 31 + character.charCodeAt(0)) % modulus;
-  }
-  return String(hash).padStart(REFERENCE_NUMBER_DIGITS, '0');
-}
-
 function getDefaultExtras(product: CatalogProduct): ProductExtras {
   return {
-    referenceCode: `${getCategoryAcronym(product.category)}-${getReferenceNumber(product.id)}`,
     collection: null,
     stockStatus: 'in_stock',
     stockQuantity: null,

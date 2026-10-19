@@ -25,6 +25,7 @@ vi.mock('../../features/cart/placeOrder.js', () => ({
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
+  code: 'Y5ZQC',
   name: 'Casaco de Lã',
   category: 'Vestuário',
   cashPrice: 8990,
@@ -35,6 +36,7 @@ const coat: CatalogProduct = {
 
 const charger: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000002',
+  code: 'Y5ZQC',
   name: 'Carregador Rápido USB-C',
   category: 'Eletrônicos',
   cashPrice: 3990,
@@ -343,6 +345,7 @@ describe('CartPage', () => {
     const products = ['Anel', 'Brinco', 'Colar', 'Pulseira'].map(
       (name, index): CatalogProduct => ({
         id: `00000000-0000-4000-8000-00000000001${index}`,
+        code: 'Y5ZQC',
         name,
         category: 'Outros',
         cashPrice: 1000,

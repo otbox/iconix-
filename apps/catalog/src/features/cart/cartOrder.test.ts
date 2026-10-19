@@ -5,6 +5,7 @@ import { buildCartSummary } from './cartSummary.js';
 
 const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
+  code: 'Y5ZQC',
   name: 'Casaco de Lã',
   category: 'Vestuário',
   cashPrice: 8990,
@@ -15,6 +16,7 @@ const coat: CatalogProduct = {
 
 const watch: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000003',
+  code: 'Y5ZQC',
   name: 'Relógio Simples',
   category: 'Outros',
   cashPrice: 6500,

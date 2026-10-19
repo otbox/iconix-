@@ -8,6 +8,7 @@ import { ProductCard } from './ProductCard.js';
 // Categoria do enum do backend (PRODUCT_CATEGORIES) e id no formato UUID.
 const watch: CatalogProduct = {
   id: 'f3b1c2d4-0000-4000-8000-000000000065',
+  code: 'Y5ZQC',
   name: 'Relógio Simples',
   category: 'Outros',
   cashPrice: 6500,
@@ -19,6 +20,7 @@ const watch: CatalogProduct = {
 // Exemplo provisório do Figma (placeholders/): preço original de R$ 49,90.
 const charger: CatalogProduct = {
   id: 'f3b1c2d4-0000-4000-8000-000000000066',
+  code: 'Y5ZQC',
   name: 'Carregador Rápido',
   category: 'Eletrônicos',
   cashPrice: 3990,

@@ -144,7 +144,7 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
 
       {/* No computador, fica embaixo da coluna das informações. */}
       <ProductInquiryCard
-        product={getInquiryProduct(product, extras)}
+        product={getInquiryProduct(product)}
         variant="regular"
         className={`${styles.card} ${styles.regularInquiryCard}`}
       />
@@ -229,7 +229,7 @@ function OnSaleProductLayout({
         </div>
 
         <ProductInquiryCard
-          product={getInquiryProduct(product, extras)}
+          product={getInquiryProduct(product)}
           variant="onSale"
           className={styles.card}
         />
@@ -240,15 +240,15 @@ function OnSaleProductLayout({
   );
 }
 
-// Nome e referência para a mensagem do WhatsApp e o botão de copiar.
-// Dado provisório: a referência vem de getProductExtras.
-function getInquiryProduct(product: CatalogProduct, extras: ProductExtras) {
-  return { name: product.name, referenceCode: extras.referenceCode };
+// Nome e referência (o código do produto) para a mensagem do WhatsApp e o
+// botão de copiar.
+function getInquiryProduct(product: CatalogProduct) {
+  return { name: product.name, referenceCode: product.code };
 }
 
 // Categoria (e coleção) com a referência à direita, e o nome embaixo.
 function ProductHeading({ product, extras }: ProductLayoutProps) {
-  const { collection, referenceCode } = extras;
+  const { collection } = extras;
 
   return (
     <div className={styles.heading}>
@@ -258,7 +258,7 @@ function ProductHeading({ product, extras }: ProductLayoutProps) {
             ? `${product.category} • ${collection}`
             : product.category}
         </p>
-        <p className={styles.reference}>Ref: #{referenceCode}</p>
+        <p className={styles.reference}>Ref: #{product.code}</p>
       </div>
       <h1 className={styles.name}>{product.name}</h1>
     </div>

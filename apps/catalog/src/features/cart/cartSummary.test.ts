@@ -4,6 +4,7 @@ import { buildCartSummary } from './cartSummary.js';
 
 const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
+  code: 'Y5ZQC',
   name: 'Casaco de Lã',
   category: 'Vestuário',
   cashPrice: 8990,
@@ -14,6 +15,7 @@ const coat: CatalogProduct = {
 
 const charger: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000002',
+  code: 'Y5ZQC',
   name: 'Carregador Rápido USB-C',
   category: 'Eletrônicos',
   cashPrice: 3990,
