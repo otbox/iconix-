@@ -36,7 +36,7 @@ function App() {
         setSection('sale');
         return true;
       }
-      return key === 'F8';
+      return false;
     },
     [section],
   );
