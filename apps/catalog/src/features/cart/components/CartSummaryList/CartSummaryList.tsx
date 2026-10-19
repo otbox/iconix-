@@ -14,8 +14,8 @@ type CartSummaryListProps = {
 };
 
 // Resumo da página /carrinho. O Figma não tem essa tela: ela usa as peças do
-// design system (foto, nome e preço como no card da vitrine). Os botões
-// "Remover" têm data-remove-button para a página levar o foco ao próximo
+// design system (foto, nome e preço como no card da vitrine), com o
+// "Remover" na ponta direita do item. Os botões "Remover" têm data-remove-button para a página levar o foco ao próximo
 // deles depois de uma remoção.
 export function CartSummaryList({
   summary,
@@ -40,6 +40,9 @@ export function CartSummaryList({
                 >
                   {line.product.name}
                 </Link>
+                {/* A mesma referência da página do produto, para o cliente
+                    citar o item ao falar com a loja. */}
+                <p className={styles.reference}>Ref: #{line.product.code}</p>
                 <p className={styles.price}>
                   {formatPriceInCents(line.subtotalInCents)}
                 </p>
@@ -49,17 +52,17 @@ export function CartSummaryList({
                     {formatPriceInCents(line.product.cashPrice)}
                   </p>
                 )}
-                <button
-                  type="button"
-                  className={styles.removeButton}
-                  data-remove-button
-                  aria-label={`Remover ${line.product.name} do carrinho`}
-                  onClick={() => onRemoveProduct(line.product)}
-                >
-                  <Trash2 size={16} />
-                  Remover
-                </button>
               </div>
+              <button
+                type="button"
+                className={styles.removeButton}
+                data-remove-button
+                aria-label={`Remover ${line.product.name} do carrinho`}
+                onClick={() => onRemoveProduct(line.product)}
+              >
+                <Trash2 size={16} />
+                Remover
+              </button>
             </li>
           ) : (
             <li
@@ -71,17 +74,17 @@ export function CartSummaryList({
               </div>
               <div className={styles.info}>
                 <p>Um produto do seu carrinho saiu do catálogo</p>
-                <button
-                  type="button"
-                  className={styles.removeButton}
-                  data-remove-button
-                  aria-label="Remover do carrinho o produto que saiu do catálogo"
-                  onClick={() => onRemoveUnavailable(line.productId)}
-                >
-                  <Trash2 size={16} />
-                  Remover
-                </button>
               </div>
+              <button
+                type="button"
+                className={styles.removeButton}
+                data-remove-button
+                aria-label="Remover do carrinho o produto que saiu do catálogo"
+                onClick={() => onRemoveUnavailable(line.productId)}
+              >
+                <Trash2 size={16} />
+                Remover
+              </button>
             </li>
           ),
         )}
@@ -101,8 +104,8 @@ type CartSummarySkeletonProps = {
   itemCount: number;
 };
 
-// Usa as mesmas classes de texto da lista carregada (nome, preço, "Remover"
-// e total), com faixas no lugar das palavras. Assim o esqueleto tem a mesma
+// Usa as mesmas classes de texto da lista carregada (nome, referência,
+// preço, "Remover" e total), com faixas no lugar das palavras. Assim o esqueleto tem a mesma
 // altura e o "Pedir", que fica logo abaixo, não pula quando a lista chega.
 export function CartSummarySkeleton({ itemCount }: CartSummarySkeletonProps) {
   return (
@@ -119,13 +122,16 @@ export function CartSummarySkeleton({ itemCount }: CartSummarySkeletonProps) {
                 <p className={styles.name}>
                   <span className={styles.skeletonLine} />
                 </p>
+                <p className={styles.reference}>
+                  <span className={`${styles.skeletonLine} ${styles.short}`} />
+                </p>
                 <p className={styles.price}>
                   <span className={`${styles.skeletonLine} ${styles.short}`} />
                 </p>
-                <span className={styles.removeButton}>
-                  <span className={styles.skeletonLine} />
-                </span>
               </div>
+              <span className={styles.removeButton}>
+                <span className={styles.skeletonLine} />
+              </span>
             </li>
           ))}
         </ul>
