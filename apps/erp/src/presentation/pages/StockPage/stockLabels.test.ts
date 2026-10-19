@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   formatDayAndTime,
   formatDaysAgo,
+  formatCost,
   formatEntrySource,
+  formatInventoryCount,
   formatMovementQuantity,
   formatPercent,
   formatReceivedInvoices,
+  formatSignedCost,
   formatStockQuantity,
   getLevelCaption,
 } from './stockLabels.js';
@@ -82,13 +85,19 @@ describe('textos dos cards e da última entrada', () => {
   });
 });
 
-describe('quantidade da movimentação', () => {
-  it('soma na entrada, tira no ajuste e mostra a contagem no inventário', () => {
-    expect(formatMovementQuantity('purchase', 56, 'un')).toBe('+56 un');
-    expect(formatMovementQuantity('return', 1, 'un')).toBe('+1 un');
-    expect(formatMovementQuantity('adjustment', 2, 'un')).toBe('-2 un');
-    expect(formatMovementQuantity('inventory', 30, 'un')).toBe(
-      'Contagem: 30 un',
-    );
+describe('quantidade e valor da movimentação', () => {
+  it('mostra com sinal o que entrou e o que saiu', () => {
+    expect(formatMovementQuantity(56, 'un')).toBe('+56 un');
+    expect(formatMovementQuantity(-2, 'un')).toBe('-2 un');
+    expect(formatMovementQuantity(0, 'un')).toBe('0 un');
+    expect(formatInventoryCount(34, 'un')).toBe('= 34 un');
+  });
+
+  it('mostra o valor ao custo com o sentido e os milhares', () => {
+    expect(formatSignedCost(8200)).toBe('+R$ 82,00');
+    expect(formatSignedCost(-1640)).toBe('-R$ 16,40');
+    expect(formatSignedCost(0)).toBe('R$ 0,00');
+    expect(formatCost(1482050)).toBe('R$ 14.820,50');
+    expect(formatCost(-64280)).toBe('R$ 642,80');
   });
 });

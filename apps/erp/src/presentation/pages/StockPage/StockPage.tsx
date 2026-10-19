@@ -454,6 +454,12 @@ export function StockPage() {
           suppliers={stock.suppliers}
           now={now}
           onClose={() => setMovementsOf(null)}
+          onNewAdjustment={() => {
+            // A lista sai antes de o painel abrir: o foco volta ao botão
+            // que abriu a lista, e é para ele que o painel o devolve.
+            flushSync(() => setMovementsOf(null));
+            openMovementPanel(adjustmentRequest(movementsOf.productId));
+          }}
           fallbackFocusRef={titleRef}
         />
       )}

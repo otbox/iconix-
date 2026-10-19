@@ -45,8 +45,13 @@ export function entryRequest(productId: string): MovementPanelRequest {
   return { tab: 'entry', operation: 'purchase', productId, quantity: null };
 }
 
-/** "Ajuste" de cada linha. */
-export function adjustmentRequest(productId: string): MovementPanelRequest {
+/**
+ * "Ajuste" de cada linha e "+ Novo Ajuste" da lista de movimentações (sem
+ * produto quando a lista é de todos).
+ */
+export function adjustmentRequest(
+  productId: string | null,
+): MovementPanelRequest {
   return {
     tab: 'adjustment',
     operation: 'adjustment',

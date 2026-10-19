@@ -1,10 +1,8 @@
 // Textos da tela de Estoque, no formato do Figma ("04 un", "-16 un p/ mín",
 // "Hoje, 07:45", "98,4%"). Ficam fora dos componentes para os testes
 // conferirem cada caso sem montar a tela.
-import type {
-  StockEntry,
-  StockMovementType,
-} from '../../../domain/stock/stock.types.js';
+import type { StockEntry } from '../../../domain/stock/stock.types.js';
+import type { MovementCategory } from '../../../domain/stock/stockBalance.js';
 import type {
   StockLevel,
   StockSituation,
@@ -31,12 +29,15 @@ export const SITUATION_TONES: Record<StockSituation, StockQuantityTone> = {
   normal: 'normal',
 };
 
-/** Os nomes do painel Nova Entrada & Movimentação. */
-export const MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
+/** Os tipos na lista de movimentações, como no v2 do Figma. */
+export const MOVEMENT_CATEGORY_LABELS: Record<MovementCategory, string> = {
   purchase: 'Compra com NF-e',
-  return: 'Devolução',
-  adjustment: 'Ajuste / Quebra',
-  inventory: 'Inventário Geral',
+  customerReturn: 'Devolução de cliente',
+  supplierReturn: 'Devolução para fornecedor',
+  adjustment: 'Ajuste manual',
+  breakage: 'Quebra / Avaria',
+  inventory: 'Inventário',
+  sale: 'Venda PDV',
 };
 
 /** Pílula de estoque com dois dígitos, como no Figma: "04 un", "18 un". */
@@ -159,21 +160,32 @@ export function formatPercent(value: number): string {
 }
 
 /**
- * Quantidade da movimentação: "+56 un" na entrada, "-2 un" no ajuste e a
- * quantidade contada no inventário.
+ * Unidades que a movimentação pôs ou tirou: "+56 un" na entrada, "-2 un" na
+ * saída e "0 un" no inventário que bateu com o sistema.
  */
-export function formatMovementQuantity(
-  type: StockMovementType,
-  quantity: number,
-  unit: string,
-): string {
-  switch (type) {
-    case 'purchase':
-    case 'return':
-      return `+${quantity} ${unit}`;
-    case 'adjustment':
-      return `-${quantity} ${unit}`;
-    case 'inventory':
-      return `Contagem: ${quantity} ${unit}`;
-  }
+export function formatMovementQuantity(units: number, unit: string): string {
+  return `${formatSigned(units)} ${unit}`;
+}
+
+/** "= 34 un": no inventário, a quantidade contada vira o estoque. */
+export function formatInventoryCount(counted: number, unit: string): string {
+  return `= ${counted} ${unit}`;
+}
+
+function formatAmount(cents: number): string {
+  return (cents / 100).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+/** "R$ 14.820,50", sem sinal, como nos cards do impacto no balanço. */
+export function formatCost(cents: number): string {
+  return `R$ ${formatAmount(Math.abs(cents))}`;
+}
+
+/** Valor ao custo com o sentido: "+R$ 82,00" na entrada, "-R$ 16,40" na saída. */
+export function formatSignedCost(cents: number): string {
+  if (cents === 0) return formatCost(0);
+  return `${cents > 0 ? '+' : '-'}${formatCost(cents)}`;
 }
