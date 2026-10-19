@@ -19,9 +19,12 @@ A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend 
 | `/categorias`          | `CategoriesPage`     | um carrossel por categoria     |
 | `/carrinho`            | `CartPage`           | resumo do carrinho com o total |
 | `/produtos/:productId` | `ProductDetailsPage` | produto normal e em promoção   |
+| `/perfil`              | —                    | saiu: redireciona para `/`     |
 | qualquer outro         | `NotFoundPage`       | 404                            |
 
 Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
+
+As abas da navegação são só as que abrem uma página pronta: "Início", "Categorias" e "Carrinho" (US-16, #188). A aba "Perfil" do Figma saiu, porque não há conta de cliente nem tela de perfil. Um link antigo para uma página que saiu (`REMOVED_PATHS`, em `routePaths.ts`) leva à vitrine com `replace`, sem cair no 404 e sem deixar o endereço antigo no "voltar". Para tirar outra página, apague a rota e ponha o caminho nessa lista.
 
 Os filtros da vitrine ficam na URL (`/?categoria=Eletrônicos&busca=som`), para o botão "voltar" funcionar e para dar para compartilhar o link já filtrado. Quem cuida disso é o hook `useCatalogFilters` (`features/products/hooks`), usado pela vitrine e pela busca do header. A busca é pelo nome do produto e ignora acento e maiúscula ("relogio" encontra "Relógio"). Trocar a categoria ou a busca volta para o topo da vitrine, para o cliente ver o começo dos resultados: no celular, busca e chips ficam grudados no topo e podem ser usados de qualquer ponto da rolagem. O "voltar" do navegador devolve a posição de antes.
 
