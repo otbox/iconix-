@@ -25,7 +25,7 @@ export interface StockMovementPanelProps {
   open: boolean;
   /**
    * Aba ao abrir: "entry" (Entrada por NF/Compra, com Compra com NF-e) ou
-   * "adjustment" (Ajuste Manual / Balanço, com Ajuste / Quebra).
+   * "adjustment" (Ajuste Manual / Balanço, com o Ajuste manual).
    */
   initialTab?: StockPanelTab;
   /**
@@ -63,7 +63,7 @@ function DialogWithOwnStock(props: DialogWithoutStockProps) {
 
 /**
  * Painel "Nova Entrada & Movimentação" (frame Html → Body do Figma): entrada
- * por NF, devolução, ajuste/quebra e inventário de um produto, gravados pelo
+ * por NF, devolução, ajuste, quebra e inventário de um produto, gravados pelo
  * useStock. A tela de Estoque abre o painel pelos botões "Nova Entrada /
  * Ajuste", "Repor", "+ Entrada", "Ajuste" e "Balanço" e pelas teclas F6 e F8.
  */

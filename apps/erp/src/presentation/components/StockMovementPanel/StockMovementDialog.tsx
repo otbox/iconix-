@@ -17,12 +17,14 @@ import type { useStock } from '../../../application/stock/useStock.js';
 import { formatSku } from '../../../domain/product/productCodes.js';
 import type {
   StockItem,
+  StockMovementDirection,
   StockMovementInput,
   StockMovementType,
 } from '../../../domain/stock/stock.types.js';
 import {
   getGrossMarginPercent,
   getLotTotalCost,
+  getMovementDirection,
   getMovementOutcome,
   getStockSituation,
   validateStockMovement,
@@ -57,20 +59,26 @@ import {
 import { ProductCodeField } from './ProductCodeField.js';
 import styles from './StockMovementPanel.module.css';
 import {
+  ADJUSTMENT_NATURES,
   CONFIRM_LABELS,
   DATE_LABELS,
+  DIRECTION_CHOICES,
   formatMoney,
   formatPercent,
   formatUnits,
   getProductCodeLabel,
+  getQuantityLabel,
+  getReasonSuggestions,
   getTodayKey,
+  isDirectedOperation,
   MOVEMENT_FORM_FIELDS,
+  NATURE_DESCRIPTIONS,
+  NATURE_LABELS,
   OPERATION_LABELS,
   OPERATION_TAB,
   OPERATIONS,
   parseExpiry,
   parseQuantity,
-  QUANTITY_LABELS,
   SAVED_MESSAGES,
   TAB_DEFAULT_OPERATION,
   TOTAL_COST_LABELS,
@@ -118,20 +126,34 @@ const TAB_IDS: Record<StockPanelTab, string> = {
 };
 const TABPANEL_ID = 'stock-movement-tabpanel';
 
+// Ícones da grade da aba de entrada ("Ajuste / Quebra" junta os dois, como
+// no painel do Figma) e das naturezas da aba de ajuste.
 const OPERATION_ICONS: Record<StockMovementType, ComponentType> = {
   purchase: IconTruck,
   return: IconReturn,
   adjustment: IconBreakage,
+  breakage: IconBreakage,
   inventory: IconArchive,
 };
 
-// Motivos comuns, sugeridos no campo; a pessoa pode escrever outro.
-const REASON_SUGGESTIONS: Record<StockMovementType, readonly string[]> = {
-  purchase: [],
-  return: ['Cliente desistiu da compra', 'Troca', 'Defeito'],
-  adjustment: ['Quebra', 'Vencido', 'Furto ou perda', 'Uso interno'],
-  inventory: ['Contagem do balanço', 'Erro de contagem anterior'],
+const NATURE_ICONS: Record<StockMovementType, ComponentType> = {
+  ...OPERATION_ICONS,
+  adjustment: IconSwap,
 };
+
+function operationInputId(operation: StockMovementType): string {
+  return `stock-movement-operation-${operation}`;
+}
+
+// O sentido de cada tipo ao ser escolhido: a devolução de cliente e o
+// ajuste que tira, como antes do campo existir.
+function getDefaultDirection(
+  operation: StockMovementType,
+): StockMovementDirection | null {
+  return isDirectedOperation(operation)
+    ? getMovementDirection(operation)
+    : null;
+}
 
 const SITUATION_BADGES: Record<
   StockSituation,
@@ -161,18 +183,24 @@ function FieldError({
 function ResultSummary({
   stock,
   operation,
+  direction,
   outcome,
   quantity,
 }: {
   stock: StockItem;
   operation: StockMovementType;
+  direction: StockMovementDirection | null;
   outcome: StockMovementOutcome;
   quantity: number;
 }) {
   const { unit } = stock;
   const exceeds =
-    validateStockMovement(stock.currentStock, operation, quantity) ===
-    'exceedsStock';
+    validateStockMovement(
+      stock.currentStock,
+      operation,
+      quantity,
+      direction,
+    ) === 'exceedsStock';
   const tone = exceeds || outcome.situation === 'critical' ? 'warning' : 'ok';
   const badge = exceeds
     ? { variant: 'restock' as const, text: 'Maior que o estoque' }
@@ -182,8 +210,8 @@ function ResultSummary({
         ? { variant: 'restock' as const, text: 'Ainda abaixo do mínimo' }
         : { variant: 'inStock' as const, text: 'Acima do mínimo' };
 
-  const sign =
-    operation === 'inventory' ? '→' : operation === 'adjustment' ? '−' : '+';
+  const sense = getMovementDirection(operation, direction);
+  const sign = sense === null ? '→' : sense === 'out' ? '−' : '+';
   // No inventário a quantidade é a contada: o resultado é ela mesma, e o
   // que importa é a diferença para o que o sistema tinha.
   const difference =
@@ -279,6 +307,10 @@ export function StockMovementDialog({
 
   const [today] = useState(() => getTodayKey());
   const [operation, setOperation] = useState(initialOperation);
+  // Sentido da devolução e do ajuste; null nos outros tipos.
+  const [direction, setDirection] = useState(() =>
+    getDefaultDirection(initialOperation),
+  );
   const [selectedId, setSelectedId] = useState(initialProductId);
   // Null enquanto o campo mostra o produto escolhido; o texto, ao digitar.
   const [codeQuery, setCodeQuery] = useState<string | null>(null);
@@ -328,7 +360,7 @@ export function StockMovementDialog({
   const quantity = parseQuantity(quantityText);
   const outcome =
     selectedStock && quantity !== null
-      ? getMovementOutcome(selectedStock, operation, quantity)
+      ? getMovementOutcome(selectedStock, operation, quantity, direction)
       : null;
 
   const defaultSupplierId =
@@ -506,7 +538,25 @@ export function StockMovementDialog({
 
   function changeOperation(next: StockMovementType) {
     setOperation(next);
+    setDirection(getDefaultDirection(next));
     clearErrors('invoiceNumber', 'supplier', 'quantity');
+  }
+
+  // Na grade da entrada, "Ajuste / Quebra" e "Inventário Geral" trocam a aba,
+  // e a grade dá lugar às naturezas do ajuste: o foco segue para a escolhida,
+  // e não se perde com o botão que saiu da tela.
+  function chooseOperation(next: StockMovementType) {
+    if (OPERATION_TAB[next] === tab) {
+      changeOperation(next);
+      return;
+    }
+    flushSync(() => changeOperation(next));
+    document.getElementById(operationInputId(next))?.focus();
+  }
+
+  function changeDirection(next: StockMovementDirection) {
+    setDirection(next);
+    clearErrors('quantity');
   }
 
   function chooseTab(next: StockPanelTab) {
@@ -563,6 +613,7 @@ export function StockMovementDialog({
     if (stock.saving) return;
     const errors = validateMovementForm({
       operation,
+      direction,
       stock: selectedStock,
       invoiceNumber,
       supplierId: effectiveSupplierId,
@@ -588,6 +639,7 @@ export function StockMovementDialog({
       productId: selected.product.id,
       type: operation,
       quantity,
+      direction,
       date,
       supplierId: isPurchase ? effectiveSupplierId : null,
       invoiceNumber: isPurchase ? invoiceNumber.trim() : null,
@@ -616,9 +668,10 @@ export function StockMovementDialog({
         .filter(Boolean)
         .join(', ')
     : '';
-  const quantitySign =
-    operation === 'adjustment' ? '−' : operation === 'inventory' ? '' : '+';
-  const reasonListId = `stock-movement-reasons-${operation}`;
+  const sense = getMovementDirection(operation, direction);
+  const quantitySign = sense === null ? '' : sense === 'out' ? '−' : '+';
+  const reasonListId = `stock-movement-reasons-${operation}-${direction ?? ''}`;
+  const operationChoices = tab === 'entry' ? OPERATIONS : ADJUSTMENT_NATURES;
 
   return (
     <div
@@ -809,30 +862,89 @@ export function StockMovementDialog({
 
               <fieldset className={styles.operationGroup}>
                 <legend className={`${styles.label} ${styles.legend}`}>
-                  Tipo de Operação
+                  {tab === 'entry'
+                    ? 'Tipo de Operação'
+                    : 'Natureza da Operação / Tipo de Ajuste'}
                 </legend>
-                <div className={styles.operationGrid}>
-                  {OPERATIONS.map((option) => {
-                    const OperationIcon = OPERATION_ICONS[option];
+                <div
+                  className={
+                    tab === 'entry' ? styles.operationGrid : styles.natureGrid
+                  }
+                >
+                  {operationChoices.map((option) => {
+                    const OperationIcon =
+                      tab === 'entry'
+                        ? OPERATION_ICONS[option]
+                        : NATURE_ICONS[option];
+                    const rule =
+                      tab === 'adjustment' ? NATURE_DESCRIPTIONS[option] : null;
+                    const ruleId = `${operationInputId(option)}-rule`;
                     return (
                       <label key={option} className={styles.operation}>
                         <input
+                          id={operationInputId(option)}
                           type="radio"
                           name="stock-movement-operation"
                           value={option}
                           checked={operation === option}
-                          onChange={() => changeOperation(option)}
+                          onChange={() => chooseOperation(option)}
                           className={styles.operationInput}
+                          aria-describedby={rule ? ruleId : undefined}
                         />
-                        <span className={styles.operationTile}>
-                          <OperationIcon />
-                          {OPERATION_LABELS[option]}
-                        </span>
+                        {rule ? (
+                          <span
+                            className={`${styles.operationTile} ${styles.natureTile}`}
+                          >
+                            <span className={styles.natureName}>
+                              <OperationIcon />
+                              {NATURE_LABELS[option]}
+                            </span>
+                            {/* Lida como descrição do rádio, e não como
+                                parte do nome dele. */}
+                            <span
+                              id={ruleId}
+                              className={styles.natureRule}
+                              aria-hidden="true"
+                            >
+                              {rule}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className={styles.operationTile}>
+                            <OperationIcon />
+                            {OPERATION_LABELS[option]}
+                          </span>
+                        )}
                       </label>
                     );
                   })}
                 </div>
               </fieldset>
+
+              {isDirectedOperation(operation) && (
+                <fieldset className={styles.directionGroup}>
+                  <legend className={`${styles.label} ${styles.legend}`}>
+                    {DIRECTION_CHOICES[operation].legend}
+                  </legend>
+                  <div className={styles.directionOptions}>
+                    {DIRECTION_CHOICES[operation].options.map((option) => (
+                      <label key={option.value} className={styles.direction}>
+                        <input
+                          type="radio"
+                          name="stock-movement-direction"
+                          value={option.value}
+                          checked={direction === option.value}
+                          onChange={() => changeDirection(option.value)}
+                          className={styles.operationInput}
+                        />
+                        <span className={styles.directionTile}>
+                          {option.label}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
 
               <div className={`${styles.row} ${styles.invoiceRow}`}>
                 {isPurchase ? (
@@ -914,15 +1026,19 @@ export function StockMovementDialog({
                       placeholder={
                         operation === 'return'
                           ? 'Ex.: troca'
-                          : 'Ex.: quebra, vencido'
+                          : operation === 'breakage'
+                            ? 'Ex.: embalagem violada'
+                            : 'Ex.: conferência de prateleira'
                       }
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
                     />
                     <datalist id={reasonListId}>
-                      {REASON_SUGGESTIONS[operation].map((suggestion) => (
-                        <option key={suggestion} value={suggestion} />
-                      ))}
+                      {getReasonSuggestions(operation, direction).map(
+                        (suggestion) => (
+                          <option key={suggestion} value={suggestion} />
+                        ),
+                      )}
                     </datalist>
                   </div>
                 )}
@@ -958,7 +1074,7 @@ export function StockMovementDialog({
 
               <div className={styles.field}>
                 <label className={styles.label} htmlFor={FIELD_IDS.quantity}>
-                  {QUANTITY_LABELS[operation]}
+                  {getQuantityLabel(operation, direction)}
                 </label>
                 <div className={styles.stepper}>
                   <button
@@ -1022,6 +1138,7 @@ export function StockMovementDialog({
                   <ResultSummary
                     stock={selectedStock}
                     operation={operation}
+                    direction={direction}
                     outcome={outcome}
                     quantity={quantity}
                   />

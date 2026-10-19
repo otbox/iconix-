@@ -548,9 +548,95 @@
   color: var(--color-on-surface);
 }
 
-.operationInput:focus-visible + .operationTile {
+.operationInput:focus-visible + .operationTile,
+.operationInput:focus-visible + .directionTile {
   outline: 2px solid var(--color-on-surface);
   outline-offset: 2px;
+}
+
+/* Naturezas da aba de ajuste, como na tela de ajuste do v2: três cartões
+   com o nome e a regra embaixo; o escolhido fica amarelo. */
+.natureGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.natureTile {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--space-2xs);
+  padding: var(--space-xs);
+  text-align: left;
+}
+
+.natureName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
+}
+
+.natureRule {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.operationInput:checked + .natureTile {
+  border-color: var(--color-primary-container);
+  background: var(--color-primary-container);
+}
+
+.operationInput:checked + .natureTile .natureName,
+.operationInput:checked + .natureTile .natureRule {
+  color: var(--color-on-primary-container);
+}
+
+/* Sentido da devolução e do ajuste: duas opções lado a lado. */
+.directionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.directionOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2xs);
+  padding: var(--space-2xs);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+
+.direction {
+  position: relative;
+  display: flex;
+}
+
+.directionTile {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--button-height);
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-xs);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+  text-align: center;
+}
+
+.operationInput:checked + .directionTile {
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+  font-weight: 700;
+  color: var(--color-on-surface);
 }
 
 /* NF-e/Fornecedor e data: a primeira coluna é mais larga, para o nome do
@@ -978,8 +1064,14 @@
   }
 
   .operationTile,
+  .directionTile,
   .traceabilityInput {
     min-height: var(--touch-target-min);
+  }
+
+  /* No celular as naturezas viram uma lista, como no frame do v2. */
+  .natureGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Abaixo de 16px o iPhone dá zoom na página ao tocar no campo. */

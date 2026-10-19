@@ -358,7 +358,7 @@ describe('StockMovementPanel — gravação', () => {
 });
 
 describe('StockMovementPanel — ajuste e inventário', () => {
-  it('tira 2 un. da Pilha AA no Ajuste / Quebra e deixa 02 un.', async () => {
+  it('tira 2 un. da Pilha AA no Ajuste manual e deixa 02 un.', async () => {
     backendWithoutStock();
     const onSaved = vi.fn();
     const { user, dialog } = await openPanel(
@@ -369,8 +369,14 @@ describe('StockMovementPanel — ajuste e inventário', () => {
     expect(
       within(dialog).getByRole('tab', { name: 'Ajuste Manual / Balanço' }),
     ).toHaveAttribute('aria-selected', 'true');
+    const manual = within(dialog).getByRole('radio', { name: 'Ajuste manual' });
+    expect(manual).toBeChecked();
+    expect(manual).toHaveAccessibleDescription(
+      'Adição ou baixa pontual do saldo atual.',
+    );
+    // Sem escolher, o ajuste tira, como antes do sentido existir.
     expect(
-      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
+      within(dialog).getByRole('radio', { name: 'Retirar' }),
     ).toBeChecked();
     const quantity = within(dialog).getByLabelText('Quantidade a Remover');
     await user.clear(quantity);
@@ -389,6 +395,7 @@ describe('StockMovementPanel — ajuste e inventário', () => {
       expect.objectContaining({
         movement: expect.objectContaining({
           type: 'adjustment',
+          direction: 'out',
           quantity: 2,
           reason: 'Quebra',
           invoiceNumber: null,
@@ -441,7 +448,7 @@ describe('StockMovementPanel — ajuste e inventário', () => {
     });
 
     expect(
-      within(dialog).getByRole('radio', { name: 'Inventário Geral' }),
+      within(dialog).getByRole('radio', { name: 'Inventário (Balanço)' }),
     ).toBeChecked();
     // A contagem começa no que o sistema tem; a pessoa corrige.
     const counted = within(dialog).getByLabelText('Quantidade Contada');
@@ -463,24 +470,167 @@ describe('StockMovementPanel — ajuste e inventário', () => {
       within(dialog).getByRole('tab', { name: 'Ajuste Manual / Balanço' }),
     );
     expect(
-      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
+      within(dialog).getByRole('radio', { name: 'Ajuste manual' }),
     ).toBeChecked();
     expect(
       within(dialog).getByRole('button', { name: 'Confirmar Ajuste' }),
     ).toBeInTheDocument();
 
     await user.click(
+      within(dialog).getByRole('tab', { name: 'Entrada por NF/Compra' }),
+    );
+    await user.click(
       within(dialog).getByRole('radio', { name: 'Compra com NF-e' }),
     );
-    expect(
-      within(dialog).getByRole('tab', { name: 'Entrada por NF/Compra' }),
-    ).toHaveAttribute('aria-selected', 'true');
-
     await user.keyboard('{ArrowRight}');
     expect(
       within(dialog).getByRole('radio', { name: 'Devolução' }),
     ).toBeChecked();
     expect(within(dialog).queryByLabelText('Número da NF-e')).toBeNull();
+
+    // "Ajuste / Quebra" da grade da entrada leva à aba de ajuste, e o foco
+    // segue para a natureza escolhida.
+    await user.keyboard('{ArrowRight}');
+    expect(
+      within(dialog).getByRole('tab', { name: 'Ajuste Manual / Balanço' }),
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(
+      within(dialog).getByRole('radio', { name: 'Ajuste manual' }),
+    ).toHaveFocus();
+  });
+});
+
+describe('StockMovementPanel — quebra, sentido e devolução (#180)', () => {
+  it('registra a quebra de 2 un. como tipo próprio, com o custo da perda', async () => {
+    backendWithoutStock();
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialTab: 'adjustment', initialProductId: 'pilha' },
+      { onSaved },
+    );
+
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Quebra / Avaria' }),
+    );
+    // A quebra só tira: não há sentido a escolher.
+    expect(
+      within(dialog).queryByRole('radio', { name: 'Adicionar' }),
+    ).toBeNull();
+    const quantity = within(dialog).getByLabelText('Quantidade a Remover');
+    await user.clear(quantity);
+    await user.type(quantity, '2');
+    expect(getResultText()).toBe('Estoque: 04 un − 2 un = 02 un');
+    expect(within(dialog).getByLabelText('Custo da Perda')).toHaveValue(
+      '16,40',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Ajuste' }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('row')).toHaveTextContent('2 un critical'),
+    );
+    expect(screen.getByText('Quebra registrada')).toBeInTheDocument();
+    expect(onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({
+        movement: expect.objectContaining({
+          type: 'breakage',
+          direction: null,
+          quantity: 2,
+          unitCost: 820,
+        }),
+      }),
+    );
+  });
+
+  it('não deixa a quebra tirar mais do que o estoque', async () => {
+    backendWithoutStock();
+    const { user, dialog } = await openPanel({
+      initialTab: 'adjustment',
+      initialProductId: 'pilha',
+    });
+
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Quebra / Avaria' }),
+    );
+    const quantity = within(dialog).getByLabelText('Quantidade a Remover');
+    await user.clear(quantity);
+    await user.type(quantity, '5');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Ajuste' }),
+    );
+
+    expect(quantity).toHaveAccessibleDescription(
+      'A quebra não pode tirar mais do que o estoque atual (4 un).',
+    );
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('o ajuste manual também soma, com "Adicionar"', async () => {
+    backendWithoutStock();
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialTab: 'adjustment', initialProductId: 'pilha' },
+      { onSaved },
+    );
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Adicionar' }));
+    const quantity = within(dialog).getByLabelText('Quantidade a Adicionar');
+    await user.clear(quantity);
+    await user.type(quantity, '6');
+    expect(getResultText()).toBe('Estoque: 04 un + 6 un = 10 un');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Ajuste' }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('row')).toHaveTextContent('10 un critical'),
+    );
+    expect(onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({
+        movement: expect.objectContaining({
+          type: 'adjustment',
+          direction: 'in',
+          quantity: 6,
+        }),
+      }),
+    );
+  });
+
+  it('a devolução para o fornecedor tira do estoque', async () => {
+    backendWithoutStock();
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialProductId: 'pilha' },
+      { onSaved },
+    );
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Devolução' }));
+    expect(
+      within(dialog).getByRole('radio', { name: 'Devolução de cliente' }),
+    ).toBeChecked();
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Devolução para fornecedor' }),
+    );
+    const quantity = within(dialog).getByLabelText('Quantidade a Remover');
+    await user.clear(quantity);
+    await user.type(quantity, '5');
+    expect(within(dialog).getByText('Maior que o estoque')).toBeInTheDocument();
+    await user.clear(quantity);
+    await user.type(quantity, '1');
+    expect(getResultText()).toBe('Estoque: 04 un − 1 un = 03 un');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('row')).toHaveTextContent('3 un critical'),
+    );
+    expect(onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({
+        movement: expect.objectContaining({ type: 'return', direction: 'out' }),
+      }),
+    );
   });
 });
 

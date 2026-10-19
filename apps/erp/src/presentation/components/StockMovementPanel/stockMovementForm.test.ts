@@ -7,6 +7,9 @@ import {
   formatPercent,
   formatUnits,
   getProductCodeLabel,
+  getQuantityLabel,
+  getReasonSuggestions,
+  OPERATION_TAB,
   parseExpiry,
   validateMovementForm,
   type MovementFormValues,
@@ -98,9 +101,30 @@ describe('formatos do painel', () => {
   });
 });
 
+describe('tipos e sentidos', () => {
+  it('a quebra fica na aba de ajuste, separada do ajuste manual', () => {
+    expect(OPERATION_TAB.breakage).toBe('adjustment');
+    expect(getQuantityLabel('breakage', null)).toBe('Quantidade a Remover');
+    expect(getReasonSuggestions('breakage', null)).toContain(
+      'Embalagem violada',
+    );
+  });
+
+  it('a quantidade segue o sentido do ajuste e da devolução', () => {
+    expect(getQuantityLabel('adjustment', 'out')).toBe('Quantidade a Remover');
+    expect(getQuantityLabel('adjustment', 'in')).toBe('Quantidade a Adicionar');
+    expect(getQuantityLabel('return', 'in')).toBe('Quantidade a Adicionar');
+    expect(getQuantityLabel('return', 'out')).toBe('Quantidade a Remover');
+    expect(getQuantityLabel('inventory', null)).toBe('Quantidade Contada');
+    expect(getReasonSuggestions('return', 'out')).toContain('Pedido errado');
+    expect(getReasonSuggestions('purchase', null)).toEqual([]);
+  });
+});
+
 describe('validateMovementForm', () => {
   const valid: MovementFormValues = {
     operation: 'purchase',
+    direction: null,
     stock: PILHA_STOCK,
     invoiceNumber: '004812',
     supplierId: 'distrib-eletrica',
@@ -160,6 +184,27 @@ describe('validateMovementForm', () => {
       unitCost: 'Informe um custo válido, como 8,20.',
       expiry: 'Informe a validade como mês/ano, por exemplo 12/2026.',
     });
+  });
+
+  it('recusa quebra e devolução ao fornecedor maiores que o estoque, mas não o ajuste que soma', () => {
+    const fiveUnits = { ...valid, quantityText: '5' };
+    expect(
+      validateMovementForm({ ...fiveUnits, operation: 'breakage' }).quantity,
+    ).toBe('A quebra não pode tirar mais do que o estoque atual (4 un).');
+    expect(
+      validateMovementForm({
+        ...fiveUnits,
+        operation: 'return',
+        direction: 'out',
+      }).quantity,
+    ).toBe('A devolução não pode tirar mais do que o estoque atual (4 un).');
+    expect(
+      validateMovementForm({
+        ...fiveUnits,
+        operation: 'adjustment',
+        direction: 'in',
+      }),
+    ).toEqual({});
   });
 
   it('aceita só números na NF-e', () => {

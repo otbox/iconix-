@@ -1,12 +1,17 @@
 import type { Product } from '../../../domain/product/product.types.js';
 import { formatSku } from '../../../domain/product/productCodes.js';
 import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
+import { describeExceedsStock } from '../../../application/stock/useStock.js';
 import type {
   StockItem,
+  StockMovementDirection,
   StockMovementInput,
   StockMovementType,
 } from '../../../domain/stock/stock.types.js';
-import { validateStockMovement } from '../../../domain/stock/stockRules.js';
+import {
+  getMovementDirection,
+  validateStockMovement,
+} from '../../../domain/stock/stockRules.js';
 import { toComparableText } from '../../../domain/text/comparableText.js';
 import {
   MAX_PRICE_CENTS,
@@ -20,13 +25,15 @@ import {
 /** As duas abas do painel. */
 export type StockPanelTab = 'entry' | 'adjustment';
 
-// A aba é o grupo da operação: compra e devolução somam ("Entrada por
-// NF/Compra"); ajuste e inventário corrigem ("Ajuste Manual / Balanço").
-// Escolher na grade uma operação do outro grupo troca a aba junto.
+// A aba é o grupo da operação: compra e devolução entram pela nota ou pelo
+// balcão ("Entrada por NF/Compra"); ajuste, quebra e inventário corrigem
+// ("Ajuste Manual / Balanço"). Escolher na grade uma operação do outro grupo
+// troca a aba junto.
 export const OPERATION_TAB: Record<StockMovementType, StockPanelTab> = {
   purchase: 'entry',
   return: 'entry',
   adjustment: 'adjustment',
+  breakage: 'adjustment',
   inventory: 'adjustment',
 };
 
@@ -36,7 +43,11 @@ export const TAB_DEFAULT_OPERATION: Record<StockPanelTab, StockMovementType> = {
   adjustment: 'adjustment',
 };
 
-/** Ordem da grade 2×2 do Figma, que também é a ordem das setas. */
+/**
+ * Grade 2×2 da aba de entrada, como no painel do v2 do Figma; também é a
+ * ordem das setas. "Ajuste / Quebra" e "Inventário Geral" levam à aba de
+ * ajuste.
+ */
 export const OPERATIONS: readonly StockMovementType[] = [
   'purchase',
   'return',
@@ -44,33 +55,99 @@ export const OPERATIONS: readonly StockMovementType[] = [
   'inventory',
 ];
 
+/**
+ * "Natureza da Operação / Tipo de Ajuste" da aba de ajuste, como na tela de
+ * ajuste do v2 do Figma: a quebra é um tipo próprio, separado do ajuste.
+ */
+export const ADJUSTMENT_NATURES: readonly StockMovementType[] = [
+  'adjustment',
+  'breakage',
+  'inventory',
+];
+
 export const OPERATION_LABELS: Record<StockMovementType, string> = {
   purchase: 'Compra com NF-e',
   return: 'Devolução',
   adjustment: 'Ajuste / Quebra',
+  breakage: 'Quebra / Avaria',
   inventory: 'Inventário Geral',
 };
 
-export const QUANTITY_LABELS: Record<StockMovementType, string> = {
-  purchase: 'Quantidade a Adicionar',
-  return: 'Quantidade a Adicionar',
-  adjustment: 'Quantidade a Remover',
-  inventory: 'Quantidade Contada',
+export const NATURE_LABELS: Record<StockMovementType, string> = {
+  ...OPERATION_LABELS,
+  adjustment: 'Ajuste manual',
+  inventory: 'Inventário (Balanço)',
 };
+
+/** A regra de cada natureza, embaixo do nome, como no v2 do Figma. */
+export const NATURE_DESCRIPTIONS: Partial<Record<StockMovementType, string>> = {
+  adjustment: 'Adição ou baixa pontual do saldo atual.',
+  breakage: 'Subtração imediata por dano ou validade.',
+  inventory: 'A contagem física substitui o total do sistema.',
+};
+
+/** Tipos que pedem o sentido: a devolução e o ajuste manual. */
+export type DirectedOperation = Extract<
+  StockMovementType,
+  'return' | 'adjustment'
+>;
+
+export function isDirectedOperation(
+  operation: StockMovementType,
+): operation is DirectedOperation {
+  return operation === 'return' || operation === 'adjustment';
+}
+
+/** Nome do grupo do sentido e das duas opções, na ordem da tela. */
+export const DIRECTION_CHOICES: Record<
+  DirectedOperation,
+  {
+    legend: string;
+    options: readonly { value: StockMovementDirection; label: string }[];
+  }
+> = {
+  return: {
+    legend: 'Origem da devolução',
+    options: [
+      { value: 'in', label: 'Devolução de cliente' },
+      { value: 'out', label: 'Devolução para fornecedor' },
+    ],
+  },
+  adjustment: {
+    legend: 'Sentido do ajuste',
+    options: [
+      { value: 'out', label: 'Retirar' },
+      { value: 'in', label: 'Adicionar' },
+    ],
+  },
+};
+
+/** "Quantidade a Adicionar", "a Remover" ou "Contada", pelo sentido. */
+export function getQuantityLabel(
+  operation: StockMovementType,
+  direction: StockMovementDirection | null,
+): string {
+  const sense = getMovementDirection(operation, direction);
+  if (sense === null) return 'Quantidade Contada';
+  return sense === 'in' ? 'Quantidade a Adicionar' : 'Quantidade a Remover';
+}
 
 export const DATE_LABELS: Record<StockMovementType, string> = {
   purchase: 'Data de Entrada',
-  return: 'Data de Entrada',
+  return: 'Data da Devolução',
   adjustment: 'Data do Ajuste',
+  breakage: 'Data da Quebra',
   inventory: 'Data da Contagem',
 };
 
-// No ajuste, o custo é o da mercadoria que saiu; no inventário, o da
-// diferença entre o contado e o que o sistema tinha.
+// No ajuste, o custo é o da mercadoria que entrou ou saiu; na quebra, o da
+// perda; no inventário, o da diferença entre o contado e o que o sistema
+// tinha.
 export const TOTAL_COST_LABELS: Record<StockMovementType, string> = {
   purchase: 'Custo Total do Lote',
   return: 'Custo Total do Lote',
   adjustment: 'Custo do Ajuste',
+  breakage: 'Custo da Perda',
   inventory: 'Custo da Diferença',
 };
 
@@ -84,8 +161,44 @@ export const SAVED_MESSAGES: Record<StockMovementType, string> = {
   purchase: 'Entrada registrada',
   return: 'Devolução registrada',
   adjustment: 'Ajuste registrado',
+  breakage: 'Quebra registrada',
   inventory: 'Inventário registrado',
 };
+
+// Motivos comuns, sugeridos no campo; a pessoa pode escrever outro.
+const REASON_SUGGESTIONS = {
+  customerReturn: ['Cliente desistiu da compra', 'Troca', 'Defeito'],
+  supplierReturn: ['Produto com defeito', 'Validade próxima', 'Pedido errado'],
+  adjustment: [
+    'Conferência de prateleira',
+    'Uso interno',
+    'Furto ou perda',
+    'Erro de lançamento',
+  ],
+  breakage: [
+    'Embalagem violada',
+    'Produto vencido',
+    'Avaria no transporte',
+    'Queda no salão',
+  ],
+  inventory: ['Contagem do balanço', 'Erro de contagem anterior'],
+} as const;
+
+export function getReasonSuggestions(
+  operation: StockMovementType,
+  direction: StockMovementDirection | null,
+): readonly string[] {
+  switch (operation) {
+    case 'purchase':
+      return [];
+    case 'return':
+      return direction === 'out'
+        ? REASON_SUGGESTIONS.supplierReturn
+        : REASON_SUGGESTIONS.customerReturn;
+    default:
+      return REASON_SUGGESTIONS[operation];
+  }
+}
 
 /** O que o painel entrega à página depois de gravar. */
 export interface StockMovementSaved {
@@ -231,6 +344,8 @@ export type MovementFormErrors = Partial<Record<MovementFormField, string>>;
 
 export interface MovementFormValues {
   operation: StockMovementType;
+  /** Sentido da devolução e do ajuste; null nos outros tipos. */
+  direction: StockMovementDirection | null;
   /** O estoque do produto escolhido; null sem produto. */
   stock: StockItem | null;
   invoiceNumber: string;
@@ -246,12 +361,13 @@ export interface MovementFormValues {
 const INVOICE_NUMBER = /^\d{1,9}$/;
 
 function validateQuantity(values: MovementFormValues): string | undefined {
-  const { operation, stock } = values;
+  const { operation, direction, stock } = values;
   const quantity = parseQuantity(values.quantityText);
   const problem = validateStockMovement(
     stock?.currentStock ?? 0,
     operation,
     quantity ?? Number.NaN,
+    direction,
   );
   if (problem === 'invalidQuantity') {
     return operation === 'inventory'
@@ -260,7 +376,7 @@ function validateQuantity(values: MovementFormValues): string | undefined {
   }
   // Sem produto, o aviso do produto já basta.
   if (problem === 'exceedsStock' && stock) {
-    return `O ajuste não pode tirar mais do que o estoque atual (${stock.currentStock} ${stock.unit}).`;
+    return describeExceedsStock(operation, stock);
   }
   return undefined;
 }

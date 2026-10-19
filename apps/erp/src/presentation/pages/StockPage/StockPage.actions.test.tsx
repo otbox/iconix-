@@ -149,7 +149,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
       }),
     );
     panel = await findPanel();
-    expectOpenedOn(panel, 'Ajuste Manual / Balanço', 'Ajuste / Quebra');
+    expectOpenedOn(panel, 'Ajuste Manual / Balanço', 'Ajuste manual');
     expect(getCodeField(panel)).toHaveValue(
       '7898877112040 - Café Especial Moído 500g',
     );
@@ -161,7 +161,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     await user.click(screen.getByRole('button', { name: 'Balanço' }));
 
     const panel = await findPanel();
-    expectOpenedOn(panel, 'Ajuste Manual / Balanço', 'Inventário Geral');
+    expectOpenedOn(panel, 'Ajuste Manual / Balanço', 'Inventário (Balanço)');
     expect(getCodeField(panel)).toHaveValue('');
   });
 
@@ -178,7 +178,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
 
     await user.keyboard('{F8}');
     panel = await findPanel();
-    expectOpenedOn(panel, 'Ajuste Manual / Balanço', 'Inventário Geral');
+    expectOpenedOn(panel, 'Ajuste Manual / Balanço', 'Inventário (Balanço)');
   });
 
   it('com o painel aberto, L leva ao código e as teclas da página ficam quietas', async () => {
@@ -223,9 +223,11 @@ describe('movimentações', () => {
     await user.click(button);
 
     const dialog = screen.getByRole('dialog', { name: 'Movimentações' });
-    const item = await within(dialog).findByRole('listitem');
+    const item = await within(dialog).findByRole('row', { name: /Pilha AA/ });
     expect(within(item).getByText('Compra com NF-e')).toBeInTheDocument();
-    expect(within(item).getByText('+56 un')).toBeInTheDocument();
+    expect(within(item).getByText('+56 un')).toHaveTextContent(
+      'Entrada: +56 un',
+    );
     expect(within(item).getByText('Pilha AA Alcalina 4un')).toBeInTheDocument();
     expect(within(item).getByText('Hoje, 10:30')).toBeInTheDocument();
     expect(within(item).getByText('Estoque: 4 → 60 un')).toBeInTheDocument();
