@@ -1,16 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
+  type OnApplicationBootstrap,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 import { CategoriesService } from '../categories/categories.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { Product } from './entities/product.entity.js';
+import { encodeProductCode } from './product-code.util.js';
 
 const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -18,14 +21,49 @@ const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
   'image/webp': 'webp',
 };
 
+const DUPLICATE_BARCODE_MESSAGE = 'barcode já cadastrado em outro produto.';
+// Código do Postgres para violação de UNIQUE.
+const UNIQUE_VIOLATION = '23505';
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof QueryFailedError &&
+    (error.driverError as { code?: string } | undefined)?.code ===
+      UNIQUE_VIOLATION
+  );
+}
+
 @Injectable()
-export class ProductsService {
+export class ProductsService implements OnApplicationBootstrap {
   constructor(
     @InjectRepository(Product)
     private readonly productsRepository: Repository<Product>,
     private readonly storageService: StorageService,
     private readonly categoriesService: CategoriesService,
   ) {}
+
+  async onApplicationBootstrap(): Promise<void> {
+    await this.fillMissingCodes();
+  }
+
+  /**
+   * Gera o code dos produtos que estão sem: os que já existiam quando a
+   * coluna entrou e um cadastro que tenha falhado entre o save e o update do
+   * create. Pode rodar quantas vezes for: só mexe em quem está sem code.
+   */
+  async fillMissingCodes(): Promise<void> {
+    const products = await this.productsRepository
+      .createQueryBuilder('product')
+      .select('product.id')
+      .addSelect('product.codeNumber')
+      .where('product.code IS NULL')
+      .getMany();
+    for (const product of products) {
+      await this.productsRepository.update(product.id, {
+        code: encodeProductCode(product.codeNumber),
+      });
+    }
+  }
 
   async create(
     dto: CreateProductDto,
@@ -39,6 +77,9 @@ export class ProductsService {
     if (!category) {
       throw new BadRequestException('category inválida.');
     }
+    // Antes de subir a foto, para um código de barras repetido não deixar
+    // uma imagem sem produto no storage.
+    await this.ensureBarcodeIsFree(dto.barcode);
 
     const { key, url } = await this.uploadProductImage(file);
 
@@ -49,11 +90,19 @@ export class ProductsService {
       cardPrice: dto.cardPrice,
       costPrice: dto.costPrice ?? 0,
       description: dto.description ?? null,
+      barcode: dto.barcode ?? null,
       imageUrl: url,
       imageKey: key,
     });
 
-    return this.productsRepository.save(product);
+    // O codeNumber só existe depois do INSERT (volta no RETURNING); o code
+    // vem dele. A busca no fim devolve o produto sem o codeNumber, que tem
+    // select: false.
+    const saved = await this.saveProduct(product);
+    await this.productsRepository.update(saved.id, {
+      code: encodeProductCode(saved.codeNumber),
+    });
+    return this.productsRepository.findOneByOrFail({ id: saved.id });
   }
 
   async findAll(): Promise<Product[]> {
@@ -94,6 +143,10 @@ export class ProductsService {
       product.stockQuantity = dto.stockQuantity;
     }
     if (dto.description !== undefined) product.description = dto.description;
+    if (dto.barcode !== undefined) {
+      await this.ensureBarcodeIsFree(dto.barcode, product.id);
+      product.barcode = dto.barcode;
+    }
     if (dto.isActiveInCatalog !== undefined) {
       product.isActiveInCatalog = dto.isActiveInCatalog;
     }
@@ -114,7 +167,33 @@ export class ProductsService {
       await this.storageService.deleteFile(oldImageKey);
     }
 
-    return this.productsRepository.save(product);
+    return this.saveProduct(product);
+  }
+
+  // O mesmo código de barras em dois produtos faria o leitor achar o
+  // produto errado.
+  private async ensureBarcodeIsFree(
+    barcode: string | null | undefined,
+    productId?: string,
+  ): Promise<void> {
+    if (!barcode) return;
+    const owner = await this.productsRepository.findOneBy({ barcode });
+    if (owner && owner.id !== productId) {
+      throw new ConflictException(DUPLICATE_BARCODE_MESSAGE);
+    }
+  }
+
+  private async saveProduct(product: Product): Promise<Product> {
+    try {
+      return await this.productsRepository.save(product);
+    } catch (error) {
+      // Corrida: outra requisição gravou o mesmo código de barras entre a
+      // conferência e o save.
+      if (isUniqueViolation(error)) {
+        throw new ConflictException(DUPLICATE_BARCODE_MESSAGE);
+      }
+      throw error;
+    }
   }
 
   private async uploadProductImage(

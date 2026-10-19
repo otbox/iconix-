@@ -82,6 +82,8 @@ Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do 
 
 O produto tem `stockQuantity` (unidades, padrão 0), que volta no `GET /api/v1/products` e é corrigido pelo `PATCH /api/v1/products/:id` (inteiro, 0 ou mais). Ele não vai para o catálogo público.
 
+Cada produto também tem um `code`, o código interno que o ERP, o PDV e o catálogo mostram ("#Y5ZQC"). O backend gera esse código no cadastro e ele nunca muda: sai de uma sequência que começa em 1 (`codeNumber`, fora da API), embaralhada com [Sqids](https://sqids.org/) para não mostrar a ordem nem quantos produtos existem (`src/products/product-code.util.ts`; o alfabeto não pode mudar). No boot, o backend gera o código dos produtos que estão sem, como os que já existiam quando a coluna entrou. O `barcode` (EAN-8, UPC-A, EAN-13 ou GTIN-14, com o dígito verificador conferido) é opcional e único: um código repetido dá 409, e texto vazio no `PATCH` apaga o código. O catálogo público recebe o `code`, mas não o `barcode`.
+
 `POST /api/v1/sales` registra uma venda do caixa: numa só transação, grava a venda e os itens e desconta o `stockQuantity` de cada produto.
 
 ```json

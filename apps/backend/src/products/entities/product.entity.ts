@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Generated,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -13,9 +14,37 @@ export class Product {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
+  // Sequência que começa em 1 e dá origem ao `code`. Fica fora da API
+  // (select: false) para ninguém ver a ordem nem quantos produtos existem.
+  // Ao entrar numa tabela com produtos, o SERIAL do Postgres já numera os
+  // antigos.
+  @Column({ type: 'int', unique: true, select: false })
+  @Generated('increment')
+  codeNumber!: number;
+
+  // Código interno gerado pelo backend a partir do codeNumber (ver
+  // product-code.util.ts) e que nunca muda. Nullable só para a coluna entrar
+  // numa tabela que já tem produtos: o boot preenche os que estão sem.
+  @ApiProperty({
+    description:
+      'Código interno do produto, gerado pelo backend e imutável (ex: "Y5ZQC").',
+    example: 'Y5ZQC',
+  })
+  @Column({ type: 'varchar', length: 16, unique: true, nullable: true })
+  code!: string | null;
+
   @ApiProperty({ maxLength: 150 })
   @Column({ length: 150 })
   name!: string;
+
+  @ApiProperty({
+    description:
+      'Código de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14). Null quando o produto não tem.',
+    example: '7891033481026',
+    nullable: true,
+  })
+  @Column({ type: 'varchar', length: 14, unique: true, nullable: true })
+  barcode!: string | null;
 
   @ApiProperty({ maxLength: 100 })
   @Column({ type: 'varchar', length: 100 })
