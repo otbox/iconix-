@@ -13,6 +13,8 @@ const PILHA: Product = {
   costPrice: 820,
   description: null,
   imageUrl: 'http://localhost:9000/pilha.jpg',
+  code: 'K7P2Q',
+  barcode: null,
   imageKey: 'pilha.jpg',
   isActiveInCatalog: true,
   createdAt: '2026-10-01T12:00:00.000Z',

@@ -44,7 +44,7 @@ export function PrintableReceipt({ sale, session }: PrintableReceiptProps) {
             <tr key={line.product.id}>
               <td>
                 {line.quantity}x {line.product.name}
-                <br />#{line.product.sku} •{' '}
+                <br />#{line.product.code} •{' '}
                 {formatPriceInCents(line.product.priceInCents)} cada
               </td>
               <td className={styles.amount}>

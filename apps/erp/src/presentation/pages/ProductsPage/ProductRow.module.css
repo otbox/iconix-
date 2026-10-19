@@ -97,14 +97,14 @@
   overflow-wrap: anywhere;
 }
 
-/* ── SKU / EAN ── */
-.sku,
+/* ── Código / EAN ── */
+.code,
 .barcode {
   font-family: var(--font-family-mono);
   white-space: nowrap;
 }
 
-.sku {
+.code {
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--color-on-surface);

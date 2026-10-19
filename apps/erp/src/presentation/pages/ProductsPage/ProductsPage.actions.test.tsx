@@ -94,7 +94,7 @@ describe('Produtos & Preços — seleção e etiquetas', () => {
     await user.keyboard('{F8}');
 
     expect(print).toHaveBeenCalledTimes(1);
-    // Na ordem da lista, com nome, preço, SKU e EAN.
+    // Na ordem da lista, com nome, preço, código e EAN.
     expect(printedLabels()).toEqual([
       'Café Especial Moído 500g',
       'Pilha AA Alcalina 4un',

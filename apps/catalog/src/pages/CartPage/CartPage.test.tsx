@@ -25,6 +25,7 @@ vi.mock('../../features/cart/placeOrder.js', () => ({
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
+  code: 'LJ-4491',
   name: 'Casaco de Lã',
   category: 'Vestuário',
   cashPrice: 8990,
@@ -35,6 +36,7 @@ const coat: CatalogProduct = {
 
 const charger: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000002',
+  code: 'EPSTP',
   name: 'Carregador Rápido USB-C',
   category: 'Eletrônicos',
   cashPrice: 3990,
@@ -101,6 +103,13 @@ describe('CartPage', () => {
     ).toBeInTheDocument();
     expect(
       within(getCartLine(charger.name)).getByText(/R\$\s39,90/),
+    ).toBeInTheDocument();
+    // A referência de cada item, para o cliente citá-lo à loja.
+    expect(
+      within(getCartLine(coat.name)).getByText('Ref: #LJ-4491'),
+    ).toBeInTheDocument();
+    expect(
+      within(getCartLine(charger.name)).getByText('Ref: #EPSTP'),
     ).toBeInTheDocument();
     // 89,90 + 39,90
     expect(screen.getByText('Total estimado').parentElement).toHaveTextContent(
@@ -343,6 +352,7 @@ describe('CartPage', () => {
     const products = ['Anel', 'Brinco', 'Colar', 'Pulseira'].map(
       (name, index): CatalogProduct => ({
         id: `00000000-0000-4000-8000-00000000001${index}`,
+        code: 'Y5ZQC',
         name,
         category: 'Outros',
         cashPrice: 1000,

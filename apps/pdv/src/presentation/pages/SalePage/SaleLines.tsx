@@ -21,7 +21,7 @@ function LineInfo({
     <div className={styles.info}>
       <span className={styles.name}>{line.product.name}</span>
       <span className={styles.code}>
-        #{line.product.sku} • {line.product.detail}
+        #{line.product.code} • {line.product.detail}
       </span>
       {children}
     </div>

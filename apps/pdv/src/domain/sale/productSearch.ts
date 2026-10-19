@@ -3,19 +3,19 @@ import type { PdvProduct } from './product.types.js';
 
 const MAX_RESULTS = 6;
 
-// O operador costuma copiar o SKU como aparece na tela, com "#".
+// O operador costuma copiar o código como aparece na tela, com "#".
 function toSearchTerm(text: string): string {
   return toComparableText(text).replace(/^#/, '');
 }
 
 function searchableText(product: PdvProduct): string {
   return toComparableText(
-    `${product.name} ${product.sku} ${product.barcode ?? ''}`,
+    `${product.name} ${product.code} ${product.barcode ?? ''}`,
   );
 }
 
 /**
- * Busca por nome, SKU ou EAN, sem diferenciar acentos. Com várias palavras,
+ * Busca por nome, código ou EAN, sem diferenciar acentos. Com várias palavras,
  * o produto precisa ter todas, em qualquer ordem ("som bt" acha a Caixinha).
  */
 export function searchProducts(
@@ -34,8 +34,8 @@ export function searchProducts(
 }
 
 /**
- * Código completo: EAN (o que o leitor digita antes do Enter) ou SKU. Serve
- * para adicionar direto, sem escolher na lista.
+ * Código completo: EAN (o que o leitor digita antes do Enter) ou código
+ * interno. Serve para adicionar direto, sem escolher na lista.
  */
 export function findProductByCode(
   products: PdvProduct[],
@@ -46,6 +46,6 @@ export function findProductByCode(
 
   return products.find(
     (product) =>
-      product.barcode === term || toComparableText(product.sku) === term,
+      product.barcode === term || toComparableText(product.code) === term,
   );
 }

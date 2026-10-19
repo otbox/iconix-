@@ -38,7 +38,7 @@
     vertical-align: top;
   }
 
-  /* SKU e quantidades numa linha só: "#EL-012" e "60 un" não quebram. */
+  /* Código e quantidades numa linha só: "#Y5ZQC" e "60 un" não quebram. */
   .table td:nth-child(1),
   .table td:nth-child(6),
   .table td:nth-child(7),

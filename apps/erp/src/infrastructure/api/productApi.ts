@@ -21,6 +21,7 @@ export async function createProduct(
   if (payload.costPrice !== undefined)
     form.append('costPrice', String(payload.costPrice));
   if (payload.description) form.append('description', payload.description);
+  if (payload.barcode) form.append('barcode', payload.barcode);
   form.append('image', payload.image);
 
   const res = await requestBackend('/api/v1/products', {
@@ -45,6 +46,7 @@ export async function updateProduct(
     form.append('costPrice', String(payload.costPrice));
   if (payload.description !== undefined)
     form.append('description', payload.description);
+  if (payload.barcode !== undefined) form.append('barcode', payload.barcode);
   if (payload.isActiveInCatalog !== undefined)
     form.append('isActiveInCatalog', String(payload.isActiveInCatalog));
   if (payload.image) form.append('image', payload.image);

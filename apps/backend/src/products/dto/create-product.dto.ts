@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsInt,
   IsNotEmpty,
@@ -9,6 +9,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsGtin } from '../gtin.util.js';
 export class CreateProductDto {
   @ApiProperty({ maxLength: 150 })
   @IsString()
@@ -56,4 +57,19 @@ export class CreateProductDto {
   @IsString()
   @MaxLength(2000)
   description?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Código de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14). Vazio apaga o código.',
+    example: '7891033481026',
+    nullable: true,
+  })
+  @IsOptional()
+  // O multipart não manda null: o texto vazio é o "sem código de barras",
+  // e o null passa pelo @IsOptional sem ser validado.
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? null : value,
+  )
+  @IsGtin()
+  barcode?: string | null;
 }

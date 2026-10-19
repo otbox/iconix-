@@ -19,10 +19,9 @@ const DEFAULT_MIN_LENGTH = 8;
 const DEFAULT_MAX_KEY_INTERVAL_MS = 50;
 
 // Reconhece a leitura do leitor de código de barras em qualquer ponto da
-// página ("Leitor EAN pronto" no Figma): o leitor se apresenta como teclado
-// e manda os dígitos bem rápido, seguidos de Enter. Dentro de um campo de
-// texto a leitura fica com o campo (os dígitos já entram nele) e, com um
-// diálogo aberto, com o diálogo.
+// página: o leitor se apresenta como teclado e manda os dígitos bem rápido,
+// seguidos de Enter. Dentro de um campo de texto a leitura fica com o campo
+// (os dígitos já entram nele) e, com um diálogo aberto, com o diálogo.
 export function useBarcodeScanner({
   onScan,
   enabled = true,

@@ -51,7 +51,7 @@ import { ProductsSummaryCards } from './ProductsSummaryCards.js';
 import { useProductDeletion } from './useProductDeletion.js';
 
 const PAGE_SIZE = 6;
-// Linhas da tabela: caixa, produto, SKU/EAN, categoria, estoque, custo,
+// Linhas da tabela: caixa, produto, código/EAN, categoria, estoque, custo,
 // Pix/dinheiro, cartão, status e ações.
 const COLUMN_COUNT = 10;
 // Um EAN tem de 8 a 14 dígitos: só uma busca assim destaca o produto.
@@ -74,13 +74,13 @@ function IconBox() {
   );
 }
 
-function toLabel({ product, extras }: ProductListItem): ProductLabel {
+function toLabel({ product }: ProductListItem): ProductLabel {
   return {
     id: product.id,
     name: product.name,
     cashPrice: product.cashPrice,
-    sku: extras.sku,
-    barcode: extras.barcode,
+    code: product.code,
+    barcode: product.barcode,
   };
 }
 
@@ -104,9 +104,9 @@ function countProducts(count: number) {
 
 export function ProductsPage() {
   const { products, loading, error, refetch } = useProducts();
-  // Marca, SKU, EAN, promoção e estoque ainda vêm dos dados provisórios
-  // (#131), sempre pelos hooks; nome, foto, categoria, preços e status são
-  // os do backend.
+  // Marca, promoção e estoque ainda vêm dos dados provisórios (#131),
+  // sempre pelos hooks; nome, foto, categoria, preços, código, EAN e status
+  // são os do backend.
   const { extrasById } = useProductExtras(products);
   const stock = useStock();
   const [showModal, setShowModal] = useState(false);
@@ -226,7 +226,7 @@ export function ProductsPage() {
   // O produto do EAN buscado (lido pelo leitor ou digitado) fica destacado.
   const searchedCode = filters.search.trim();
   const highlightedId = BARCODE_SEARCH.test(searchedCode)
-    ? (filtered.find((item) => item.extras.barcode === searchedCode)?.product
+    ? (filtered.find((item) => item.product.barcode === searchedCode)?.product
         .id ?? null)
     : null;
 
@@ -310,7 +310,7 @@ export function ProductsPage() {
   // dele recebe o foco.
   function handleScan(code: string) {
     showOnly({ search: code });
-    const match = items.find((item) => item.extras.barcode === code);
+    const match = items.find((item) => item.product.barcode === code);
     if (match) {
       rowToFocusRef.current = match.product.id;
     } else {
@@ -441,7 +441,7 @@ export function ProductsPage() {
                 />
               </th>
               <th>Produto &amp; Marca</th>
-              <th>SKU / EAN</th>
+              <th>Código / EAN</th>
               <th>Categoria</th>
               <th className={styles.center}>Estoque</th>
               <th className={styles.end}>P. Custo</th>

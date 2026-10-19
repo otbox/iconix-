@@ -11,10 +11,11 @@ import { createShowcaseReturnState } from '../../showcaseReturn.js';
 import type { CatalogProduct } from '../../types.js';
 import { OutOfStockDetails } from './OutOfStockDetails.js';
 
-// "Casaco de Lã" é o exemplo provisório de produto esgotado (#LJ-4491,
-// Vestuário Unissex) e "Suéter Tricô Grafite" tem as últimas 2 unidades.
+// "Casaco de Lã" é o exemplo provisório de produto esgotado (Vestuário
+// Unissex) e "Suéter Tricô Grafite" tem as últimas 2 unidades.
 const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
+  code: 'LJ-4491',
   name: 'Casaco de Lã',
   category: 'Vestuário',
   cashPrice: 8990,
@@ -30,6 +31,7 @@ function createProduct(
 ): CatalogProduct {
   return {
     id: `00000000-0000-4000-8000-00000000000${id}`,
+    code: 'Y5ZQC',
     name,
     category,
     cashPrice: 10900,

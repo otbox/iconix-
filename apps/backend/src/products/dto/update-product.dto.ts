@@ -10,6 +10,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsGtin } from '../gtin.util.js';
 import { INT4_MAX } from '../../common/constants/int4.constant.js';
 
 export class UpdateProductDto {
@@ -84,4 +85,19 @@ export class UpdateProductDto {
   )
   @IsBoolean()
   isActiveInCatalog?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Código de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14). Vazio apaga o código.',
+    example: '7891033481026',
+    nullable: true,
+  })
+  @IsOptional()
+  // O multipart não manda null: o texto vazio é o "sem código de barras",
+  // e o null passa pelo @IsOptional sem ser validado.
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? null : value,
+  )
+  @IsGtin()
+  barcode?: string | null;
 }

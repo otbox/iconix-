@@ -77,7 +77,7 @@ export function ProductSearch({
   return (
     <div className={styles.search}>
       <label htmlFor={inputId} className="visually-hidden">
-        Buscar item por nome, SKU ou código de barras
+        Buscar item por nome, código ou código de barras
       </label>
       <div className={styles.field}>
         <IconSearch />
@@ -89,7 +89,7 @@ export function ProductSearch({
           role="combobox"
           autoComplete="off"
           spellCheck={false}
-          placeholder="Buscar item por nome, SKU ou código de barras (EAN)"
+          placeholder="Buscar item por nome, código ou código de barras (EAN)"
           value={query}
           onChange={(event) => updateQuery(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -127,7 +127,7 @@ export function ProductSearch({
                 <span className={styles.optionText}>
                   <span className={styles.optionName}>{product.name}</span>
                   <span className={styles.optionCode}>
-                    #{product.sku}
+                    #{product.code}
                     {product.barcode && ` • EAN ${product.barcode}`}
                   </span>
                   <span className={styles.optionStock}>

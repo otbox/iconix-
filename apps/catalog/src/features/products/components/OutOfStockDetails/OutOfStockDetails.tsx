@@ -33,9 +33,9 @@ export function OutOfStockDetails({
   const backToShowcase = useBackToShowcase();
   // Também é o título compartilhado, igual ao da página normal.
   const pageTitle = `${product.name} | Loja ES`;
-  // Dado provisório: código e coleção vêm de placeholders/ até o backend
-  // mandar o code e o collection.
-  const { referenceCode, collection } = getProductExtras(product);
+  // Dado provisório: a coleção vem de placeholders/ até o backend mandar o
+  // collection.
+  const { collection } = getProductExtras(product);
   const suggestions = getAvailableSuggestions(product, catalogProducts);
 
   return (
@@ -87,7 +87,7 @@ export function OutOfStockDetails({
             <p className={styles.collection}>
               {collection ?? product.category}
             </p>
-            <p>Cód: #{referenceCode}</p>
+            <p>Cód: #{product.code}</p>
           </div>
           <h1 className={styles.name}>{product.name}</h1>
           {/* O "(Valor de referência)" explica o preço riscado também para o
@@ -122,7 +122,7 @@ export function OutOfStockDetails({
 
           <RestockAlert
             productName={product.name}
-            referenceCode={referenceCode}
+            referenceCode={product.code}
             className={styles.restockAlert}
           />
         </div>

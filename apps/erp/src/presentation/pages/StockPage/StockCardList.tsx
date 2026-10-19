@@ -1,4 +1,4 @@
-import { formatSku } from '../../../domain/product/productCodes.js';
+import { formatCode } from '../../../domain/product/productCodes.js';
 import { getDistanceToMinimum } from '../../../domain/stock/stockRules.js';
 import { Badge } from '../../components/Badge/Badge.js';
 import { StockQuantityPill } from '../../components/StockQuantityPill/StockQuantityPill.js';
@@ -21,14 +21,14 @@ type StockCardListProps = {
 };
 
 // No celular as 8 colunas não cabem (o Figma só tem a tela de computador):
-// cada produto vira um cartão com o que importa no balcão (nome, SKU,
+// cada produto vira um cartão com o que importa no balcão (nome, código,
 // estoque, situação e local) e os mesmos botões da linha da tabela, com a
 // área de toque de 44px.
 export function StockCardList({ rows, actions }: StockCardListProps) {
   return (
     <ul className={styles.list} aria-label="Estoque">
       {rows.map((row) => {
-        const { product, extras, stock, level, situation } = row;
+        const { product, stock, level, situation } = row;
         return (
           <li key={product.id} className={styles.card}>
             <StockProductPhoto
@@ -40,7 +40,7 @@ export function StockCardList({ rows, actions }: StockCardListProps) {
             <div className={styles.info}>
               <h2 className={styles.name}>{product.name}</h2>
               <div className={styles.meta}>
-                <span className={styles.sku}>{formatSku(extras.sku)}</span>
+                <span className={styles.code}>{formatCode(product.code)}</span>
                 <Badge variant={SITUATION_BADGES[situation]}>
                   {SITUATION_LABELS[situation]}
                 </Badge>

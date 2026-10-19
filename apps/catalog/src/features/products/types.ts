@@ -2,6 +2,9 @@
 // backend): só o que o cliente final pode ver, sem dados internos do ERP.
 export type CatalogProduct = {
   id: string;
+  /** Código interno sem o "#", gerado pelo backend (ex.: "Y5ZQC"). O cliente
+   * o cita para a loja; a tela mostra "Cód: #Y5ZQC". */
+  code: string;
   name: string;
   category: string;
   /** Preço à vista (Pix/dinheiro) em centavos (ex.: 4990 = R$ 49,90). */

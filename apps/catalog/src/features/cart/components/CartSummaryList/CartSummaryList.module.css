@@ -44,6 +44,11 @@
   text-decoration: underline;
 }
 
+.reference {
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-md);
+}
+
 .price {
   color: var(--color-on-surface);
   font: var(--font-headline-sm);
@@ -55,14 +60,18 @@
   font: var(--font-body-md);
 }
 
-/* Botão de texto: discreto, mas com a área de toque mínima. */
+/* Botão de texto na ponta direita do item: discreto, mas com a área de
+   toque mínima. Fica no alto, na altura do nome, e não encolhe quando o
+   nome é longo (o nome quebra a linha). */
 .removeButton {
   display: inline-flex;
+  flex-shrink: 0;
+  align-self: flex-start;
   align-items: center;
   gap: var(--space-2xs);
   min-height: var(--touch-target-min);
-  /* Alinha o texto com o nome e o preço, sem perder a área de toque. */
-  margin-left: calc(-1 * var(--space-xs));
+  /* O texto encosta na margem do card, sem perder a área de toque. */
+  margin-right: calc(-1 * var(--space-xs));
   padding: 0 var(--space-xs);
   border: none;
   border-radius: var(--radius-sm);
@@ -121,6 +130,11 @@
 /* As linhas ocupam a largura toda, para as faixas terem largura relativa. */
 .skeleton .info > * {
   align-self: stretch;
+}
+
+/* O "Remover" do esqueleto não tem texto: a faixa dá a largura dele. */
+.skeleton .removeButton {
+  width: 6rem;
 }
 
 .skeleton .total > * {

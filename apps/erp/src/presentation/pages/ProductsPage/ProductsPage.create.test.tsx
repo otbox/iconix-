@@ -52,6 +52,8 @@ function product(name: string, day: number): Product {
     costPrice: 0,
     description: null,
     imageUrl: `https://fotos.example/${day}.jpg`,
+    code: 'K7P2Q',
+    barcode: null,
     imageKey: `products/${day}.jpg`,
     isActiveInCatalog: true,
     createdAt,

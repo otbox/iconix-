@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import {
   formatBarcode,
-  formatSku,
+  formatCode,
 } from '../../../domain/product/productCodes.js';
 import styles from './StockPrintSheet.module.css';
 import {
@@ -36,7 +36,7 @@ export function StockPrintSheet({ rows, now }: StockPrintSheetProps) {
       <table className={styles.table}>
         <thead>
           <tr>
-            <th>SKU</th>
+            <th>Código</th>
             <th>Produto</th>
             <th>EAN</th>
             <th>Local</th>
@@ -48,11 +48,11 @@ export function StockPrintSheet({ rows, now }: StockPrintSheetProps) {
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ product, extras, stock, situation }) => (
+          {rows.map(({ product, stock, situation }) => (
             <tr key={product.id}>
-              <td>{formatSku(extras.sku)}</td>
+              <td>{formatCode(product.code)}</td>
               <td>{product.name}</td>
-              <td>{formatBarcode(extras.barcode)}</td>
+              <td>{formatBarcode(product.barcode)}</td>
               <td>
                 {[stock.location, stock.sublocation]
                   .filter(Boolean)

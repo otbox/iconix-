@@ -12,6 +12,8 @@ function product(id: string, createdAt: string): Product {
     costPrice: 0,
     description: null,
     imageUrl: '',
+    code: 'K7P2Q',
+    barcode: null,
     imageKey: '',
     isActiveInCatalog: true,
     createdAt,

@@ -21,6 +21,18 @@ const VALID_PNG = Buffer.from(
   'base64',
 );
 
+// EAN-13 com verificador certo e sorteado, para não esbarrar no código de
+// barras de um produto que já esteja no banco de desenvolvimento.
+function randomEan13(): string {
+  const digits = Array.from({ length: 12 }, () =>
+    Math.floor(Math.random() * 10),
+  );
+  const sum = digits
+    .reverse()
+    .reduce((total, digit, i) => total + digit * (i % 2 === 0 ? 3 : 1), 0);
+  return `${digits.reverse().join('')}${(10 - (sum % 10)) % 10}`;
+}
+
 describe('ProductsController (e2e)', () => {
   let app: INestApplication<App>;
   let moduleFixture: TestingModule;
@@ -238,6 +250,121 @@ describe('ProductsController (e2e)', () => {
         contentType: 'image/png',
       })
       .expect(413);
+  });
+
+  function postProduct(fields: Record<string, string> = {}) {
+    const req = request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('cashPrice', '999')
+      .field('cardPrice', '1090');
+    for (const [name, value] of Object.entries(fields)) req.field(name, value);
+    return req.attach('image', VALID_PNG, {
+      filename: 'photo.png',
+      contentType: 'image/png',
+    });
+  }
+
+  describe('código interno e código de barras', () => {
+    it('gera um code para cada produto, sem expor a sequência (201)', async () => {
+      const first = await postProduct().expect(201);
+      createdProductIds.push(first.body.id);
+      const second = await postProduct().expect(201);
+      createdProductIds.push(second.body.id);
+
+      expect(first.body.code).toMatch(/^[A-HJKMNP-Z2-9]{5,}$/);
+      expect(second.body.code).toMatch(/^[A-HJKMNP-Z2-9]{5,}$/);
+      expect(second.body.code).not.toBe(first.body.code);
+      expect(first.body).not.toHaveProperty('codeNumber');
+
+      const list = await request(app.getHttpServer())
+        .get('/api/v1/products')
+        .expect(200);
+      const listed = list.body.find(
+        (item: { id: string }) => item.id === first.body.id,
+      );
+      expect(listed.code).toBe(first.body.code);
+      expect(listed).not.toHaveProperty('codeNumber');
+    });
+
+    it('cadastra sem código de barras, que fica null (201)', async () => {
+      const response = await postProduct().expect(201);
+      createdProductIds.push(response.body.id);
+
+      expect(response.body.barcode).toBeNull();
+    });
+
+    it('cadastra com código de barras (201)', async () => {
+      const barcode = randomEan13();
+      const response = await postProduct({ barcode }).expect(201);
+      createdProductIds.push(response.body.id);
+
+      expect(response.body.barcode).toBe(barcode);
+    });
+
+    it('rejeita código de barras com verificador errado ou letras (400)', async () => {
+      const valid = randomEan13();
+      const wrongCheckDigit = `${valid.slice(0, -1)}${(Number(valid.slice(-1)) + 1) % 10}`;
+
+      await postProduct({ barcode: wrongCheckDigit }).expect(400);
+      await postProduct({ barcode: '78910334810AB' }).expect(400);
+    });
+
+    it('rejeita código de barras de outro produto (409)', async () => {
+      const barcode = randomEan13();
+      const first = await postProduct({ barcode }).expect(201);
+      createdProductIds.push(first.body.id);
+
+      await postProduct({ barcode }).expect(409);
+    });
+
+    it('não aceita mudar o code pelo PATCH (400)', async () => {
+      const created = await postProduct().expect(201);
+      createdProductIds.push(created.body.id);
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${created.body.id}`)
+        .set('Authorization', authorization)
+        .field('code', 'AAAAA')
+        .expect(400);
+    });
+
+    it('troca e apaga o código de barras pelo PATCH (200)', async () => {
+      const created = await postProduct({ barcode: randomEan13() }).expect(201);
+      createdProductIds.push(created.body.id);
+      const newBarcode = randomEan13();
+
+      const changed = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${created.body.id}`)
+        .set('Authorization', authorization)
+        .field('barcode', newBarcode)
+        .expect(200);
+      expect(changed.body.barcode).toBe(newBarcode);
+      expect(changed.body.code).toBe(created.body.code);
+
+      const cleared = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${created.body.id}`)
+        .set('Authorization', authorization)
+        .field('barcode', '')
+        .expect(200);
+      expect(cleared.body.barcode).toBeNull();
+    });
+
+    it('rejeita no PATCH o código de barras de outro produto (409)', async () => {
+      const barcode = randomEan13();
+      const owner = await postProduct({ barcode }).expect(201);
+      createdProductIds.push(owner.body.id);
+      const other = await postProduct().expect(201);
+      createdProductIds.push(other.body.id);
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${other.body.id}`)
+        .set('Authorization', authorization)
+        .field('barcode', barcode)
+        .expect(409);
+    });
   });
 
   describe('GET /api/v1/products', () => {
@@ -563,9 +690,26 @@ describe('ProductsController (e2e)', () => {
       expect(returned).not.toHaveProperty('costPrice');
       expect(returned).not.toHaveProperty('stockQuantity');
       expect(returned).not.toHaveProperty('imageKey');
+      expect(returned).not.toHaveProperty('barcode');
+      expect(returned).not.toHaveProperty('codeNumber');
       expect(returned).not.toHaveProperty('isActiveInCatalog');
       expect(returned).not.toHaveProperty('createdAt');
       expect(returned).not.toHaveProperty('updatedAt');
+    });
+
+    it('expõe o code, que o cliente cita para a loja (200)', async () => {
+      const created = await postProduct({ barcode: randomEan13() }).expect(201);
+      createdProductIds.push(created.body.id);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/catalog/products')
+        .expect(200);
+
+      const returned = response.body.find(
+        (item: { id: string }) => item.id === created.body.id,
+      );
+      expect(returned.code).toBe(created.body.code);
+      expect(returned).not.toHaveProperty('barcode');
     });
   });
 });

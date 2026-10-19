@@ -6,6 +6,16 @@ import { vi } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
 import { BACKEND_BASE_PATH } from '../../../infrastructure/api/backendApi.js';
 
+// Código e EAN dos produtos do Figma, como o backend manda no produto.
+const FIGMA_CODES: Record<string, Pick<Product, 'code' | 'barcode'>> = {
+  pilha: { code: 'EL-012', barcode: '7891033481023' },
+  trico: { code: 'TR-108', barcode: '7894321908221' },
+  cafe: { code: 'AL-402', barcode: '7898877112040' },
+  caixinha: { code: 'EL-890', barcode: '7893322119011' },
+  'mouse-pad': { code: 'AC-304', barcode: '7896655443210' },
+  relogio: { code: 'AC-110', barcode: '7899988776655' },
+};
+
 function product(
   id: string,
   name: string,
@@ -27,6 +37,7 @@ function product(
     costPrice,
     description: null,
     imageUrl: '',
+    ...(FIGMA_CODES[id] ?? { code: 'K7P2Q', barcode: null }),
     imageKey: '',
     isActiveInCatalog: true,
     createdAt: date.toISOString(),

@@ -19,6 +19,7 @@ function createProduct(
 ): CatalogProduct {
   return {
     id: productId(index),
+    code: 'Y5ZQC',
     name,
     category,
     cashPrice: 1000,

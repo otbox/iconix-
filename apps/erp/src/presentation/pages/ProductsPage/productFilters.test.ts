@@ -20,6 +20,8 @@ function product(id: string, changes: Partial<Product> = {}): Product {
     costPrice: 820,
     description: null,
     imageUrl: '',
+    code: 'EL-000',
+    barcode: null,
     imageKey: '',
     isActiveInCatalog: true,
     createdAt: '2026-10-01T12:00:00.000Z',
@@ -32,8 +34,6 @@ function extras(changes: Partial<ProductExtras> = {}): ProductExtras {
   return {
     brand: null,
     variant: null,
-    sku: 'EL-000',
-    barcode: null,
     originalPrice: null,
     isBestSeller: false,
     ...changes,
@@ -54,13 +54,22 @@ function stock(productId: string, currentStock: number): StockItem {
   };
 }
 
-const PILHA = product('pilha', { name: 'Pilha AA Alcalina 4un' });
+const PILHA = product('pilha', {
+  name: 'Pilha AA Alcalina 4un',
+  code: 'EL-012',
+  barcode: '7891033481023',
+});
 const CAIXINHA = product('caixinha', {
   name: 'Caixinha de Som BT Portátil',
+  code: 'EL-890',
   cashPrice: 9990,
   cardPrice: 10989,
 });
-const CAFE = product('cafe', { name: 'Café Especial', category: 'Alimentos' });
+const CAFE = product('cafe', {
+  name: 'Café Especial',
+  category: 'Alimentos',
+  code: 'AL-402',
+});
 const VELA = product('vela', { name: 'Vela', isActiveInCatalog: false });
 const ZERADO = product('zerado', { name: 'Zerado' });
 const NOVO = product('novo', { name: 'Produto novo' });
@@ -73,12 +82,10 @@ const items = buildProductListItems(
       extras({
         brand: 'PowerMax',
         variant: 'Longa Duração',
-        sku: 'EL-012',
-        barcode: '7891033481023',
       }),
     ],
-    ['caixinha', extras({ sku: 'EL-890', originalPrice: 11990 })],
-    ['cafe', extras({ sku: 'AL-402', isBestSeller: true })],
+    ['caixinha', extras({ originalPrice: 11990 })],
+    ['cafe', extras({ isBestSeller: true })],
     ['vela', extras()],
     ['zerado', extras()],
     ['novo', extras()],
@@ -130,8 +137,8 @@ describe('filtros de Produtos & Preços', () => {
   });
 
   it.each([
-    ['o SKU com "#"', '#EL-012'],
-    ['o SKU sem "#"', 'el-012'],
+    ['o código com "#"', '#EL-012'],
+    ['o código sem "#"', 'el-012'],
     ['o EAN', '7891033481023'],
     ['a marca', 'powermax'],
     ['o detalhe, sem acento', 'longa duracao'],

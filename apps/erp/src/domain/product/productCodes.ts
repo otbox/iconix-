@@ -1,13 +1,13 @@
-import type { ProductExtras } from './productExtras.types.js';
+import type { Product } from './product.types.js';
 
 /** O que as telas mostram no lugar do EAN quando o produto não tem. */
 export const MISSING_BARCODE_LABEL = '—';
 
-/** SKU como as telas mostram: "EL-012" vira "#EL-012". */
-export function formatSku(sku: string): string {
-  return `#${sku}`;
+/** Código interno como as telas mostram: "Y5ZQC" vira "#Y5ZQC". */
+export function formatCode(code: string): string {
+  return `#${code}`;
 }
 
-export function formatBarcode(barcode: ProductExtras['barcode']): string {
+export function formatBarcode(barcode: Product['barcode']): string {
   return barcode ?? MISSING_BARCODE_LABEL;
 }

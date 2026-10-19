@@ -7,10 +7,6 @@ export interface ProductExtras {
   brand: string | null;
   /** Detalhe ou variação, ex.: "Longa Duração" ou "Tam M/G". */
   variant: string | null;
-  /** Código interno sem o "#", ex.: "EL-012" (a tela mostra "#EL-012"). */
-  sku: string;
-  /** EAN-13. Null quando o produto não tem código de barras. */
-  barcode: string | null;
   /**
    * Preço "de" da promoção, em centavos. Só vem quando é maior que o preço
    * de venda (o produto está em promoção); senão é null.

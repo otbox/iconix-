@@ -2,11 +2,18 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Product } from '../entities/product.entity.js';
 
 // Formato de produto exposto pro catálogo público: sem campos internos de
-// gestão (costPrice, stockQuantity, imageKey, isActiveInCatalog, createdAt,
-// updatedAt).
+// gestão (costPrice, stockQuantity, barcode, imageKey, isActiveInCatalog,
+// createdAt, updatedAt).
 export class CatalogProductDto {
   @ApiProperty()
   id!: string;
+
+  @ApiProperty({
+    description:
+      'Código interno do produto, que o cliente cita para a loja (ex: "Y5ZQC").',
+    example: 'Y5ZQC',
+  })
+  code!: string | null;
 
   @ApiProperty({ maxLength: 150 })
   name!: string;
@@ -36,6 +43,7 @@ export class CatalogProductDto {
   static fromProduct(product: Product): CatalogProductDto {
     const dto = new CatalogProductDto();
     dto.id = product.id;
+    dto.code = product.code;
     dto.name = product.name;
     dto.category = product.category;
     dto.cashPrice = product.cashPrice;

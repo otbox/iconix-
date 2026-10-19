@@ -11,10 +11,9 @@ import {
   type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { useProductExtras } from '../../../application/product/useProductExtras.js';
 import { useProducts } from '../../../application/product/useProducts.js';
 import type { useStock } from '../../../application/stock/useStock.js';
-import { formatSku } from '../../../domain/product/productCodes.js';
+import { formatCode } from '../../../domain/product/productCodes.js';
 import type {
   StockItem,
   StockMovementInput,
@@ -227,13 +226,13 @@ function ResultSummary({
   );
 }
 
-function toProductLabel({ product, extras }: PanelProduct): ProductLabel {
+function toProductLabel({ product }: PanelProduct): ProductLabel {
   return {
     id: product.id,
     name: product.name,
     cashPrice: product.cashPrice,
-    sku: extras.sku,
-    barcode: extras.barcode,
+    code: product.code,
+    barcode: product.barcode,
   };
 }
 
@@ -257,16 +256,13 @@ export function StockMovementDialog({
     error: productsError,
     refetch: refetchProducts,
   } = useProducts();
-  const { extrasById } = useProductExtras(products);
   const panelProducts = useMemo(
     () =>
-      products.flatMap((product): PanelProduct[] => {
-        const extras = extrasById.get(product.id);
-        return extras
-          ? [{ product, extras, stock: stock.itemsByProductId.get(product.id) }]
-          : [];
-      }),
-    [products, extrasById, stock.itemsByProductId],
+      products.map((product): PanelProduct => ({
+        product,
+        stock: stock.itemsByProductId.get(product.id),
+      })),
+    [products, stock.itemsByProductId],
   );
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -721,7 +717,7 @@ export function StockMovementDialog({
                 )}
               </div>
               <label className={styles.label} htmlFor={FIELD_IDS.product}>
-                Código de Barras (EAN) ou SKU
+                Código de Barras (EAN) ou Código Interno
               </label>
               <ProductCodeField
                 id={FIELD_IDS.product}
@@ -768,8 +764,8 @@ export function StockMovementDialog({
                     {/* O "•" vai junto com o que vem depois, para a linha
                         quebrar sem deixar um ponto sozinho no fim. */}
                     <p className={styles.productMeta}>
-                      <span className={styles.productSku}>
-                        {formatSku(selected.extras.sku)}
+                      <span className={styles.productCode}>
+                        {formatCode(selected.product.code)}
                       </span>
                       {[selected.product.category, location]
                         .filter(Boolean)

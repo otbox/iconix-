@@ -1,4 +1,4 @@
-import { formatSku } from '../../../domain/product/productCodes.js';
+import { formatCode } from '../../../domain/product/productCodes.js';
 import type { CsvRow } from '../../../infrastructure/browser/downloadCsv.js';
 import { describeBadge, type ProductListItem } from './productListItem.js';
 
@@ -6,7 +6,7 @@ const HEADER: CsvRow = [
   'Produto',
   'Marca',
   'Detalhe',
-  'SKU',
+  'Código',
   'EAN',
   'Categoria',
   'Estoque',
@@ -41,8 +41,8 @@ export function buildProductCsvRows(
       product.name,
       extras.brand,
       extras.variant,
-      formatSku(extras.sku),
-      extras.barcode,
+      formatCode(product.code),
+      product.barcode,
       product.category,
       stock?.currentStock,
       stock?.unit,

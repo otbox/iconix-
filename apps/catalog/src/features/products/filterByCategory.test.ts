@@ -14,6 +14,7 @@ function productId(index: number): string {
 function createProduct(index: number, category: string): CatalogProduct {
   return {
     id: productId(index),
+    code: 'Y5ZQC',
     name: `Produto ${index}`,
     category,
     cashPrice: 1000,
