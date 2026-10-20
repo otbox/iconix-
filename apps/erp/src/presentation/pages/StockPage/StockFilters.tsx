@@ -85,8 +85,8 @@ export function StockFilters({
           type="search"
           className={styles.searchInput}
           data-page-search
-          aria-label="Buscar por SKU, EAN ou nome"
-          placeholder="Buscar por SKU, EAN ou Nome... [F2]"
+          aria-label="Buscar por código, EAN ou nome"
+          placeholder="Buscar por Código, EAN ou Nome... [F2]"
           enterKeyHint="search"
           autoComplete="off"
           value={filters.search}

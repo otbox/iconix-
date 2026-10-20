@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getDiscountPercent, getProductBadge } from './productBadge.js';
-import { formatBarcode, formatSku } from './productCodes.js';
+import { formatBarcode, formatCode } from './productCodes.js';
 
 const NO_EXTRAS = { originalPrice: null, isBestSeller: false };
 
@@ -73,9 +73,9 @@ describe('desconto da promoção', () => {
 });
 
 describe('códigos do produto', () => {
-  it('mostra o SKU com "#" e o EAN que falta como "—"', () => {
-    expect(formatSku('EL-012')).toBe('#EL-012');
-    expect(formatBarcode('7891033481023')).toBe('7891033481023');
+  it('mostra o código com "#" e o EAN que falta como "—"', () => {
+    expect(formatCode('Y5ZQC')).toBe('#Y5ZQC');
+    expect(formatBarcode('7891033481026')).toBe('7891033481026');
     expect(formatBarcode(null)).toBe('—');
   });
 });

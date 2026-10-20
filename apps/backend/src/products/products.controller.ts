@@ -17,6 +17,7 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiBody,
+  ApiConflictResponse,
   ApiConsumes,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -75,12 +76,21 @@ export class ProductsController {
           example: 990,
         },
         description: { type: 'string', maxLength: 2000 },
+        barcode: {
+          type: 'string',
+          description:
+            'Código de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14), opcional.',
+          example: '7891033481026',
+        },
         image: { type: 'string', format: 'binary' },
       },
     },
   })
   @ApiCreatedResponse({ description: 'Produto cadastrado com sucesso.' })
   @ApiBadRequestResponse({ description: 'Payload inválido.' })
+  @ApiConflictResponse({
+    description: 'Outro produto já tem esse código de barras.',
+  })
   @ApiUnsupportedMediaTypeResponse({
     description: 'Formato de imagem não suportado.',
   })
@@ -160,6 +170,12 @@ export class ProductsController {
           example: 12,
         },
         description: { type: 'string', maxLength: 2000 },
+        barcode: {
+          type: 'string',
+          description:
+            'Código de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14). Envie vazio para apagar.',
+          example: '7891033481026',
+        },
         image: { type: 'string', format: 'binary' },
         isActiveInCatalog: {
           type: 'boolean',
@@ -175,6 +191,9 @@ export class ProductsController {
   })
   @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
   @ApiBadRequestResponse({ description: 'Payload inválido.' })
+  @ApiConflictResponse({
+    description: 'Outro produto já tem esse código de barras.',
+  })
   @ApiUnsupportedMediaTypeResponse({
     description: 'Formato de imagem não suportado.',
   })

@@ -24,6 +24,7 @@ const FIELD_LABELS = {
   cardPrice: 'Preço no cartão',
   costPrice: 'Preço de custo',
   description: 'Descrição',
+  barcode: 'Código de barras (EAN)',
   image: 'Foto do produto',
   isActiveInCatalog: 'Aparece no catálogo',
 } as const;
@@ -76,6 +77,10 @@ export function describeProductSaveError(
   }
   if (hasBackendStatus(error, HTTP_STATUS.BAD_REQUEST)) {
     return describeInvalidFields(error.message, category);
+  }
+  // O único 409 do produto: o código de barras já é de outro produto.
+  if (hasBackendStatus(error, HTTP_STATUS.CONFLICT)) {
+    return 'Já existe outro produto com este código de barras. Confira os números ou edite o outro produto.';
   }
   if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
 

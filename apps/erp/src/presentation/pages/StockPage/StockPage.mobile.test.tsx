@@ -27,7 +27,7 @@ function getCard(list: HTMLElement, name: string) {
 // vira um cartão; a ausência de rolagem lateral é conferida no navegador
 // (veja o README), porque o jsdom não calcula o layout.
 describe('Estoque no celular', () => {
-  it('troca a tabela pelos cartões, com nome, SKU, estoque, situação e local', async () => {
+  it('troca a tabela pelos cartões, com nome, código, estoque, situação e local', async () => {
     renderApp();
 
     const list = await screen.findByRole('list', { name: 'Estoque' });

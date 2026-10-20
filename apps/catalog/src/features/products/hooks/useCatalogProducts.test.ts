@@ -6,6 +6,7 @@ import { useCatalogProducts } from './useCatalogProducts.js';
 const products: CatalogProduct[] = [
   {
     id: '00000000-0000-4000-8000-000000000001',
+    code: 'Y5ZQC',
     name: 'Casaco de Lã',
     category: 'Vestuário',
     cashPrice: 8990,

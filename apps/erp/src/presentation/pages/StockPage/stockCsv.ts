@@ -3,7 +3,7 @@ import { SITUATION_LABELS } from './stockLabels.js';
 import type { StockRow } from './stockRows.js';
 
 const HEADER: CsvRow = [
-  'SKU',
+  'Código',
   'EAN',
   'Produto',
   'Categoria',
@@ -35,9 +35,9 @@ function formatDateTime(iso: string): string {
 export function buildStockCsv(rows: readonly StockRow[]): CsvRow[] {
   return [
     HEADER,
-    ...rows.map(({ product, extras, stock, situation }) => [
-      extras.sku,
-      extras.barcode,
+    ...rows.map(({ product, stock, situation }) => [
+      product.code,
+      product.barcode,
       product.name,
       product.category,
       SITUATION_LABELS[situation],

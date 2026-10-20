@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import {
   formatBarcode,
-  formatSku,
+  formatCode,
 } from '../../../domain/product/productCodes.js';
 import styles from './LabelSheet.module.css';
 
@@ -11,7 +11,7 @@ export interface ProductLabel {
   name: string;
   cashPrice: number; // centavos; preço à vista (Pix/dinheiro)
   /** Sem o "#", como no domínio. */
-  sku: string;
+  code: string;
   barcode: string | null;
 }
 
@@ -37,7 +37,7 @@ export function LabelSheet({ labels }: { labels: readonly ProductLabel[] }) {
             {priceFormatter.format(label.cashPrice / 100)}
           </p>
           <p className={styles.codes}>
-            <span>{formatSku(label.sku)}</span>
+            <span>{formatCode(label.code)}</span>
             <span>EAN {formatBarcode(label.barcode)}</span>
           </p>
         </article>

@@ -97,8 +97,8 @@ describe('Produtos & Preços — colunas do Figma', () => {
     await user.click(screen.getByRole('button', { name: 'Página 2' }));
     const vela = getRow('Vela');
     expect(within(vela).getByText('Inativo')).toBeInTheDocument();
-    // Fora do Figma: SKU gerado, sem EAN e o estoque padrão.
-    expect(within(vela).getByText(/^#CA-\d{3}$/)).toBeInTheDocument();
+    // Fora do Figma: o código do backend, sem EAN e o estoque padrão.
+    expect(within(vela).getByText('#K7P2Q')).toBeInTheDocument();
     expect(within(vela).getByText('Sem EAN')).toBeInTheDocument();
     expect(within(vela).getByText('30 un.')).toBeInTheDocument();
   });
@@ -168,8 +168,8 @@ describe('Produtos & Preços — filtros e busca', () => {
   });
 
   it.each([
-    ['o SKU com "#"', '#EL-890', 'Caixinha de Som BT Portátil'],
-    ['o SKU sem "#"', 'ac-110', 'Relógio Simples Minimalista'],
+    ['o código com "#"', '#EL-890', 'Caixinha de Som BT Portátil'],
+    ['o código sem "#"', 'ac-110', 'Relógio Simples Minimalista'],
     ['o EAN', '7898877112040', 'Café Especial Moído 500g'],
     ['a marca', 'deskcare', 'Mouse Pad Ergonômico'],
   ])('a busca acha %s', async (_, search, expected) => {
@@ -229,8 +229,8 @@ describe('Produtos & Preços — filtros e busca', () => {
   });
 });
 
-describe('Produtos & Preços — Importar / Exportar', () => {
-  it('exporta a planilha das linhas filtradas; importar fica para depois', async () => {
+describe('Produtos & Preços — Exportar planilha', () => {
+  it('exporta a planilha das linhas filtradas', async () => {
     mockProductsBackend();
     const user = await renderPage();
     await user.selectOptions(
@@ -238,18 +238,7 @@ describe('Produtos & Preços — Importar / Exportar', () => {
       'Eletrônicos',
     );
 
-    await user.click(
-      screen.getByRole('button', { name: /Importar \/ Exportar/ }),
-    );
-    expect(
-      screen.getByRole('menuitem', { name: /Importar planilha/ }),
-    ).toHaveAttribute('aria-disabled', 'true');
-    expect(
-      screen.getByRole('menuitem', { name: /Importar planilha/ }),
-    ).toHaveTextContent('Em breve');
-    await user.click(
-      screen.getByRole('menuitem', { name: 'Exportar planilha (CSV)' }),
-    );
+    await user.click(screen.getByRole('button', { name: /Exportar planilha/ }));
 
     expect(downloadCsv).toHaveBeenCalledTimes(1);
     const [fileName, rows] = vi.mocked(downloadCsv).mock.calls[0];
@@ -280,7 +269,7 @@ describe('Produtos & Preços — Importar / Exportar', () => {
 });
 
 describe('Produtos & Preços — celular', () => {
-  it('o cartão mostra o SKU, a pílula de estoque e o preço "de" da promoção', async () => {
+  it('o cartão mostra o código, a pílula de estoque e o preço "de" da promoção', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query === PHONE_MEDIA_QUERY,
       media: query,

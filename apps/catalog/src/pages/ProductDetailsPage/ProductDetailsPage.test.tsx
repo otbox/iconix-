@@ -9,6 +9,7 @@ import { ProductDetailsPage } from './ProductDetailsPage.js';
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 const watch: CatalogProduct = {
   id: '6d9b1c2e-3f4a-4b5c-8d6e-7f8091a2b3c4',
+  code: 'RL-065',
   name: 'Relógio Simples',
   category: 'Outros',
   cashPrice: 6500,
@@ -23,6 +24,7 @@ const watch: CatalogProduct = {
 // com uma foto só.
 const speaker: CatalogProduct = {
   id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
+  code: 'Y5ZQC',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
   cashPrice: 9990,
@@ -33,6 +35,7 @@ const speaker: CatalogProduct = {
 
 const charger: CatalogProduct = {
   id: '7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b',
+  code: 'Y5ZQC',
   name: 'Carregador Rápido',
   category: 'Eletrônicos',
   cashPrice: 3990,
@@ -43,6 +46,7 @@ const charger: CatalogProduct = {
 
 const ring: CatalogProduct = {
   id: '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b',
+  code: 'Y5ZQC',
   name: 'Anel Dourado',
   category: 'Outros',
   cashPrice: 2990,
@@ -305,6 +309,7 @@ describe('ProductDetailsPage', () => {
     // Dado provisório: "Casaco de Lã" é o exemplo de produto esgotado.
     const coat: CatalogProduct = {
       id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+      code: 'Y5ZQC',
       name: 'Casaco de Lã',
       category: 'Vestuário',
       cashPrice: 8990,

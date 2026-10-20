@@ -13,6 +13,8 @@ const CAFE: Product = {
   costPrice: 1850,
   description: null,
   imageUrl: 'http://localhost:9000/cafe.jpg',
+  code: 'K7P2Q',
+  barcode: null,
   imageKey: 'cafe.jpg',
   isActiveInCatalog: true,
   createdAt: '2026-10-01T12:00:00.000Z',
@@ -25,7 +27,6 @@ describe('useProductExtras', () => {
 
     expect(result.current.extrasById.get('cafe')).toMatchObject({
       brand: 'Fazenda Caparaó',
-      sku: 'AL-402',
       isBestSeller: true,
     });
   });

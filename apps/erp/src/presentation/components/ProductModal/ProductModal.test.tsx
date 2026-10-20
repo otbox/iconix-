@@ -778,3 +778,83 @@ describe('ProductModal — descartar o cadastro', () => {
     expect(trigger).toHaveFocus();
   });
 });
+
+describe('ProductModal — código de barras (EAN)', () => {
+  async function fillPrices(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
+  }
+
+  it('é opcional e explica que aceita o leitor', () => {
+    renderModal();
+
+    const barcode = screen.getByLabelText('Código de barras (EAN)');
+    expect(barcode).toHaveAttribute('inputmode', 'numeric');
+    expect(barcode).toHaveAccessibleDescription(
+      'Opcional — use o leitor ou digite os números',
+    );
+  });
+
+  it('envia o EAN digitado, sem os espaços', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    await fillPrices(user);
+    await user.type(
+      screen.getByLabelText('Código de barras (EAN)'),
+      '789 1033 48102 6',
+    );
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    expect(createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ barcode: '7891033481026' }),
+    );
+  });
+
+  it('o Enter do leitor só preenche o campo, sem enviar o formulário', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    await fillPrices(user);
+
+    await user.type(
+      screen.getByLabelText('Código de barras (EAN)'),
+      '7891033481026{Enter}',
+    );
+
+    expect(screen.getByLabelText('Código de barras (EAN)')).toHaveValue(
+      '7891033481026',
+    );
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
+  it('recusa o EAN com o verificador errado e leva o foco até ele', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    await fillPrices(user);
+    const barcode = screen.getByLabelText('Código de barras (EAN)');
+    await user.type(barcode, '7891033481023');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    expect(barcode).toHaveFocus();
+    expect(barcode).toHaveAttribute('aria-invalid', 'true');
+    expect(barcode).toHaveAccessibleDescription(
+      'Código de barras inválido: confira os números',
+    );
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
+  it('pede só números no tamanho de um EAN', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    await fillPrices(user);
+    await user.type(screen.getByLabelText('Código de barras (EAN)'), '12345');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    expect(
+      screen.getByText('Use só números: 8, 12, 13 ou 14 dígitos'),
+    ).toBeInTheDocument();
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+});

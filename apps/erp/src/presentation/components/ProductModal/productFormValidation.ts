@@ -1,3 +1,4 @@
+import { hasGtinFormat, isValidGtin } from '../../../domain/product/gtin.js';
 import { MAX_PRICE_CENTS, parsePriceToCents } from './priceInput.js';
 
 export interface ProductFormValues {
@@ -7,6 +8,7 @@ export interface ProductFormValues {
   cashPrice: string;
   cardPrice: string;
   costPrice: string;
+  barcode: string;
 }
 
 // Campos conferidos antes do envio, na ordem em que aparecem na tela: o
@@ -18,6 +20,7 @@ export const PRODUCT_FORM_FIELDS = [
   'cashPrice',
   'cardPrice',
   'costPrice',
+  'barcode',
 ] as const;
 
 export type ProductFormField = (typeof PRODUCT_FORM_FIELDS)[number];
@@ -68,6 +71,17 @@ function validateCostPrice(value: string): string | undefined {
   return undefined;
 }
 
+// Opcional: vazio vale (o produto fica sem código de barras). O formato vem
+// antes do verificador para a mensagem dizer o que está errado.
+function validateBarcode(value: string): string | undefined {
+  const barcode = value.trim();
+  if (!barcode) return undefined;
+  if (!hasGtinFormat(barcode)) return 'Use só números: 8, 12, 13 ou 14 dígitos';
+  if (!isValidGtin(barcode))
+    return 'Código de barras inválido: confira os números';
+  return undefined;
+}
+
 /** Mensagem de erro de um campo, ou undefined quando o valor vale. */
 export function validateProductField(
   field: ProductFormField,
@@ -86,6 +100,8 @@ export function validateProductField(
       return validateCardPrice(values.cardPrice);
     case 'costPrice':
       return validateCostPrice(values.costPrice);
+    case 'barcode':
+      return validateBarcode(values.barcode);
   }
 }
 

@@ -6,10 +6,11 @@ import type { CatalogProduct } from '../../types.js';
 import { ProductDetails } from './ProductDetails.js';
 
 // Os nomes são os exemplos provisórios das telas do Figma
-// (placeholders/exampleProducts.ts): o Relógio tem a referência RL-065 e a
-// Caixinha, em promoção, a EL-099.
+// (placeholders/exampleProducts.ts); o código (RL-065 e EL-099) é o que o
+// backend manda no produto.
 const watch: CatalogProduct = {
   id: '6d9b1c2e-3f4a-4b5c-8d6e-7f8091a2b3c4',
+  code: 'RL-065',
   name: 'Relógio Simples',
   category: 'Outros',
   cashPrice: 6500,
@@ -20,6 +21,7 @@ const watch: CatalogProduct = {
 
 const speaker: CatalogProduct = {
   id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
+  code: 'EL-099',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
   cashPrice: 9990,

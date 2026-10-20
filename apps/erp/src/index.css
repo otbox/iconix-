@@ -75,7 +75,7 @@
   /* Tipografia — Plus Jakarta Sans em todos os estilos */
   --font-family-base:
     'Plus Jakarta Sans Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
-  /* SKU, EAN, valores e teclas de atalho: as telas do Figma usam uma
+  /* Código, EAN, valores e teclas de atalho: as telas do Figma usam uma
      monoespaçada tipo Courier. */
   --font-family-mono: 'Courier New', Courier, ui-monospace, monospace;
   --font-display-lg: 700 2.5rem / 3rem var(--font-family-base);

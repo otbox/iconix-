@@ -16,6 +16,7 @@ function createProduct(
   const id = `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
   return {
     id,
+    code: 'Y5ZQC',
     name,
     category,
     cashPrice: 9990,
@@ -72,7 +73,7 @@ describe('ProductShowcase', () => {
 
     expect(screen.getByText('Carregando produtos…')).toBeInTheDocument();
     expect(
-      await screen.findByRole('heading', { name: 'Destaques da Semana' }),
+      await screen.findByRole('heading', { name: 'Todos os produtos' }),
     ).toBeInTheDocument();
     expect(getProductNames()).toHaveLength(4);
     expect(screen.getByText('4 itens')).toBeInTheDocument();
@@ -82,7 +83,7 @@ describe('ProductShowcase', () => {
     expect(screen.getAllByText(/R\$\s99,90/)).toHaveLength(4);
   });
 
-  it('shows the store banner, "Destaques da Semana" and the warranty card without filters', async () => {
+  it('shows the store banner, "Todos os produtos" and the warranty card without filters', async () => {
     mockCatalogResponse(catalogProducts);
 
     renderShowcase();
@@ -96,7 +97,7 @@ describe('ProductShowcase', () => {
 
     const title = await screen.findByRole('heading', {
       level: 2,
-      name: 'Destaques da Semana',
+      name: 'Todos os produtos',
     });
     expect(getResultsSummary()).toHaveTextContent('4 itens');
     expect(
@@ -121,7 +122,7 @@ describe('ProductShowcase', () => {
     ['a category', '/?categoria=Eletr%C3%B4nicos'],
     ['a search', '/?busca=som'],
   ])(
-    'hides the store banner, "Destaques da Semana" and the warranty card with %s',
+    'hides the store banner, "Todos os produtos" and the warranty card with %s',
     async (_, path) => {
       mockCatalogResponse(catalogProducts);
 
@@ -133,7 +134,7 @@ describe('ProductShowcase', () => {
       expect(screen.queryByText(/Loja Aberta/)).not.toBeInTheDocument();
       expect(screen.queryByText(/Hoje até/)).not.toBeInTheDocument();
       expect(
-        screen.queryByRole('heading', { name: 'Destaques da Semana' }),
+        screen.queryByRole('heading', { name: 'Todos os produtos' }),
       ).not.toBeInTheDocument();
       expect(
         screen.queryByRole('complementary', { name: 'Garantia Loja ES' }),
@@ -198,7 +199,7 @@ describe('ProductShowcase', () => {
     expect(getProductNames()).toHaveLength(4);
     // O selo sumiu com o filtro: o foco vai para o título da seção.
     expect(
-      screen.getByRole('heading', { name: 'Destaques da Semana' }),
+      screen.getByRole('heading', { name: 'Todos os produtos' }),
     ).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Vestuário' }));
@@ -275,7 +276,7 @@ describe('ProductShowcase', () => {
     renderShowcase('/?busca=%20%20');
 
     expect(
-      await screen.findByRole('heading', { name: 'Destaques da Semana' }),
+      await screen.findByRole('heading', { name: 'Todos os produtos' }),
     ).toBeInTheDocument();
     expect(getResultsSummary()).toHaveTextContent('4 itens');
     expect(
@@ -359,23 +360,7 @@ describe('ProductShowcase', () => {
       expect(router.state.location.search).toBe('');
       expect(getProductNames()).toHaveLength(5);
       expect(
-        screen.getByRole('heading', { name: 'Destaques da Semana' }),
-      ).toHaveFocus();
-    });
-
-    it('moves the focus to the active chip with the filters button', async () => {
-      const user = userEvent.setup();
-      mockCatalogResponse(productsWithThreeElectronics);
-      renderShowcase('/?categoria=Eletr%C3%B4nicos');
-
-      await user.click(
-        await screen.findByRole('button', { name: 'Ajustar filtros' }),
-      );
-
-      expect(
-        within(
-          screen.getByRole('group', { name: 'Filtrar por categoria' }),
-        ).getByRole('button', { name: 'Eletrônicos' }),
+        screen.getByRole('heading', { name: 'Todos os produtos' }),
       ).toHaveFocus();
     });
 
@@ -400,8 +385,11 @@ describe('ProductShowcase', () => {
     });
   });
 
-  it('shows the empty panel, both buttons and 2 "Mais buscados na semana" products when the search finds nothing', async () => {
-    mockCatalogResponse(catalogProducts);
+  it('shows the empty panel, both buttons and 4 "Confira também" products when the search finds nothing', async () => {
+    mockCatalogResponse([
+      ...catalogProducts,
+      createProduct(5, 'Relógio Simples', 'Outros'),
+    ]);
     renderShowcase('/?busca=perfume');
 
     const title = await screen.findByText('Nenhum produto disponível');
@@ -426,18 +414,21 @@ describe('ProductShowcase', () => {
       screen.queryByRole('button', { name: /Remover busca/ }),
     ).not.toBeInTheDocument();
 
-    // Dado provisório: os 2 primeiros produtos do catálogo.
-    const mostSearched = screen.getByRole('region', {
-      name: 'Mais buscados na semana',
-    });
-    expect(within(mostSearched).getByText('Sugestões rápidas')).toBeVisible();
+    // Os 4 primeiros produtos do catálogo, na ordem do backend.
+    const seeAlso = screen.getByRole('region', { name: 'Confira também' });
+    expect(within(seeAlso).getByText('Sugestões rápidas')).toBeVisible();
     expect(
-      within(mostSearched)
+      within(seeAlso)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Casaco de Lã', 'Mouse Simples com Fio']);
+    ).toEqual([
+      'Casaco de Lã',
+      'Mouse Simples com Fio',
+      'Caixinha de Som BT',
+      'Anel Dourado',
+    ]);
     expect(
-      within(mostSearched).getByRole('link', { name: 'Casaco de Lã' }),
+      within(seeAlso).getByRole('link', { name: 'Casaco de Lã' }),
     ).toHaveAttribute('href', `/produtos/${catalogProducts[0].id}`);
   });
 
@@ -458,7 +449,7 @@ describe('ProductShowcase', () => {
       'Caixinha de Som BT',
     ]);
     expect(
-      screen.queryByRole('region', { name: 'Mais buscados na semana' }),
+      screen.queryByRole('region', { name: 'Confira também' }),
     ).not.toBeInTheDocument();
   });
 
@@ -571,7 +562,7 @@ describe('ProductShowcase', () => {
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Destaques da Semana' }),
+      await screen.findByRole('heading', { name: 'Todos os produtos' }),
     ).toBeInTheDocument();
     expect(getProductNames()).toHaveLength(4);
     // O botão sumiu com a mensagem de erro, mas o foco não caiu no começo da

@@ -80,15 +80,27 @@ export function onSessionExpired(listener: () => void): () => void {
 
 /**
  * Pede outro access token pelo cookie de refresh. null quando não há sessão
- * (401); erro de rede ou do servidor sobe como exceção. Chamadas ao mesmo
- * tempo dividem o mesmo pedido: o backend aceita cada refresh token uma vez
- * só, e um segundo pedido com ele derrubaria a sessão.
+ * (401); erro de rede ou do servidor sobe como exceção. O backend aceita cada
+ * refresh token uma vez (com 10 s de tolerância), então os pedidos não saem
+ * juntos: na mesma aba, chamadas ao mesmo tempo dividem um pedido só; entre
+ * abas, a trava faz cada uma esperar a anterior e usar o cookie já trocado.
  */
 export function refreshAccessToken(): Promise<AuthSession | null> {
-  pendingRefresh ??= requestRefresh().finally(() => {
+  pendingRefresh ??= withRefreshLock(requestRefresh).finally(() => {
     pendingRefresh = null;
   });
   return pendingRefresh;
+}
+
+// Trava com nome, compartilhada por todas as abas do ERP (Web Locks API). Só
+// existe em HTTPS e em localhost; sem ela, o pedido sai direto, e a
+// tolerância do backend cobre duas abas renovando juntas.
+const REFRESH_LOCK_NAME = 'iconix-erp-refresh';
+
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks: LockManager | undefined = globalThis.navigator?.locks;
+  if (!locks) return task();
+  return locks.request(REFRESH_LOCK_NAME, () => task());
 }
 
 async function requestRefresh(): Promise<AuthSession | null> {

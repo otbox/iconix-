@@ -4,7 +4,6 @@ import {
   RotateCw,
   Shapes,
   ShoppingBag,
-  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -27,11 +26,11 @@ import {
   CategoryFilterSkeleton,
 } from '../CategoryFilter/CategoryFilter.js';
 import { LookingForMoreCard } from '../LookingForMoreCard/LookingForMoreCard.js';
-import { MostSearchedProducts } from '../MostSearchedProducts/MostSearchedProducts.js';
 import {
   ProductGrid,
   ProductGridSkeleton,
 } from '../ProductGrid/ProductGrid.js';
+import { SeeAlsoProducts } from '../SeeAlsoProducts/SeeAlsoProducts.js';
 import { ShowcaseMessage } from '../ShowcaseMessage/ShowcaseMessage.js';
 import styles from './ProductShowcase.module.css';
 
@@ -60,13 +59,11 @@ function describeFilters({ category, searchTerm }: ActiveFilters): string {
 function getSectionTitle({ category, searchTerm }: ActiveFilters): string {
   if (category) return category;
   if (searchTerm) return 'Resultados da busca';
-  // Dado provisório: ainda não há marcação de produto em destaque (ex.:
-  // isFeatured), então os "Destaques da Semana" são todos os produtos.
-  return 'Destaques da Semana';
+  return 'Todos os produtos';
 }
 
-// Sem filtro, o título "Destaques da Semana" fica visível, com a contagem ao
-// lado. Com filtro ou busca, só a linha do resultado e o botão de ajustes.
+// Sem filtro, o título "Todos os produtos" fica visível, com a contagem ao
+// lado. Com filtro ou busca, só a linha do resultado.
 // Sem resultado, nada acima do painel, como no Figma: a contagem continua no
 // DOM só para o leitor de tela.
 function getSectionHeaderClassName(
@@ -141,19 +138,12 @@ export function ProductShowcase() {
     clearFilters();
   }
 
-  // O Figma não mostra o que o botão de ajustes (tune) abre. Por enquanto ele
-  // leva até o chip ativo, onde dá para trocar a categoria (a confirmar com
-  // o PO).
-  function focusActiveCategory() {
-    categoryFilterRef.current?.focusChip(category);
-  }
-
   function retryLoading() {
     showcaseRef.current?.focus();
     retry();
   }
 
-  // A faixa da loja, o título "Destaques da Semana" e o card de garantia são
+  // A faixa da loja, o título "Todos os produtos" e o card de garantia são
   // só da vitrine sem filtro, como no Figma. A faixa já aparece enquanto os
   // produtos carregam, para a grade não pular quando eles chegam.
   const storeBanner = !isFiltered && (
@@ -294,16 +284,6 @@ export function ProductShowcase() {
                 </>
               )}
             </div>
-            {isFiltered && hasResults && (
-              <button
-                type="button"
-                className={styles.filtersButton}
-                aria-label="Ajustar filtros"
-                onClick={focusActiveCategory}
-              >
-                <SlidersHorizontal size={16} />
-              </button>
-            )}
           </div>
 
           <p role="status" className="visually-hidden">
@@ -351,10 +331,7 @@ export function ProductShowcase() {
         </section>
 
         {!hasResults && (
-          <MostSearchedProducts
-            products={products}
-            className={styles.mostSearched}
-          />
+          <SeeAlsoProducts products={products} className={styles.seeAlso} />
         )}
         {!isFiltered && <WarrantyCard className={styles.warranty} />}
       </>

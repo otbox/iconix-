@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BACKEND_BASE_PATH,
   clearAccessToken,
@@ -186,6 +186,65 @@ describe('sessão ao abrir o ERP', () => {
     );
 
     await expect(refreshSession()).rejects.toThrow('Failed to fetch');
+  });
+});
+
+describe('refresh entre abas', () => {
+  // Web Locks de mentira (o jsdom não tem): cada pedido da trava espera o
+  // anterior terminar, como o navegador faz entre abas.
+  function installFakeLocks() {
+    let queue: Promise<unknown> = Promise.resolve();
+    const request = vi.fn((_name: string, callback: () => Promise<unknown>) => {
+      const run = queue.then(() => callback());
+      queue = run.catch(() => undefined);
+      return run;
+    });
+    Object.defineProperty(navigator, 'locks', {
+      value: { request },
+      configurable: true,
+    });
+    return request;
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'locks');
+  });
+
+  it('com outra aba renovando, espera a trava e só então pede o refresh', async () => {
+    const request = installFakeLocks();
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => sessionResponse('at-1'));
+    // A outra aba segura a trava até o refresh dela terminar.
+    let releaseOtherTab: () => void = () => {};
+    void navigator.locks.request(
+      'iconix-erp-refresh',
+      () =>
+        new Promise<void>((resolve) => {
+          releaseOtherTab = resolve;
+        }),
+    );
+
+    const session = refreshSession();
+    await Promise.resolve();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    releaseOtherTab();
+    await expect(session).resolves.toEqual(SERGIO);
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    expect(request).toHaveBeenLastCalledWith(
+      'iconix-erp-refresh',
+      expect.any(Function),
+    );
+  });
+
+  it('sem Web Locks (HTTP fora do localhost), o refresh sai direto', async () => {
+    expect(navigator.locks).toBeUndefined();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      sessionResponse('at-1'),
+    );
+
+    await expect(refreshSession()).resolves.toEqual(SERGIO);
   });
 });
 

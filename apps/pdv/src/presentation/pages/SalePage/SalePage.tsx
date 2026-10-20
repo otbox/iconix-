@@ -331,7 +331,7 @@ export function SalePage({
             </header>
             {empty ? (
               <p className={styles.empty}>
-                Nenhum item na sacola. Busque pelo nome, SKU ou código (F2), ou
+                Nenhum item na sacola. Busque pelo nome ou pelo código (F2), ou
                 passe o produto no leitor.
               </p>
             ) : (

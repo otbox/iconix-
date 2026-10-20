@@ -30,6 +30,7 @@ describe('AuthService', () => {
   };
   let refreshTokensRepository: {
     findOne: ReturnType<typeof vi.fn>;
+    findOneBy: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
@@ -58,6 +59,7 @@ describe('AuthService', () => {
     };
     refreshTokensRepository = {
       findOne: vi.fn(async () => null),
+      findOneBy: vi.fn(async () => null),
       update: vi.fn(async () => ({ affected: 1 })),
       create: vi.fn((data) => data),
       save: vi.fn(async (data) => data),
@@ -174,12 +176,28 @@ describe('AuthService', () => {
         tokenHash: sha256('cookie-1'),
         expiresAt: new Date(Date.now() + 60_000),
         revokedAt: null,
+        replacedByTokenId: null,
         createdAt: new Date(),
         ...overrides,
       };
     }
 
-    it('troca o token usado por um novo (rotação)', async () => {
+    // Token trocado por "rt-2" há `secondsAgo` segundos.
+    function rotatedToken(secondsAgo: number): RefreshToken {
+      return storedToken({
+        revokedAt: new Date(Date.now() - secondsAgo * 1000),
+        replacedByTokenId: 'rt-2',
+      });
+    }
+
+    function expectAllSessionsRevoked() {
+      expect(refreshTokensRepository.update).toHaveBeenCalledWith(
+        { userId: 'user-1', revokedAt: IsNull() },
+        { revokedAt: expect.any(Date) },
+      );
+    }
+
+    it('troca o token usado por um novo, gravando qual o substitui', async () => {
       refreshTokensRepository.findOne.mockResolvedValueOnce(storedToken());
 
       const session = await service.refresh('cookie-1');
@@ -189,14 +207,57 @@ describe('AuthService', () => {
       );
       expect(refreshTokensRepository.update).toHaveBeenCalledWith(
         { id: 'rt-1', revokedAt: IsNull() },
-        { revokedAt: expect.any(Date) },
+        { revokedAt: expect.any(Date), replacedByTokenId: expect.any(String) },
       );
+      const [, { replacedByTokenId }] =
+        refreshTokensRepository.update.mock.calls[0];
+      const [saved] = refreshTokensRepository.save.mock.calls[0];
+      expect(saved.id).toBe(replacedByTokenId);
+      expect(saved.tokenHash).toBe(sha256(session.refreshToken));
       expect(session.refreshToken).not.toBe('cookie-1');
       expect(session.user).toEqual({ name: 'Sergio', role: 'Administrador' });
-      expect(refreshTokensRepository.save).toHaveBeenCalledOnce();
     });
 
-    it('com um token já trocado, derruba todas as sessões do usuário', async () => {
+    it('token trocado há poucos segundos, com o substituto valendo: emite outra sessão (duas abas)', async () => {
+      refreshTokensRepository.findOne.mockResolvedValueOnce(rotatedToken(3));
+      refreshTokensRepository.findOneBy.mockResolvedValueOnce(
+        storedToken({ id: 'rt-2' }),
+      );
+
+      const session = await service.refresh('cookie-1');
+
+      expect(refreshTokensRepository.findOneBy).toHaveBeenCalledWith({
+        id: 'rt-2',
+      });
+      expect(session.user).toEqual({ name: 'Sergio', role: 'Administrador' });
+      expect(refreshTokensRepository.save).toHaveBeenCalledOnce();
+      expect(refreshTokensRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('token trocado há mais de 10 s: derruba todas as sessões do usuário', async () => {
+      refreshTokensRepository.findOne.mockResolvedValueOnce(rotatedToken(11));
+
+      await expect(service.refresh('cookie-1')).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expectAllSessionsRevoked();
+      expect(refreshTokensRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('token trocado há pouco, mas com o substituto encerrado (logout): derruba todas', async () => {
+      refreshTokensRepository.findOne.mockResolvedValueOnce(rotatedToken(3));
+      refreshTokensRepository.findOneBy.mockResolvedValueOnce(
+        storedToken({ id: 'rt-2', revokedAt: new Date() }),
+      );
+
+      await expect(service.refresh('cookie-1')).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expectAllSessionsRevoked();
+      expect(refreshTokensRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('token encerrado no logout não tem tolerância, mesmo há pouco', async () => {
       refreshTokensRepository.findOne.mockResolvedValueOnce(
         storedToken({ revokedAt: new Date() }),
       );
@@ -204,10 +265,7 @@ describe('AuthService', () => {
       await expect(service.refresh('cookie-1')).rejects.toBeInstanceOf(
         UnauthorizedException,
       );
-      expect(refreshTokensRepository.update).toHaveBeenCalledWith(
-        { userId: 'user-1', revokedAt: IsNull() },
-        { revokedAt: expect.any(Date) },
-      );
+      expectAllSessionsRevoked();
       expect(refreshTokensRepository.save).not.toHaveBeenCalled();
     });
 
@@ -231,9 +289,26 @@ describe('AuthService', () => {
       );
     });
 
-    it('com dois pedidos ao mesmo tempo, só um troca o token', async () => {
+    it('perdendo a troca para um pedido simultâneo, segue pela tolerância', async () => {
       refreshTokensRepository.findOne.mockResolvedValueOnce(storedToken());
       refreshTokensRepository.update.mockResolvedValueOnce({ affected: 0 });
+      // Relida, a linha já está trocada; o substituto ainda está sendo gravado.
+      refreshTokensRepository.findOneBy
+        .mockResolvedValueOnce(rotatedToken(0))
+        .mockResolvedValueOnce(null);
+
+      const session = await service.refresh('cookie-1');
+
+      expect(session.user).toEqual({ name: 'Sergio', role: 'Administrador' });
+      expect(refreshTokensRepository.save).toHaveBeenCalledOnce();
+    });
+
+    it('perdendo a troca para um logout simultâneo, recusa', async () => {
+      refreshTokensRepository.findOne.mockResolvedValueOnce(storedToken());
+      refreshTokensRepository.update.mockResolvedValueOnce({ affected: 0 });
+      refreshTokensRepository.findOneBy.mockResolvedValueOnce(
+        storedToken({ revokedAt: new Date() }),
+      );
 
       await expect(service.refresh('cookie-1')).rejects.toBeInstanceOf(
         UnauthorizedException,

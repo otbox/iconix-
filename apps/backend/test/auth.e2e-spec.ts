@@ -3,7 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { configureApp } from '../src/app.config.js';
 import { AppModule } from '../src/app.module.js';
 import {
@@ -147,23 +147,62 @@ describe('Auth (e2e)', () => {
         .expect(200);
     });
 
-    it('um cookie já trocado não vale mais e derruba a sessão nova', async () => {
+    function refreshWith(cookie: string) {
+      return request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .set('Cookie', cookie);
+    }
+
+    it('duas abas renovando juntas com o mesmo cookie: as duas seguem logadas', async () => {
+      const cookie = readRefreshCookie(await login().expect(200));
+
+      const [tabA, tabB] = await Promise.all([
+        refreshWith(cookie),
+        refreshWith(cookie),
+      ]);
+
+      expect([tabA.status, tabB.status]).toEqual([200, 200]);
+      await refreshWith(readRefreshCookie(tabA)).expect(200);
+      await refreshWith(readRefreshCookie(tabB)).expect(200);
+    });
+
+    it('um cookie trocado há poucos segundos ainda vale, sem derrubar a sessão nova', async () => {
       const firstCookie = readRefreshCookie(await login().expect(200));
       const secondCookie = readRefreshCookie(
-        await request(app.getHttpServer())
-          .post('/api/v1/auth/refresh')
-          .set('Cookie', firstCookie)
-          .expect(200),
+        await refreshWith(firstCookie).expect(200),
       );
 
+      await refreshWith(firstCookie).expect(200);
+      await refreshWith(secondCookie).expect(200);
+    });
+
+    it('um cookie trocado há mais de 10 s não vale e derruba todas as sessões', async () => {
+      const firstCookie = readRefreshCookie(await login().expect(200));
+      const secondCookie = readRefreshCookie(
+        await refreshWith(firstCookie).expect(200),
+      );
+
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        vi.setSystemTime(Date.now() + 11_000);
+        await refreshWith(firstCookie).expect(401);
+        await refreshWith(secondCookie).expect(401);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('depois do logout, o cookie anterior não ganha a tolerância', async () => {
+      const firstCookie = readRefreshCookie(await login().expect(200));
+      const secondCookie = readRefreshCookie(
+        await refreshWith(firstCookie).expect(200),
+      );
       await request(app.getHttpServer())
-        .post('/api/v1/auth/refresh')
-        .set('Cookie', firstCookie)
-        .expect(401);
-      await request(app.getHttpServer())
-        .post('/api/v1/auth/refresh')
+        .post('/api/v1/auth/logout')
         .set('Cookie', secondCookie)
-        .expect(401);
+        .expect(204);
+
+      await refreshWith(firstCookie).expect(401);
     });
 
     it('sem cookie responde 401 e apaga o cookie', async () => {

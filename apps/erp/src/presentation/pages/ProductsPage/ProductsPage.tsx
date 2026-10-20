@@ -4,10 +4,6 @@ import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
-import type {
-  ActionMenuHandle,
-  ActionMenuItem,
-} from '../../components/ActionMenu/ActionMenu.js';
 import { BulkPriceDialog } from '../../components/BulkPriceDialog/BulkPriceDialog.js';
 import type { BulkPriceProduct } from '../../components/BulkPriceDialog/bulkPriceForm.js';
 import { CategoriesDialog } from '../../components/CategoriesDialog/CategoriesDialog.js';
@@ -55,7 +51,7 @@ import { ProductsSummaryCards } from './ProductsSummaryCards.js';
 import { useProductDeletion } from './useProductDeletion.js';
 
 const PAGE_SIZE = 6;
-// Linhas da tabela: caixa, produto, SKU/EAN, categoria, estoque, custo,
+// Linhas da tabela: caixa, produto, código/EAN, categoria, estoque, custo,
 // Pix/dinheiro, cartão, status e ações.
 const COLUMN_COUNT = 10;
 // Um EAN tem de 8 a 14 dígitos: só uma busca assim destaca o produto.
@@ -78,13 +74,13 @@ function IconBox() {
   );
 }
 
-function toLabel({ product, extras }: ProductListItem): ProductLabel {
+function toLabel({ product }: ProductListItem): ProductLabel {
   return {
     id: product.id,
     name: product.name,
     cashPrice: product.cashPrice,
-    sku: extras.sku,
-    barcode: extras.barcode,
+    code: product.code,
+    barcode: product.barcode,
   };
 }
 
@@ -108,9 +104,9 @@ function countProducts(count: number) {
 
 export function ProductsPage() {
   const { products, loading, error, refetch } = useProducts();
-  // Marca, SKU, EAN, promoção e estoque ainda vêm dos dados provisórios
-  // (#131), sempre pelos hooks; nome, foto, categoria, preços e status são
-  // os do backend.
+  // Marca, promoção e estoque ainda vêm dos dados provisórios (#131),
+  // sempre pelos hooks; nome, foto, categoria, preços, código, EAN e status
+  // são os do backend.
   const { extrasById } = useProductExtras(products);
   const stock = useStock();
   const [showModal, setShowModal] = useState(false);
@@ -127,7 +123,6 @@ export function ProductsPage() {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const newProductRef = useRef<HTMLButtonElement>(null);
-  const importExportRef = useRef<ActionMenuHandle>(null);
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>());
   // A linha que o leitor de código de barras achou, para receber o foco
   // assim que aparecer na tabela.
@@ -231,7 +226,7 @@ export function ProductsPage() {
   // O produto do EAN buscado (lido pelo leitor ou digitado) fica destacado.
   const searchedCode = filters.search.trim();
   const highlightedId = BARCODE_SEARCH.test(searchedCode)
-    ? (filtered.find((item) => item.extras.barcode === searchedCode)?.product
+    ? (filtered.find((item) => item.product.barcode === searchedCode)?.product
         .id ?? null)
     : null;
 
@@ -315,7 +310,7 @@ export function ProductsPage() {
   // dele recebe o foco.
   function handleScan(code: string) {
     showOnly({ search: code });
-    const match = items.find((item) => item.extras.barcode === code);
+    const match = items.find((item) => item.product.barcode === code);
     if (match) {
       rowToFocusRef.current = match.product.id;
     } else {
@@ -350,17 +345,6 @@ export function ProductsPage() {
     notify(`Preços atualizados: ${countProducts(savedCount)}`);
   }
 
-  const importExportItems: ActionMenuItem[] = [
-    {
-      id: 'export',
-      label: 'Exportar planilha (CSV)',
-      onSelect: exportSpreadsheet,
-    },
-    // PROVISÓRIO até o backend importar a planilha
-    // (POST /api/v1/products/import): hoje o cadastro exige foto, uma a uma.
-    { id: 'import', label: 'Importar planilha', disabledHint: 'Em breve' },
-  ];
-
   const shortcuts: ShortcutAction[] = [
     { key: 'F2', ariaKey: 'F2', label: 'Busca', onClick: focusPageSearch },
     { key: 'F6', ariaKey: 'F6', label: 'Novo Item', onClick: openNewProduct },
@@ -368,7 +352,7 @@ export function ProductsPage() {
       key: 'F7',
       ariaKey: 'F7',
       label: 'Planilha',
-      onClick: () => importExportRef.current?.open(),
+      onClick: exportSpreadsheet,
     },
     {
       key: 'F8',
@@ -390,7 +374,7 @@ export function ProductsPage() {
   // dela, ele continua rolando a tela.
   useShortcuts({
     F6: openNewProduct,
-    F7: () => importExportRef.current?.open(),
+    F7: exportSpreadsheet,
     F8: printSelectedLabels,
     ...(focusedRowId ? { Space: () => toggleRow(focusedRowId) } : {}),
   });
@@ -407,8 +391,7 @@ export function ProductsPage() {
         lowStockCount={lowStockItems.length}
         onBulkPrice={openBulkPrice}
         bulkPriceDisabled={filtered.length === 0}
-        importExportRef={importExportRef}
-        importExportItems={importExportItems}
+        onExport={exportSpreadsheet}
         onNewCategory={() => setShowCategories(true)}
         newProductRef={newProductRef}
         onNewProduct={openNewProduct}
@@ -458,7 +441,7 @@ export function ProductsPage() {
                 />
               </th>
               <th>Produto &amp; Marca</th>
-              <th>SKU / EAN</th>
+              <th>Código / EAN</th>
               <th>Categoria</th>
               <th className={styles.center}>Estoque</th>
               <th className={styles.end}>P. Custo</th>

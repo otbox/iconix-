@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Product } from '../../domain/product/product.types.js';
 import { getDiscountPercent } from '../../domain/product/productBadge.js';
-import { formatBarcode, formatSku } from '../../domain/product/productCodes.js';
 import { BACKEND_BASE_PATH } from './backendApi.js';
 import { fetchPriceHistory, getProductExtras } from './productExtrasApi.js';
 
@@ -15,6 +14,8 @@ function makeProduct(overrides: Partial<Product>): Product {
     costPrice: 500,
     description: null,
     imageUrl: 'http://localhost:9000/foto.jpg',
+    code: 'K7P2Q',
+    barcode: null,
     imageKey: 'foto.jpg',
     isActiveInCatalog: true,
     createdAt: '2026-10-01T12:00:00.000Z',
@@ -40,35 +41,30 @@ function missingRoute(path: string) {
 }
 
 describe('campos extras provisórios', () => {
-  it('a Pilha AA recebe o SKU #EL-012, o EAN, a marca e o detalhe do Figma', () => {
-    const extras = getProductExtras(PILHA);
-
-    expect(extras).toEqual({
+  it('a Pilha AA recebe a marca e o detalhe do Figma', () => {
+    expect(getProductExtras(PILHA)).toEqual({
       brand: 'PowerMax',
       variant: 'Longa Duração',
-      sku: 'EL-012',
-      barcode: '7891033481023',
       originalPrice: null,
       isBestSeller: false,
     });
-    expect(formatSku(extras.sku)).toBe('#EL-012');
   });
 
   it('acha pelos nomes das duas telas, sem acento, maiúscula nem espaço a mais', () => {
-    expect(getProductExtras(makeProduct({ name: 'Tricô Acolhedor' })).sku).toBe(
-      'TR-108',
-    );
     expect(
-      getProductExtras(makeProduct({ name: 'Trico Acolhedor Tam M/G' })).sku,
-    ).toBe('TR-108');
+      getProductExtras(makeProduct({ name: 'Tricô Acolhedor' })).brand,
+    ).toBe('Malhas Sul');
+    expect(
+      getProductExtras(makeProduct({ name: 'Trico Acolhedor Tam M/G' })).brand,
+    ).toBe('Malhas Sul');
     expect(
       getProductExtras(makeProduct({ name: '  RELOGIO minimalista   couro ' }))
-        .sku,
-    ).toBe('AC-110');
+        .brand,
+    ).toBe('Nordic Studio');
     expect(
       getProductExtras(makeProduct({ name: 'Relógio Simples Minimalista' }))
-        .sku,
-    ).toBe('AC-110');
+        .brand,
+    ).toBe('Nordic Studio');
   });
 
   it('a Caixinha fica em promoção de R$ 119,90 pelo preço à vista real', () => {
@@ -93,16 +89,10 @@ describe('campos extras provisórios', () => {
     expect(getProductExtras(caixinha).originalPrice).toBeNull();
   });
 
-  it('produto fora do Figma recebe sempre o mesmo SKU e o EAN "—"', () => {
+  it('produto fora do Figma fica sem marca, detalhe nem promoção', () => {
     const caneta = makeProduct({ name: 'Caneta Azul', category: 'Papelaria' });
 
-    const first = getProductExtras(caneta);
-    const again = getProductExtras({ ...caneta });
-
-    expect(first).toEqual(again);
-    expect(first.sku).toMatch(/^PA-\d{3}$/);
-    expect(formatBarcode(first.barcode)).toBe('—');
-    expect(first).toMatchObject({
+    expect(getProductExtras(caneta)).toEqual({
       brand: null,
       variant: null,
       originalPrice: null,
@@ -113,30 +103,20 @@ describe('campos extras provisórios', () => {
   it('o campo que o backend mandar vale no lugar do provisório, mesmo null', () => {
     const fromBackend = {
       ...PILHA,
-      sku: 'PIL-001',
       brand: null,
     } as Product;
 
     const extras = getProductExtras(fromBackend);
 
-    expect(extras.sku).toBe('PIL-001');
     expect(extras.brand).toBeNull();
     // O que o backend ainda não mandou continua vindo do exemplo.
-    expect(extras.barcode).toBe('7891033481023');
+    expect(extras.variant).toBe('Longa Duração');
   });
 
-  it('SKU e Mais Vendido null do backend ficam no provisório', () => {
-    const fromBackend = {
-      ...PILHA,
-      sku: null,
-      isBestSeller: null,
-    } as Product;
+  it('Mais Vendido null do backend fica no provisório', () => {
+    const fromBackend = { ...PILHA, isBestSeller: null } as unknown as Product;
 
-    const extras = getProductExtras(fromBackend);
-
-    expect(extras.sku).toBe('EL-012');
-    expect(extras.isBestSeller).toBe(false);
-    expect(formatSku(extras.sku)).toBe('#EL-012');
+    expect(getProductExtras(fromBackend).isBestSeller).toBe(false);
   });
 });
 

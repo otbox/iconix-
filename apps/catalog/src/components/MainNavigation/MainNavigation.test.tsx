@@ -37,7 +37,7 @@ describe('MainNavigation', () => {
     },
   );
 
-  it.each(['Início', 'Categorias', 'Perfil'])(
+  it.each(['Início', 'Categorias'])(
     'shows no badge on the %s link',
     (label) => {
       renderNavigation(2);

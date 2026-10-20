@@ -122,8 +122,6 @@ export function StartChatSheet({
           </a>
         )}
 
-        {/* Dado provisório: a referência vem de getProductExtras, pela
-            página do produto. */}
         <CopyButton
           text={`#${product.referenceCode}`}
           copiedMessage="Referência copiada"

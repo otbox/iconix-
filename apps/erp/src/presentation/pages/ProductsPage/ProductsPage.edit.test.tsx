@@ -35,6 +35,8 @@ function product(
     costPrice: 0,
     description: null,
     imageUrl: `https://fotos.example/${name}.jpg`,
+    code: 'K7P2Q',
+    barcode: null,
     imageKey: `products/${name}.jpg`,
     isActiveInCatalog: true,
     createdAt,

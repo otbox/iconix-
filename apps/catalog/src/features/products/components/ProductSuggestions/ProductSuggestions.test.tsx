@@ -7,6 +7,7 @@ import { ProductSuggestions } from './ProductSuggestions.js';
 
 const watch: CatalogProduct = {
   id: 'f3b1c2d4-0000-4000-8000-000000000065',
+  code: 'Y5ZQC',
   name: 'Relógio Esportivo Classic',
   category: 'Outros',
   cashPrice: 14990,
@@ -31,7 +32,7 @@ function renderSuggestions(initialPath: string) {
 }
 
 describe('ProductSuggestions', () => {
-  it('shows a compact card with photo, category, name and price, without cart or favorite', () => {
+  it('shows a compact card with photo, category, name and price, without cart', () => {
     renderSuggestions('/');
 
     expect(
@@ -76,6 +77,7 @@ describe('ProductSuggestions', () => {
     const sweater: CatalogProduct = {
       ...watch,
       id: 'f3b1c2d4-0000-4000-8000-000000000066',
+      code: 'Y5ZQC',
       name: 'Suéter Tricô Grafite',
     };
     const router = createMemoryRouter(

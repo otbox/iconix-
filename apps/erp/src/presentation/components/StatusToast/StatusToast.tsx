@@ -6,9 +6,8 @@ import styles from './StatusToast.module.css';
 export interface ToastMessage {
   id: number;
   text: string;
-  // "info" é o aviso que não confirma uma ação ("Marque os produtos...", o
-  // "Em breve" de uma função que ainda não existe): ele leva um "i" no lugar
-  // do ✓.
+  // "info" é o aviso que não confirma uma ação ("Marque os produtos...",
+  // "Nenhum produto com o EAN..."): ele leva um "i" no lugar do ✓.
   tone?: 'success' | 'info';
 }
 

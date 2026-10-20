@@ -15,7 +15,7 @@
 
 .list {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   height: var(--bottom-navigation-height);
   margin: 0;
   padding: 0;

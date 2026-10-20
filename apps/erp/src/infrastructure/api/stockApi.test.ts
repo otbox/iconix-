@@ -29,6 +29,8 @@ function makeProduct(overrides: Partial<Product>): Product {
     costPrice: 500,
     description: null,
     imageUrl: 'http://localhost:9000/foto.jpg',
+    code: 'K7P2Q',
+    barcode: null,
     imageKey: 'foto.jpg',
     isActiveInCatalog: true,
     createdAt: '2026-10-01T12:00:00.000Z',

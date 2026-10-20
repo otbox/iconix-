@@ -11,6 +11,7 @@ export interface ProductFormText {
   cashPrice: string;
   cardPrice: string;
   costPrice: string;
+  barcode: string;
   description: string;
   isActiveInCatalog: boolean;
 }
@@ -28,6 +29,7 @@ export function toProductFormText(product?: Product): ProductFormText {
       cashPrice: '',
       cardPrice: '',
       costPrice: '',
+      barcode: '',
       description: '',
       isActiveInCatalog: true,
     };
@@ -38,6 +40,7 @@ export function toProductFormText(product?: Product): ProductFormText {
     cashPrice: formatCentsForInput(product.cashPrice),
     cardPrice: formatCentsForInput(product.cardPrice),
     costPrice: product.costPrice ? formatCentsForInput(product.costPrice) : '',
+    barcode: product.barcode ?? '',
     description: product.description ?? '',
     isActiveInCatalog: product.isActiveInCatalog,
   };
@@ -50,6 +53,7 @@ export interface EditedProduct {
   cashPrice: number; // centavos; preço à vista (Pix/dinheiro)
   cardPrice: number; // centavos; preço no cartão
   costPrice: number; // centavos; vazio no formulário é zero
+  barcode: string; // vazio é sem código de barras
   description: string;
   isActiveInCatalog: boolean;
   image: File | null; // só a foto nova
@@ -77,6 +81,9 @@ export function buildProductChanges(
   // Descrição apagada vai como texto vazio, para o backend apagá-la também.
   if (edited.description !== (product.description ?? ''))
     changes.description = edited.description;
+  // Código de barras apagado vai como texto vazio, e o backend grava null.
+  if (edited.barcode !== (product.barcode ?? ''))
+    changes.barcode = edited.barcode;
   if (edited.isActiveInCatalog !== product.isActiveInCatalog)
     changes.isActiveInCatalog = edited.isActiveInCatalog;
   if (edited.image) changes.image = edited.image;

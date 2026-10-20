@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { useCreateProduct } from '../../../application/product/useCreateProduct.js';
 import { useUpdateProduct } from '../../../application/product/useUpdateProduct.js';
 import type { Product } from '../../../domain/product/product.types.js';
+import { formatCode } from '../../../domain/product/productCodes.js';
 import { CategoryField } from './CategoryField.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
@@ -44,6 +45,7 @@ const FIELD_FOCUS_IDS: Record<ProductFormField, string> = {
   cashPrice: 'product-cash-price',
   cardPrice: 'product-card-price',
   costPrice: 'product-cost-price',
+  barcode: 'product-barcode',
 };
 
 // Id da mensagem de erro de cada campo, que o campo cita no
@@ -101,6 +103,7 @@ export function ProductModal({
   const [cashPrice, setCashPrice] = useState(initial.cashPrice);
   const [cardPrice, setCardPrice] = useState(initial.cardPrice);
   const [costPrice, setCostPrice] = useState(initial.costPrice);
+  const [barcode, setBarcode] = useState(initial.barcode);
   const [description, setDescription] = useState(initial.description);
   const [isActiveInCatalog, setIsActiveInCatalog] = useState(
     initial.isActiveInCatalog,
@@ -128,6 +131,7 @@ export function ProductModal({
     cashPrice,
     cardPrice,
     costPrice,
+    barcode,
   };
   // Algo se perde ao fechar: um campo diferente de como abriu (preenchido,
   // no cadastro; alterado, na edição) ou uma foto, mesmo que ainda em
@@ -138,6 +142,7 @@ export function ProductModal({
     cashPrice.trim() !== initial.cashPrice ||
     cardPrice.trim() !== initial.cardPrice ||
     costPrice.trim() !== initial.costPrice ||
+    barcode.trim() !== initial.barcode ||
     description.trim() !== initial.description.trim() ||
     isActiveInCatalog !== initial.isActiveInCatalog ||
     image ||
@@ -317,6 +322,7 @@ export function ProductModal({
         cashPrice: cashCents,
         cardPrice: cardCents,
         costPrice: costCents ?? 0,
+        barcode: barcode.trim(),
         description: description.trim(),
         isActiveInCatalog,
         image,
@@ -335,6 +341,7 @@ export function ProductModal({
         cashPrice: cashCents,
         cardPrice: cardCents,
         costPrice: costCents,
+        barcode: barcode.trim() || undefined,
         description: description.trim() || undefined,
         image,
       });
@@ -365,9 +372,18 @@ export function ProductModal({
       >
         {/* Header */}
         <div className={styles.modalHeader}>
-          <h2 className={styles.modalTitle} id="modal-title">
-            {isEditing ? 'Editar produto' : 'Novo Produto'}
-          </h2>
+          <div className={styles.modalHeading}>
+            <h2 className={styles.modalTitle} id="modal-title">
+              {isEditing ? 'Editar produto' : 'Novo Produto'}
+            </h2>
+            {/* O código é gerado pelo backend no cadastro e não muda: aqui
+                ele só aparece, para conferir com a etiqueta. */}
+            {product && (
+              <span className={styles.modalCode}>
+                Código {formatCode(product.code)}
+              </span>
+            )}
+          </div>
           <button
             className={styles.closeBtn}
             onClick={requestClose}
@@ -631,6 +647,47 @@ export function ProductModal({
               ) : (
                 <span id="product-cost-price-hint" className={styles.fieldHint}>
                   Opcional — não aparece no catálogo
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className={styles.row}>
+            <div className={`${styles.field} ${styles.fullWidth}`}>
+              <label className={styles.label} htmlFor="product-barcode">
+                Código de barras (EAN)
+              </label>
+              {/* Texto com teclado numérico, e não type="number": o número
+                  perderia os zeros à esquerda de um UPC-A. O leitor USB
+                  "digita" os dígitos e um Enter, que aqui não envia o
+                  formulário: a leitura só preenche o campo. */}
+              <input
+                id="product-barcode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                className={`${styles.input}${fieldErrors.barcode ? ` ${styles.error}` : ''}`}
+                placeholder="Ex: 7891033481026"
+                maxLength={14}
+                value={barcode}
+                onChange={(e) =>
+                  changeField(
+                    'barcode',
+                    e.target.value.replace(/\s/g, ''),
+                    setBarcode,
+                  )
+                }
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.preventDefault();
+                }}
+                aria-describedby="product-barcode-hint"
+                {...errorAttributes('barcode')}
+              />
+              {fieldErrors.barcode ? (
+                <FieldError field="barcode" message={fieldErrors.barcode} />
+              ) : (
+                <span id="product-barcode-hint" className={styles.fieldHint}>
+                  Opcional — use o leitor ou digite os números
                 </span>
               )}
             </div>

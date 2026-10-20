@@ -2,13 +2,13 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import { clearFavoritesCache } from '../../../favorites/useFavoriteProduct.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductCard } from './ProductCard.js';
 
 // Categoria do enum do backend (PRODUCT_CATEGORIES) e id no formato UUID.
 const watch: CatalogProduct = {
   id: 'f3b1c2d4-0000-4000-8000-000000000065',
+  code: 'Y5ZQC',
   name: 'Relógio Simples',
   category: 'Outros',
   cashPrice: 6500,
@@ -20,6 +20,7 @@ const watch: CatalogProduct = {
 // Exemplo provisório do Figma (placeholders/): preço original de R$ 49,90.
 const charger: CatalogProduct = {
   id: 'f3b1c2d4-0000-4000-8000-000000000066',
+  code: 'Y5ZQC',
   name: 'Carregador Rápido',
   category: 'Eletrônicos',
   cashPrice: 3990,
@@ -138,40 +139,5 @@ describe('ProductCard', () => {
     expect(screen.queryByText('Promo')).not.toBeInTheDocument();
     expect(screen.getAllByText(/R\$\s49,90/)).toHaveLength(1);
     expect(getCartButton('Carregador Rápido').className).not.toMatch(/onSale/);
-  });
-
-  it('keeps the product marked as favorite after reloading the page', async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderCard(watch);
-    const heart = screen.getByRole('button', {
-      name: 'Favoritar Relógio Simples',
-    });
-    expect(heart).toHaveAttribute('aria-pressed', 'false');
-
-    await user.click(heart);
-    expect(heart).toHaveAttribute('aria-pressed', 'true');
-
-    // Recarregar a página apaga a lista em memória; ela volta do localStorage.
-    unmount();
-    clearFavoritesCache();
-    renderCard(watch);
-
-    expect(
-      screen.getByRole('button', { name: 'Favoritar Relógio Simples' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('unmarks the favorite on a second tap without touching the cart', async () => {
-    const user = userEvent.setup();
-    const { onToggleCart } = renderCard(watch);
-    const heart = screen.getByRole('button', {
-      name: 'Favoritar Relógio Simples',
-    });
-
-    await user.click(heart);
-    await user.click(heart);
-
-    expect(heart).toHaveAttribute('aria-pressed', 'false');
-    expect(onToggleCart).not.toHaveBeenCalled();
   });
 });

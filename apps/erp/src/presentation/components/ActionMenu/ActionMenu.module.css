@@ -58,16 +58,6 @@
   flex: 1;
 }
 
-/* "Em breve": chip cinza ao lado da ação que ainda não existe. */
-.hint {
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-container-high);
-  font: var(--font-label-sm);
-  letter-spacing: var(--tracking-label-sm);
-  color: var(--color-on-surface-variant);
-}
-
 /* Celular: cada item com a área de toque de 44px. */
 @media (max-width: 767px) {
   .item {
