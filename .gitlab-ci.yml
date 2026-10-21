@@ -180,7 +180,10 @@ deploy:
           docker tag "${IMAGE_PREFIX}/\${app}:${CI_COMMIT_SHORT_SHA}" "${IMAGE_PREFIX}/\${app}:latest"
         done
         rm -f images/*.tar.gz
+        # aponta o compose para as imagens carregadas acima (sem isso ele usa
+        # o REGISTRY_IMAGE do .env do servidor e tenta baixar do registry),
         # fixa a tag desta pipeline e recria os servicos
+        export REGISTRY_IMAGE="${IMAGE_PREFIX}"
         export IMAGE_TAG="${CI_COMMIT_SHORT_SHA}"
         docker compose up -d
         docker image prune -f
