@@ -21,7 +21,12 @@ RUN pnpm install --frozen-lockfile --filter backend...
 RUN pnpm --filter backend build
 
 # Gera um pacote isolado so com as dependencias de producao do backend.
-RUN pnpm --filter backend deploy --prod /app
+# O pnpm instala peers opcionais que o backend nao usa em runtime:
+# better-sqlite3 (via typeorm, driver do PDV) e typescript (via
+# @nestjs/swagger, so para o plugin de build). Remover os dois deixa a imagem
+# ~50 MB menor, abaixo do limite de artefato do GitLab (ver .gitlab-ci.yml).
+RUN pnpm --filter backend deploy --prod /app \
+  && rm -rf /app/node_modules/.pnpm/better-sqlite3@* /app/node_modules/.pnpm/typescript@*
 
 # ===== Stage 2: runtime =====
 FROM node:24.18.0-slim AS runtime
