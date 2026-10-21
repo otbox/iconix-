@@ -139,7 +139,7 @@ build:erp:
 # manual (IMAGE_TAG=latest no .env do servidor).
 #
 # Variaveis de CI/CD necessarias (Settings -> CI/CD -> Variables):
-#   DEPLOY_SSH_KEY    (tipo File)     chave privada SSH de deploy
+#   DEPLOY_SSH_KEY    (tipo File)     chave privada SSH de deploy (Variable tambem funciona)
 #   DEPLOY_HOST       (Variable)      IP/host do servidor (ex.: 157.151.21.39)
 #   DEPLOY_USER       (Variable)      usuario SSH (ex.: ubuntu)
 #   DEPLOY_PATH       (Variable)      caminho no servidor (ex.: /opt/services/iconix)
@@ -157,7 +157,16 @@ deploy:
   before_script:
     - apk add --no-cache openssh-client
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - cp "$DEPLOY_SSH_KEY" ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+    # Aceita a chave como File (caminho) ou como Variable (conteudo). O
+    # conteudo nunca vai como argumento de comando: um erro dele (como o do
+    # `cp`) imprimia a chave privada no log do job.
+    - |
+      if [ -f "$DEPLOY_SSH_KEY" ]; then
+        tr -d '\r' < "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+      else
+        printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/id_deploy
+      fi
+      chmod 600 ~/.ssh/id_deploy
     - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
   script:
     - ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${DEPLOY_PATH}/images'"
