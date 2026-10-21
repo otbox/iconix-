@@ -16,14 +16,20 @@ vi.mock('../../../infrastructure/browser/downloadCsv.js', () => ({
   downloadCsv: vi.fn(),
 }));
 
-// O leitor manda os dígitos quase juntos (menos de 50ms entre eles). Disparar as
-// teclas de uma vez imita isso sem depender do tempo da máquina, que com
-// muitos testes rodando juntos passava do limite e fazia o teste falhar.
+// O leitor manda os dígitos quase juntos (menos de 50ms entre eles). O
+// relógio fica parado durante a leitura para ela não depender do tempo da
+// máquina: com muitos testes rodando juntos, uma pausa entre duas teclas
+// passava do limite e a leitura perdia os primeiros dígitos.
 function scanBarcode(code: string) {
-  act(() => {
-    for (const key of code) fireEvent.keyDown(document.body, { key });
-    fireEvent.keyDown(document.body, { key: 'Enter' });
-  });
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    act(() => {
+      for (const key of code) fireEvent.keyDown(document.body, { key });
+      fireEvent.keyDown(document.body, { key: 'Enter' });
+    });
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 beforeEach(() => {

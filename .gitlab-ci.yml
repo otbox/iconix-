@@ -66,7 +66,9 @@ test:
     <<: *pnpm_cache
     policy: pull
   script:
-    - pnpm test
+    # Um app por vez: com os testes de todos os apps juntos, o runner fica
+    # tão lento que os testes de tela do ERP estouram o tempo de espera.
+    - pnpm test --concurrency=1
 
 build:
   stage: verify
