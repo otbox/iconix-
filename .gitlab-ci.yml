@@ -96,6 +96,11 @@ build:
     - if: $CI_COMMIT_BRANCH == "main"
   script:
     - mkdir -p images
+    # O Kaniko roda no mesmo container do build e, por padrao, tira um
+    # snapshot do filesystem a cada RUN (com o node_modules inteiro). Somado
+    # ao `nest build`, isso passava do limite de memoria do runner (exit 137).
+    # --single-snapshot tira um so, no fim; --compressed-caching=false evita
+    # comprimir as camadas em memoria.
     - >-
       /kaniko/executor
       --context "${CI_PROJECT_DIR}"
@@ -103,6 +108,8 @@ build:
       --destination "${IMAGE_PREFIX}/${APP}:${CI_COMMIT_SHORT_SHA}"
       --no-push
       --tar-path "images/${APP}.tar"
+      --single-snapshot
+      --compressed-caching=false
     - gzip -9 "images/${APP}.tar"
   artifacts:
     paths:
