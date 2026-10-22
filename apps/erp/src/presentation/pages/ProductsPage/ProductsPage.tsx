@@ -15,7 +15,6 @@ import {
 import { useLabelPrinting } from '../../components/LabelSheet/useLabelPrinting.js';
 import { focusPageSearch } from '../../components/Navbar/pageSearch.js';
 import { Pagination } from '../../components/Pagination/Pagination.js';
-import { PriceHistoryDialog } from '../../components/PriceHistoryDialog/PriceHistoryDialog.js';
 import { ProductModal } from '../../components/ProductModal/ProductModal.js';
 import {
   StatusToast,
@@ -111,7 +110,6 @@ export function ProductsPage() {
   const stock = useStock();
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
   const [showCategories, setShowCategories] = useState(false);
   const [bulkPrice, setBulkPrice] = useState<{
     scope: 'selected' | 'filtered';
@@ -498,7 +496,6 @@ export function ProductsPage() {
                     onToggleSelected={toggleRow}
                     onRowFocusChange={handleRowFocusChange}
                     onPrintLabel={(row) => labelPrinting.print([toLabel(row)])}
-                    onShowHistory={setHistoryProduct}
                     onEdit={setEditingProduct}
                     onDelete={deletion.open}
                   />
@@ -552,13 +549,6 @@ export function ProductsPage() {
           product={deletion.productToDelete}
           onCancel={deletion.cancel}
           onDeleted={deletion.finish}
-        />
-      )}
-
-      {historyProduct && (
-        <PriceHistoryDialog
-          product={historyProduct}
-          onClose={() => setHistoryProduct(null)}
         />
       )}
 

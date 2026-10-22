@@ -1,8 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Product } from '../../domain/product/product.types.js';
 import { getDiscountPercent } from '../../domain/product/productBadge.js';
-import { BACKEND_BASE_PATH } from './backendApi.js';
-import { fetchPriceHistory, getProductExtras } from './productExtrasApi.js';
+import { getProductExtras } from './productExtrasApi.js';
 
 function makeProduct(overrides: Partial<Product>): Product {
   return {
@@ -31,14 +30,6 @@ const PILHA = makeProduct({
   cashPrice: 1590,
   costPrice: 820,
 });
-
-// Resposta do NestJS para uma rota que ainda não existe.
-function missingRoute(path: string) {
-  return Response.json(
-    { statusCode: 404, message: `Cannot GET ${path}`, error: 'Not Found' },
-    { status: 404 },
-  );
-}
 
 describe('campos extras provisórios', () => {
   it('a Pilha AA recebe a marca e o detalhe do Figma', () => {
@@ -117,86 +108,5 @@ describe('campos extras provisórios', () => {
     const fromBackend = { ...PILHA, isBestSeller: null } as unknown as Product;
 
     expect(getProductExtras(fromBackend).isBestSeller).toBe(false);
-  });
-});
-
-describe('histórico de preço', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('usa a rota do backend quando ela existe, do mais antigo ao atual', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json([
-        {
-          cashPrice: 1590,
-          costPrice: 820,
-          changedAt: '2026-09-01T10:00:00Z',
-        },
-        { cashPrice: 1490, changedAt: '2026-08-01T10:00:00Z' },
-      ]),
-    );
-
-    await expect(fetchPriceHistory(PILHA)).resolves.toEqual([
-      {
-        cashPrice: 1490,
-        costPrice: null,
-        changedAt: '2026-08-01T10:00:00Z',
-      },
-      { cashPrice: 1590, costPrice: 820, changedAt: '2026-09-01T10:00:00Z' },
-    ]);
-    expect(fetchSpy.mock.calls[0][0]).toBe(
-      `${BACKEND_BASE_PATH}/api/v1/products/pilha/price-history`,
-    );
-  });
-
-  it('sem a rota, usa o histórico do exemplo e termina no preço real', async () => {
-    // Os preços do exemplo são de 120 e 60 dias atrás, antes do atual.
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-10-05T12:00:00'));
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      missingRoute('/api/v1/products/pilha/price-history'),
-    );
-
-    const history = await fetchPriceHistory(PILHA);
-
-    expect(history.map((entry) => entry.cashPrice)).toEqual([1390, 1490, 1590]);
-    expect(history.at(-1)).toEqual({
-      cashPrice: 1590,
-      costPrice: 820,
-      changedAt: PILHA.updatedAt,
-    });
-  });
-
-  it('sem a rota, produto fora do Figma tem só o preço atual', async () => {
-    const caneta = makeProduct({ name: 'Caneta Azul' });
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      missingRoute(`/api/v1/products/${caneta.id}/price-history`),
-    );
-
-    await expect(fetchPriceHistory(caneta)).resolves.toEqual([
-      { cashPrice: 1000, costPrice: 500, changedAt: caneta.updatedAt },
-    ]);
-  });
-
-  it('produto excluído (404 do produto) continua sendo erro', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json(
-        { statusCode: 404, message: 'Produto não encontrado' },
-        { status: 404 },
-      ),
-    );
-
-    await expect(fetchPriceHistory(PILHA)).rejects.toMatchObject({
-      status: 404,
-    });
-  });
-
-  it('a falta de conexão continua sendo erro', async () => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValue(
-      new TypeError('Failed to fetch'),
-    );
-
-    await expect(fetchPriceHistory(PILHA)).rejects.toBeInstanceOf(TypeError);
   });
 });
