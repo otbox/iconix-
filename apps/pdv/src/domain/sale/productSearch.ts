@@ -49,3 +49,12 @@ export function findProductByCode(
       product.barcode === term || toComparableText(product.code) === term,
   );
 }
+
+/**
+ * Texto com cara de leitura do leitor: só dígitos, do tamanho de um EAN-8 a
+ * um GTIN-14. Sem o código exato, ele não pode cair no 1º resultado da busca:
+ * um código parcial acharia outro produto pelo pedaço do EAN.
+ */
+export function looksLikeBarcode(text: string): boolean {
+  return /^\d{8,14}$/.test(text.trim());
+}
