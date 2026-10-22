@@ -24,7 +24,10 @@ type RestockAlertProps = {
 
 // Cartão "Avise-me quando chegar" do produto esgotado (Figma "Produto
 // Indisponível: Casaco de Lã"): o cliente deixa o WhatsApp ou o e-mail para
-// ser avisado da reposição.
+// ser avisado da reposição. Não existe alerta automático (o backend não tem
+// onde guardar o pedido): o pedido vai para o WhatsApp da loja e um
+// atendente avisa. Os textos e o botão dizem isso, para o cliente não
+// esperar uma notificação que não vem (#263).
 export function RestockAlert({
   productName,
   referenceCode,
@@ -33,6 +36,7 @@ export function RestockAlert({
   const titleId = useId();
   const inputId = useId();
   const errorId = useId();
+  const whatsAppHintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [contact, setContact] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +50,7 @@ export function RestockAlert({
     if (validationError) {
       setError(validationError);
       setResult(null);
-      // Depois de tocar em "Avisar", o foco volta para o campo, pronto para
+      // Depois de tocar em "Enviar no WhatsApp", o foco volta para o campo, pronto para
       // corrigir; o leitor de tela lê o erro junto (aria-describedby).
       inputRef.current?.focus();
       return;
@@ -59,7 +63,7 @@ export function RestockAlert({
   function handleContactChange(event: ChangeEvent<HTMLInputElement>) {
     setContact(event.target.value);
     // O link "Abrir o WhatsApp" levaria o contato antigo; sem ele, o cliente
-    // toca em "Avisar" de novo.
+    // toca em "Enviar no WhatsApp" de novo.
     setResult(null);
   }
 
@@ -76,8 +80,8 @@ export function RestockAlert({
         </h2>
       </div>
       <p className={styles.description}>
-        Deseja ser avisado quando voltar ao estoque? Deixe seu contato com
-        nossos atendentes.
+        Quer saber quando ele voltar ao estoque? Deixe seu WhatsApp ou e-mail e
+        mande o pedido para a loja: um atendente avisa você.
       </p>
 
       {/* noValidate: a validação é a nossa, com a mensagem em português e o
@@ -101,10 +105,17 @@ export function RestockAlert({
           aria-describedby={error ? errorId : undefined}
           className={styles.input}
         />
-        <Button type="submit" className={styles.submit}>
-          Avisar
+        <Button
+          type="submit"
+          className={styles.submit}
+          aria-describedby={whatsAppHintId}
+        >
+          Enviar no WhatsApp
         </Button>
       </form>
+      <p id={whatsAppHintId} className={styles.hint}>
+        Você vai falar com a loja pelo WhatsApp. O aviso não é automático.
+      </p>
       {error && (
         <p id={errorId} role="alert" className={styles.error}>
           {error}
