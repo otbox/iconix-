@@ -1,8 +1,8 @@
 // PROVISÓRIO: movimentações de estoque guardadas só neste navegador,
 // enquanto POST /api/v1/stock/movements responde 404. Guardar a lista (e não
-// o estoque final) deixa refazer as contas sobre os exemplos a cada carga, e
-// é o mesmo formato que GET /api/v1/stock/movements vai devolver. Apagar
-// junto com a pasta provisional/ (ver figmaExamples.ts).
+// o estoque final) deixa refazer as contas sobre o estoque padrão a cada
+// carga, e é o mesmo formato que GET /api/v1/stock/movements vai devolver.
+// Apagar junto com a pasta provisional/ (ver stockExamples.ts).
 import type {
   StockMovement,
   StockMovementType,

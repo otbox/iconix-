@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Product } from '../../domain/product/product.types.js';
 import { BACKEND_BASE_PATH } from '../../infrastructure/api/backendApi.js';
+import { createFigmaStockBackend } from '../../testing/figmaStockBackend.js';
 import { useStock } from './useStock.js';
 
 const PILHA: Product = {
@@ -21,9 +22,10 @@ const PILHA: Product = {
   updatedAt: '2026-10-01T12:00:00.000Z',
 };
 
-// Backend de hoje: só o cadastro de produtos; o resto responde como o
-// NestJS responde a uma rota que ele não tem.
-function backendWithoutStock() {
+// Backend falso: o cadastro de produtos e o módulo de estoque com os dados
+// do Figma (a Pilha AA com 4 un. e mínimo 20).
+function backendWithFigmaStock() {
+  const stock = createFigmaStockBackend(() => [PILHA]);
   return vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input, init) => {
@@ -32,6 +34,8 @@ function backendWithoutStock() {
       if (method === 'GET' && path === '/api/v1/products') {
         return Response.json([PILHA]);
       }
+      const stockResponse = stock.handle(method, path, init?.body);
+      if (stockResponse) return stockResponse;
       return Response.json(
         { statusCode: 404, message: `Cannot ${method} ${path}` },
         { status: 404 },
@@ -45,7 +49,7 @@ beforeEach(() => {
 
 describe('useStock', () => {
   it('carrega o estoque, os indicadores, os fornecedores e os locais', async () => {
-    backendWithoutStock();
+    backendWithFigmaStock();
 
     const { result } = renderHook(() => useStock());
 
@@ -59,7 +63,7 @@ describe('useStock', () => {
   });
 
   it('registra a entrada e atualiza a linha e os indicadores', async () => {
-    backendWithoutStock();
+    backendWithFigmaStock();
     const { result } = renderHook(() => useStock());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -84,7 +88,7 @@ describe('useStock', () => {
   });
 
   it('confere a quantidade antes de enviar', async () => {
-    const fetchSpy = backendWithoutStock();
+    const fetchSpy = backendWithFigmaStock();
     const { result } = renderHook(() => useStock());
     await waitFor(() => expect(result.current.loading).toBe(false));
     fetchSpy.mockClear();
@@ -117,7 +121,7 @@ describe('useStock', () => {
   });
 
   it('avisa a falta de conexão ao registrar', async () => {
-    const fetchSpy = backendWithoutStock();
+    const fetchSpy = backendWithFigmaStock();
     const { result } = renderHook(() => useStock());
     await waitFor(() => expect(result.current.loading).toBe(false));
     fetchSpy.mockRejectedValue(new TypeError('Failed to fetch'));

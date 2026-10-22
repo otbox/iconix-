@@ -1,6 +1,7 @@
 // Peças comuns aos testes da tela de Estoque: produtos de exemplo, o backend
-// falso de hoje (só o cadastro de produtos existe) e a abertura do ERP já
-// em /estoque. Só os testes importam este arquivo.
+// falso (o cadastro de produtos e o módulo de estoque com os dados do Figma,
+// testing/figmaStockBackend.ts) e a abertura do ERP já em /estoque. Só os
+// testes importam este arquivo.
 import { render, screen, within } from '@testing-library/react';
 import { createElement } from 'react';
 import userEvent from '@testing-library/user-event';
@@ -10,6 +11,11 @@ import type { Product } from '../../../domain/product/product.types.js';
 import { BACKEND_BASE_PATH } from '../../../infrastructure/api/backendApi.js';
 import { ROUTE_PATHS } from '../../../routePaths.js';
 import { routes } from '../../../routes.js';
+import {
+  createFigmaStockBackend,
+  type FigmaStockBackend,
+  withFigmaExtras,
+} from '../../../testing/figmaStockBackend.js';
 import { PHONE_MEDIA_QUERY } from '../../hooks/useMediaQuery.js';
 
 /** Segunda-feira, 05/10/2026, 15:00 no fuso do navegador. */
@@ -31,7 +37,7 @@ function makeProduct(
   category: string,
   createdAt: string,
 ): Product {
-  return {
+  return withFigmaExtras({
     id,
     name,
     category,
@@ -45,12 +51,12 @@ function makeProduct(
     isActiveInCatalog: true,
     createdAt,
     updatedAt: createdAt,
-  };
+  });
 }
 
 // Os 6 produtos do Figma, cadastrados por último para abrirem a página 1 na
-// ordem da tela; os exemplos provisórios (provisional/figmaExamples.ts)
-// dão o estoque deles pelo nome.
+// ordem da tela; o módulo de estoque falso (testing/figmaStockBackend.ts)
+// dá o estoque deles pelo id.
 export const FIGMA_PRODUCTS: Product[] = [
   makeProduct(
     'pilha',
@@ -107,10 +113,19 @@ export const ALL_PRODUCTS = [...FIGMA_PRODUCTS, ...OTHER_PRODUCTS];
 /** O EAN da Pilha AA no Figma. */
 export const PILHA_EAN = '7891033481023';
 
-// Backend de hoje: o Sergio já logado (o cookie de refresh retoma a sessão)
-// e GET /api/v1/products. As rotas de estoque e categorias respondem como o
-// NestJS responde a uma rota que não tem, e o ERP usa os dados provisórios.
+// Backend falso: o Sergio já logado (o cookie de refresh retoma a sessão),
+// GET /api/v1/products e o módulo de estoque com os dados do Figma. As
+// categorias respondem como o NestJS responde a uma rota que não tem.
+let stock: FigmaStockBackend | null = null;
+
+/** Movimentações e mínimos já gravados no backend falso do mockBackend. */
+export function seedStock(data: Parameters<FigmaStockBackend['seed']>[0]) {
+  stock?.seed(data);
+}
+
 export function mockBackend(products: Product[] = ALL_PRODUCTS) {
+  stock = createFigmaStockBackend(() => products);
+  const current = stock;
   return vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input, init) => {
@@ -119,6 +134,8 @@ export function mockBackend(products: Product[] = ALL_PRODUCTS) {
       if (method === 'GET' && path === '/api/v1/products') {
         return Response.json(products);
       }
+      const stockResponse = current.handle(method, path, init?.body);
+      if (stockResponse) return stockResponse;
       if (path === '/api/v1/auth/refresh') {
         return Response.json({
           accessToken: 'at-1',

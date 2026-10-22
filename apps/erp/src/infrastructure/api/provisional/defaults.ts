@@ -1,6 +1,6 @@
-// PROVISÓRIO: valores dos produtos que não estão no Figma, iguais a cada
-// carga para a tela não mudar ao recarregar. Apagar junto com a pasta
-// provisional/ (ver figmaExamples.ts).
+// PROVISÓRIO: valores de todos os produtos enquanto o backend não manda os
+// campos, iguais a cada carga para a tela não mudar ao recarregar. Apagar
+// junto com a pasta provisional/ (ver stockExamples.ts).
 import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
 import type { StockItem } from '../../../domain/stock/stock.types.js';
 

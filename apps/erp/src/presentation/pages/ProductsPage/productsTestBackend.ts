@@ -1,10 +1,16 @@
 // Backend falso dos testes de Produtos & Preços (só para os testes). O
-// cadastro de produtos responde como o real; estoque, histórico de preço e
-// categorias ainda não existem no backend e respondem como o NestJS responde
-// a uma rota que ele não tem, então a tela usa os dados provisórios (#131).
+// cadastro de produtos responde como o real, com marca, detalhe, promoção e
+// Mais Vendido dos produtos do Figma, e o estoque vem do módulo de estoque
+// falso (testing/figmaStockBackend.ts): o ERP não associa mais dado de
+// exemplo pelo nome do produto (#280). Histórico de preço e categorias
+// respondem como o NestJS responde a uma rota que ele não tem.
 import { vi } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
 import { BACKEND_BASE_PATH } from '../../../infrastructure/api/backendApi.js';
+import {
+  createFigmaStockBackend,
+  withFigmaExtras,
+} from '../../../testing/figmaStockBackend.js';
 
 // Código e EAN dos produtos do Figma, como o backend manda no produto.
 const FIGMA_CODES: Record<string, Pick<Product, 'code' | 'barcode'>> = {
@@ -12,7 +18,7 @@ const FIGMA_CODES: Record<string, Pick<Product, 'code' | 'barcode'>> = {
   trico: { code: 'TR-108', barcode: '7894321908221' },
   cafe: { code: 'AL-402', barcode: '7898877112040' },
   caixinha: { code: 'EL-890', barcode: '7893322119011' },
-  'mouse-pad': { code: 'AC-304', barcode: '7896655443210' },
+  mousepad: { code: 'AC-304', barcode: '7896655443210' },
   relogio: { code: 'AC-110', barcode: '7899988776655' },
 };
 
@@ -25,7 +31,7 @@ function product(
   minutesAgo: number,
 ): Product {
   const date = new Date(Date.UTC(2026, 9, 1, 12, 0) - minutesAgo * 60_000);
-  return {
+  return withFigmaExtras({
     id,
     name,
     category,
@@ -42,7 +48,7 @@ function product(
     isActiveInCatalog: true,
     createdAt: date.toISOString(),
     updatedAt: date.toISOString(),
-  };
+  });
 }
 
 // Os 6 produtos do Figma, na ordem da tela (o mais novo primeiro), com os
@@ -80,7 +86,7 @@ export const PILHA = product(
   3,
 );
 export const MOUSE_PAD = product(
-  'mouse-pad',
+  'mousepad',
   'Mouse Pad Ergonômico',
   'Informática',
   2490,
@@ -121,6 +127,7 @@ export function mockProductsBackend({
   failPatchFor = [],
 }: BackendOptions = {}) {
   let stored = [...products];
+  const stock = createFigmaStockBackend(() => stored);
 
   const spy = vi
     .spyOn(globalThis, 'fetch')
@@ -130,6 +137,8 @@ export function mockProductsBackend({
       if (method === 'GET' && path === '/api/v1/products') {
         return Response.json(stored);
       }
+      const stockResponse = stock.handle(method, path, init?.body);
+      if (stockResponse) return stockResponse;
       const id = /^\/api\/v1\/products\/([^/]+)$/.exec(path)?.[1];
       if (method === 'PATCH' && id) {
         if (failPatchFor.includes(id)) {

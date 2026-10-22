@@ -1,8 +1,7 @@
 // PROVISÓRIO: mínimos de estoque alterados neste navegador, enquanto
 // PATCH /api/v1/stock/:productId responde 404. Fica só o que o Sergio
-// mudou, pelo id do produto; o resto continua com o mínimo do exemplo do
-// Figma ou o padrão. Apagar junto com a pasta provisional/ (ver
-// figmaExamples.ts).
+// mudou, pelo id do produto; o resto continua com o mínimo padrão. Apagar
+// junto com a pasta provisional/ (ver stockExamples.ts).
 import { isValidMinStock } from '../../../domain/stock/stockRules.js';
 
 const STOCK_MINIMUMS_KEY = 'iconix.erp.minimosEstoqueProvisorios';

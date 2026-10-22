@@ -29,8 +29,7 @@ import {
   EXAMPLE_LOCATIONS,
   EXAMPLE_SUMMARY,
   EXAMPLE_SUPPLIERS,
-  findFigmaExample,
-} from './provisional/figmaExamples.js';
+} from './provisional/stockExamples.js';
 import {
   readStoredMinimums,
   saveStoredMinimum,
@@ -47,9 +46,9 @@ import {
 // PROVISÓRIO até o backend ter o módulo de estoque. Cada rota abaixo é
 // tentada primeiro; enquanto ela responde 404 (rota que não existe; no POST,
 // só o "Cannot POST ..." do NestJS, porque lá o 404 também é o do produto
-// inexistente), o adaptador usa os exemplos do Figma (provisional/) e
-// guarda as movimentações e os mínimos alterados neste navegador. Contrato
-// esperado:
+// inexistente), o adaptador usa o estoque padrão e os exemplos do Figma
+// (provisional/) e guarda as movimentações e os mínimos alterados neste
+// navegador. Contrato esperado:
 // - GET /api/v1/stock → StockItem[] (domain/stock/stock.types.ts)
 // - POST /api/v1/stock/movements recebe StockMovementInput em JSON e
 //   devolve o StockItem atualizado; 400 para quantidade inválida ou ajuste
@@ -94,20 +93,6 @@ async function getOrProvisional<T>(
   }
 }
 
-// PROVISÓRIO: estoque de partida do produto, do exemplo do Figma pelo nome
-// ou o estoque padrão.
-function getBaseStockItem(product: Product, now: Date): StockItem {
-  const example = findFigmaExample(product.name);
-  if (!example) return { productId: product.id, ...DEFAULT_STOCK };
-
-  const { lastEntry, ...stock } = example.stock;
-  return {
-    productId: product.id,
-    ...stock,
-    lastEntry: { ...lastEntry, date: resolveExampleDate(lastEntry.date, now) },
-  };
-}
-
 // PROVISÓRIO: a data da entrada com hora. Registrada no próprio dia, vale a
 // hora do registro ("Hoje, 16:20"); com outro dia, meio-dia, para o fuso não
 // trocar a data.
@@ -132,8 +117,9 @@ function applyMovement(item: StockItem, movement: StockMovement): StockItem {
     movement.type,
     movement.quantity,
   );
-  // O exemplo pode mudar entre uma carga e outra (o produto trocou de nome),
-  // e um ajuste antigo tiraria mais do que há: o estoque para no zero.
+  // O estoque de partida pode ter mudado desde o registro (antes da #280 ele
+  // vinha do exemplo do Figma pelo nome), e um ajuste antigo tiraria mais do
+  // que há: o estoque para no zero.
   const currentStock = Math.max(0, item.currentStock + delta);
   if (movement.type !== 'purchase') return { ...item, currentStock };
 
@@ -154,43 +140,33 @@ function applyMovement(item: StockItem, movement: StockMovement): StockItem {
   };
 }
 
-// PROVISÓRIO: exemplo ou padrão do produto, com o mínimo alterado neste
-// navegador e as movimentações dele refeitas na ordem em que entraram. A data da última entrada do exemplo
-// anda com o dia ("Hoje, 07:45" volta a ser hoje amanhã) e passaria na
-// frente de uma compra registrada ontem: com alguma compra registrada, a
-// última entrada sai só das compras.
+// PROVISÓRIO: o estoque padrão do produto, com o mínimo alterado neste
+// navegador e as movimentações dele refeitas na ordem em que entraram. O
+// produto não herda estoque, local nem última entrada de exemplo pelo nome
+// (#280): a última entrada só sai das compras registradas.
 function buildProductStock(
   product: Product,
   movements: readonly StockMovement[],
   minimums: ReadonlyMap<string, number>,
-  now: Date,
 ): StockItem {
-  const productMovements = movements.filter(
-    (movement) => movement.productId === product.id,
-  );
-  const example = getBaseStockItem(product, now);
-  const base = {
-    ...example,
-    minStock: minimums.get(product.id) ?? example.minStock,
+  const base: StockItem = {
+    productId: product.id,
+    ...DEFAULT_STOCK,
+    minStock: minimums.get(product.id) ?? DEFAULT_STOCK.minStock,
   };
-  const hasPurchase = productMovements.some(
-    (movement) => movement.type === 'purchase',
-  );
-  return productMovements.reduce(
-    applyMovement,
-    hasPurchase ? { ...base, lastEntry: null } : base,
-  );
+  return movements
+    .filter((movement) => movement.productId === product.id)
+    .reduce(applyMovement, base);
 }
 
-// PROVISÓRIO: exemplos e padrões sobre os produtos reais, com as
+// PROVISÓRIO: o estoque padrão sobre os produtos reais, com as
 // movimentações guardadas no navegador.
 async function buildProvisionalStock(): Promise<StockItem[]> {
   const products = await fetchProducts();
   const movements = readStoredMovements();
   const minimums = readStoredMinimums();
-  const now = new Date();
   return products.map((product) =>
-    buildProductStock(product, movements, minimums, now),
+    buildProductStock(product, movements, minimums),
   );
 }
 
@@ -213,8 +189,8 @@ function buildProvisionalSummary(
       movement.invoiceNumber ? [movement.invoiceNumber] : [],
     ),
   ]);
-  // Como na última entrada: o "Hoje, 08:30" do exemplo anda com o dia, então
-  // só vale enquanto nenhum inventário foi registrado neste navegador.
+  // O "Hoje, 08:30" do exemplo anda com o dia, então só vale enquanto
+  // nenhum inventário foi registrado neste navegador.
   const counts = movements
     .filter((movement) => movement.type === 'inventory')
     .map((movement) => movement.createdAt);
@@ -296,7 +272,7 @@ async function registerProvisionalMovement(
   const movements = readStoredMovements();
   const minimums = readStoredMinimums();
   const now = new Date();
-  const item = buildProductStock(product, movements, minimums, now);
+  const item = buildProductStock(product, movements, minimums);
   if (validateStockMovement(item.currentStock, input.type, input.quantity)) {
     throw new BackendRequestError(
       HTTP_STATUS.BAD_REQUEST,
@@ -314,9 +290,8 @@ async function registerProvisionalMovement(
     resultingStock: item.currentStock + delta,
   };
   saveStoredMovement(movement);
-  // Refaz o produto com a movimentação nova, como na próxima carga: a
-  // primeira compra também tira a última entrada do exemplo.
-  return buildProductStock(product, [...movements, movement], minimums, now);
+  // Refaz o produto com a movimentação nova, como na próxima carga.
+  return buildProductStock(product, [...movements, movement], minimums);
 }
 
 /** Registra a movimentação e devolve o estoque do produto atualizado. */
@@ -365,7 +340,6 @@ async function updateProvisionalMinStock(
     product,
     readStoredMovements(),
     readStoredMinimums(),
-    new Date(),
   );
 }
 

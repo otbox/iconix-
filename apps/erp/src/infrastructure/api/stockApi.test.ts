@@ -47,7 +47,7 @@ const PILHA = makeProduct({
   cardPrice: 1749,
   costPrice: 820,
 });
-// Exemplo do Figma com a última entrada "Hoje, 07:45".
+// Nomes de exemplos do Figma: não herdam nada deles (#280).
 const CAFE = makeProduct({
   id: 'cafe',
   name: 'Café Especial Moído 500g',
@@ -116,25 +116,16 @@ afterEach(() => {
 });
 
 describe('estoque provisório, enquanto o backend não tem a rota', () => {
-  it('a Pilha AA recebe 4 un., mínimo 20, ideal 60 e fica CRÍTICO', async () => {
+  it('o produto com o nome de um exemplo do Figma não herda estoque, local nem NF de exemplo', async () => {
     backendWithoutStock();
 
     const [pilha] = await fetchStockItems();
 
-    expect(pilha).toMatchObject({
-      productId: 'pilha',
-      currentStock: 4,
-      minStock: 20,
-      idealStock: 60,
-      unit: 'un',
-      location: 'Corredor A-02',
-      sublocation: 'Gaveta 01 (Balcão)',
-      lastEntry: { supplierName: 'Distrib. Elétrica', invoiceNumber: '4110' },
-    });
-    expect(getStockSituation(pilha)).toBe('critical');
+    expect(pilha).toEqual({ productId: 'pilha', ...DEFAULT_STOCK });
+    expect(pilha.lastEntry).toBeNull();
   });
 
-  it('produto fora do Figma recebe sempre o estoque padrão', async () => {
+  it('todo produto recebe sempre o estoque padrão', async () => {
     backendWithoutStock([CANETA]);
 
     const first = await fetchStockItems();
@@ -144,21 +135,21 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
     expect(again).toEqual(first);
   });
 
-  it('a entrada de 56 un. na Pilha AA continua em 60 un. depois de recarregar', async () => {
+  it('a entrada de 56 un. sobre as 30 un. padrão continua em 86 un. depois de recarregar', async () => {
     backendWithoutStock();
 
     const updated = await registerStockMovement(PILHA_ENTRY);
-    expect(updated.currentStock).toBe(60);
+    expect(updated.currentStock).toBe(86);
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')).toEqual([
       expect.objectContaining({ productId: 'pilha', quantity: 56 }),
     ]);
 
     // Recarregar a página é um módulo novo, sem as movimentações que só
-    // ficaram na memória: os 60 un. têm de vir do localStorage.
+    // ficaram na memória: os 86 un. têm de vir do localStorage.
     vi.resetModules();
     const reloaded = await import('./stockApi.js');
     const [pilha] = await reloaded.fetchStockItems();
-    expect(pilha.currentStock).toBe(60);
+    expect(pilha.currentStock).toBe(86);
     expect(pilha.lastEntry).toEqual({
       date: new Date(`${TODAY}T15:00:00`).toISOString(),
       supplierName: 'Distrib. Elétrica',
@@ -187,14 +178,13 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
     const updated = await registerStockMovement(cafeEntry);
     expect(updated.lastEntry).toEqual(purchase);
 
-    // No dia seguinte, o "Hoje, 07:45" do exemplo seria mais novo que ela.
     vi.setSystemTime(new Date(`${TODAY}T09:00:00`));
     const [cafe] = await fetchStockItems();
-    expect(cafe.currentStock).toBe(60);
+    expect(cafe.currentStock).toBe(45);
     expect(cafe.lastEntry).toEqual(purchase);
   });
 
-  it('a compra com data passada também tira a última entrada do exemplo', async () => {
+  it('a compra com data passada vira a última entrada, ao meio-dia', async () => {
     backendWithoutStock([CAFE]);
 
     const updated = await registerStockMovement({
@@ -255,10 +245,10 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
     const [pilha] = await fetchStockItems();
     expect(pilha.currentStock).toBe(10);
     // Só a compra muda a última entrada.
-    expect(pilha.lastEntry?.invoiceNumber).toBe('4110');
+    expect(pilha.lastEntry).toBeNull();
     await expect(fetchStockMovements()).resolves.toMatchObject([
-      { type: 'adjustment', previousStock: 4, resultingStock: 3 },
-      { type: 'inventory', previousStock: 3, resultingStock: 10 },
+      { type: 'adjustment', previousStock: 30, resultingStock: 29 },
+      { type: 'inventory', previousStock: 29, resultingStock: 10 },
     ]);
   });
 
@@ -269,7 +259,7 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
       registerStockMovement({
         productId: 'pilha',
         type: 'adjustment',
-        quantity: 5,
+        quantity: DEFAULT_STOCK.currentStock + 1,
         date: TODAY,
       }),
     ).rejects.toMatchObject({ status: 400 });
@@ -290,7 +280,7 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
 
     const [pilha] = await fetchStockItems();
 
-    expect(pilha.currentStock).toBe(4);
+    expect(pilha.currentStock).toBe(DEFAULT_STOCK.currentStock);
   });
 
   it('entrega os fornecedores e os locais do Figma', async () => {
@@ -307,6 +297,7 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
 
   it('conta os críticos na lista e soma as entradas de hoje às do Figma', async () => {
     backendWithoutStock();
+    await updateStockMinimum('pilha', DEFAULT_STOCK.currentStock + 1);
 
     const before = await fetchStockSummary(await fetchStockItems());
     expect(before).toEqual({
@@ -455,10 +446,10 @@ describe('navegador sem armazenamento', () => {
     backendWithoutStock();
 
     await expect(api.registerStockMovement(PILHA_ENTRY)).resolves.toMatchObject(
-      { currentStock: 60 },
+      { currentStock: 86 },
     );
     const [pilha] = await api.fetchStockItems();
-    expect(pilha.currentStock).toBe(60);
+    expect(pilha.currentStock).toBe(86);
   });
 });
 
@@ -466,16 +457,16 @@ describe('alterar o mínimo (#184)', () => {
   const MINIMUMS_KEY = 'iconix.erp.minimosEstoqueProvisorios';
 
   describe('provisório, enquanto o PATCH responde 404', () => {
-    it('a Pilha AA (4 un., mín. 20) com mínimo 3 sai do crítico e continua assim ao recarregar', async () => {
+    it('o mínimo 3 vale no lugar do padrão e continua assim ao recarregar', async () => {
       backendWithoutStock();
 
       const updated = await updateStockMinimum('pilha', 3);
 
       expect(updated).toMatchObject({
         productId: 'pilha',
-        currentStock: 4,
+        currentStock: DEFAULT_STOCK.currentStock,
         minStock: 3,
-        idealStock: 60,
+        idealStock: DEFAULT_STOCK.idealStock,
       });
       expect(getStockSituation(updated)).not.toBe('critical');
       const [pilha] = await fetchStockItems();
@@ -485,7 +476,7 @@ describe('alterar o mínimo (#184)', () => {
       });
     });
 
-    it('o produto fora do Figma com mínimo acima do estoque vira crítico, e o resumo conta ele', async () => {
+    it('o produto com mínimo acima do estoque vira crítico, e o resumo conta ele', async () => {
       backendWithoutStock();
 
       await updateStockMinimum(CANETA.id, DEFAULT_STOCK.currentStock + 1);
@@ -495,8 +486,8 @@ describe('alterar o mínimo (#184)', () => {
       expect(caneta?.minStock).toBe(DEFAULT_STOCK.currentStock + 1);
       expect(getStockSituation(caneta!)).toBe('critical');
       const summary = await fetchStockSummary(items);
-      // Pilha AA (exemplo crítico) e a Caneta.
-      expect(summary.critical).toBe(2);
+      // Só a Caneta: a Pilha AA fica com o estoque padrão.
+      expect(summary.critical).toBe(1);
     });
 
     it('a movimentação registrada depois mantém o mínimo alterado', async () => {
@@ -504,7 +495,7 @@ describe('alterar o mínimo (#184)', () => {
       await updateStockMinimum('pilha', 70);
 
       await expect(registerStockMovement(PILHA_ENTRY)).resolves.toMatchObject({
-        currentStock: 60,
+        currentStock: 86,
         minStock: 70,
       });
     });
@@ -538,7 +529,7 @@ describe('alterar o mínimo (#184)', () => {
       backendWithoutStock();
 
       const [pilha, caneta] = await fetchStockItems();
-      expect(pilha.minStock).toBe(20);
+      expect(pilha.minStock).toBe(DEFAULT_STOCK.minStock);
       expect(caneta.minStock).toBe(DEFAULT_STOCK.minStock);
     });
 

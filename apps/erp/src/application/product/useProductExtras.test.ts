@@ -23,11 +23,29 @@ const CAFE: Product = {
 
 describe('useProductExtras', () => {
   it('monta os campos extras de cada produto pelo id', () => {
-    const { result } = renderHook(() => useProductExtras([CAFE]));
+    // A marca e o Mais Vendido como o backend vai mandar no produto.
+    const fromBackend = {
+      ...CAFE,
+      brand: 'Fazenda Caparaó',
+      isBestSeller: true,
+    } as Product;
+
+    const { result } = renderHook(() => useProductExtras([fromBackend]));
 
     expect(result.current.extrasById.get('cafe')).toMatchObject({
       brand: 'Fazenda Caparaó',
       isBestSeller: true,
+    });
+  });
+
+  it('não dá marca nem Mais Vendido de exemplo pelo nome do produto (#280)', () => {
+    const { result } = renderHook(() => useProductExtras([CAFE]));
+
+    expect(result.current.extrasById.get('cafe')).toEqual({
+      brand: null,
+      variant: null,
+      originalPrice: null,
+      isBestSeller: false,
     });
   });
 });

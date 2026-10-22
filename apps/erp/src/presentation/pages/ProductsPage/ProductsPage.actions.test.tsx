@@ -385,11 +385,11 @@ describe('Produtos & Preços — histórico de preço', () => {
     const dialog = screen.getByRole('dialog', { name: 'Histórico de preço' });
     expect(dialog).toHaveAccessibleDescription('Pilha AA Alcalina 4un');
     const prices = await within(dialog).findAllByRole('listitem');
-    // O exemplo do Figma tem dois preços anteriores; o atual é o real.
-    expect(prices).toHaveLength(3);
+    // Sem a rota, só o preço atual, que é o real: nenhum preço anterior
+    // de exemplo (#280).
+    expect(prices).toHaveLength(1);
     expect(prices[0]).toHaveTextContent('R$ 15,90');
     expect(prices[0]).toHaveTextContent('Atual');
-    expect(prices[2]).toHaveTextContent('R$ 13,90');
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

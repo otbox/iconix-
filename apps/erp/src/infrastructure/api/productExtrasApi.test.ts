@@ -40,38 +40,40 @@ function missingRoute(path: string) {
   );
 }
 
+const NO_EXTRAS = {
+  brand: null,
+  variant: null,
+  originalPrice: null,
+  isBestSeller: false,
+};
+
 describe('campos extras provisórios', () => {
-  it('a Pilha AA recebe a marca e o detalhe do Figma', () => {
-    expect(getProductExtras(PILHA)).toEqual({
-      brand: 'PowerMax',
-      variant: 'Longa Duração',
-      originalPrice: null,
-      isBestSeller: false,
-    });
+  it.each([
+    'Pilha AA Alcalina 4un',
+    'Tricô Acolhedor',
+    '  RELOGIO minimalista   couro ',
+    'Caixinha de Som BT Portátil',
+    'Café Especial Moído 500g',
+  ])(
+    '"%s", nome de um exemplo do Figma, não herda marca, promoção nem Mais Vendido (#280)',
+    (name) => {
+      expect(getProductExtras(makeProduct({ name, cashPrice: 9990 }))).toEqual(
+        NO_EXTRAS,
+      );
+    },
+  );
+
+  it('produto sem os campos no backend fica sem marca, detalhe nem promoção', () => {
+    const caneta = makeProduct({ name: 'Caneta Azul', category: 'Papelaria' });
+
+    expect(getProductExtras(caneta)).toEqual(NO_EXTRAS);
   });
 
-  it('acha pelos nomes das duas telas, sem acento, maiúscula nem espaço a mais', () => {
-    expect(
-      getProductExtras(makeProduct({ name: 'Tricô Acolhedor' })).brand,
-    ).toBe('Malhas Sul');
-    expect(
-      getProductExtras(makeProduct({ name: 'Trico Acolhedor Tam M/G' })).brand,
-    ).toBe('Malhas Sul');
-    expect(
-      getProductExtras(makeProduct({ name: '  RELOGIO minimalista   couro ' }))
-        .brand,
-    ).toBe('Nordic Studio');
-    expect(
-      getProductExtras(makeProduct({ name: 'Relógio Simples Minimalista' }))
-        .brand,
-    ).toBe('Nordic Studio');
-  });
-
-  it('a Caixinha fica em promoção de R$ 119,90 pelo preço à vista real', () => {
-    const caixinha = makeProduct({
-      name: 'Caixinha de Som BT Portátil',
-      cashPrice: 9990,
-    });
+  it('o preço "de" do backend acima do preço à vista é promoção', () => {
+    const caixinha = {
+      ...makeProduct({ name: 'Caixinha de Som BT Portátil', cashPrice: 9990 }),
+      originalPrice: 11990,
+    } as Product;
     const extras = getProductExtras(caixinha);
 
     expect(extras.originalPrice).toBe(11990);
@@ -80,37 +82,28 @@ describe('campos extras provisórios', () => {
     );
   });
 
-  it('não vira promoção se o preço real passou do preço "de" do exemplo', () => {
-    const caixinha = makeProduct({
-      name: 'Caixinha de Som BT',
-      cashPrice: 12990,
-    });
+  it('não vira promoção se o preço à vista passou do preço "de"', () => {
+    const caixinha = {
+      ...makeProduct({ name: 'Caixinha de Som BT', cashPrice: 12990 }),
+      originalPrice: 11990,
+    } as Product;
 
     expect(getProductExtras(caixinha).originalPrice).toBeNull();
-  });
-
-  it('produto fora do Figma fica sem marca, detalhe nem promoção', () => {
-    const caneta = makeProduct({ name: 'Caneta Azul', category: 'Papelaria' });
-
-    expect(getProductExtras(caneta)).toEqual({
-      brand: null,
-      variant: null,
-      originalPrice: null,
-      isBestSeller: false,
-    });
   });
 
   it('o campo que o backend mandar vale no lugar do provisório, mesmo null', () => {
     const fromBackend = {
       ...PILHA,
       brand: null,
+      variant: 'Longa Duração',
     } as Product;
 
     const extras = getProductExtras(fromBackend);
 
     expect(extras.brand).toBeNull();
-    // O que o backend ainda não mandou continua vindo do exemplo.
     expect(extras.variant).toBe('Longa Duração');
+    // O que o backend ainda não mandou fica no padrão.
+    expect(extras.originalPrice).toBeNull();
   });
 
   it('Mais Vendido null do backend fica no provisório', () => {
@@ -150,25 +143,17 @@ describe('histórico de preço', () => {
     );
   });
 
-  it('sem a rota, usa o histórico do exemplo e termina no preço real', async () => {
-    // Os preços do exemplo são de 120 e 60 dias atrás, antes do atual.
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-10-05T12:00:00'));
+  it('sem a rota, a Pilha AA tem só o preço atual, sem preços de exemplo (#280)', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       missingRoute('/api/v1/products/pilha/price-history'),
     );
 
-    const history = await fetchPriceHistory(PILHA);
-
-    expect(history.map((entry) => entry.cashPrice)).toEqual([1390, 1490, 1590]);
-    expect(history.at(-1)).toEqual({
-      cashPrice: 1590,
-      costPrice: 820,
-      changedAt: PILHA.updatedAt,
-    });
+    await expect(fetchPriceHistory(PILHA)).resolves.toEqual([
+      { cashPrice: 1590, costPrice: 820, changedAt: PILHA.updatedAt },
+    ]);
   });
 
-  it('sem a rota, produto fora do Figma tem só o preço atual', async () => {
+  it('sem a rota, qualquer produto tem só o preço atual', async () => {
     const caneta = makeProduct({ name: 'Caneta Azul' });
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       missingRoute(`/api/v1/products/${caneta.id}/price-history`),
