@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CartProvider } from '../../../cart/CartProvider.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductDetails } from './ProductDetails.js';
 
@@ -57,7 +58,8 @@ function renderProductDetails(product: CatalogProduct) {
     ],
     { initialEntries: [`/produtos/${product.id}`] },
   );
-  render(<RouterProvider router={router} />);
+  // A página do produto tem o "Adicionar ao carrinho", que usa o carrinho.
+  render(<RouterProvider router={router} />, { wrapper: CartProvider });
 }
 
 async function openStartChatSheet(user: ReturnType<typeof userEvent.setup>) {

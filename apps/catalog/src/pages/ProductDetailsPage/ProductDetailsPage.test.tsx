@@ -2,6 +2,11 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { CartProvider } from '../../features/cart/CartProvider.js';
+import {
+  loadCartItems,
+  saveCartItems,
+} from '../../features/cart/cartStorage.js';
 import type { CatalogProduct } from '../../features/products/types.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
 import { ProductDetailsPage } from './ProductDetailsPage.js';
@@ -66,10 +71,12 @@ function renderDetailsPage(productId: string) {
     [
       { path: ROUTE_PATHS.productDetails, element: <ProductDetailsPage /> },
       { path: ROUTE_PATHS.home, element: <p>Vitrine</p> },
+      { path: ROUTE_PATHS.cart, element: <p>Carrinho</p> },
     ],
     { initialEntries: [`/produtos/${productId}`] },
   );
-  render(<RouterProvider router={router} />);
+  // Como no AppLayout, a página fica dentro do carrinho.
+  render(<RouterProvider router={router} />, { wrapper: CartProvider });
   return router;
 }
 
@@ -269,6 +276,52 @@ describe('ProductDetailsPage', () => {
     },
   );
 
+  it('adds the product to the same cart as the showcase and links to the cart', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse([watch]);
+    const router = renderDetailsPage(watch.id);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Adicionar ao carrinho' }),
+    );
+
+    expect(loadCartItems()).toEqual([{ productId: watch.id, quantity: 1 }]);
+    expect(
+      screen.getByText('Relógio Simples adicionado ao carrinho'),
+    ).toHaveAttribute('role', 'status');
+    // O foco fica no mesmo botão, que agora tira o produto.
+    expect(
+      screen.getByRole('button', { name: 'Remover do carrinho' }),
+    ).toHaveFocus();
+    // "Falar sobre este produto" continua lá.
+    expect(
+      screen.getByRole('button', { name: 'Falar sobre este produto' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Ver carrinho' }));
+
+    expect(router.state.location.pathname).toBe(ROUTE_PATHS.cart);
+  });
+
+  it('removes the product from the cart when it is already there', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: watch.id, quantity: 2 }]);
+    mockCatalogResponse([watch]);
+    renderDetailsPage(watch.id);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Remover do carrinho' }),
+    );
+
+    expect(loadCartItems()).toEqual([]);
+    expect(
+      screen.getByRole('button', { name: 'Adicionar ao carrinho' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Ver carrinho' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows "Produto não encontrado" with a way back for an unknown product', async () => {
     const user = userEvent.setup();
     mockCatalogResponse([watch]);
@@ -332,6 +385,10 @@ describe('ProductDetailsPage', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Falar sobre este produto/ }),
+    ).not.toBeInTheDocument();
+    // Produto esgotado não vai para o carrinho.
+    expect(
+      screen.queryByRole('button', { name: /carrinho/ }),
     ).not.toBeInTheDocument();
   });
 });
