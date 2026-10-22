@@ -100,12 +100,15 @@ export interface StockMovementDialogProps {
 const FIELD_IDS: Record<MovementFormField, string> = {
   product: 'stock-movement-code',
   invoiceNumber: 'stock-movement-invoice',
-  supplier: 'stock-movement-supplier',
   date: 'stock-movement-date',
   quantity: 'stock-movement-quantity',
   unitCost: 'stock-movement-unit-cost',
   expiry: 'stock-movement-expiry',
 };
+
+// Fornecedor: texto livre e opcional, sem erro próprio (#258).
+const SUPPLIER_INPUT_ID = 'stock-movement-supplier';
+const SUPPLIER_LIST_ID = 'stock-movement-suppliers';
 
 function errorIdOf(field: MovementFormField): string {
   return `${FIELD_IDS[field]}-error`;
@@ -290,7 +293,7 @@ export function StockMovementDialog({
   const [initialTypedQuantity] = useState(typedQuantity);
   const [invoiceNumber, setInvoiceNumber] = useState('');
   // Null segue o fornecedor da última entrada do produto.
-  const [supplierId, setSupplierId] = useState<string | null>(null);
+  const [supplierText, setSupplierText] = useState<string | null>(null);
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
   // Null segue os preços do produto, que mudam com ele.
@@ -327,11 +330,18 @@ export function StockMovementDialog({
       ? getMovementOutcome(selectedStock, operation, quantity)
       : null;
 
-  const defaultSupplierId =
+  // O fornecedor é texto livre e opcional (#258): não há lista de exemplo.
+  // Os fornecedores de GET /api/v1/suppliers, quando a rota existir, só
+  // sugerem nomes; o escolhido da lista também leva o id.
+  const supplierValue =
+    supplierText ?? selectedStock?.lastEntry?.supplierName ?? '';
+  const supplierName = supplierValue.trim();
+  const supplierId =
     stock.suppliers.find(
-      (supplier) => supplier.name === selectedStock?.lastEntry?.supplierName,
-    )?.id ?? '';
-  const effectiveSupplierId = supplierId ?? defaultSupplierId;
+      (supplier) =>
+        supplier.name.toLocaleLowerCase('pt-BR') ===
+        supplierName.toLocaleLowerCase('pt-BR'),
+    )?.id ?? null;
 
   const unitCostValue =
     unitCostText ??
@@ -363,7 +373,7 @@ export function StockMovementDialog({
     Boolean(codeQuery?.trim()) ||
     typedQuantity !== initialTypedQuantity ||
     Boolean(invoiceNumber.trim()) ||
-    supplierId !== null ||
+    supplierText !== null ||
     date !== today ||
     Boolean(reason.trim()) ||
     unitCostText !== null ||
@@ -475,7 +485,7 @@ export function StockMovementDialog({
   function resetProductDefaults() {
     setUnitCostText(null);
     setSuggestedPriceText(null);
-    setSupplierId(null);
+    setSupplierText(null);
   }
 
   function selectProduct(product: PanelProduct) {
@@ -502,7 +512,7 @@ export function StockMovementDialog({
 
   function changeOperation(next: StockMovementType) {
     setOperation(next);
-    clearErrors('invoiceNumber', 'supplier', 'quantity');
+    clearErrors('invoiceNumber', 'quantity');
   }
 
   function chooseTab(next: StockPanelTab) {
@@ -561,7 +571,6 @@ export function StockMovementDialog({
       operation,
       stock: selectedStock,
       invoiceNumber,
-      supplierId: effectiveSupplierId,
       date,
       today,
       quantityText,
@@ -585,7 +594,8 @@ export function StockMovementDialog({
       type: operation,
       quantity,
       date,
-      supplierId: isPurchase ? effectiveSupplierId : null,
+      supplierId: isPurchase ? supplierId : null,
+      supplierName: isPurchase ? supplierName || null : null,
       invoiceNumber: isPurchase ? invoiceNumber.trim() : null,
       unitCost: unitCostCents ?? null,
       lot: lot.trim() || null,
@@ -838,9 +848,7 @@ export function StockMovementDialog({
                     </legend>
                     <div
                       className={`${styles.invoiceBox}${
-                        fieldErrors.invoiceNumber || fieldErrors.supplier
-                          ? ` ${styles.invalid}`
-                          : ''
+                        fieldErrors.invoiceNumber ? ` ${styles.invalid}` : ''
                       }`}
                     >
                       <span className={styles.invoicePrefix} aria-hidden="true">
@@ -870,27 +878,31 @@ export function StockMovementDialog({
                       <span className={styles.invoiceDash} aria-hidden="true">
                         -
                       </span>
-                      <select
-                        id={FIELD_IDS.supplier}
-                        className={styles.supplierSelect}
-                        aria-label="Fornecedor"
-                        value={effectiveSupplierId}
-                        onChange={(e) => {
-                          setSupplierId(e.target.value);
-                          clearErrors('supplier');
-                        }}
-                        {...errorAttributes('supplier')}
-                      >
-                        <option value="">Fornecedor</option>
-                        {stock.suppliers.map((supplier) => (
-                          <option key={supplier.id} value={supplier.id}>
-                            {supplier.name}
-                          </option>
-                        ))}
-                      </select>
+                      <input
+                        id={SUPPLIER_INPUT_ID}
+                        type="text"
+                        autoComplete="off"
+                        maxLength={120}
+                        className={styles.supplierInput}
+                        placeholder="Fornecedor (opcional)"
+                        aria-label="Fornecedor (opcional)"
+                        list={
+                          stock.suppliers.length > 0
+                            ? SUPPLIER_LIST_ID
+                            : undefined
+                        }
+                        value={supplierValue}
+                        onChange={(e) => setSupplierText(e.target.value)}
+                      />
+                      {stock.suppliers.length > 0 && (
+                        <datalist id={SUPPLIER_LIST_ID}>
+                          {stock.suppliers.map((supplier) => (
+                            <option key={supplier.id} value={supplier.name} />
+                          ))}
+                        </datalist>
+                      )}
                     </div>
                     <FieldError field="invoiceNumber" errors={fieldErrors} />
-                    <FieldError field="supplier" errors={fieldErrors} />
                   </fieldset>
                 ) : (
                   <div className={styles.field}>

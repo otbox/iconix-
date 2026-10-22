@@ -64,7 +64,7 @@ const PILHA_ENTRY: StockMovementInput = {
   type: 'purchase',
   quantity: 56,
   date: TODAY,
-  supplierId: 'distrib-eletrica',
+  supplierName: 'Distrib. Elétrica',
   invoiceNumber: '004812',
   unitCost: 820,
 };
@@ -175,7 +175,7 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
       type: 'purchase',
       quantity: 15,
       date: YESTERDAY,
-      supplierId: 'torrefacao',
+      supplierName: 'Torrefação',
       invoiceNumber: '4500',
     };
     const purchase = {
@@ -202,7 +202,7 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
       type: 'purchase',
       quantity: 5,
       date: YESTERDAY,
-      supplierId: 'torrefacao',
+      supplierName: 'Torrefação',
     });
     const [cafe] = await fetchStockItems();
 
@@ -293,16 +293,28 @@ describe('estoque provisório, enquanto o backend não tem a rota', () => {
     expect(pilha.currentStock).toBe(4);
   });
 
-  it('entrega os fornecedores e os locais do Figma', async () => {
+  it('sem as rotas, não inventa fornecedores nem locais (#258)', async () => {
     backendWithoutStock();
 
-    const suppliers = await fetchSuppliers();
-    const locations = await fetchStockLocations();
+    await expect(fetchSuppliers()).resolves.toEqual([]);
+    await expect(fetchStockLocations()).resolves.toEqual([]);
+  });
 
-    expect(suppliers.map((supplier) => supplier.name)).toContain(
-      'Distrib. Elétrica',
-    );
-    expect(locations.map((location) => location.name)).toContain('Corredores');
+  it('a compra sem fornecedor fica com a última entrada sem fornecedor', async () => {
+    backendWithoutStock([CANETA]);
+
+    const updated = await registerStockMovement({
+      productId: CANETA.id,
+      type: 'purchase',
+      quantity: 5,
+      date: TODAY,
+      invoiceNumber: '777',
+    });
+
+    expect(updated.lastEntry).toMatchObject({
+      supplierName: null,
+      invoiceNumber: '777',
+    });
   });
 
   it('conta os críticos na lista e soma as entradas de hoje às do Figma', async () => {

@@ -15,9 +15,7 @@ import { toComparableText } from '../../../domain/text/comparableText.js';
 import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
 import type {
   StockItem,
-  StockLocation,
   StockSummary,
-  Supplier,
 } from '../../../domain/stock/stock.types.js';
 import type { ExampleDate } from './exampleDates.js';
 
@@ -269,25 +267,6 @@ export function findFigmaExample(
 ): FigmaExample | undefined {
   return EXAMPLES_BY_NAME.get(toExampleKey(productName));
 }
-
-/** Fornecedores das NFs do Figma (GET /api/v1/suppliers). */
-export const EXAMPLE_SUPPLIERS: Supplier[] = [
-  { id: 'distrib-eletrica', name: 'Distrib. Elétrica' },
-  { id: 'confeccoes-sul', name: 'Confecções Sul' },
-  { id: 'torrefacao', name: 'Torrefação' },
-  { id: 'techglobal', name: 'TechGlobal' },
-  { id: 'officeexpress', name: 'OfficeExpress' },
-  { id: 'atelier', name: 'Atelier' },
-];
-
-/** Áreas do filtro "Local" (GET /api/v1/stock/locations). */
-export const EXAMPLE_LOCATIONS: StockLocation[] = [
-  { id: 'corredores', name: 'Corredores' },
-  { id: 'araras', name: 'Araras' },
-  { id: 'prateleiras', name: 'Prateleiras' },
-  { id: 'vitrines', name: 'Vitrines' },
-  { id: 'deposito', name: 'Depósito' },
-];
 
 /**
  * Indicadores fixos da tela de estoque. As entradas de hoje registradas no

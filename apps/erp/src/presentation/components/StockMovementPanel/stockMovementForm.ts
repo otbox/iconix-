@@ -214,7 +214,6 @@ export function formatMoney(cents: number): string {
 export const MOVEMENT_FORM_FIELDS = [
   'product',
   'invoiceNumber',
-  'supplier',
   'date',
   'quantity',
   'unitCost',
@@ -229,7 +228,6 @@ export interface MovementFormValues {
   /** O estoque do produto escolhido; null sem produto. */
   stock: StockItem | null;
   invoiceNumber: string;
-  supplierId: string;
   date: string;
   today: string;
   quantityText: string;
@@ -270,8 +268,8 @@ function validateUnitCost(text: string): string | undefined {
 
 /**
  * Confere o que o painel vai gravar: o produto, a quantidade e, na compra,
- * a NF e o fornecedor. Lote e custo são opcionais; se vierem, precisam
- * estar no formato.
+ * a NF. Fornecedor (texto livre, #258), lote e custo são opcionais; lote e
+ * custo, se vierem, precisam estar no formato.
  */
 export function validateMovementForm(
   values: MovementFormValues,
@@ -287,7 +285,6 @@ export function validateMovementForm(
     } else if (!INVOICE_NUMBER.test(values.invoiceNumber.trim())) {
       errors.invoiceNumber = 'Use só os números da NF-e, até 9 dígitos.';
     }
-    if (!values.supplierId) errors.supplier = 'Escolha o fornecedor.';
   }
   if (!values.date) {
     errors.date = 'Informe a data.';

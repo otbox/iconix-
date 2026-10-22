@@ -131,11 +131,15 @@ export function formatDaysAgo(iso: string, now: Date): string {
   return `há ${days} dias`;
 }
 
-/** "Distrib. Elétrica (NF #4110)"; sem NF, só o fornecedor. */
+/**
+ * "Distrib. Elétrica (NF #4110)"; sem NF, só o fornecedor; sem fornecedor
+ * (é opcional, #258), só "NF #4110".
+ */
 export function formatEntrySource(entry: StockEntry): string {
-  return entry.invoiceNumber
-    ? `${entry.supplierName} (NF #${entry.invoiceNumber})`
-    : entry.supplierName;
+  const invoice = entry.invoiceNumber ? `NF #${entry.invoiceNumber}` : null;
+  if (entry.supplierName && invoice)
+    return `${entry.supplierName} (${invoice})`;
+  return entry.supplierName ?? invoice ?? '—';
 }
 
 /** "Recebido: NF-e #4412 • #4409". */

@@ -210,7 +210,7 @@ describe('movimentações', () => {
       type: 'purchase',
       quantity: 56,
       date: '2026-10-05',
-      supplierId: 'distrib-eletrica',
+      supplierName: 'Distrib. Elétrica',
       invoiceNumber: '004812',
       createdAt: new Date(2026, 9, 5, 10, 30).toISOString(),
       previousStock: 4,

@@ -34,12 +34,16 @@ function describeSource(
   suppliers: readonly Supplier[],
 ): string | null {
   if (movement.reason) return `Motivo: ${movement.reason}`;
-  const supplier = suppliers.find((item) => item.id === movement.supplierId);
+  // O nome digitado (#258) ou, sem ele, o da lista do backend.
+  const supplierName =
+    movement.supplierName ||
+    suppliers.find((item) => item.id === movement.supplierId)?.name ||
+    null;
   const invoice = movement.invoiceNumber
     ? `NF #${movement.invoiceNumber}`
     : null;
-  if (supplier && invoice) return `${supplier.name} (${invoice})`;
-  return supplier?.name ?? invoice;
+  if (supplierName && invoice) return `${supplierName} (${invoice})`;
+  return supplierName ?? invoice;
 }
 
 // "Movimentações" e F7 (Histórico NF) abrem esta lista. O Figma não desenha

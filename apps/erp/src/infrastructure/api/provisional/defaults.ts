@@ -4,14 +4,17 @@
 import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
 import type { StockItem } from '../../../domain/stock/stock.types.js';
 
-/** Estoque NORMAL, guardado no depósito e sem entrada registrada. */
+/**
+ * Estoque NORMAL, sem local (não há local real para mostrar, #258) e sem
+ * entrada registrada.
+ */
 export const DEFAULT_STOCK: Omit<StockItem, 'productId'> = {
   currentStock: 30,
   minStock: 10,
   idealStock: 40,
   unit: 'un',
-  locationId: 'deposito',
-  location: 'Depósito',
+  locationId: null,
+  location: null,
   sublocation: null,
   lastEntry: null,
 };

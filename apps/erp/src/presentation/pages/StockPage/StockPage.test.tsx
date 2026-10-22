@@ -130,7 +130,10 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     expect(screen.getByRole('combobox', { name: 'Situação:' })).toHaveValue(
       'all',
     );
-    expect(screen.getByRole('combobox', { name: 'Local:' })).toHaveValue('');
+    // Sem GET /api/v1/stock/locations, não há lista de locais (#258).
+    expect(
+      screen.queryByRole('combobox', { name: 'Local:' }),
+    ).not.toBeInTheDocument();
     expect(getCriticalChip()).toHaveAccessibleName('Críticos (1)');
     expect(
       screen.getByRole('button', { name: 'Recarregar e limpar filtros' }),
@@ -280,6 +283,14 @@ describe('filtros', () => {
   });
 
   it('Categoria, Situação e Local filtram e voltam para a página 1', async () => {
+    // Os locais vêm só do backend: aqui a rota responde com as vitrines.
+    const fetchSpy = mockBackend();
+    const backend = fetchSpy.getMockImplementation()!;
+    fetchSpy.mockImplementation(async (input, init) =>
+      String(input).endsWith('/api/v1/stock/locations')
+        ? Response.json([{ id: 'vitrines', name: 'Vitrines' }])
+        : backend(input, init),
+    );
     const { user } = await renderStockPage();
 
     await user.click(screen.getByRole('button', { name: 'Página 2' }));

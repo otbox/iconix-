@@ -26,9 +26,7 @@ import {
   toLocalDateKey,
 } from './provisional/exampleDates.js';
 import {
-  EXAMPLE_LOCATIONS,
   EXAMPLE_SUMMARY,
-  EXAMPLE_SUPPLIERS,
   findFigmaExample,
 } from './provisional/figmaExamples.js';
 import {
@@ -51,16 +49,18 @@ import {
 // guarda as movimentações e os mínimos alterados neste navegador. Contrato
 // esperado:
 // - GET /api/v1/stock → StockItem[] (domain/stock/stock.types.ts)
-// - POST /api/v1/stock/movements recebe StockMovementInput em JSON e
-//   devolve o StockItem atualizado; 400 para quantidade inválida ou ajuste
-//   maior que o estoque, 404 para produto inexistente
+// - POST /api/v1/stock/movements recebe StockMovementInput em JSON (o
+//   fornecedor em `supplierName`, texto livre e opcional, e em `supplierId`
+//   quando escolhido da lista) e devolve o StockItem atualizado; 400 para
+//   quantidade inválida ou ajuste maior que o estoque, 404 para produto
+//   inexistente
 // - GET /api/v1/stock/movements → StockMovement[]
 // - PATCH /api/v1/stock/:productId recebe { minStock } em JSON e devolve o
 //   StockItem atualizado; 400 para mínimo negativo, decimal ou vazio, 404
 //   para produto inexistente (task [Back] #183)
 // - GET /api/v1/stock/summary → StockSummary
-// - GET /api/v1/suppliers → [{ id, name }]
-// - GET /api/v1/stock/locations → [{ id, name }]
+// - GET /api/v1/suppliers → [{ id, name }] (sem a rota, lista vazia)
+// - GET /api/v1/stock/locations → [{ id, name }] (sem a rota, lista vazia)
 // As rotas de leitura e a de gravação devem chegar juntas: com GET real e
 // POST provisório, a entrada ficaria só no navegador. Quando o módulo
 // entrar, o 404 deixa de acontecer e os trechos marcados "PROVISÓRIO" e a
@@ -118,13 +118,6 @@ function getEntryDate(movement: StockMovement): string {
     : `${movement.date}T12:00:00`;
 }
 
-function getSupplierName(supplierId: string | null | undefined): string {
-  return (
-    EXAMPLE_SUPPLIERS.find((supplier) => supplier.id === supplierId)?.name ??
-    'Fornecedor não informado'
-  );
-}
-
 // PROVISÓRIO: o que o backend vai fazer ao receber a movimentação.
 function applyMovement(item: StockItem, movement: StockMovement): StockItem {
   const delta = getMovementDelta(
@@ -147,7 +140,8 @@ function applyMovement(item: StockItem, movement: StockMovement): StockItem {
     lastEntry: isLatest
       ? {
           date: entryDate,
-          supplierName: getSupplierName(movement.supplierId),
+          // O fornecedor é texto livre e opcional (#258): sem ele, null.
+          supplierName: movement.supplierName?.trim() || null,
           invoiceNumber: movement.invoiceNumber ?? null,
         }
       : item.lastEntry,
@@ -244,12 +238,14 @@ export function fetchStockItems(): Promise<StockItem[]> {
   return getOrProvisional(STOCK_PATH, buildProvisionalStock);
 }
 
+// Sem a rota, nenhum fornecedor nem local: o fornecedor da entrada é texto
+// livre, e o filtro "Local" some (#258). Nada de lista inventada.
 export function fetchSuppliers(): Promise<Supplier[]> {
-  return getOrProvisional(SUPPLIERS_PATH, () => [...EXAMPLE_SUPPLIERS]);
+  return getOrProvisional(SUPPLIERS_PATH, () => []);
 }
 
 export function fetchStockLocations(): Promise<StockLocation[]> {
-  return getOrProvisional(STOCK_LOCATIONS_PATH, () => [...EXAMPLE_LOCATIONS]);
+  return getOrProvisional(STOCK_LOCATIONS_PATH, () => []);
 }
 
 export function fetchStockMovements(): Promise<StockMovement[]> {

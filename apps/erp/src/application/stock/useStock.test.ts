@@ -54,8 +54,9 @@ describe('useStock', () => {
     expect(result.current.error).toBeNull();
     expect(result.current.itemsByProductId.get('pilha')?.currentStock).toBe(4);
     expect(result.current.summary?.critical).toBe(1);
-    expect(result.current.suppliers.length).toBeGreaterThan(0);
-    expect(result.current.locations.length).toBeGreaterThan(0);
+    // Sem as rotas, nenhuma lista de exemplo (#258).
+    expect(result.current.suppliers).toEqual([]);
+    expect(result.current.locations).toEqual([]);
   });
 
   it('registra a entrada e atualiza a linha e os indicadores', async () => {
@@ -70,7 +71,7 @@ describe('useStock', () => {
         type: 'purchase',
         quantity: 56,
         date: '2026-10-05',
-        supplierId: 'distrib-eletrica',
+        supplierName: 'Distrib. Elétrica',
         invoiceNumber: '004812',
       });
     });
