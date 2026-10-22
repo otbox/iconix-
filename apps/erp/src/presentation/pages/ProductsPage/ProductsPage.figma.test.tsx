@@ -1,3 +1,4 @@
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,9 +25,23 @@ function getRow(name: string) {
 }
 
 // O estoque chega depois da lista: o selo Reposição só aparece com ele.
+// Stand-in da tela de Estoque: mostra a situação que veio no state da rota.
+function StockProbe() {
+  const { state } = useLocation();
+  return (
+    <p>
+      Estoque: situação {(state as { situation?: string } | null)?.situation}
+    </p>
+  );
+}
+
 async function renderPage() {
   const user = userEvent.setup();
-  render(<ProductsPage />);
+  render(
+    <MemoryRouter>
+      <ProductsPage />
+    </MemoryRouter>,
+  );
   await within(await findRow('Pilha AA')).findByText('Reposição');
   return user;
 }
@@ -184,7 +199,26 @@ describe('Produtos & Preços — filtros e busca', () => {
     expect(visibleProductNames()).toEqual([expected]);
   });
 
-  it('"Ver todos →" filtra as promoções e "Repor estoque →" o estoque baixo', async () => {
+  it('"Repor estoque →" leva à tela de Estoque já filtrada pela situação crítica', async () => {
+    mockProductsBackend();
+    render(
+      <MemoryRouter initialEntries={['/produtos']}>
+        <Routes>
+          <Route path="/produtos" element={<ProductsPage />} />
+          <Route path="/estoque" element={<StockProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+    await within(await findRow('Pilha AA')).findByText('Reposição');
+
+    await user.click(screen.getByRole('button', { name: /Repor estoque/ }));
+    expect(
+      await screen.findByText('Estoque: situação critical'),
+    ).toBeInTheDocument();
+  });
+
+  it('"Ver todos →" filtra as promoções', async () => {
     mockProductsBackend();
     const user = await renderPage();
 
@@ -193,15 +227,6 @@ describe('Produtos & Preços — filtros e busca', () => {
       screen.getByRole('combobox', { name: 'Filtrar por status' }),
     ).toHaveValue('promocao');
     expect(visibleProductNames()).toEqual(['Caixinha de Som BT Portátil']);
-
-    await user.click(screen.getByRole('button', { name: /Repor estoque/ }));
-    expect(
-      screen.getByRole('combobox', { name: 'Filtrar por status' }),
-    ).toHaveValue('');
-    expect(
-      screen.getByRole('combobox', { name: 'Filtrar por estoque' }),
-    ).toHaveValue('baixo');
-    expect(visibleProductNames()).toEqual(['Pilha AA Alcalina 4un']);
   });
 
   it('"Limpar filtros" volta para a lista toda e leva o foco para a busca', async () => {
@@ -277,7 +302,11 @@ describe('Produtos & Preços — celular', () => {
       removeEventListener: () => {},
     }));
     mockProductsBackend({ products: FIGMA_PRODUCTS });
-    render(<ProductsPage />);
+    render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
 
     const list = await screen.findByRole('list', { name: 'Produtos' });
     const card = within(list)

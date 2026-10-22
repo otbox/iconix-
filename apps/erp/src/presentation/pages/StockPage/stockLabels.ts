@@ -133,9 +133,10 @@ export function formatDaysAgo(iso: string, now: Date): string {
 
 /** "Distrib. Elétrica (NF #4110)"; sem NF, só o fornecedor. */
 export function formatEntrySource(entry: StockEntry): string {
+  const supplier = entry.supplierName ?? 'Fornecedor não informado';
   return entry.invoiceNumber
-    ? `${entry.supplierName} (NF #${entry.invoiceNumber})`
-    : entry.supplierName;
+    ? `${supplier} (NF #${entry.invoiceNumber})`
+    : supplier;
 }
 
 /** "Recebido: NF-e #4412 • #4409". */

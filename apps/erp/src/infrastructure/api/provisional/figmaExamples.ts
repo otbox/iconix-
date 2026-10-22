@@ -1,8 +1,9 @@
-// PROVISÓRIO: os 6 produtos das telas Produtos & Preços e Gestão & Estoque
-// do Figma, com os campos que o backend ainda não tem. Só valem para os
+// PROVISÓRIO: os 6 produtos da tela Produtos & Preços do Figma, com os campos
+// que o backend ainda não tem (marca, detalhe, promoção, mais vendido, histórico
+// de preço). Só valem para os
 // produtos cadastrados no ERP com o mesmo nome (sem diferença de acento,
-// maiúscula ou espaço). Só os adaptadores (productExtrasApi.ts e
-// stockApi.ts) leem este arquivo; as telas recebem os dados pelos hooks.
+// maiúscula ou espaço). Só o adaptador productExtrasApi.ts lê este arquivo;
+// as telas recebem os dados pelos hooks.
 //
 // Como apagar: quando o backend mandar um campo, o adaptador passa a usar o
 // campo e o exemplo dele sai daqui. Quando todos chegarem, apague a pasta
@@ -13,25 +14,12 @@
 // - o preço à vista é sempre o real: o exemplo guarda só o preço "de".
 import { toComparableText } from '../../../domain/text/comparableText.js';
 import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
-import type {
-  StockItem,
-  StockLocation,
-  StockSummary,
-  Supplier,
-} from '../../../domain/stock/stock.types.js';
 import type { ExampleDate } from './exampleDates.js';
 
 export interface FigmaExample {
   /** Os nomes com que o produto aparece nas telas. */
   names: string[];
   extras: ProductExtras;
-  stock: Omit<StockItem, 'productId' | 'lastEntry'> & {
-    lastEntry: {
-      date: ExampleDate;
-      supplierName: string;
-      invoiceNumber: string;
-    };
-  };
   /** Preços anteriores, do mais antigo ao mais novo; o atual é o real. */
   priceHistory: Array<{
     date: ExampleDate;
@@ -48,21 +36,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       variant: 'Longa Duração',
       originalPrice: null,
       isBestSeller: false,
-    },
-    // "-16 un p/ ideal" no Figma é a distância até o mínimo (4 - 20).
-    stock: {
-      currentStock: 4,
-      minStock: 20,
-      idealStock: 60,
-      unit: 'un',
-      locationId: 'corredores',
-      location: 'Corredor A-02',
-      sublocation: 'Gaveta 01 (Balcão)',
-      lastEntry: {
-        date: '2024-05-28T10:15:00',
-        supplierName: 'Distrib. Elétrica',
-        invoiceNumber: '4110',
-      },
     },
     priceHistory: [
       {
@@ -85,20 +58,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       originalPrice: null,
       isBestSeller: false,
     },
-    stock: {
-      currentStock: 18,
-      minStock: 10,
-      idealStock: 30,
-      unit: 'un',
-      locationId: 'araras',
-      location: 'Arara B-04',
-      sublocation: 'Depósito Superior',
-      lastEntry: {
-        date: { daysAgo: 1, time: '16:20' },
-        supplierName: 'Confecções Sul',
-        invoiceNumber: '4409',
-      },
-    },
     priceHistory: [
       {
         date: { daysAgo: 120, time: '09:00' },
@@ -119,20 +78,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       variant: '100% Arábica',
       originalPrice: null,
       isBestSeller: true,
-    },
-    stock: {
-      currentStock: 45,
-      minStock: 25,
-      idealStock: 50,
-      unit: 'un',
-      locationId: 'prateleiras',
-      location: 'Prateleira C-01',
-      sublocation: 'Gôndola Central',
-      lastEntry: {
-        date: { daysAgo: 0, time: '07:45' },
-        supplierName: 'Torrefação',
-        invoiceNumber: '4412',
-      },
     },
     priceHistory: [
       {
@@ -156,20 +101,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       originalPrice: 11990,
       isBestSeller: false,
     },
-    stock: {
-      currentStock: 12,
-      minStock: 10,
-      idealStock: 25,
-      unit: 'un',
-      locationId: 'vitrines',
-      location: 'Vitrine Tech 02',
-      sublocation: 'Trancado / Seguro',
-      lastEntry: {
-        date: '2024-05-24T14:30:00',
-        supplierName: 'TechGlobal',
-        invoiceNumber: '3991',
-      },
-    },
     priceHistory: [
       {
         date: { daysAgo: 90, time: '09:00' },
@@ -191,20 +122,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       originalPrice: null,
       isBestSeller: false,
     },
-    stock: {
-      currentStock: 29,
-      minStock: 15,
-      idealStock: 40,
-      unit: 'un',
-      locationId: 'corredores',
-      location: 'Corredor A-01',
-      sublocation: 'Nicho Superior',
-      lastEntry: {
-        date: '2024-05-20T11:00:00',
-        supplierName: 'OfficeExpress',
-        invoiceNumber: '3712',
-      },
-    },
     priceHistory: [
       {
         date: { daysAgo: 90, time: '09:00' },
@@ -220,20 +137,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       variant: 'Aço Inox',
       originalPrice: null,
       isBestSeller: false,
-    },
-    stock: {
-      currentStock: 15,
-      minStock: 10,
-      idealStock: 20,
-      unit: 'un',
-      locationId: 'vitrines',
-      location: 'Vitrine Frontal 01',
-      sublocation: 'Expositor Vidro',
-      lastEntry: {
-        date: '2024-05-18T09:40:00',
-        supplierName: 'Atelier',
-        invoiceNumber: '3501',
-      },
     },
     priceHistory: [
       {
@@ -269,38 +172,3 @@ export function findFigmaExample(
 ): FigmaExample | undefined {
   return EXAMPLES_BY_NAME.get(toExampleKey(productName));
 }
-
-/** Fornecedores das NFs do Figma (GET /api/v1/suppliers). */
-export const EXAMPLE_SUPPLIERS: Supplier[] = [
-  { id: 'distrib-eletrica', name: 'Distrib. Elétrica' },
-  { id: 'confeccoes-sul', name: 'Confecções Sul' },
-  { id: 'torrefacao', name: 'Torrefação' },
-  { id: 'techglobal', name: 'TechGlobal' },
-  { id: 'officeexpress', name: 'OfficeExpress' },
-  { id: 'atelier', name: 'Atelier' },
-];
-
-/** Áreas do filtro "Local" (GET /api/v1/stock/locations). */
-export const EXAMPLE_LOCATIONS: StockLocation[] = [
-  { id: 'corredores', name: 'Corredores' },
-  { id: 'araras', name: 'Araras' },
-  { id: 'prateleiras', name: 'Prateleiras' },
-  { id: 'vitrines', name: 'Vitrines' },
-  { id: 'deposito', name: 'Depósito' },
-];
-
-/**
- * Indicadores fixos da tela de estoque. As entradas de hoje registradas no
- * navegador somam às do Figma ("+84 unidades", NF-e #4412 e #4409).
- */
-export const EXAMPLE_SUMMARY: {
-  todayEntries: StockSummary['todayEntries'];
-  inventoryAccuracy: number;
-  lastCountAt: ExampleDate;
-  lastInventoryAt: ExampleDate;
-} = {
-  todayEntries: { units: 84, invoiceNumbers: ['4412', '4409'] },
-  inventoryAccuracy: 98.4,
-  lastCountAt: { daysAgo: 0, time: '08:30' },
-  lastInventoryAt: { daysAgo: 3, time: '18:00' },
-};

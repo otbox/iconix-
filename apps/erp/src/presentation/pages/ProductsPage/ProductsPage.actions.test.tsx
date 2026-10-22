@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import {
   act,
   fireEvent,
@@ -42,7 +43,11 @@ function getCheckbox(name: string) {
 // O estoque chega depois da lista: o selo Reposição só aparece com ele.
 async function renderPage() {
   const user = userEvent.setup();
-  render(<ProductsPage />);
+  render(
+    <MemoryRouter>
+      <ProductsPage />
+    </MemoryRouter>,
+  );
   await within(await screen.findByRole('row', { name: /Pilha AA/ })).findByText(
     'Reposição',
   );

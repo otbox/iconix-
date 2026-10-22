@@ -100,7 +100,6 @@ export interface StockMovementDialogProps {
 const FIELD_IDS: Record<MovementFormField, string> = {
   product: 'stock-movement-code',
   invoiceNumber: 'stock-movement-invoice',
-  supplier: 'stock-movement-supplier',
   date: 'stock-movement-date',
   quantity: 'stock-movement-quantity',
   unitCost: 'stock-movement-unit-cost',
@@ -240,6 +239,16 @@ function toProductLabel({ product }: PanelProduct): ProductLabel {
 // registra a chegada de mercadoria por NF ou corrige o estoque. Fica montado
 // só enquanto está aberto, então cada abertura começa do zero e busca os
 // produtos de novo (um preço trocado em Produtos já aparece aqui).
+// Margem padrão do preço sugerido: 50% sobre o preço, ou seja, preço = custo ÷ 0,5.
+const SUGGESTED_MARGIN = 0.5;
+
+/** Preço sugerido para um custo digitado; vazio enquanto o custo não é válido. */
+function suggestPrice(costText: string): string {
+  const cents = parsePriceToCents(costText);
+  if (cents === undefined) return '';
+  return formatCentsForInput(Math.round(cents / (1 - SUGGESTED_MARGIN)));
+}
+
 export function StockMovementDialog({
   stock,
   initialOperation,
@@ -290,7 +299,7 @@ export function StockMovementDialog({
   const [initialTypedQuantity] = useState(typedQuantity);
   const [invoiceNumber, setInvoiceNumber] = useState('');
   // Null segue o fornecedor da última entrada do produto.
-  const [supplierId, setSupplierId] = useState<string | null>(null);
+  const [supplierText, setSupplierText] = useState<string | null>(null);
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
   // Null segue os preços do produto, que mudam com ele.
@@ -327,11 +336,8 @@ export function StockMovementDialog({
       ? getMovementOutcome(selectedStock, operation, quantity)
       : null;
 
-  const defaultSupplierId =
-    stock.suppliers.find(
-      (supplier) => supplier.name === selectedStock?.lastEntry?.supplierName,
-    )?.id ?? '';
-  const effectiveSupplierId = supplierId ?? defaultSupplierId;
+  const effectiveSupplier =
+    supplierText ?? selectedStock?.lastEntry?.supplierName ?? '';
 
   const unitCostValue =
     unitCostText ??
@@ -363,7 +369,7 @@ export function StockMovementDialog({
     Boolean(codeQuery?.trim()) ||
     typedQuantity !== initialTypedQuantity ||
     Boolean(invoiceNumber.trim()) ||
-    supplierId !== null ||
+    supplierText !== null ||
     date !== today ||
     Boolean(reason.trim()) ||
     unitCostText !== null ||
@@ -475,7 +481,7 @@ export function StockMovementDialog({
   function resetProductDefaults() {
     setUnitCostText(null);
     setSuggestedPriceText(null);
-    setSupplierId(null);
+    setSupplierText(null);
   }
 
   function selectProduct(product: PanelProduct) {
@@ -502,7 +508,7 @@ export function StockMovementDialog({
 
   function changeOperation(next: StockMovementType) {
     setOperation(next);
-    clearErrors('invoiceNumber', 'supplier', 'quantity');
+    clearErrors('invoiceNumber', 'quantity');
   }
 
   function chooseTab(next: StockPanelTab) {
@@ -561,7 +567,7 @@ export function StockMovementDialog({
       operation,
       stock: selectedStock,
       invoiceNumber,
-      supplierId: effectiveSupplierId,
+      supplierName: effectiveSupplier,
       date,
       today,
       quantityText,
@@ -585,7 +591,7 @@ export function StockMovementDialog({
       type: operation,
       quantity,
       date,
-      supplierId: isPurchase ? effectiveSupplierId : null,
+      supplierName: isPurchase ? effectiveSupplier.trim() || null : null,
       invoiceNumber: isPurchase ? invoiceNumber.trim() : null,
       unitCost: unitCostCents ?? null,
       lot: lot.trim() || null,
@@ -838,9 +844,7 @@ export function StockMovementDialog({
                     </legend>
                     <div
                       className={`${styles.invoiceBox}${
-                        fieldErrors.invoiceNumber || fieldErrors.supplier
-                          ? ` ${styles.invalid}`
-                          : ''
+                        fieldErrors.invoiceNumber ? ` ${styles.invalid}` : ''
                       }`}
                     >
                       <span className={styles.invoicePrefix} aria-hidden="true">
@@ -870,27 +874,19 @@ export function StockMovementDialog({
                       <span className={styles.invoiceDash} aria-hidden="true">
                         -
                       </span>
-                      <select
-                        id={FIELD_IDS.supplier}
+                      <input
+                        id="stock-movement-supplier"
+                        type="text"
+                        autoComplete="off"
+                        maxLength={150}
                         className={styles.supplierSelect}
+                        placeholder="Fornecedor (opcional)"
                         aria-label="Fornecedor"
-                        value={effectiveSupplierId}
-                        onChange={(e) => {
-                          setSupplierId(e.target.value);
-                          clearErrors('supplier');
-                        }}
-                        {...errorAttributes('supplier')}
-                      >
-                        <option value="">Fornecedor</option>
-                        {stock.suppliers.map((supplier) => (
-                          <option key={supplier.id} value={supplier.id}>
-                            {supplier.name}
-                          </option>
-                        ))}
-                      </select>
+                        value={effectiveSupplier}
+                        onChange={(e) => setSupplierText(e.target.value)}
+                      />
                     </div>
                     <FieldError field="invoiceNumber" errors={fieldErrors} />
-                    <FieldError field="supplier" errors={fieldErrors} />
                   </fieldset>
                 ) : (
                   <div className={styles.field}>
@@ -1068,6 +1064,7 @@ export function StockMovementDialog({
                       onChange={(e) => {
                         setUnitCostText(e.target.value);
                         clearErrors('unitCost');
+                        setSuggestedPriceText(suggestPrice(e.target.value));
                       }}
                       {...errorAttributes('unitCost')}
                     />

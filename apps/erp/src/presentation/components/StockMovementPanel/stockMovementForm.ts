@@ -214,7 +214,6 @@ export function formatMoney(cents: number): string {
 export const MOVEMENT_FORM_FIELDS = [
   'product',
   'invoiceNumber',
-  'supplier',
   'date',
   'quantity',
   'unitCost',
@@ -229,7 +228,8 @@ export interface MovementFormValues {
   /** O estoque do produto escolhido; null sem produto. */
   stock: StockItem | null;
   invoiceNumber: string;
-  supplierId: string;
+  /** Fornecedor em texto livre; opcional, mesmo na compra. */
+  supplierName: string;
   date: string;
   today: string;
   quantityText: string;
@@ -287,7 +287,6 @@ export function validateMovementForm(
     } else if (!INVOICE_NUMBER.test(values.invoiceNumber.trim())) {
       errors.invoiceNumber = 'Use só os números da NF-e, até 9 dígitos.';
     }
-    if (!values.supplierId) errors.supplier = 'Escolha o fornecedor.';
   }
   if (!values.date) {
     errors.date = 'Informe a data.';
