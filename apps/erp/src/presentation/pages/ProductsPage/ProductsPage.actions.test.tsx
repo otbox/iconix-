@@ -19,10 +19,10 @@ vi.mock('../../../infrastructure/browser/downloadCsv.js', () => ({
 // O leitor manda os dígitos quase juntos (menos de 50ms entre eles). Disparar as
 // teclas de uma vez imita isso sem depender do tempo da máquina, que com
 // muitos testes rodando juntos passava do limite e fazia o teste falhar.
-function scanBarcode(code: string) {
+function scanBarcode(code: string, target: Element = document.body) {
   act(() => {
-    for (const key of code) fireEvent.keyDown(document.body, { key });
-    fireEvent.keyDown(document.body, { key: 'Enter' });
+    for (const key of code) fireEvent.keyDown(target, { key });
+    fireEvent.keyDown(target, { key: 'Enter' });
   });
 }
 
@@ -247,19 +247,90 @@ describe('Produtos & Preços — teclas', () => {
     expect(getCheckbox('Pilha AA Alcalina 4un')).toBeChecked();
   });
 
-  it('avisa quando o leitor lê um EAN que não está cadastrado', async () => {
+  it('o EAN lido que não está cadastrado oferece abrir o cadastro já com ele', async () => {
     mockProductsBackend();
-    await renderPage();
+    const user = await renderPage();
     (document.activeElement as HTMLElement).blur();
 
     scanBarcode('7890000000000');
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Nenhum produto com o EAN 7890000000000.',
-    );
+    const notice = screen.getByRole('alert');
+    expect(notice).toHaveTextContent('Código 7890000000000 não cadastrado.');
     expect(
       screen.getByText('Nenhum produto encontrado para os filtros aplicados.'),
     ).toBeInTheDocument();
+
+    await user.click(
+      within(notice).getByRole('button', { name: 'Cadastrar com este código' }),
+    );
+
+    const form = screen.getByRole('dialog', { name: 'Novo Produto' });
+    expect(within(form).getByLabelText('Código de barras (EAN)')).toHaveValue(
+      '7890000000000',
+    );
+  });
+
+  it('o F6 com o aviso na tela cadastra com o código lido', async () => {
+    mockProductsBackend();
+    const user = await renderPage();
+    (document.activeElement as HTMLElement).blur();
+    scanBarcode('7890000000000');
+
+    await user.keyboard('{F6}');
+
+    expect(
+      within(
+        screen.getByRole('dialog', { name: 'Novo Produto' }),
+      ).getByLabelText('Código de barras (EAN)'),
+    ).toHaveValue('7890000000000');
+  });
+
+  it('o aviso some ao mudar a busca', async () => {
+    mockProductsBackend();
+    const user = await renderPage();
+    (document.activeElement as HTMLElement).blur();
+    scanBarcode('7890000000000');
+
+    await user.clear(screen.getByRole('textbox', { name: 'Buscar produtos' }));
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('no cadastro, o código de um produto da lista mostra o nome dele e "Abrir produto" abre a edição', async () => {
+    mockProductsBackend();
+    const user = await renderPage();
+    await user.click(screen.getByRole('button', { name: /Novo Produto/ }));
+    await user.type(screen.getByLabelText(/Nome/), 'Pilha nova');
+    const form = screen.getByRole('dialog', { name: 'Novo Produto' });
+    act(() => form.focus());
+
+    // Com o formulário aberto, a leitura chega no próprio formulário.
+    scanBarcode('7891033481023', form);
+
+    expect(
+      screen.getByText(/Este código já é do produto/).parentElement,
+    ).toHaveTextContent('Este código já é do produto Pilha AA Alcalina 4un.');
+    await user.click(screen.getByRole('button', { name: 'Abrir produto' }));
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+
+    const edit = screen.getByRole('dialog', { name: 'Editar produto' });
+    expect(within(edit).getByLabelText(/Nome/)).toHaveValue(
+      'Pilha AA Alcalina 4un',
+    );
+    expect(screen.queryByRole('dialog', { name: 'Novo Produto' })).toBeNull();
+  });
+
+  it('pede outra leitura quando o código lido não é um EAN válido', async () => {
+    mockProductsBackend();
+    await renderPage();
+    (document.activeElement as HTMLElement).blur();
+
+    scanBarcode('7890000000001');
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Código 7890000000001 não reconhecido. Leia de novo.',
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

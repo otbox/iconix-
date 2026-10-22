@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
@@ -383,8 +383,15 @@ describe('ProductModal — código e EAN na edição', () => {
     );
     await user.click(getSave());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Já existe outro produto com este código de barras.',
+    // O aviso fica no campo, que recebe o foco; o resto continua como está.
+    const barcode = screen.getByLabelText('Código de barras (EAN)');
+    await waitFor(() => expect(barcode).toHaveFocus());
+    expect(barcode).toHaveAttribute('aria-invalid', 'true');
+    expect(barcode).toHaveAccessibleDescription(
+      /^Já existe outro produto com este código de barras\./,
     );
+    expect(barcode).toHaveValue('7891033481026');
+    expect(screen.getByLabelText(/Nome/)).toHaveValue('Café Especial');
+    expect(getSave()).toBeEnabled();
   });
 });

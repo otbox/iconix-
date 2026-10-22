@@ -421,6 +421,47 @@
   color: var(--color-on-secondary-container);
 }
 
+/* ── Código de barras de outro produto ── */
+/* Aviso logo abaixo do campo, no tom de atenção (não é erro de digitação):
+   diz de qual produto é o código e oferece abrir o produto ou limpar. */
+.barcodeOwner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-warning-container);
+  font: var(--font-body-sm);
+  color: var(--color-on-warning-container);
+}
+
+.barcodeOwnerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.barcodeOwnerBtn {
+  min-height: 32px;
+  padding: 0 var(--space-sm);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font: var(--font-label-md);
+  color: inherit;
+}
+
+.barcodeOwnerBtn:hover:not(:disabled) {
+  background: rgb(0 0 0 / 0.06);
+}
+
+.barcodeOwnerBtn:focus-visible {
+  outline: 2px solid var(--color-on-surface);
+  outline-offset: 2px;
+}
+
 /* ── Erro global ── */
 .formError {
   padding: var(--space-sm) var(--space-md);
