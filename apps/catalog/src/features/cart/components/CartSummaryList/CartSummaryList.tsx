@@ -1,4 +1,4 @@
-import { PackageX, Trash2 } from 'lucide-react';
+import { Minus, PackageX, Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { getProductDetailsPath } from '../../../../routePaths.js';
 import { ProductImage } from '../../../products/components/ProductImage/ProductImage.js';
@@ -11,6 +11,7 @@ type CartSummaryListProps = {
   summary: CartSummary;
   onRemoveProduct: (product: CatalogProduct) => void;
   onRemoveUnavailable: (productId: string) => void;
+  onChangeQuantity: (product: CatalogProduct, quantity: number) => void;
 };
 
 // Resumo da página /carrinho. O Figma não tem essa tela: ela usa as peças do
@@ -21,6 +22,7 @@ export function CartSummaryList({
   summary,
   onRemoveProduct,
   onRemoveUnavailable,
+  onChangeQuantity,
 }: CartSummaryListProps) {
   return (
     <>
@@ -52,6 +54,13 @@ export function CartSummaryList({
                     {formatPriceInCents(line.product.cashPrice)}
                   </p>
                 )}
+                <QuantityStepper
+                  productName={line.product.name}
+                  quantity={line.quantity}
+                  onChange={(quantity) =>
+                    onChangeQuantity(line.product, quantity)
+                  }
+                />
               </div>
               <button
                 type="button"
@@ -100,12 +109,59 @@ export function CartSummaryList({
   );
 }
 
+type QuantityStepperProps = {
+  productName: string;
+  quantity: number;
+  onChange: (quantity: number) => void;
+};
+
+// "− 2 +" do item, como a cápsula de quantidade do carrinho do Caixa no
+// Figma. O "−" para em 1: para tirar o produto, o cliente usa o "Remover".
+// Em 1 ele fica com aria-disabled (e não disabled) para não perder o foco de
+// quem acabou de tocar nele.
+function QuantityStepper({
+  productName,
+  quantity,
+  onChange,
+}: QuantityStepperProps) {
+  const isAtMinimum = quantity <= 1;
+
+  return (
+    <div
+      role="group"
+      aria-label={`Quantidade de ${productName}`}
+      className={styles.quantity}
+    >
+      <button
+        type="button"
+        className={styles.quantityButton}
+        aria-label={`Diminuir quantidade de ${productName}`}
+        aria-disabled={isAtMinimum}
+        onClick={() => {
+          if (!isAtMinimum) onChange(quantity - 1);
+        }}
+      >
+        <Minus size={16} />
+      </button>
+      <span className={styles.quantityValue}>{quantity}</span>
+      <button
+        type="button"
+        className={styles.quantityButton}
+        aria-label={`Aumentar quantidade de ${productName}`}
+        onClick={() => onChange(quantity + 1)}
+      >
+        <Plus size={16} />
+      </button>
+    </div>
+  );
+}
+
 type CartSummarySkeletonProps = {
   itemCount: number;
 };
 
 // Usa as mesmas classes de texto da lista carregada (nome, referência,
-// preço, "Remover" e total), com faixas no lugar das palavras. Assim o esqueleto tem a mesma
+// preço, quantidade, "Remover" e total), com faixas no lugar das palavras. Assim o esqueleto tem a mesma
 // altura e o "Pedir", que fica logo abaixo, não pula quando a lista chega.
 export function CartSummarySkeleton({ itemCount }: CartSummarySkeletonProps) {
   return (
@@ -128,6 +184,11 @@ export function CartSummarySkeleton({ itemCount }: CartSummarySkeletonProps) {
                 <p className={styles.price}>
                   <span className={`${styles.skeletonLine} ${styles.short}`} />
                 </p>
+                <div className={`${styles.quantity} ${styles.skeletonBlock}`}>
+                  <span className={styles.quantityButton} />
+                  <span className={styles.quantityValue} />
+                  <span className={styles.quantityButton} />
+                </div>
               </div>
               <span className={styles.removeButton}>
                 <span className={styles.skeletonLine} />
