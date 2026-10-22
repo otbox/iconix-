@@ -6,6 +6,8 @@ export type CartContextValue = {
   addItem: (productId: string) => void;
   removeItem: (productId: string) => void;
   changeItemQuantity: (productId: string, quantity: number) => void;
+  /** Esvazia o carrinho (ex.: depois que o cliente confirma o pedido enviado). */
+  clearItems: () => void;
 };
 
 // Fica em um arquivo próprio para o CartProvider.tsx exportar só o componente

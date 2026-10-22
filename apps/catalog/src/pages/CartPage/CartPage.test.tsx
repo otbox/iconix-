@@ -254,6 +254,77 @@ describe('CartPage', () => {
     expect(getSavedProductIds()).toEqual([coat.id]);
   });
 
+  it('asks whether the order was sent after "Pedir", without emptying the cart', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: coat.id, quantity: 1 }]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+    expect(
+      screen.queryByRole('group', { name: 'Pedido enviado?' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+
+    const clearPrompt = screen.getByRole('group', { name: 'Pedido enviado?' });
+    expect(
+      within(clearPrompt).getByRole('button', { name: 'Limpar carrinho' }),
+    ).toBeInTheDocument();
+    expect(
+      within(clearPrompt).getByRole('button', { name: 'Manter itens' }),
+    ).toBeInTheDocument();
+    // Nada é limpo sem o cliente confirmar.
+    expect(getSavedProductIds()).toEqual([coat.id]);
+  });
+
+  it('empties the cart when the customer confirms the order was sent', async () => {
+    const user = userEvent.setup();
+    saveCartItems([
+      { productId: coat.id, quantity: 1 },
+      { productId: charger.id, quantity: 2 },
+    ]);
+    mockCatalogResponse([coat, charger]);
+    renderCartPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+    await user.click(screen.getByRole('button', { name: 'Limpar carrinho' }));
+
+    expect(getSavedProductIds()).toEqual([]);
+    expect(screen.getByText('Seu carrinho está vazio')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Abrir o WhatsApp' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Carrinho limpo.')).toHaveAttribute(
+      'role',
+      'status',
+    );
+    expect(screen.getByRole('heading', { name: 'Carrinho' })).toHaveFocus();
+  });
+
+  it('keeps the items and the WhatsApp link when the customer chooses "Manter itens"', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: coat.id, quantity: 1 }]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+    await user.click(screen.getByRole('button', { name: 'Manter itens' }));
+
+    expect(
+      screen.queryByRole('group', { name: 'Pedido enviado?' }),
+    ).not.toBeInTheDocument();
+    expect(getSavedProductIds()).toEqual([coat.id]);
+    expect(
+      screen.getByRole('link', { name: 'Abrir o WhatsApp' }),
+    ).toHaveFocus();
+
+    // Um novo "Pedir" pergunta de novo.
+    await user.click(screen.getByRole('button', { name: 'Pedir' }));
+
+    expect(
+      screen.getByRole('group', { name: 'Pedido enviado?' }),
+    ).toBeInTheDocument();
+  });
+
   it('takes the WhatsApp link away when an item is removed after "Pedir"', async () => {
     const user = userEvent.setup();
     saveCartItems([
