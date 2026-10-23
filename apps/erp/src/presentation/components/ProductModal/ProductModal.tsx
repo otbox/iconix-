@@ -131,6 +131,7 @@ export function ProductModal({
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const formErrorRef = useRef<HTMLDivElement>(null);
+  const barcodeRef = useRef<HTMLInputElement>(null);
 
   // O que os campos mostram ao abrir: vazios no cadastro, os dados do
   // produto na edição. Também é a referência para saber se algo mudou.
@@ -426,6 +427,7 @@ export function ProductModal({
   useBarcodeScanner({
     onScan: handleScan,
     scope: dialogRef,
+    codeField: barcodeRef,
     enabled: !confirmingDiscard,
   });
 
@@ -828,6 +830,7 @@ export function ProductModal({
                   "digita" os dígitos e um Enter, que aqui não envia o
                   formulário: a leitura só preenche o campo. */}
               <input
+                ref={barcodeRef}
                 id="product-barcode"
                 type="text"
                 inputMode="numeric"

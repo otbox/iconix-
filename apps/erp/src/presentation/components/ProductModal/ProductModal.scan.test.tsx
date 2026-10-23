@@ -1,10 +1,18 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
 import { BackendRequestError } from '../../../infrastructure/api/backendApi.js';
 import { fetchCategories } from '../../../infrastructure/api/categoryApi.js';
 import { createProduct } from '../../../infrastructure/api/productApi.js';
+import { simulateBarcodeScan } from '../../hooks/simulateBarcodeScan.js';
 import { ProductModal } from './ProductModal.js';
 import { prepareProductImage } from './productImage.js';
 
@@ -72,7 +80,8 @@ async function renderModal() {
       onOpenProduct={onOpenProduct}
     />,
   );
-  await screen.findByRole('option', { name: 'Bebidas' });
+  // No runner da CI, as categorias passam de 1 s para chegar.
+  await screen.findByRole('option', { name: 'Bebidas' }, { timeout: 5000 });
   return {
     user: userEvent.setup(),
     onClose,
@@ -83,21 +92,8 @@ async function renderModal() {
 }
 
 // O leitor USB "digita" os dígitos bem rápido e um Enter no elemento em
-// foco. Num campo de texto, cada dígito entra nele como numa digitação (o
-// change faz o papel do navegador). Tudo num act só, sem depender do tempo
-// da máquina.
-function scan(code: string) {
-  const target = document.activeElement ?? document.body;
-  act(() => {
-    for (const key of code) {
-      fireEvent.keyDown(target, { key });
-      if (target instanceof HTMLInputElement) {
-        fireEvent.change(target, { target: { value: target.value + key } });
-      }
-    }
-    fireEvent.keyDown(target, { key: 'Enter' });
-  });
-}
+// foco, com o relógio controlado pelo teste.
+const scan = (code: string) => simulateBarcodeScan(code);
 
 function getBarcode() {
   return screen.getByLabelText('Código de barras (EAN)');
@@ -121,6 +117,9 @@ async function fillForm(
     )!,
     new File(['foto'], 'cafe.png', { type: 'image/png' }),
   );
+  // Com a foto ainda em preparo, o "Salvar" fica desabilitado: o teste
+  // espera ela ficar pronta, por mais lento que seja o runner.
+  await screen.findByText('Foto pronta.', {}, { timeout: 5000 });
 }
 
 describe('ProductModal — leitura do código de barras', () => {
@@ -265,6 +264,31 @@ describe('ProductModal — leitura do código de barras', () => {
     expect(getBarcode()).not.toHaveAttribute('aria-invalid');
   });
 
+  it('no próprio campo, a digitação que acelera no meio fica inteira, e não só o pedaço rápido', async () => {
+    await renderModal();
+    const field = getBarcode() as HTMLInputElement;
+    act(() => field.focus());
+    const code = '7894321908229';
+    // Os 5 primeiros dígitos devagar, como uma pessoa; os outros 8 rápidos,
+    // como o leitor. O relógio é do teste.
+    const now = vi.spyOn(Date, 'now');
+    let time = 1_000_000;
+    act(() => {
+      [...code].forEach((key, index) => {
+        time += index < 5 ? 200 : 5;
+        now.mockReturnValue(time);
+        fireEvent.keyDown(field, { key });
+        fireEvent.change(field, { target: { value: field.value + key } });
+      });
+      now.mockReturnValue(time + 5);
+      fireEvent.keyDown(field, { key: 'Enter' });
+    });
+    now.mockRestore();
+
+    expect(field).toHaveValue(code);
+    expect(field).not.toHaveAttribute('aria-invalid');
+  });
+
   it('abre com o código já lido na lista ("Cadastrar com este código")', async () => {
     render(
       <ProductModal
@@ -293,7 +317,9 @@ describe('ProductModal — falhas ao salvar com código de barras', () => {
 
     await user.click(getSave());
 
-    expect(getBarcode()).toHaveFocus();
+    await waitFor(() => expect(getBarcode()).toHaveFocus(), {
+      timeout: 5000,
+    });
     expect(getBarcode()).toHaveAccessibleDescription(
       /^Já existe outro produto com este código de barras\./,
     );
@@ -316,15 +342,17 @@ describe('ProductModal — falhas ao salvar com código de barras', () => {
 
     await user.click(getSave());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /falar com o servidor/,
-    );
+    expect(
+      await screen.findByRole('alert', {}, { timeout: 5000 }),
+    ).toHaveTextContent(/falar com o servidor/);
     expect(getBarcode()).toHaveValue(NEW_CODE);
     expect(screen.getByLabelText(/Nome/)).toHaveValue('Café');
     expect(getSave()).toBeEnabled();
 
     await user.click(getSave());
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled(), {
+      timeout: 5000,
+    });
     expect(createProduct).toHaveBeenCalledTimes(2);
-    expect(onSuccess).toHaveBeenCalled();
   });
 });

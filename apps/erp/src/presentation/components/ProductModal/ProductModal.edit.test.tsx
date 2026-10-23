@@ -385,7 +385,8 @@ describe('ProductModal — código e EAN na edição', () => {
 
     // O aviso fica no campo, que recebe o foco; o resto continua como está.
     const barcode = screen.getByLabelText('Código de barras (EAN)');
-    await waitFor(() => expect(barcode).toHaveFocus());
+    // O envio é assíncrono: no runner da CI ele passa de 1 s.
+    await waitFor(() => expect(barcode).toHaveFocus(), { timeout: 5000 });
     expect(barcode).toHaveAttribute('aria-invalid', 'true');
     expect(barcode).toHaveAccessibleDescription(
       /^Já existe outro produto com este código de barras\./,

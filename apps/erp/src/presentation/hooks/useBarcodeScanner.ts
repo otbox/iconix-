@@ -17,6 +17,11 @@ interface UseBarcodeScannerOptions {
   // dentro dele contam, inclusive com o foco num campo de texto: o campo
   // volta a ter o que tinha antes da leitura, e o código vai para onScan.
   scope?: RefObject<HTMLElement | null>;
+  // O campo do próprio código, dentro do scope: nele os dígitos já são o
+  // código, então nada é desfeito e onScan recebe o valor inteiro do campo.
+  // Assim, uma digitação que fica mais lenta no meio (ou uma leitura que
+  // começa depois de dígitos digitados) não troca o código por um pedaço.
+  codeField?: RefObject<HTMLInputElement | null>;
 }
 
 const DEFAULT_MIN_LENGTH = 8;
@@ -105,6 +110,7 @@ export function useBarcodeScanner({
   minLength = DEFAULT_MIN_LENGTH,
   maxKeyIntervalMs = DEFAULT_MAX_KEY_INTERVAL_MS,
   scope,
+  codeField,
 }: UseBarcodeScannerOptions): void {
   const onScanRef = useRef(onScan);
   useEffect(() => {
@@ -153,8 +159,13 @@ export function useBarcodeScanner({
       if (event.key === 'Enter' && buffer.length >= minLength && fast) {
         // O Enter do leitor não pode apertar o botão que estiver em foco.
         event.preventDefault();
-        if (snapshot) restoreSnapshot(snapshot);
-        onScanRef.current(buffer);
+        const field = codeField?.current;
+        if (field && event.target === field) {
+          onScanRef.current(field.value.replace(/\s/g, ''));
+        } else {
+          if (snapshot) restoreSnapshot(snapshot);
+          onScanRef.current(buffer);
+        }
       }
       // Qualquer outra tecla (ou o Enter de uma pessoa) desfaz a leitura.
       buffer = '';
@@ -163,5 +174,5 @@ export function useBarcodeScanner({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [enabled, minLength, maxKeyIntervalMs, scope]);
+  }, [enabled, minLength, maxKeyIntervalMs, scope, codeField]);
 }

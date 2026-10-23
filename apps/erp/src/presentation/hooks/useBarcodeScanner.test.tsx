@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { simulateBarcodeScan } from './simulateBarcodeScan.js';
 import { useBarcodeScanner } from './useBarcodeScanner.js';
 
 function Page({ onScan }: { onScan: (code: string) => void }) {
@@ -90,13 +91,8 @@ function ScopedForm({ onScan }: { onScan: (code: string) => void }) {
 
 // Como o navegador faz: cada dígito do leitor entra no campo em foco.
 function scanInto(field: HTMLInputElement, code: string) {
-  act(() => {
-    for (const key of code) {
-      fireEvent.keyDown(field, { key });
-      fireEvent.change(field, { target: { value: field.value + key } });
-    }
-    fireEvent.keyDown(field, { key: 'Enter' });
-  });
+  act(() => field.focus());
+  simulateBarcodeScan(code, field);
 }
 
 describe('useBarcodeScanner com scope', () => {

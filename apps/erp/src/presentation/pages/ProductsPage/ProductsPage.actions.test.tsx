@@ -1,14 +1,8 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
+import { simulateBarcodeScan } from '../../hooks/simulateBarcodeScan.js';
 import { ProductsPage } from './ProductsPage.js';
 import { mockProductsBackend } from './productsTestBackend.js';
 
@@ -16,14 +10,11 @@ vi.mock('../../../infrastructure/browser/downloadCsv.js', () => ({
   downloadCsv: vi.fn(),
 }));
 
-// O leitor manda os dígitos quase juntos (menos de 50ms entre eles). Disparar as
-// teclas de uma vez imita isso sem depender do tempo da máquina, que com
-// muitos testes rodando juntos passava do limite e fazia o teste falhar.
+// O leitor manda os dígitos quase juntos (menos de 50ms entre eles). O relógio
+// é do teste, sem depender do tempo da máquina, que com muitos testes rodando
+// juntos (ou no runner da CI) passava do limite e fazia o teste falhar.
 function scanBarcode(code: string, target: Element = document.body) {
-  act(() => {
-    for (const key of code) fireEvent.keyDown(target, { key });
-    fireEvent.keyDown(target, { key: 'Enter' });
-  });
+  simulateBarcodeScan(code, target);
 }
 
 beforeEach(() => {
