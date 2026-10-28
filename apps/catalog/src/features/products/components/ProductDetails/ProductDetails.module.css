@@ -164,8 +164,8 @@
   letter-spacing: var(--tracking-headline);
 }
 
-/* Preço com o parcelamento (ou com o selo e o preço antigo) na mesma linha,
-   alinhados pela base do texto. Em telas estreitas, quebram para baixo. */
+/* Preço com o selo e o preço antigo na mesma linha, alinhados pela base do
+   texto. Em telas estreitas, quebram para baixo. */
 .priceRow {
   display: flex;
   flex-wrap: wrap;
@@ -176,11 +176,6 @@
 .price {
   color: var(--color-on-surface);
   font: var(--font-headline-lg);
-}
-
-.installments {
-  color: var(--color-on-surface-variant);
-  font: var(--font-body-sm);
 }
 
 /* Menos destaque que o preço Pix/dinheiro: fonte menor e cor secundária,
