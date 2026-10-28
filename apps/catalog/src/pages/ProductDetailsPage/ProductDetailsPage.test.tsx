@@ -130,7 +130,7 @@ describe('ProductDetailsPage', () => {
     });
   });
 
-  it('shows a regular product as in the Figma, with stock, reference, installments and store info', async () => {
+  it('shows a regular product as in the Figma, with stock, reference, price and store info', async () => {
     mockCatalogResponse([watch, ring]);
 
     renderDetailsPage(watch.id);
@@ -145,7 +145,9 @@ describe('ProductDetailsPage', () => {
     expect(screen.getByText('Outros • Coleção Essencial')).toBeInTheDocument();
     expect(screen.getByText('Ref: #RL-065')).toBeInTheDocument();
     expect(screen.getByText(/^R\$\s65,00$/)).toBeInTheDocument();
-    expect(screen.getByText(/^em até 2× de R\$\s32,50$/)).toBeInTheDocument();
+    // Só o preço real, sem o parcelamento fixo do Figma (#279).
+    expect(screen.queryByText(/em até|sem juros|×/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^R\$\s71,50 no cartão$/)).toBeInTheDocument();
     expect(screen.getByText('Garantia Loja ES')).toBeInTheDocument();
     expect(screen.getByText('3 meses oficial')).toBeInTheDocument();
     expect(screen.getByText('Retirada Local')).toBeInTheDocument();
@@ -178,19 +180,16 @@ describe('ProductDetailsPage', () => {
     expect(screen.getByText('Promoção')).toBeInTheDocument();
     expect(screen.getByText(/^R\$\s119,90$/).tagName).toBe('S');
     expect(screen.getByText(/^R\$\s99,90$/)).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /^Economia de R\$\s20,00 • Pagamento via Pix ou Cartão na entrega$/,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^Economia de R\$\s20,00$/)).toBeInTheDocument();
     expect(
       within(
         screen.getByRole('list', { name: 'Destaques do produto' }),
       ).getAllByRole('listitem'),
     ).toHaveLength(3);
     expect(screen.getByText('3 meses balcão')).toBeInTheDocument();
-    // O parcelamento e o selo de estoque são da tela do produto normal.
-    expect(screen.queryByText(/em até \d+×/)).not.toBeInTheDocument();
+    // Sem formas de pagamento inventadas (#279); o selo de estoque é da
+    // tela do produto normal.
+    expect(screen.queryByText(/Pix|na entrega/)).not.toBeInTheDocument();
     expect(screen.queryByText('Em Estoque')).not.toBeInTheDocument();
   });
 
