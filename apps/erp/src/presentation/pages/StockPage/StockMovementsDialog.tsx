@@ -1,9 +1,6 @@
 import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useStockMovements } from '../../../application/stock/useStockMovements.js';
-import type {
-  StockMovement,
-  Supplier,
-} from '../../../domain/stock/stock.types.js';
+import type { StockMovement } from '../../../domain/stock/stock.types.js';
 import { keepTabInside } from '../../components/ProductModal/keepTabInside.js';
 import { IconClose } from './StockIcons.js';
 import styles from './StockMovementsDialog.module.css';
@@ -22,24 +19,21 @@ type StockMovementsDialogProps = {
   /** Produto do "Ver movimentações"; null lista todos (botão e F7). */
   row: StockRow | null;
   rowsById: ReadonlyMap<string, StockRow>;
-  suppliers: readonly Supplier[];
   now: Date;
   onClose: () => void;
   /** Recebe o foco ao fechar quando quem abriu não está mais na tela. */
   fallbackFocusRef: RefObject<HTMLElement | null>;
 };
 
-function describeSource(
-  movement: StockMovement,
-  suppliers: readonly Supplier[],
-): string | null {
+function describeSource(movement: StockMovement): string | null {
   if (movement.reason) return `Motivo: ${movement.reason}`;
-  const supplier = suppliers.find((item) => item.id === movement.supplierId);
   const invoice = movement.invoiceNumber
     ? `NF #${movement.invoiceNumber}`
     : null;
-  if (supplier && invoice) return `${supplier.name} (${invoice})`;
-  return supplier?.name ?? invoice;
+  if (movement.supplierName && invoice) {
+    return `${movement.supplierName} (${invoice})`;
+  }
+  return movement.supplierName || invoice;
 }
 
 // "Movimentações" e F7 (Histórico NF) abrem esta lista. O Figma não desenha
@@ -49,7 +43,6 @@ function describeSource(
 export function StockMovementsDialog({
   row,
   rowsById,
-  suppliers,
   now,
   onClose,
   fallbackFocusRef,
@@ -107,7 +100,7 @@ export function StockMovementsDialog({
         {shown.map((movement) => {
           const movementRow = rowsById.get(movement.productId);
           const unit = movementRow?.stock.unit ?? 'un';
-          const source = describeSource(movement, suppliers);
+          const source = describeSource(movement);
           return (
             <li key={movement.id} className={styles.item}>
               <div className={styles.itemTop}>

@@ -1,0 +1,91 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
+import { UpdateStockDto } from './dto/update-stock.dto.js';
+import { StockMovement } from './entities/stock-movement.entity.js';
+import { StockService } from './stock.service.js';
+import type { StockItem, StockLocation, StockSummary } from './stock.types.js';
+
+@ApiTags('stock')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
+@UseGuards(JwtAuthGuard)
+@Controller('stock')
+export class StockController {
+  constructor(private readonly stockService: StockService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Estoque de todos os produtos' })
+  @ApiOkResponse({ description: 'Lista de estoques.' })
+  findAll(): Promise<StockItem[]> {
+    return this.stockService.findAll();
+  }
+
+  @Get('summary')
+  @ApiOperation({ summary: 'Indicadores da tela de estoque' })
+  @ApiOkResponse({ description: 'Críticos, entradas do dia e contagens.' })
+  getSummary(): Promise<StockSummary> {
+    return this.stockService.getSummary();
+  }
+
+  @Get('locations')
+  @ApiOperation({ summary: 'Locais de estoque (filtro "Local")' })
+  @ApiOkResponse({ description: 'Locais usados pelos produtos.' })
+  findLocations(): Promise<StockLocation[]> {
+    return this.stockService.findLocations();
+  }
+
+  @Get('movements')
+  @ApiOperation({ summary: 'Movimentações registradas, da mais nova' })
+  @ApiOkResponse({ description: 'Lista de movimentações.' })
+  findMovements(): Promise<StockMovement[]> {
+    return this.stockService.findMovements();
+  }
+
+  @Post('movements')
+  @ApiOperation({
+    summary: 'Registra entrada, devolução, ajuste ou inventário',
+    description:
+      'Grava a movimentação e atualiza o estoque do produto numa transação. ' +
+      'Devolve o estoque do produto atualizado.',
+  })
+  @ApiCreatedResponse({ description: 'Movimentação registrada.' })
+  @ApiBadRequestResponse({
+    description: 'Quantidade inválida, ou ajuste maior que o estoque.',
+  })
+  @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
+  registerMovement(@Body() dto: CreateStockMovementDto): Promise<StockItem> {
+    return this.stockService.registerMovement(dto);
+  }
+
+  @Patch(':productId')
+  @ApiOperation({ summary: 'Altera mínimo, ideal ou endereço do produto' })
+  @ApiOkResponse({ description: 'Estoque do produto atualizado.' })
+  @ApiBadRequestResponse({ description: 'Mínimo negativo, decimal ou vazio.' })
+  @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
+  updateStock(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() dto: UpdateStockDto,
+  ): Promise<StockItem> {
+    return this.stockService.updateStock(productId, dto);
+  }
+}

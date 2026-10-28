@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
 import type { Product } from '../../../domain/product/product.types.js';
@@ -53,7 +53,10 @@ import {
   type StockRow,
   type StockRowActions,
 } from './stockRows.js';
-import { StockShortcutsBar } from './StockShortcutsBar.js';
+import {
+  StockShortcutsBar,
+  type StockShortcutKey,
+} from './StockShortcutsBar.js';
 import { StockTable } from './StockTable.js';
 
 /** "Itens por pág" do rodapé; 6 é o do Figma ("Exibindo 1 a 6"). */
@@ -73,7 +76,13 @@ export function StockPage() {
   } = useProducts();
   const stock = useStock();
 
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  // A tela de Produtos manda o "Repor estoque" com a Situação Crítico no
+  // state da rota; sem ele, a lista abre com todos os produtos.
+  const location = useLocation();
+  const [filters, setFilters] = useState<Filters>(() => ({
+    ...NO_FILTERS,
+    situation: (location.state as Partial<Filters> | null)?.situation ?? 'all',
+  }));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -238,6 +247,18 @@ export function StockPage() {
     l: focusReader,
     L: focusReader,
   });
+
+  // Os chips da barra de atalhos fazem o que a tecla faz. Com o clique, o
+  // foco já está no chip: "Selecionar" marca a linha só quando há uma na
+  // tela (ver toggleFocusedRow).
+  const shortcutActions: Record<StockShortcutKey, () => void> = {
+    F2: () => searchRef.current?.focus(),
+    F6: () => openMovementPanel(newMovementRequest()),
+    F7: () => setMovementsOf({ productId: null }),
+    F8: () => openMovementPanel(inventoryRequest()),
+    Espaço: toggleFocusedRow,
+    L: focusReader,
+  };
 
   // Leitura do leitor fora de um campo: o código vai para a busca.
   useBarcodeScanner({ onScan: (code) => updateFilters({ search: code }) });
@@ -424,6 +445,7 @@ export function StockPage() {
       <StockShortcutsBar
         selectedCount={selection.count}
         canOutput={!loading && !error && outputRows.length > 0}
+        onShortcut={(key) => shortcutActions[key]()}
         onPrint={handlePrint}
         onExport={handleExport}
       />
@@ -449,7 +471,6 @@ export function StockPage() {
         <StockMovementsDialog
           row={movementsRow}
           rowsById={rowsById}
-          suppliers={stock.suppliers}
           now={now}
           onClose={() => setMovementsOf(null)}
           fallbackFocusRef={titleRef}

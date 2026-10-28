@@ -3,11 +3,14 @@ import { Kbd } from '../../components/Kbd/Kbd.js';
 import { IconDownload, IconKeyboard, IconPrinter } from './StockIcons.js';
 import styles from './StockShortcutsBar.module.css';
 
-// As teclas que a StockPage atende (useShortcuts e useBarcodeScanner).
-const SHORTCUTS = [
+// As teclas que a StockPage atende (useShortcuts e useBarcodeScanner). O
+// rótulo do F7 é o da lista de movimentações, o mesmo do botão do topo.
+export type StockShortcutKey = 'F2' | 'F6' | 'F7' | 'F8' | 'Espaço' | 'L';
+
+const SHORTCUTS: Array<{ key: StockShortcutKey; label: string }> = [
   { key: 'F2', label: 'Buscar' },
   { key: 'F6', label: 'Nova Entrada' },
-  { key: 'F7', label: 'Histórico NF' },
+  { key: 'F7', label: 'Movimentações' },
   { key: 'F8', label: 'Balanço' },
   { key: 'Espaço', label: 'Selecionar' },
   { key: 'L', label: 'Leitor' },
@@ -17,16 +20,19 @@ type StockShortcutsBarProps = {
   selectedCount: number;
   /** Sem linhas para imprimir ou exportar, os dois botões ficam desligados. */
   canOutput: boolean;
+  onShortcut: (key: StockShortcutKey) => void;
   onPrint: () => void;
   onExport: () => void;
 };
 
-// Barra "ATALHOS:" do rodapé do Figma, com Imprimir e Exportar. Os dois usam
-// as linhas marcadas; sem nenhuma marcada, as que passam pelos filtros. No
+// Barra "ATALHOS:" do rodapé do Figma, com Imprimir e Exportar. Cada chip faz
+// o que a tecla faz, para quem usa o mouse. Os dois botões de saída usam as
+// linhas marcadas; sem nenhuma marcada, as que passam pelos filtros. No
 // celular a barra sai (veja o CSS): sem teclado, os atalhos não servem.
 export function StockShortcutsBar({
   selectedCount,
   canOutput,
+  onShortcut,
   onPrint,
   onExport,
 }: StockShortcutsBarProps) {
@@ -39,9 +45,15 @@ export function StockShortcutsBar({
       <ul className={styles.list}>
         {SHORTCUTS.map(({ key, label }) => (
           <li key={key}>
-            <Kbd tone="accent" label={label} className={styles.chip}>
-              {key}
-            </Kbd>
+            <button
+              type="button"
+              className={styles.chipButton}
+              onClick={() => onShortcut(key)}
+            >
+              <Kbd tone="accent" label={label} className={styles.chip}>
+                {key}
+              </Kbd>
+            </button>
           </li>
         ))}
       </ul>
