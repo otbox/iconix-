@@ -11,6 +11,32 @@ export const SECTION_LABELS: Record<SectionId, string> = {
   settings: 'Configurações',
 };
 
+/**
+ * Seções do menu, na ordem do v2 simplificado (Venda, Catálogo, Histórico,
+ * Turno). Configurações saiu do menu: as do terminal são da TECH-02 (#151).
+ */
+export const MENU_SECTIONS: readonly SectionId[] = [
+  'sale',
+  'productsAndPrices',
+  'salesHistory',
+  'cashClosing',
+];
+
+/** Seções que já abrem tela pronta (as outras mostram "Em construção"). */
+const READY_SECTIONS: ReadonlySet<SectionId> = new Set<SectionId>(['sale']);
+
+/**
+ * O que o menu mostra: sem as seções em construção, só as que têm tela.
+ * Quem chama passa `LAYOUT_OPTIONS.showSectionsUnderConstruction`.
+ */
+export function visibleMenuSections(
+  showSectionsUnderConstruction: boolean,
+): SectionId[] {
+  return MENU_SECTIONS.filter(
+    (section) => showSectionsUnderConstruction || READY_SECTIONS.has(section),
+  );
+}
+
 /** O que cada página "Em construção" vai ter e do que depende. */
 export const UNDER_CONSTRUCTION_NOTES: Record<
   Exclude<SectionId, 'sale'>,
@@ -25,6 +51,8 @@ export const UNDER_CONSTRUCTION_NOTES: Record<
   settings: 'As configurações do terminal ainda não têm tela no Figma.',
 };
 
+// F8 só imprime na venda registrada (o botão "Imprimir Cupom" mostra a
+// tecla); na venda em andamento ele não faz nada.
 export type ShortcutKey = 'F2' | 'F4' | 'F8' | 'Escape' | 'Enter';
 
 const SHORTCUT_KEYS = new Set<string>(['F2', 'F4', 'F8', 'Escape', 'Enter']);
