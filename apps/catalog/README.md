@@ -19,9 +19,12 @@ A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend 
 | `/categorias`          | `CategoriesPage`     | um carrossel por categoria     |
 | `/carrinho`            | `CartPage`           | resumo do carrinho com o total |
 | `/produtos/:productId` | `ProductDetailsPage` | produto normal e em promoção   |
+| `/perfil`              | —                    | saiu: redireciona para `/`     |
 | qualquer outro         | `NotFoundPage`       | 404                            |
 
 Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
+
+As abas da navegação são só as que abrem uma página pronta: "Início", "Categorias" e "Carrinho" (US-16, #188). A aba "Perfil" do Figma saiu, porque não há conta de cliente nem tela de perfil. Um link antigo para uma página que saiu (`REMOVED_PATHS`, em `routePaths.ts`) leva à vitrine com `replace`, sem cair no 404 e sem deixar o endereço antigo no "voltar". Para tirar outra página, apague a rota e ponha o caminho nessa lista.
 
 Os filtros da vitrine ficam na URL (`/?categoria=Eletrônicos&busca=som`), para o botão "voltar" funcionar e para dar para compartilhar o link já filtrado. Quem cuida disso é o hook `useCatalogFilters` (`features/products/hooks`), usado pela vitrine e pela busca do header. A busca é pelo nome do produto e ignora acento e maiúscula ("relogio" encontra "Relógio"). Trocar a categoria ou a busca volta para o topo da vitrine, para o cliente ver o começo dos resultados: no celular, busca e chips ficam grudados no topo e podem ser usados de qualquer ponto da rolagem. O "voltar" do navegador devolve a posição de antes.
 
@@ -178,6 +181,8 @@ O Figma mostra dados que o backend ainda não manda (hoje o `GET /api/v1/catalog
 
 - **`features/products/placeholders/`**: `getProductExtras(produto)` devolve coleção, estoque, preço original (promoção), destaques e galeria. Os produtos do Figma, cadastrados no ERP com o mesmo nome, recebem os valores das telas (`exampleProducts.ts`): Relógio Simples (Coleção Essencial), Caixinha de Som BT (de R$ 119,90, 3 destaques e galeria), Carregador Rápido (de R$ 49,90), Casaco de Lã (esgotado) e Suéter Tricô Grafite (últimas 2 unidades). Os demais ficam em estoque e sem promoção. A referência ("Ref: #Y5ZQC" / "Cód: #Y5ZQC") já é real: é o `code` que o backend gera para cada produto. A promoção só aparece quando o preço original é maior que o `sellingPrice`, que continua sendo o preço real. `sortCategories` (`categoryOrder.ts`) põe os chips de categoria na ordem do Figma até a API de categorias informar a ordem (#92).
 - **`features/store/storeInfo.ts`**: dados da loja num lugar só (horário de atendimento e de hoje, área de entrega, retirada, garantia, parcelas, formas de pagamento, "Estoque Central" e o aviso de novidades). Os textos seguem o Figma; o PO confirma e troca ali. A faixa da vitrine mostra sempre "Loja Aberta" e "Hoje até 19h", mesmo com a loja fechada, até um endpoint da loja informar o status e o horário do dia.
+
+Os blocos com dado provisório foram conferidos com as telas do catálogo no Figma v2 (US-16, #188) e todos continuam lá: a faixa da loja e o card "Garantia Loja ES" da vitrine, o "Procurando mais?", as miniaturas, a coleção, a referência, o parcelamento, os destaques e os cards de garantia e retirada da página do produto, o "Avise-me quando chegar" e as sugestões do produto esgotado. Por isso nenhum saiu; os textos ainda são os do Figma até o PO confirmar os da loja. Os dados reais chegam pelas tasks de back (#209 a #214).
 
 Cada uso nos componentes leva o comentário `// Dado provisório` (procure com `grep -rn "Dado provisório" src`). Quando o backend mandar um campo, ele entra no `CatalogProduct` (`types.ts`), `getProductExtras` passa a ler o campo e o exemplo sai de `exampleProducts.ts`. Quando todos chegarem, apague a pasta `placeholders/` e troque cada uso pela leitura direta do produto.
 
