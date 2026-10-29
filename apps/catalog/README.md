@@ -64,7 +64,7 @@ O botão de compartilhar (`components/ShareButton`) fica na barra de detalhe do 
 
 ## Página do produto
 
-A página do produto (`features/products/components/ProductDetails`) segue as duas telas do Figma, e quem escolhe a tela é o preço "de" do produto (`getProductExtras`). As duas são montadas com os mesmos blocos, em cards brancos:
+A página do produto (`features/products/components/ProductDetails`) segue as duas telas do Figma, e quem escolhe a tela é o preço "de" do produto (`getProductExtras`). Como o backend ainda não manda o preço "de", hoje todo produto abre na tela sem promoção; a outra fica pronta para quando o campo chegar. As duas são montadas com os mesmos blocos, em cards brancos:
 
 - **Sem promoção** ("Detalhe do Produto: Relógio Simples"): pílula de entrega, selo "Em Estoque" na foto, categoria e coleção com a referência ("Ref: #RL-065"), preço, descrição na caixa cinza, cards de garantia e de retirada, o card "Falar sobre este produto" e o rodapé de atendimento.
 - **Em promoção** ("Detalhe: Caixinha de Som BT (Promoção)"): faixa de entrega de ponta a ponta, selo "Oferta Ativa" e botão de ampliar a foto, miniaturas (quando há mais de uma foto), "Promoção" com o preço antigo riscado, a economia, a descrição, os destaques, o card "Atendimento Imediato Loja ES" e, no fim, o card da garantia.
@@ -73,6 +73,7 @@ No computador, a foto fica numa coluna e as informações na outra; o card "Fala
 
 - O preço é só o real do produto: o à vista (`cashPrice`) em destaque e o do cartão (`cardPrice`) menor, embaixo. O parcelamento ("em até 2× de R$ 32,50") e as formas de pagamento ("Pagamento via Pix ou Cartão na entrega") do Figma ficaram de fora: não há regra de parcelas nem de pagamento no backend, e o catálogo não promete o que a loja não confirmou.
 - O ERP ainda aceita uma foto só por produto. Para mostrar as miniaturas do Figma, o exemplo provisório da Caixinha repete a mesma foto 3 vezes.
+
 - Os ícones dos destaques saem de palavras do texto ("bluetooth", "bateria", "água"); os outros destaques ganham um ✓.
 - A foto ampliada abre em tela cheia (`Dialog`, abaixo) e fecha no X ou no Esc, com o foco de volta no botão de ampliar.
 
@@ -169,9 +170,15 @@ O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em 
 
 Para um produto esgotado, a `ProductDetailsPage` mostra o `OutOfStockDetails` (`features/products/components/OutOfStockDetails`) no lugar da página normal, como na tela "Produto Indisponível: Casaco de Lã" do Figma: faixa "Status: Esgotado" colada no header, foto em cinza com "Item Fora de Estoque", preço riscado como valor de referência, aviso de produto indisponível, "Voltar para a vitrine" (o mesmo voltar do "← Vitrine", com `useBackToShowcase`), o cartão "Avise-me quando chegar" e as "Sugestões disponíveis". A página não tem descrição, carrinho nem "Falar sobre este produto".
 
+<<<<<<< apps/catalog/README.md
+- O backend ainda não tem estoque e não devolve os produtos esgotados: quem diria que um produto está esgotado é o `getProductExtras` (dado provisório), que hoje deixa todos em estoque. A tela fica pronta para quando o estoque chegar no `CatalogProductDto`; nos testes, ela é exercitada com `mockProductExtras` (`src/test`).
+- Pendência para quando o estoque chegar: na vitrine, o card do produto esgotado é igual aos outros e o botão do carrinho funciona. O Figma não tem card de produto esgotado; fica para uma task de front no `ProductCard` (desabilitar o botão quando `getProductExtras(product).stockStatus === 'out_of_stock'`).
+- "Avise-me quando chegar" (`RestockAlert`) aceita um WhatsApp com DDD (10 a 13 dígitos, com ou sem +55, espaços, parênteses, ponto e hífen) ou um e-mail. Com um contato válido, abre o WhatsApp da loja (`openWhatsAppChat`, de `features/whatsapp`) com "Quero ser avisado quando o <produto> (Cód: #<código>) voltar ao estoque. Meu contato: <contato>", com o mesmo aviso e o mesmo link "Abrir o WhatsApp" do "Pedir" do carrinho. É provisório: quando existir o endpoint do pedido de aviso, `requestRestockAlert` (`restockRequest.ts`) passa a chamar o backend.
+=======
 - O backend ainda não tem estoque e não devolve os produtos esgotados: quem marca um produto como esgotado é o `getProductExtras` (dado provisório). Para ver a tela, cadastre no ERP um produto chamado "Casaco de Lã".
 - Pendência conhecida: na vitrine, o card do produto esgotado é igual aos outros e o botão do carrinho funciona, então dá para pôr o "Casaco de Lã" no carrinho e pedir pelo "Pedir". O Figma não tem card de produto esgotado; fica para uma task de front no `ProductCard` (desabilitar o botão quando `getProductExtras(product).stockStatus === 'out_of_stock'`), junto com a dependência do back (estoque no `CatalogProductDto`).
 - "Avise-me quando chegar" (`RestockAlert`) não é um alerta automático: o texto ("mande o pedido para a loja: um atendente avisa você"), o botão "Enviar no WhatsApp" e o apoio "Você vai falar com a loja pelo WhatsApp. O aviso não é automático." deixam claro que o pedido vai pelo WhatsApp da loja. O campo aceita um WhatsApp com DDD (10 a 13 dígitos, com ou sem +55, espaços, parênteses, ponto e hífen) ou um e-mail. Com um contato válido, abre o WhatsApp da loja (`openWhatsAppChat`, de `features/whatsapp`) com "Quero ser avisado quando o <produto> (Cód: #<código>) voltar ao estoque. Meu contato: <contato>", com o mesmo aviso e o mesmo link "Abrir o WhatsApp" do "Pedir" do carrinho. É provisório: quando existir o endpoint do pedido de aviso, `requestRestockAlert` (`restockRequest.ts`) passa a chamar o backend.
+>>>>>>> apps/catalog/README.md
 - As sugestões são até 2 produtos da mesma categoria que não estão esgotados, na ordem do catálogo, no card compacto com o selo de estoque (`ProductSuggestions` com `showStock`: "Em estoque" ou "Últimas N un."). Sem nenhum, a seção não aparece. "Ver todas" abre a vitrine filtrada pela categoria (`getShowcaseCategoryPath`, em `useCatalogFilters.ts`).
 - O preço riscado, o "(Valor de referência)" e o texto de exemplo do campo usam a cor de contorno (#7e775f), mais escura que a do Figma, para dar para ler.
 
@@ -184,7 +191,7 @@ O Figma mostra dados que o backend ainda não manda (hoje o `GET /api/v1/catalog
 
 Os blocos com dado provisório foram conferidos com as telas do catálogo no Figma v2 (US-16, #188) e todos continuam lá: a faixa da loja e o card "Garantia Loja ES" da vitrine, o "Procurando mais?", as miniaturas, a coleção, a referência, o parcelamento, os destaques e os cards de garantia e retirada da página do produto, o "Avise-me quando chegar" e as sugestões do produto esgotado. Por isso nenhum saiu; os textos ainda são os do Figma até o PO confirmar os da loja. Os dados reais chegam pelas tasks de back (#209 a #214).
 
-Cada uso nos componentes leva o comentário `// Dado provisório` (procure com `grep -rn "Dado provisório" src`). Quando o backend mandar um campo, ele entra no `CatalogProduct` (`types.ts`), `getProductExtras` passa a ler o campo e o exemplo sai de `exampleProducts.ts`. Quando todos chegarem, apague a pasta `placeholders/` e troque cada uso pela leitura direta do produto.
+Cada uso nos componentes leva o comentário `// Dado provisório` (procure com `grep -rn "Dado provisório" src`). Quando o backend mandar um campo, ele entra no `CatalogProduct` (`types.ts`), `getProductExtras` passa a ler o campo. Quando todos chegarem, apague a pasta `placeholders/` e troque cada uso pela leitura direta do produto.
 
 ## Chamando o backend
 

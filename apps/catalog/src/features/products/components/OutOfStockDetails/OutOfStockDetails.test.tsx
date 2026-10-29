@@ -5,14 +5,18 @@ import {
   type InitialEntry,
   RouterProvider,
 } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROUTE_PATHS } from '../../../../routePaths.js';
+import { mockProductExtras } from '../../../../test/mockProductExtras.js';
 import { createShowcaseReturnState } from '../../showcaseReturn.js';
 import type { CatalogProduct } from '../../types.js';
 import { OutOfStockDetails } from './OutOfStockDetails.js';
 
-// "Casaco de Lã" é o exemplo provisório de produto esgotado (Vestuário
-// Unissex) e "Suéter Tricô Grafite" tem as últimas 2 unidades.
+vi.mock('../../placeholders/productExtras.js', { spy: true });
+
+// O backend ainda não manda estoque nem coleção: o beforeEach simula o
+// "Casaco de Lã" esgotado (Vestuário Unissex) e o "Suéter Tricô Grafite" com
+// as últimas 2 unidades.
 const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
   code: 'LJ-4491',
@@ -47,6 +51,17 @@ const scarf = createProduct('4', 'Cachecol Listrado');
 const watch = createProduct('5', 'Relógio Simples', 'Outros');
 
 const coatPath = `/produtos/${coat.id}`;
+
+beforeEach(() => {
+  mockProductExtras({
+    [coat.id]: {
+      collection: 'Vestuário Unissex',
+      stockStatus: 'out_of_stock',
+      stockQuantity: 0,
+    },
+    [sweater.id]: { stockStatus: 'low_stock', stockQuantity: 2 },
+  });
+});
 
 function renderOutOfStockDetails({
   catalogProducts = [coat, watch, cardigan, sweater, scarf],

@@ -1,15 +1,14 @@
 // PROVISÓRIO: dados do produto que o Figma mostra, mas que o backend ainda
 // não manda (GET /api/v1/catalog/products só tem id, code, name, category,
-// cashPrice, cardPrice, description e imageUrl). Os valores são de mentira,
-// para o catálogo já ficar com a cara do Figma.
+// cashPrice, cardPrice, description e imageUrl). Sem o dado real, cada campo
+// fica vazio e a tela simplesmente não mostra a parte dele: nada de promoção,
+// coleção, destaques ou esgotado inventados.
 //
 // Como apagar: quando o backend mandar um campo, ele entra no CatalogProduct
-// (types.ts), getProductExtras passa a ler esse campo do produto e o exemplo
-// correspondente sai de exampleProducts.ts. Quando todos chegarem, apague esta
-// pasta e troque cada uso (marcado com "// Dado provisório") pela leitura
-// direta do produto.
+// (types.ts) e getProductExtras passa a ler esse campo do produto. Quando
+// todos chegarem, apague esta pasta e troque cada uso (marcado com "// Dado
+// provisório") pela leitura direta do produto.
 import type { CatalogProduct } from '../types.js';
-import { findExampleProduct } from './exampleProducts.js';
 
 // Substituído pelo estoque do produto (stockStatus ou stockQuantity).
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
@@ -31,7 +30,11 @@ export type ProductExtras = {
   gallery: string[];
 };
 
-function getDefaultExtras(product: CatalogProduct): ProductExtras {
+// Única porta de entrada dos dados provisórios: os componentes nunca montam
+// esses valores sozinhos. Todo produto fica em estoque (o backend só devolve
+// os produtos à venda), sem coleção, sem promoção, sem destaques e com a foto
+// atual como única foto da galeria.
+export function getProductExtras(product: CatalogProduct): ProductExtras {
   return {
     collection: null,
     stockStatus: 'in_stock',
@@ -39,31 +42,5 @@ function getDefaultExtras(product: CatalogProduct): ProductExtras {
     originalPriceInCents: null,
     highlights: [],
     gallery: product.imageUrl ? [product.imageUrl] : [],
-  };
-}
-
-// Única porta de entrada dos dados provisórios: os componentes nunca leem os
-// exemplos direto. Os produtos do Figma (pelo nome) recebem os valores das
-// telas; os demais, um padrão: em estoque, sem promoção e com a foto atual.
-export function getProductExtras(product: CatalogProduct): ProductExtras {
-  const defaults = getDefaultExtras(product);
-  const example = findExampleProduct(product.name);
-  if (!example) return defaults;
-
-  const { originalPriceInCents, gallerySize, ...exampleExtras } = example;
-  const { imageUrl } = product;
-  return {
-    ...defaults,
-    ...exampleExtras,
-    // O preço à vista é sempre o real. Um exemplo com preço "de" menor ou
-    // igual a ele (o produto mudou de preço no ERP) não vira promoção.
-    originalPriceInCents:
-      originalPriceInCents && originalPriceInCents > product.cashPrice
-        ? originalPriceInCents
-        : null,
-    gallery:
-      imageUrl && gallerySize
-        ? Array.from({ length: gallerySize }, () => imageUrl)
-        : defaults.gallery,
   };
 }
