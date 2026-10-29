@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
-import { SECTION_LABELS, type SectionId } from '../../navigation.js';
+import { LAYOUT_OPTIONS } from '../../layoutOptions.js';
+import {
+  SECTION_LABELS,
+  visibleMenuSections,
+  type SectionId,
+} from '../../navigation.js';
 import {
   IconArchive,
   IconCartPlus,
@@ -12,19 +17,20 @@ import {
 import { Kbd } from '../Kbd/Kbd.js';
 import styles from './Sidebar.module.css';
 
-const NAV_ITEMS: { id: SectionId; icon: ReactNode }[] = [
-  { id: 'sale', icon: <IconCartPlus /> },
-  { id: 'salesHistory', icon: <IconReceipt /> },
-  { id: 'productsAndPrices', icon: <IconArchive /> },
-  { id: 'cashClosing', icon: <IconWallet /> },
-  { id: 'settings', icon: <IconSliders /> },
-];
+const NAV_ICONS: Record<SectionId, ReactNode> = {
+  sale: <IconCartPlus />,
+  salesHistory: <IconReceipt />,
+  productsAndPrices: <IconArchive />,
+  cashClosing: <IconWallet />,
+  settings: <IconSliders />,
+};
 
-// A caixa ATALHOS RÁPIDOS é informativa: as teclas funcionam na tela do caixa.
+// A caixa ATALHOS RÁPIDOS é informativa: as teclas funcionam na venda em
+// andamento. Só entram as que fazem algo ali (o F8 da Sangria / Suprimento
+// saiu até existir a sessão de caixa).
 const QUICK_SHORTCUTS = [
   { key: 'F2', label: 'F2 Buscar Item' },
   { key: 'F4', label: 'F4 Finalizar Venda' },
-  { key: 'F8', label: 'F8 Sangria / Suprimento' },
   { key: 'ESC', label: 'ESC Cancelar Item' },
 ];
 
@@ -62,26 +68,30 @@ export function Sidebar({
             {online ? 'Online' : 'Offline'}
           </span>
         </div>
-        <div className={styles.terminalRow}>
-          <span>{session.registerStatus}</span>
-          <span className={styles.shift}>{session.shiftLabel}</span>
-        </div>
+        {LAYOUT_OPTIONS.showRegisterAndShift && (
+          <div className={styles.terminalRow}>
+            <span>{session.registerStatus}</span>
+            <span className={styles.shift}>{session.shiftLabel}</span>
+          </div>
+        )}
       </div>
 
       <nav className={styles.nav} aria-label="Menu do caixa">
         <ul className={styles.navList}>
-          {NAV_ITEMS.map((item) => {
-            const active = item.id === activeSection;
+          {visibleMenuSections(
+            LAYOUT_OPTIONS.showSectionsUnderConstruction,
+          ).map((id) => {
+            const active = id === activeSection;
             return (
-              <li key={item.id}>
+              <li key={id}>
                 <button
                   type="button"
                   className={`${styles.navItem}${active ? ` ${styles.active}` : ''}`}
                   aria-current={active ? 'page' : undefined}
-                  onClick={() => onSelectSection(item.id)}
+                  onClick={() => onSelectSection(id)}
                 >
-                  {item.icon}
-                  {SECTION_LABELS[item.id]}
+                  {NAV_ICONS[id]}
+                  {SECTION_LABELS[id]}
                 </button>
               </li>
             );
