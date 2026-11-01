@@ -4,7 +4,6 @@ import type {
   StockLocation,
   StockMovementInput,
   StockSummary,
-  Supplier,
 } from '../../domain/stock/stock.types.js';
 import {
   isValidMinStock,
@@ -39,7 +38,6 @@ interface UseStockResult {
   items: StockItem[];
   /** O estoque de cada produto, pelo id do produto. */
   itemsByProductId: ReadonlyMap<string, StockItem>;
-  suppliers: Supplier[];
   locations: StockLocation[];
   /** Null até a primeira carga terminar. */
   summary: StockSummary | null;
@@ -58,9 +56,8 @@ interface UseStockResult {
   savingMinStock: boolean;
 }
 
-// Listas vazias fixas: sem elas, cada render antes da carga criaria uma
-// lista nova, e um efeito que dependa delas rodaria de novo à toa.
-const NO_SUPPLIERS: Supplier[] = [];
+// Lista vazia fixa: sem ela, cada render antes da carga criaria uma lista
+// nova, e um efeito que dependa dela rodaria de novo à toa.
 const NO_LOCATIONS: StockLocation[] = [];
 
 function describeProblem(
@@ -199,7 +196,6 @@ export function useStock(): UseStockResult {
   return {
     items,
     itemsByProductId,
-    suppliers: overview?.suppliers ?? NO_SUPPLIERS,
     locations: overview?.locations ?? NO_LOCATIONS,
     summary: overview?.summary ?? null,
     loading,
