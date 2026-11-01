@@ -19,11 +19,10 @@ stages:
 
 variables:
   PNPM_VERSION: '12.3.4'
-  # Prefixo das imagens no Container Registry do projeto.
-  # Ex.: registry.gitlab.unicamp.br/si600-2026/turma-a/grupo-a/iconix/backend
-  IMAGE_BACKEND: $CI_REGISTRY_IMAGE/backend
-  IMAGE_CATALOG: $CI_REGISTRY_IMAGE/catalog
-  IMAGE_ERP: $CI_REGISTRY_IMAGE/erp
+  # Nome local das imagens no servidor (iconix/backend, iconix/catalog,
+  # iconix/erp). O GitLab da Unicamp nao tem Container Registry, entao as
+  # imagens vao como arquivo (ver BUILD e DEPLOY).
+  IMAGE_PREFIX: iconix
 
 .pnpm_setup: &pnpm_setup
   before_script:
@@ -67,7 +66,9 @@ test:
     <<: *pnpm_cache
     policy: pull
   script:
-    - pnpm test
+    # Um app por vez: com os testes de todos os apps juntos, o runner fica
+    # tão lento que os testes de tela do ERP estouram o tempo de espera.
+    - pnpm test --concurrency=1
 
 build:
   stage: verify
@@ -79,64 +80,69 @@ build:
     - pnpm build
 
 # ============================ BUILD (imagens Docker) ============================
-# Usa Kaniko: builda e publica imagens OCI sem daemon Docker nem runner
-# privilegiado, o que funciona em runners compartilhados (como os da Unicamp).
-# Autenticacao no registry via CI_REGISTRY_* (injetadas pelo GitLab).
+# Usa Kaniko: builda imagens OCI sem daemon Docker nem runner privilegiado,
+# o que funciona em runners compartilhados (como os da Unicamp).
+# O GitLab da Unicamp nao tem Container Registry, entao nada e publicado:
+# cada imagem sai como .tar.gz (--no-push --tar-path) e segue como artefato
+# para o job de deploy, que copia para o servidor e faz `docker load`.
 
 .kaniko_build:
   stage: build
   image:
     name: gcr.io/kaniko-project/executor:v1.23.2-debug
     entrypoint: ['']
-  before_script:
-    - mkdir -p /kaniko/.docker
-    - |
-      echo "{\"auths\":{\"${CI_REGISTRY}\":{\"username\":\"${CI_REGISTRY_USER}\",\"password\":\"${CI_REGISTRY_PASSWORD}\"}}}" > /kaniko/.docker/config.json
   rules:
-    # So publica imagens na branch de producao (main).
+    # So builda imagens na branch de producao (main).
     - if: $CI_COMMIT_BRANCH == "main"
+  script:
+    - mkdir -p images
+    # O Kaniko roda no mesmo container do build e, por padrao, tira um
+    # snapshot do filesystem a cada RUN (com o node_modules inteiro). Somado
+    # ao `nest build`, isso passava do limite de memoria do runner (exit 137).
+    # --single-snapshot tira um so, no fim; --compressed-caching=false evita
+    # comprimir as camadas em memoria.
+    - >-
+      /kaniko/executor
+      --context "${CI_PROJECT_DIR}"
+      --dockerfile "${CI_PROJECT_DIR}/apps/${APP}/Dockerfile"
+      --destination "${IMAGE_PREFIX}/${APP}:${CI_COMMIT_SHORT_SHA}"
+      --no-push
+      --tar-path "images/${APP}.tar"
+      --single-snapshot
+      --compressed-caching=false
+    - gzip -9 "images/${APP}.tar"
+  artifacts:
+    paths:
+      - images/${APP}.tar.gz
+    expire_in: 1 day
 
 build:backend:
   extends: .kaniko_build
-  script:
-    - >-
-      /kaniko/executor
-      --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/apps/backend/Dockerfile"
-      --destination "${IMAGE_BACKEND}:${CI_COMMIT_SHORT_SHA}"
-      --destination "${IMAGE_BACKEND}:${CI_COMMIT_REF_SLUG}"
+  variables:
+    APP: backend
 
 build:catalog:
   extends: .kaniko_build
-  script:
-    - >-
-      /kaniko/executor
-      --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/apps/catalog/Dockerfile"
-      --destination "${IMAGE_CATALOG}:${CI_COMMIT_SHORT_SHA}"
-      --destination "${IMAGE_CATALOG}:${CI_COMMIT_REF_SLUG}"
+  variables:
+    APP: catalog
 
 build:erp:
   extends: .kaniko_build
-  script:
-    - >-
-      /kaniko/executor
-      --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/apps/erp/Dockerfile"
-      --destination "${IMAGE_ERP}:${CI_COMMIT_SHORT_SHA}"
-      --destination "${IMAGE_ERP}:${CI_COMMIT_REF_SLUG}"
+  variables:
+    APP: erp
 
 # ============================ DEPLOY ============================
-# Conecta por SSH no servidor e faz o pull das imagens recem-publicadas,
-# recriando os servicos via docker compose. As imagens ficam fixadas no SHA
-# do commit, garantindo que o servidor suba exatamente o que foi buildado.
+# Copia por SCP as imagens buildadas (artefatos do stage build), carrega no
+# Docker do servidor e recria os servicos via docker compose. As imagens ficam
+# fixadas no SHA do commit, garantindo que o servidor suba exatamente o que
+# foi buildado. Tambem ganham a tag `latest`, usada num `docker compose up`
+# manual (IMAGE_TAG=latest no .env do servidor).
 #
 # Variaveis de CI/CD necessarias (Settings -> CI/CD -> Variables):
-#   DEPLOY_SSH_KEY    (tipo File)     chave privada SSH de deploy
+#   DEPLOY_SSH_KEY    (tipo File)     chave privada SSH de deploy (Variable tambem funciona)
 #   DEPLOY_HOST       (Variable)      IP/host do servidor (ex.: 157.151.21.39)
 #   DEPLOY_USER       (Variable)      usuario SSH (ex.: ubuntu)
 #   DEPLOY_PATH       (Variable)      caminho no servidor (ex.: /opt/services/iconix)
-#   REGISTRY_DEPLOY_USER / REGISTRY_DEPLOY_TOKEN  deploy token (read_registry)
 
 deploy:
   stage: deploy
@@ -144,22 +150,38 @@ deploy:
   rules:
     # Deploy no servidor de producao (lojaes.run.place) apenas pela main.
     - if: $CI_COMMIT_BRANCH == "main"
+  needs:
+    - build:backend
+    - build:catalog
+    - build:erp
   before_script:
     - apk add --no-cache openssh-client
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - cp "$DEPLOY_SSH_KEY" ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+    # Aceita a chave como File (caminho) ou como Variable (conteudo). O
+    # conteudo nunca vai como argumento de comando: um erro dele (como o do
+    # `cp`) imprimia a chave privada no log do job.
+    - |
+      if [ -f "$DEPLOY_SSH_KEY" ]; then
+        tr -d '\r' < "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+      else
+        printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/id_deploy
+      fi
+      chmod 600 ~/.ssh/id_deploy
     - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
   script:
+    - ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${DEPLOY_PATH}/images'"
+    - scp -i ~/.ssh/id_deploy images/*.tar.gz "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/images/"
     - |
       ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<SSH
         set -e
         cd "${DEPLOY_PATH}"
-        # login no registry do GitLab (imagens privadas)
-        echo "${REGISTRY_DEPLOY_TOKEN}" | docker login "${CI_REGISTRY}" -u "${REGISTRY_DEPLOY_USER}" --password-stdin
+        for app in backend catalog erp; do
+          docker load -i "images/\${app}.tar.gz"
+          docker tag "${IMAGE_PREFIX}/\${app}:${CI_COMMIT_SHORT_SHA}" "${IMAGE_PREFIX}/\${app}:latest"
+        done
+        rm -f images/*.tar.gz
         # fixa a tag desta pipeline e recria os servicos
-        export REGISTRY_IMAGE="${CI_REGISTRY_IMAGE}"
         export IMAGE_TAG="${CI_COMMIT_SHORT_SHA}"
-        docker compose pull backend catalog erp
         docker compose up -d
         docker image prune -f
       SSH
