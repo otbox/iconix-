@@ -49,11 +49,15 @@ export function CartProvider({ children }: CartProviderProps) {
     [],
   );
 
+  const clearItems = useCallback(() => {
+    setItems([]);
+  }, []);
+
   // Mantém o mesmo objeto enquanto os itens não mudam, para não renderizar
   // de novo todo componente que usa o carrinho.
   const cart = useMemo(
-    () => ({ items, addItem, removeItem, changeItemQuantity }),
-    [items, addItem, removeItem, changeItemQuantity],
+    () => ({ items, addItem, removeItem, changeItemQuantity, clearItems }),
+    [items, addItem, removeItem, changeItemQuantity, clearItems],
   );
 
   return <CartContext value={cart}>{children}</CartContext>;

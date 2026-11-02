@@ -21,6 +21,40 @@
   text-align: center;
 }
 
+/* Pergunta "Pedido enviado?" depois do "Pedir": o carrinho só é limpo se
+   o cliente confirmar. */
+.clearPrompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+
+.clearPromptTitle {
+  color: var(--color-on-surface);
+  font: var(--font-label-lg);
+}
+
+.clearPromptText {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+}
+
+/* Lado a lado, dividindo a largura; em telas estreitas, um embaixo do
+   outro. */
+.clearPromptActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-top: var(--space-2xs);
+}
+
+.clearPromptActions > * {
+  flex: 1 1 var(--info-tile-min-width);
+}
+
 /* O foco por código (quando o último item é removido) não precisa de
    contorno: o título não é clicável. */
 .title:focus {
