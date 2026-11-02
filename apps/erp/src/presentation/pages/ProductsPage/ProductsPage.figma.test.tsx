@@ -184,7 +184,7 @@ describe('Produtos & Preços — filtros e busca', () => {
     expect(visibleProductNames()).toEqual([expected]);
   });
 
-  it('"Ver todos →" filtra as promoções e "Repor estoque →" o estoque baixo', async () => {
+  it('"Ver todos →" filtra as promoções e "Ver estoque baixo →" o estoque baixo', async () => {
     mockProductsBackend();
     const user = await renderPage();
 
@@ -194,7 +194,7 @@ describe('Produtos & Preços — filtros e busca', () => {
     ).toHaveValue('promocao');
     expect(visibleProductNames()).toEqual(['Caixinha de Som BT Portátil']);
 
-    await user.click(screen.getByRole('button', { name: /Repor estoque/ }));
+    await user.click(screen.getByRole('button', { name: /Ver estoque baixo/ }));
     expect(
       screen.getByRole('combobox', { name: 'Filtrar por status' }),
     ).toHaveValue('');
