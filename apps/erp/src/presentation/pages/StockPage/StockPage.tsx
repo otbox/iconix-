@@ -514,6 +514,13 @@ export function StockPage() {
             refetchProducts();
             titleRef.current?.focus();
           }}
+          existingProducts={products}
+          // "Abrir produto" do aviso de código repetido: a edição passa
+          // para o dono do código, com o foco guardado no título.
+          onOpenProduct={(owner) => {
+            titleRef.current?.focus();
+            setEditingProduct(owner);
+          }}
         />
       )}
 

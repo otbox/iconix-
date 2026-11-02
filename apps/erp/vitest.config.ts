@@ -8,6 +8,8 @@ export default defineConfig((configEnv) =>
       test: {
         environment: 'jsdom',
         setupFiles: ['./src/setupTests.ts'],
+        // As telas com o ERP inteiro passam de 5 s no runner da CI, como no PDV.
+        testTimeout: 15000,
       },
     }),
   ),
