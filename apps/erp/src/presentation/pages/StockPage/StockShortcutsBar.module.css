@@ -41,6 +41,23 @@
 .list .chip {
   gap: var(--space-2xs);
   padding: 0 var(--space-xs);
+  transition: background-color 0.12s;
+}
+
+/* Cada chip é um botão (#259): sem a aparência de botão, o chip continua o
+   mesmo do Figma, e o hover escurece o fundo, como na barra de Produtos. */
+.chipButton {
+  display: inline-flex;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chipButton:hover .chip {
+  background: var(--color-surface-container-high);
 }
 
 .output .outputButton {

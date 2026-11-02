@@ -42,7 +42,7 @@ export function CartPage() {
   // Nome, foto e preço vêm da lista atual do catálogo (o carrinho só guarda
   // id e quantidade), a mesma que a vitrine usa.
   const { state, retry } = useCatalogProducts();
-  const [removalAnnouncement, setRemovalAnnouncement] = useState('');
+  const [cartAnnouncement, setCartAnnouncement] = useState('');
   const [orderResult, setOrderResult] = useState<PlaceOrderResult | null>(null);
   // "Manter itens" esconde a pergunta "Pedido enviado?" até o próximo "Pedir".
   const [isClearPromptDismissed, setIsClearPromptDismissed] = useState(false);
@@ -106,9 +106,22 @@ export function CartPage() {
     // O link "Abrir o WhatsApp" levaria o pedido de antes da remoção; sem ele,
     // o cliente toca em "Pedir" de novo.
     setOrderResult(null);
-    setRemovalAnnouncement(
+    setCartAnnouncement(
       `${removedDescription} removido do carrinho. ${describeRemainingItems(items.length - 1)}`,
     );
+  }
+
+  // O "−" para em 1 (CartSummaryList); para tirar o produto, o cliente usa o
+  // "Remover".
+  function changeQuantity(
+    productId: string,
+    productName: string,
+    quantity: number,
+  ) {
+    changeItemQuantity(productId, quantity);
+    // Como na remoção: o link "Abrir o WhatsApp" levaria a quantidade antiga.
+    setOrderResult(null);
+    setCartAnnouncement(`Quantidade de ${productName}: ${quantity}.`);
   }
 
   // "Tentar novamente" some junto com a mensagem de erro; o foco vai antes
@@ -159,6 +172,9 @@ export function CartPage() {
         onRemoveUnavailable={(productId) =>
           removeFromCart(productId, 'Produto que saiu do catálogo')
         }
+        onChangeQuantity={(product, quantity) =>
+          changeQuantity(product.id, product.name, quantity)
+        }
       />
     );
   }
@@ -172,7 +188,7 @@ export function CartPage() {
         Carrinho
       </h1>
       <p role="status" className="visually-hidden">
-        {removalAnnouncement}
+        {cartAnnouncement}
       </p>
       {renderContent()}
 

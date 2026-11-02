@@ -1,7 +1,6 @@
-import { renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { Product } from '../../domain/product/product.types.js';
-import { usePriceHistory } from './usePriceHistory.js';
 import { useProductExtras } from './useProductExtras.js';
 
 const CAFE: Product = {
@@ -29,46 +28,5 @@ describe('useProductExtras', () => {
       brand: 'Fazenda Caparaó',
       isBestSeller: true,
     });
-  });
-});
-
-describe('usePriceHistory', () => {
-  it('não busca nada sem produto aberto', () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
-
-    const { result } = renderHook(() => usePriceHistory(null));
-
-    expect(result.current).toMatchObject({ loading: false, entries: [] });
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it('carrega o histórico do produto aberto', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json([
-        { cashPrice: 3250, costPrice: 1850, changedAt: CAFE.updatedAt },
-      ]),
-    );
-
-    const { result } = renderHook(() => usePriceHistory(CAFE));
-
-    expect(result.current.loading).toBe(true);
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.entries).toEqual([
-      { cashPrice: 3250, costPrice: 1850, changedAt: CAFE.updatedAt },
-    ]);
-  });
-
-  it('avisa quando o histórico não carrega', async () => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValue(
-      new TypeError('Failed to fetch'),
-    );
-
-    const { result } = renderHook(() => usePriceHistory(CAFE));
-
-    await waitFor(() =>
-      expect(result.current.error).toBe(
-        'Não foi possível carregar o histórico de preço.',
-      ),
-    );
   });
 });

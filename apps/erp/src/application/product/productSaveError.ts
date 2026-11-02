@@ -3,6 +3,18 @@ import {
   HTTP_STATUS,
 } from '../../infrastructure/api/backendApi.js';
 
+/** O 409 do produto: o código de barras já é de outro produto. */
+export const BARCODE_TAKEN_MESSAGE =
+  'Já existe outro produto com este código de barras. Confira os números ou edite o outro produto.';
+
+/** Como terminou a tentativa de salvar o produto. */
+export type ProductSaveResult = 'saved' | 'failed' | 'barcode-taken';
+
+// O único 409 do produto: o código de barras já é de outro produto.
+export function isBarcodeTaken(error: unknown): boolean {
+  return hasBackendStatus(error, HTTP_STATUS.CONFLICT);
+}
+
 /** Aviso para quando a requisição nem chega ao servidor. */
 export const NETWORK_ERROR_MESSAGE =
   'Não foi possível falar com o servidor. Confira a internet e tente novamente.';
@@ -78,10 +90,7 @@ export function describeProductSaveError(
   if (hasBackendStatus(error, HTTP_STATUS.BAD_REQUEST)) {
     return describeInvalidFields(error.message, category);
   }
-  // O único 409 do produto: o código de barras já é de outro produto.
-  if (hasBackendStatus(error, HTTP_STATUS.CONFLICT)) {
-    return 'Já existe outro produto com este código de barras. Confira os números ou edite o outro produto.';
-  }
+  if (isBarcodeTaken(error)) return BARCODE_TAKEN_MESSAGE;
   if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
 
   return fallback;

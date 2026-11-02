@@ -35,15 +35,18 @@
   font: var(--font-body-sm);
 }
 
-/* Campo e "Avisar" lado a lado, com 44px de altura. */
+/* Campo e "Enviar no WhatsApp" lado a lado, com 44px de altura. Quando não
+   cabem (celulares estreitos), o botão desce e ocupa a largura toda: o
+   campo cresce muito mais que ele na mesma linha, e ele sozinho na dele. */
 .form {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-xs);
   margin-top: var(--space-sm);
 }
 
 .input {
-  flex: 1;
+  flex: 999 1 var(--info-tile-min-width);
   min-width: 0;
   height: var(--touch-target-min);
   padding: 0 var(--space-md);
@@ -80,12 +83,19 @@
   outline-offset: 2px;
 }
 
-/* "Avisar" do Figma: texto de 12px e 16px de recuo (68px de largura). O
-   .form na frente garante que estas regras vençam as do Button. */
+/* Botão do Figma ("Avisar"): texto de 12px e 16px de recuo. O .form na
+   frente garante que estas regras vençam as do Button. */
 .form .submit {
-  flex-shrink: 0;
+  flex: 1 0 auto;
   padding: 0 var(--space-md);
   font: var(--font-label-md);
+}
+
+/* Texto de apoio: deixa claro que o pedido vai pelo WhatsApp da loja. */
+.hint {
+  margin-top: var(--space-xs);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
 }
 
 .error {

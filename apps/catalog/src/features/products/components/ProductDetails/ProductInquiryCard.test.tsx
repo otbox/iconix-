@@ -2,12 +2,15 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockProductExtras } from '../../../../test/mockProductExtras.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductDetails } from './ProductDetails.js';
 
-// Os nomes são os exemplos provisórios das telas do Figma
-// (placeholders/exampleProducts.ts); o código (RL-065 e EL-099) é o que o
-// backend manda no produto.
+vi.mock('../../placeholders/productExtras.js', { spy: true });
+
+// Os nomes são os das telas do Figma; o código (RL-065 e EL-099) é o que o
+// backend manda no produto. A promoção da Caixinha é simulada com
+// mockProductExtras, como se o backend mandasse o preço "de".
 const watch: CatalogProduct = {
   id: '6d9b1c2e-3f4a-4b5c-8d6e-7f8091a2b3c4',
   code: 'RL-065',
@@ -177,6 +180,7 @@ describe('ProductInquiryCard', () => {
 
   it('shows the "Atendimento Imediato" card of a product on sale', async () => {
     const user = userEvent.setup();
+    mockProductExtras({ [speaker.id]: { originalPriceInCents: 11990 } });
     renderProductDetails(speaker);
 
     expect(
