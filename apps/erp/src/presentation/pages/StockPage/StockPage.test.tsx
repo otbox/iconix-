@@ -78,7 +78,7 @@ describe('tela Gestão & Movimentação de Estoque', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByText('v2.4')).toBeInTheDocument();
+    expect(screen.queryByText('v2.4')).not.toBeInTheDocument();
     expect(screen.getByText('20 monitorados')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: '1 crítico, mostrar só eles' }),

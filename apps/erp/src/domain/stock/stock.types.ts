@@ -42,6 +42,9 @@ export type StockLevels = Pick<
 export type StockMovementType =
   'purchase' | 'return' | 'adjustment' | 'inventory';
 
+/** No histórico, além das do painel, entra a baixa que cada venda grava. */
+export type StockMovementRecordType = StockMovementType | 'sale';
+
 /** Corpo do POST /api/v1/stock/movements. */
 export interface StockMovementInput {
   productId: string;
@@ -63,8 +66,9 @@ export interface StockMovementInput {
 }
 
 /** Movimentação registrada (GET /api/v1/stock/movements). */
-export interface StockMovement extends StockMovementInput {
+export interface StockMovement extends Omit<StockMovementInput, 'type'> {
   id: string;
+  type: StockMovementRecordType;
   createdAt: string; // ISO 8601
   previousStock: number;
   resultingStock: number;

@@ -62,11 +62,6 @@ import { StockTable } from './StockTable.js';
 /** "Itens por pág" do rodapé; 6 é o do Figma ("Exibindo 1 a 6"). */
 const PAGE_SIZES = [6, 15, 30] as const;
 
-// PROVISÓRIO: a versão no chip da trilha é a do Figma. O ERP ainda não
-// publica uma versão própria; quando publicar (package.json ou o backend),
-// ela entra aqui.
-const SYSTEM_VERSION = 'v2.4';
-
 export function StockPage() {
   const {
     products,
@@ -298,7 +293,6 @@ export function StockPage() {
                 </li>
               </ol>
             </nav>
-            <span className={styles.version}>{SYSTEM_VERSION}</span>
           </div>
           <h1 ref={titleRef} className={styles.title} tabIndex={-1}>
             Gestão &amp; Movimentação de{' '}

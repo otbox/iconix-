@@ -211,7 +211,7 @@ describe('StockMovementPanel — Repor e custos', () => {
     ).toBeInTheDocument();
   });
 
-  it('mostra o lote de R$ 459,20 e a margem de 48,4% com os preços do produto', async () => {
+  it('mostra o lote de R$ 459,20 e as margens com os preços do produto, só para leitura', async () => {
     backendWithStock();
     const { dialog } = await openPanel({
       initialProductId: 'pilha',
@@ -222,13 +222,20 @@ describe('StockMovementPanel — Repor e custos', () => {
     expect(within(dialog).getByLabelText('Custo Total do Lote')).toHaveValue(
       '459,20',
     );
-    expect(
-      within(dialog).getByLabelText('Preço de Venda Sugerido'),
-    ).toHaveValue('15,90');
+    const cash = within(dialog).getByLabelText('Preço Pix/dinheiro');
+    const card = within(dialog).getByLabelText('Preço no cartão');
+    expect(cash).toHaveValue('15,90');
+    expect(card).toHaveValue('17,49');
+    expect(cash).toHaveAttribute('readonly');
+    expect(card).toHaveAttribute('readonly');
     expect(within(dialog).getByText('48,4%')).toBeInTheDocument();
+    expect(within(dialog).getByText('53,1%')).toBeInTheDocument();
+    expect(
+      within(dialog).queryByLabelText('Preço de Venda Sugerido'),
+    ).not.toBeInTheDocument();
   });
 
-  it('refaz o lote e a margem ao mudar a quantidade e os preços', async () => {
+  it('refaz o lote e as margens ao mudar a quantidade e o custo', async () => {
     backendWithStock();
     const { user, dialog } = await openPanel({
       initialProductId: 'pilha',
@@ -241,10 +248,15 @@ describe('StockMovementPanel — Repor e custos', () => {
     expect(within(dialog).getByLabelText('Custo Total do Lote')).toHaveValue(
       '467,40',
     );
-    const suggested = within(dialog).getByLabelText('Preço de Venda Sugerido');
-    await user.clear(suggested);
-    await user.type(suggested, '16,40');
+    const cost = within(dialog).getByLabelText('Custo Unitário');
+    await user.clear(cost);
+    await user.type(cost, '7,95');
     expect(within(dialog).getByText('50,0%')).toBeInTheDocument();
+    expect(within(dialog).getByText('54,5%')).toBeInTheDocument();
+    // O preço de venda não acompanha o custo digitado.
+    expect(within(dialog).getByLabelText('Preço Pix/dinheiro')).toHaveValue(
+      '15,90',
+    );
   });
 });
 

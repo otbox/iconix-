@@ -26,6 +26,8 @@ type StockMovementsDialogProps = {
 };
 
 function describeSource(movement: StockMovement): string | null {
+  // O motivo da venda guarda só o número dela, que não diz nada na lista.
+  if (movement.type === 'sale') return null;
   if (movement.reason) return `Motivo: ${movement.reason}`;
   const invoice = movement.invoiceNumber
     ? `NF #${movement.invoiceNumber}`
@@ -36,7 +38,7 @@ function describeSource(movement: StockMovement): string | null {
   return movement.supplierName || invoice;
 }
 
-// "Movimentações" e F7 (Histórico NF) abrem esta lista. O Figma não desenha
+// "Movimentações" e F7 (Movimentações) abrem esta lista. O Figma não desenha
 // a tela: é uma lista simples das movimentações registradas, da mais nova
 // para a mais antiga, com o tipo, a quantidade, o estoque antes e depois e
 // a NF ou o motivo. O registro em si fica no painel Nova Entrada (#134).

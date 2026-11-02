@@ -239,16 +239,6 @@ function toProductLabel({ product }: PanelProduct): ProductLabel {
 // registra a chegada de mercadoria por NF ou corrige o estoque. Fica montado
 // só enquanto está aberto, então cada abertura começa do zero e busca os
 // produtos de novo (um preço trocado em Produtos já aparece aqui).
-// Margem padrão do preço sugerido: 50% sobre o preço, ou seja, preço = custo ÷ 0,5.
-const SUGGESTED_MARGIN = 0.5;
-
-/** Preço sugerido para um custo digitado; vazio enquanto o custo não é válido. */
-function suggestPrice(costText: string): string {
-  const cents = parsePriceToCents(costText);
-  if (cents === undefined) return '';
-  return formatCentsForInput(Math.round(cents / (1 - SUGGESTED_MARGIN)));
-}
-
 export function StockMovementDialog({
   stock,
   initialOperation,
@@ -302,11 +292,8 @@ export function StockMovementDialog({
   const [supplierText, setSupplierText] = useState<string | null>(null);
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
-  // Null segue os preços do produto, que mudam com ele.
+  // Null segue o custo do produto, que muda com ele.
   const [unitCostText, setUnitCostText] = useState<string | null>(null);
-  const [suggestedPriceText, setSuggestedPriceText] = useState<string | null>(
-    null,
-  );
   const [lot, setLot] = useState('');
   const [expiryText, setExpiryText] = useState('');
   // Marcada na entrada, como no Figma; no ajuste não há etiqueta nova.
@@ -342,11 +329,7 @@ export function StockMovementDialog({
   const unitCostValue =
     unitCostText ??
     (selected ? formatCentsForInput(selected.product.costPrice) : '');
-  const suggestedPriceValue =
-    suggestedPriceText ??
-    (selected ? formatCentsForInput(selected.product.cashPrice) : '');
   const unitCostCents = parsePriceToCents(unitCostValue);
-  const suggestedPriceCents = parsePriceToCents(suggestedPriceValue);
   // Unidades que mudam de lugar: no inventário, a diferença para o contado.
   const movedUnits = outcome
     ? Math.abs(outcome.delta)
@@ -357,10 +340,14 @@ export function StockMovementDialog({
     unitCostCents !== undefined && movedUnits !== null
       ? getLotTotalCost(unitCostCents, movedUnits)
       : null;
-  const margin =
-    unitCostCents !== undefined && suggestedPriceCents !== undefined
-      ? getGrossMarginPercent(suggestedPriceCents, unitCostCents)
+  // Os preços de venda são só leitura aqui: quem os muda é o cadastro. A
+  // margem usa o custo digitado, que a compra grava como custo do produto.
+  const marginOf = (price: number | undefined): number | null =>
+    price !== undefined && unitCostCents !== undefined
+      ? getGrossMarginPercent(price, unitCostCents)
       : null;
+  const cashMargin = marginOf(selected?.product.cashPrice);
+  const cardMargin = marginOf(selected?.product.cardPrice);
 
   // Algo se perde ao fechar: um campo diferente de como o painel abriu. A
   // troca de aba sozinha não conta, nem a caixa das etiquetas.
@@ -373,7 +360,6 @@ export function StockMovementDialog({
     date !== today ||
     Boolean(reason.trim()) ||
     unitCostText !== null ||
-    suggestedPriceText !== null ||
     Boolean(lot.trim()) ||
     Boolean(expiryText.trim());
 
@@ -480,7 +466,6 @@ export function StockMovementDialog({
   // Os preços e o fornecedor seguem o produto novo.
   function resetProductDefaults() {
     setUnitCostText(null);
-    setSuggestedPriceText(null);
     setSupplierText(null);
   }
 
@@ -1064,12 +1049,16 @@ export function StockMovementDialog({
                       onChange={(e) => {
                         setUnitCostText(e.target.value);
                         clearErrors('unitCost');
-                        setSuggestedPriceText(suggestPrice(e.target.value));
                       }}
                       {...errorAttributes('unitCost')}
                     />
                   </div>
                   <FieldError field="unitCost" errors={fieldErrors} />
+                  {operation === 'purchase' && (
+                    <p className={styles.fieldHint}>
+                      Passa a ser o custo do produto.
+                    </p>
+                  )}
                 </div>
                 <div className={styles.field}>
                   <label
@@ -1094,45 +1083,59 @@ export function StockMovementDialog({
               <hr className={styles.divider} />
 
               <div className={styles.row}>
-                <div className={styles.field}>
-                  <label
-                    className={styles.label}
-                    htmlFor="stock-movement-suggested-price"
-                  >
-                    Preço de Venda Sugerido
-                  </label>
-                  <div className={styles.moneyBox}>
-                    <span className={styles.moneyPrefix}>R$</span>
-                    <input
-                      id="stock-movement-suggested-price"
-                      type="text"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      className={styles.moneyInput}
-                      placeholder="0,00"
-                      aria-describedby="stock-movement-suggested-price-hint"
-                      value={suggestedPriceValue}
-                      onChange={(e) => setSuggestedPriceText(e.target.value)}
-                    />
+                {(
+                  [
+                    [
+                      'cash',
+                      'Preço Pix/dinheiro',
+                      selected?.product.cashPrice,
+                      cashMargin,
+                    ],
+                    [
+                      'card',
+                      'Preço no cartão',
+                      selected?.product.cardPrice,
+                      cardMargin,
+                    ],
+                  ] as const
+                ).map(([key, label, price, margin]) => (
+                  <div key={key} className={styles.field}>
+                    <label
+                      className={styles.label}
+                      htmlFor={`stock-movement-${key}-price`}
+                    >
+                      {label}
+                    </label>
+                    <div className={`${styles.moneyBox} ${styles.readOnlyBox}`}>
+                      <span className={styles.moneyPrefix}>R$</span>
+                      <input
+                        id={`stock-movement-${key}-price`}
+                        type="text"
+                        readOnly
+                        className={styles.moneyInput}
+                        aria-describedby={`stock-movement-${key}-margin`}
+                        value={price !== undefined ? formatMoney(price) : '—'}
+                      />
+                    </div>
+                    <p
+                      id={`stock-movement-${key}-margin`}
+                      className={styles.fieldHint}
+                    >
+                      Margem bruta:{' '}
+                      <strong
+                        className={
+                          margin !== null && margin < 0 ? styles.negative : ''
+                        }
+                      >
+                        {margin !== null ? formatPercent(margin) : '—'}
+                      </strong>
+                    </p>
                   </div>
-                  <p
-                    id="stock-movement-suggested-price-hint"
-                    className={styles.fieldHint}
-                  >
-                    Só para a margem: o preço do produto não muda aqui.
-                  </p>
-                </div>
-                <p className={styles.margin}>
-                  <span>Margem Bruta:</span>
-                  <strong
-                    className={
-                      margin !== null && margin < 0 ? styles.negative : ''
-                    }
-                  >
-                    {margin !== null ? formatPercent(margin) : '—'}
-                  </strong>
-                </p>
+                ))}
               </div>
+              <p className={styles.fieldHint}>
+                Preços de venda mudam em Produtos, não na entrada.
+              </p>
 
               <fieldset className={styles.traceability}>
                 <legend className={styles.traceabilityLegend}>
