@@ -221,9 +221,14 @@ describe('StockMovementPanel — Repor e custos', () => {
     expect(within(dialog).getByLabelText('Custo Total do Lote')).toHaveValue(
       '459,20',
     );
+    // A margem usa o preço de venda atual, só para leitura: o "Preço de
+    // Venda Sugerido" do Figma saiu, porque não era gravado (#259).
+    const sellingPrice = within(dialog).getByLabelText('Preço de Venda Atual');
+    expect(sellingPrice).toHaveValue('15,90');
+    expect(sellingPrice).toHaveAttribute('readonly');
     expect(
-      within(dialog).getByLabelText('Preço de Venda Sugerido'),
-    ).toHaveValue('15,90');
+      within(dialog).queryByLabelText('Preço de Venda Sugerido'),
+    ).not.toBeInTheDocument();
     expect(within(dialog).getByText('48,4%')).toBeInTheDocument();
   });
 
@@ -240,9 +245,9 @@ describe('StockMovementPanel — Repor e custos', () => {
     expect(within(dialog).getByLabelText('Custo Total do Lote')).toHaveValue(
       '467,40',
     );
-    const suggested = within(dialog).getByLabelText('Preço de Venda Sugerido');
-    await user.clear(suggested);
-    await user.type(suggested, '16,40');
+    const unitCost = within(dialog).getByLabelText('Custo Unitário');
+    await user.clear(unitCost);
+    await user.type(unitCost, '7,95');
     expect(within(dialog).getByText('50,0%')).toBeInTheDocument();
   });
 });
