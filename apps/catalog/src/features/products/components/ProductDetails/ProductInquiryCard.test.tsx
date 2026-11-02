@@ -98,7 +98,7 @@ describe('ProductInquiryCard', () => {
     expect(within(sheet).getByText(WATCH_MESSAGE)).toBeInTheDocument();
     expect(
       within(sheet).getByText(
-        'Horário de atendimento: Segunda a Sábado das 08h às 19h',
+        'Horário de atendimento: Segunda a Sábado das 09h às 18h',
       ),
     ).toBeInTheDocument();
     // O foco vai para o primeiro controle da folha.

@@ -7,11 +7,11 @@
 export const STORE_INFO = {
   /** A faixa da vitrine mostra sempre "Loja Aberta": não há horário real para saber quando fecha. */
   isOpen: true,
-  /** Horário em que a loja fecha hoje ("Hoje até 19h"). */
-  todayClosingTime: '19h',
+  /** Horário em que a loja fecha hoje ("Hoje até 18h"). */
+  todayClosingTime: '18h',
   /** Horário de atendimento pelo WhatsApp. */
-  serviceHours: 'Segunda a Sábado das 08h às 19h',
-  /** Área de entrega ("Entrega expressa na Grande Vitória"). */
+  serviceHours: 'Segunda a Sábado das 09h às 18h',
+  /** Área de entrega ("Pronta Entrega na Grande Vitória", na página do produto). */
   deliveryArea: 'Grande Vitória',
   /** Locais de retirada ("Retirada Local / Vitória & Vila Velha"). */
   pickupLocations: 'Vitória & Vila Velha',
