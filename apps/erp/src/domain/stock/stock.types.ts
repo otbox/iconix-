@@ -5,8 +5,7 @@
 /** Última entrada do produto: a coluna "Última entrada". */
 export interface StockEntry {
   date: string; // ISO 8601, com a hora
-  /** Fornecedor em texto livre; null quando a entrada não informou. */
-  supplierName: string | null;
+  supplierName: string | null; // null quando a entrada não informou
   invoiceNumber: string | null; // número da NF, sem "NF #"
 }
 
@@ -59,7 +58,7 @@ export interface StockMovementInput {
   quantity: number;
   /** Dia da movimentação, "AAAA-MM-DD" (campo "Data de Entrada"). */
   date: string;
-  /** Fornecedor em texto livre, opcional. */
+  /** Fornecedor digitado (texto livre e opcional, #258). */
   supplierName?: string | null;
   invoiceNumber?: string | null;
   unitCost?: number | null; // centavos

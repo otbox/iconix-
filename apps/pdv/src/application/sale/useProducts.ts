@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PdvProduct } from '../../domain/sale/product.types.js';
 import { listProducts } from '../../infrastructure/api/productCatalogApi.js';
 import { EXAMPLE_PRODUCTS } from '../../infrastructure/api/provisional/exampleProducts.js';
@@ -19,24 +19,39 @@ function keepRealProducts(
 
 /**
  * Produtos que a busca e o leitor de código de barras procuram. `reload`
- * busca de novo (depois de cada venda), para o estoque mostrado já descontar
- * a venda anterior.
+ * busca de novo (depois de cada venda, para o estoque mostrado já descontar
+ * a venda anterior, e antes de dizer que um código lido não está cadastrado)
+ * e devolve a lista nova. `loading` fica true enquanto uma carga não volta.
  */
 export function useProducts() {
   const [products, setProducts] = useState<PdvProduct[]>([]);
-  const [version, setVersion] = useState(0);
+  const [loading, setLoading] = useState(true);
+  // A lista e a carga mais recentes, para as cargas que se cruzam.
+  const current = useRef<PdvProduct[]>([]);
+  const lastRequest = useRef(0);
 
+  const load = useCallback(async (): Promise<PdvProduct[]> => {
+    lastRequest.current += 1;
+    const request = lastRequest.current;
+    const fetched = await listProducts();
+    const loaded = keepRealProducts(current.current, fetched);
+    // Uma carga mais nova já saiu: ela é que atualiza a tela.
+    if (request !== lastRequest.current) return loaded;
+    current.current = loaded;
+    setProducts(loaded);
+    setLoading(false);
+    return loaded;
+  }, []);
+
+  const reload = useCallback(() => {
+    setLoading(true);
+    return load();
+  }, [load]);
+
+  // Na abertura, loading já começa true.
   useEffect(() => {
-    let active = true;
-    listProducts().then((loaded) => {
-      if (active) setProducts((current) => keepRealProducts(current, loaded));
-    });
-    return () => {
-      active = false;
-    };
-  }, [version]);
+    void load();
+  }, [load]);
 
-  const reload = useCallback(() => setVersion((current) => current + 1), []);
-
-  return { products, reload };
+  return { products, loading, reload };
 }

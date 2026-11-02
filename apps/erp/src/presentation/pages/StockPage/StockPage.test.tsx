@@ -125,6 +125,7 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     expect(screen.getByRole('combobox', { name: 'Situação:' })).toHaveValue(
       'all',
     );
+    // Os locais vêm de GET /api/v1/stock/locations (#258: nenhum inventado).
     expect(screen.getByRole('combobox', { name: 'Local:' })).toHaveValue('');
     expect(getCriticalChip()).toHaveAccessibleName('Críticos (1)');
     expect(
@@ -275,6 +276,7 @@ describe('filtros', () => {
   });
 
   it('Categoria, Situação e Local filtram e voltam para a página 1', async () => {
+    mockBackend();
     const { user } = await renderStockPage();
 
     await user.click(screen.getByRole('button', { name: 'Página 2' }));

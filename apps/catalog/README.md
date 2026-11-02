@@ -71,7 +71,9 @@ A página do produto (`features/products/components/ProductDetails`) segue as du
 
 No computador, a foto fica numa coluna e as informações na outra; o card "Falar sobre este produto" fica embaixo da coluna das informações.
 
-- O preço é só o real do produto: o à vista (`cashPrice`) em destaque e o do cartão (`cardPrice`) menor, embaixo. O parcelamento ("em até 2× de R$ 32,50") e as formas de pagamento ("Pagamento via Pix ou Cartão na entrega") do Figma ficaram de fora: não há regra de parcelas nem de pagamento no backend, e o catálogo não promete o que a loja não confirmou.
+- Nas duas telas, logo abaixo do preço, o botão "Adicionar ao carrinho" (`AddToCartButton`, fora do Figma, com o `Button` do design system) usa o mesmo carrinho da vitrine (`useCart`). Com o produto no carrinho, ele vira "Remover do carrinho" e aparece o "Ver carrinho"; a mudança é anunciada ao leitor de tela. Produto esgotado não mostra o botão.
+
+- O parcelamento ("em até 2× de R$ 32,50") usa `getInstallmentPriceInCents` (`formatPrice.ts`): o preço dividido pelo número de parcelas de `storeInfo.ts`, arredondado para cima em centavos, para a soma das parcelas nunca ficar abaixo do preço.
 - O ERP ainda aceita uma foto só por produto. Para mostrar as miniaturas do Figma, o exemplo provisório da Caixinha repete a mesma foto 3 vezes.
 
 - Os ícones dos destaques saem de palavras do texto ("bluetooth", "bateria", "água"); os outros destaques ganham um ✓.
@@ -153,7 +155,7 @@ Cada componente fica na própria pasta, junto com o `.module.css`, o teste e os 
 
 ## Carrinho
 
-O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em volta do header e das páginas, então qualquer um deles pode usar o hook `useCart` (`items`, `addItem`, `removeItem`, `changeItemQuantity`).
+O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em volta do header e das páginas, então qualquer um deles pode usar o hook `useCart` (`items`, `addItem`, `removeItem`, `changeItemQuantity`, `clearItems`).
 
 - Cada item guarda só o id do produto e a quantidade. Nome, foto e preço vêm sempre da lista atual do catálogo, para não mostrar um preço antigo.
 - O carrinho é salvo no `localStorage` do navegador, na chave `loja-es:carrinho:v1`, e continua lá depois de recarregar a página.
@@ -163,10 +165,9 @@ O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em 
 - Na página `/carrinho`, cada item tem a cápsula "− 2 +" (como a do carrinho do Caixa no Figma, já que o catálogo não tem tela de carrinho) para mudar a quantidade, que vai para o subtotal, o total e a mensagem do "Pedir" ("- 2x Produto — R$ ..."). O "−" para em 1 (fica com `aria-disabled`, sem perder o foco); para tirar o produto, use o "Remover". A mudança é anunciada ao leitor de tela ("Quantidade de Casaco de Lã: 2.").
 - A página `/carrinho` junta os itens com a lista atual do catálogo (`buildCartSummary`) e soma o total estimado em centavos. Um produto que saiu do catálogo aparece numa linha à parte, fora do total, com o botão "Remover".
 - O botão "Pedir" monta o pedido (`CartOrder`, em `cartOrder.ts`: produtos que ainda estão no catálogo, com nome, quantidade e preço em centavos, mais o total) e chama `placeOrder`, que abre o WhatsApp da loja numa aba nova com a mensagem já escrita: saudação, uma linha por produto (quantidade, nome e valor) e o total estimado. Falta só o cliente tocar em enviar. No celular abre o aplicativo (`wa.me`); no computador, o WhatsApp Web (`web.whatsapp.com`). A mensagem fica em `whatsAppOrder.ts`; o link, a detecção do aparelho e a abertura da conversa (`openWhatsAppChat`), em `features/whatsapp/whatsAppLink.ts`, que a página do produto também usa.
-
-- O número da loja vem de `VITE_STORE_WHATSAPP_NUMBER` (`.env`, ver `.env.example`), no formato internacional com DDI e DDD (`+55 11 97327-0076` ou `5511973270076`; espaços, parênteses e hífens são ignorados). Sem a variável, ou com um valor que não tem de 10 a 15 dígitos, vale o padrão `DEFAULT_STORE_WHATSAPP_NUMBER` (WhatsApp do Sergio, `5511973270076`), e o valor inválido gera um aviso no console. Quem lê é `resolveStoreWhatsAppNumber`, em `features/whatsapp/whatsAppLink.ts`. O número entra no build: para trocar, mude a variável e gere o build de novo.
-- Depois de tocar em "Pedir", a página mostra um aviso e o link "Abrir o WhatsApp", para o caso de o navegador não abrir a aba sozinho. O carrinho não é esvaziado, porque o cliente pode voltar sem ter enviado a mensagem; se ele remover um item, o link some até ele tocar em "Pedir" de novo.
-
+- O número da loja (WhatsApp do Sergio, +55 11 97327-0076) é fixo, na constante `STORE_WHATSAPP_NUMBER` de `features/whatsapp/whatsAppLink.ts`, no formato internacional só com dígitos (`5511973270076`). Para trocar o número, mude só ela.
+- Depois de tocar em "Pedir", a página mostra um aviso e o link "Abrir o WhatsApp", para o caso de o navegador não abrir a aba sozinho. O carrinho não é esvaziado sozinho, porque o cliente pode voltar sem ter enviado a mensagem; se ele remover um item, o link some até ele tocar em "Pedir" de novo.
+- Junto do link aparece a pergunta "Pedido enviado?", com "Limpar carrinho" e "Manter itens". Só "Limpar carrinho" esvazia o carrinho (`clearItems` do `useCart`), com o foco no título e o aviso "Carrinho limpo." ao leitor de tela. "Manter itens" esconde a pergunta até o próximo "Pedir" e leva o foco ao "Abrir o WhatsApp".
 - Nos testes, use `CartProvider` como `wrapper` do Testing Library. Para começar com itens, chame `saveCartItems` antes de renderizar. O `setupTests.ts` limpa o `localStorage` depois de cada teste.
 
 ## Produto esgotado

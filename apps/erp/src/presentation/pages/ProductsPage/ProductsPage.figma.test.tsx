@@ -199,7 +199,7 @@ describe('Produtos & Preços — filtros e busca', () => {
     expect(visibleProductNames()).toEqual([expected]);
   });
 
-  it('"Repor estoque →" leva à tela de Estoque já filtrada pela situação crítica', async () => {
+  it('"Ver estoque baixo →" leva à tela de Estoque já filtrada pela situação crítica', async () => {
     mockProductsBackend();
     render(
       <MemoryRouter initialEntries={['/produtos']}>
@@ -212,7 +212,7 @@ describe('Produtos & Preços — filtros e busca', () => {
     const user = userEvent.setup();
     await within(await findRow('Pilha AA')).findByText('Reposição');
 
-    await user.click(screen.getByRole('button', { name: /Repor estoque/ }));
+    await user.click(screen.getByRole('button', { name: /Ver estoque baixo/ }));
     expect(
       await screen.findByText('Estoque: situação critical'),
     ).toBeInTheDocument();

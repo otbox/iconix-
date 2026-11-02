@@ -101,6 +101,9 @@ const FIELD_IDS: Record<MovementFormField, string> = {
   expiry: 'stock-movement-expiry',
 };
 
+// Fornecedor: texto livre e opcional, sem erro próprio (#258).
+const SUPPLIER_INPUT_ID = 'stock-movement-supplier';
+
 function errorIdOf(field: MovementFormField): string {
   return `${FIELD_IDS[field]}-error`;
 }
@@ -312,8 +315,10 @@ export function StockMovementDialog({
       ? getMovementOutcome(selectedStock, operation, quantity)
       : null;
 
-  const effectiveSupplier =
+  // O fornecedor é texto livre e opcional (#258): não há lista de exemplo.
+  const supplierValue =
     supplierText ?? selectedStock?.lastEntry?.supplierName ?? '';
+  const supplierName = supplierValue.trim();
 
   const unitCostValue =
     unitCostText ??
@@ -519,7 +524,6 @@ export function StockMovementDialog({
       operation,
       stock: selectedStock,
       invoiceNumber,
-      supplierName: effectiveSupplier,
       date,
       today,
       quantityText,
@@ -543,7 +547,7 @@ export function StockMovementDialog({
       type: operation,
       quantity,
       date,
-      supplierName: isPurchase ? effectiveSupplier.trim() || null : null,
+      supplierName: isPurchase ? supplierName || null : null,
       invoiceNumber: isPurchase ? invoiceNumber.trim() : null,
       unitCost: unitCostCents ?? null,
       lot: lot.trim() || null,
@@ -797,14 +801,14 @@ export function StockMovementDialog({
                         -
                       </span>
                       <input
-                        id="stock-movement-supplier"
+                        id={SUPPLIER_INPUT_ID}
                         type="text"
                         autoComplete="off"
-                        maxLength={150}
-                        className={styles.supplierSelect}
+                        maxLength={120}
+                        className={styles.supplierInput}
                         placeholder="Fornecedor (opcional)"
-                        aria-label="Fornecedor"
-                        value={effectiveSupplier}
+                        aria-label="Fornecedor (opcional)"
+                        value={supplierValue}
                         onChange={(e) => setSupplierText(e.target.value)}
                       />
                     </div>

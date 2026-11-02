@@ -244,7 +244,7 @@
    é que mostra o foco. */
 .codeInput,
 .invoiceInput,
-.supplierSelect,
+.supplierInput,
 .dateInput,
 .moneyInput,
 .quantityInput,
@@ -259,7 +259,7 @@
 
 .codeInput:focus,
 .invoiceInput:focus,
-.supplierSelect:focus,
+.supplierInput:focus,
 .dateInput:focus,
 .moneyInput:focus,
 .quantityInput:focus,
@@ -541,10 +541,9 @@
   height: calc(var(--field-height) - 2 * var(--border-width-focus));
 }
 
-.supplierSelect {
+.supplierInput {
   flex: 1;
   height: calc(var(--field-height) - 2 * var(--border-width-focus));
-  cursor: pointer;
 }
 
 .dateBox {
@@ -912,7 +911,7 @@
   /* O campo inteiro é o alvo de toque, não só a caixa em volta dele. */
   .codeInput,
   .invoiceInput,
-  .supplierSelect,
+  .supplierInput,
   .dateInput,
   .moneyInput,
   .quantityInput {
@@ -928,7 +927,7 @@
   .input,
   .codeInput,
   .invoiceInput,
-  .supplierSelect,
+  .supplierInput,
   .dateInput,
   .moneyInput,
   .traceabilityInput {

@@ -211,8 +211,6 @@ export interface MovementFormValues {
   /** O estoque do produto escolhido; null sem produto. */
   stock: StockItem | null;
   invoiceNumber: string;
-  /** Fornecedor em texto livre; opcional, mesmo na compra. */
-  supplierName: string;
   date: string;
   today: string;
   quantityText: string;
@@ -253,8 +251,8 @@ function validateUnitCost(text: string): string | undefined {
 
 /**
  * Confere o que o painel vai gravar: o produto, a quantidade e, na compra,
- * a NF e o fornecedor. Lote e custo são opcionais; se vierem, precisam
- * estar no formato.
+ * a NF. Fornecedor (texto livre, #258), lote e custo são opcionais; lote e
+ * custo, se vierem, precisam estar no formato.
  */
 export function validateMovementForm(
   values: MovementFormValues,
