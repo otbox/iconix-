@@ -21,25 +21,6 @@ function Icon({ size = 16, children }: { size?: number; children: ReactNode }) {
   );
 }
 
-/** Aba "Entrada por NF/Compra". */
-export function IconPlusCircle() {
-  return (
-    <Icon>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
-    </Icon>
-  );
-}
-
-/** Aba "Ajuste Manual / Balanço". */
-export function IconSwap() {
-  return (
-    <Icon>
-      <path d="M4 8h14l-3-3M20 16H6l3 3" />
-    </Icon>
-  );
-}
-
 /** "1. Identificação do produto". */
 export function IconClipboard() {
   return (

@@ -110,43 +110,6 @@
   color: var(--color-on-surface-variant);
 }
 
-/* ── Abas ── */
-.tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2xs);
-  margin-top: var(--space-xs);
-  padding: var(--space-2xs);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-container-high);
-}
-
-.tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
-  min-height: var(--field-height);
-  padding: var(--space-2xs) var(--space-sm);
-  border: none;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  font: var(--font-label-lg);
-  color: var(--color-on-surface-variant);
-  text-align: center;
-}
-
-.tab:hover:not([aria-selected='true']) {
-  background: var(--color-surface-container-highest);
-}
-
-.tab[aria-selected='true'] {
-  background: var(--color-primary-container);
-  font-weight: 700;
-  color: var(--color-on-surface);
-  box-shadow: var(--shadow-raised);
-}
-
 /* ── Corpo e cartões ── */
 .form {
   display: flex;

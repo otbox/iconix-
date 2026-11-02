@@ -58,14 +58,6 @@ export function IconPlusCircle({ size = 16 }: { size?: number }) {
   );
 }
 
-export function IconPlus() {
-  return (
-    <Icon size={14} strokeWidth={2.5}>
-      <path d="M12 5v14M5 12h14" />
-    </Icon>
-  );
-}
-
 export function IconAlertTriangle() {
   return (
     <Icon size={20}>

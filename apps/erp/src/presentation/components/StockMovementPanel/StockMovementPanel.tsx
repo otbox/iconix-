@@ -13,27 +13,18 @@ import {
   type StockMovementDialogProps,
   type StockState,
 } from './StockMovementDialog.js';
-import {
-  TAB_DEFAULT_OPERATION,
-  type StockMovementSaved,
-  type StockPanelTab,
-} from './stockMovementForm.js';
+import { type StockMovementSaved } from './stockMovementForm.js';
 
-export type { StockMovementSaved, StockPanelTab, StockState };
+export type { StockMovementSaved, StockState };
 
 export interface StockMovementPanelProps {
   open: boolean;
   /**
-   * Aba ao abrir: "entry" (Entrada por NF/Compra, com Compra com NF-e) ou
-   * "adjustment" (Ajuste Manual / Balanço, com Ajuste / Quebra).
-   */
-  initialTab?: StockPanelTab;
-  /**
-   * Operação ao abrir, quando não é a padrão da aba: o "Balanço" e o F8
-   * abrem em "inventory" (Inventário Geral). Quando vem, decide a aba.
+   * Tipo de Operação ao abrir. Sem ele, Compra com NF-e; o "Balanço" e o F8
+   * abrem em "inventory" (Inventário Geral).
    */
   initialOperation?: StockMovementType;
-  /** Produto já escolhido ("Repor", "+ Entrada", "Ajuste"). */
+  /** Produto já escolhido ("Repor", "Movimentar"). */
   initialProductId?: string | null;
   /** Quantidade já preenchida: o "+56 un" do "Repor". Sem ela, 1. */
   initialQuantity?: number | null;
@@ -65,12 +56,11 @@ function DialogWithOwnStock(props: DialogWithoutStockProps) {
  * Painel "Nova Entrada & Movimentação" (frame Html → Body do Figma): entrada
  * por NF, devolução, ajuste/quebra e inventário de um produto, gravados pelo
  * useStock. A tela de Estoque abre o painel pelos botões "Nova Entrada /
- * Ajuste", "Repor", "+ Entrada", "Ajuste" e "Balanço" e pelas teclas F6 e F8.
+ * Ajuste", "Repor", "Movimentar" e "Balanço" e pelas teclas F6 e F8.
  */
 export function StockMovementPanel({
   open,
-  initialTab = 'entry',
-  initialOperation,
+  initialOperation = 'purchase',
   initialProductId = null,
   initialQuantity = null,
   stock,
@@ -110,7 +100,7 @@ export function StockMovementPanel({
   );
 
   const dialogProps: DialogWithoutStockProps = {
-    initialOperation: initialOperation ?? TAB_DEFAULT_OPERATION[initialTab],
+    initialOperation,
     initialProductId,
     initialQuantity,
     onClose,

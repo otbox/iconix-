@@ -46,10 +46,8 @@ import {
   IconCheckCircle,
   IconClipboard,
   IconClose,
-  IconPlusCircle,
   IconReceipt,
   IconReturn,
-  IconSwap,
   IconTruck,
   IconWarning,
 } from './PanelIcons.js';
@@ -65,20 +63,17 @@ import {
   getTodayKey,
   MOVEMENT_FORM_FIELDS,
   OPERATION_LABELS,
-  OPERATION_TAB,
   OPERATIONS,
   parseExpiry,
   parseQuantity,
   QUANTITY_LABELS,
   SAVED_MESSAGES,
-  TAB_DEFAULT_OPERATION,
   TOTAL_COST_LABELS,
   validateMovementForm,
   type MovementFormErrors,
   type MovementFormField,
   type PanelProduct,
   type StockMovementSaved,
-  type StockPanelTab,
 } from './stockMovementForm.js';
 
 /** O estoque como o useStock entrega: o da página ou o do próprio painel. */
@@ -109,12 +104,6 @@ const FIELD_IDS: Record<MovementFormField, string> = {
 function errorIdOf(field: MovementFormField): string {
   return `${FIELD_IDS[field]}-error`;
 }
-
-const TAB_IDS: Record<StockPanelTab, string> = {
-  entry: 'stock-movement-tab-entry',
-  adjustment: 'stock-movement-tab-adjustment',
-};
-const TABPANEL_ID = 'stock-movement-tabpanel';
 
 const OPERATION_ICONS: Record<StockMovementType, ComponentType> = {
   purchase: IconTruck,
@@ -296,15 +285,15 @@ export function StockMovementDialog({
   const [unitCostText, setUnitCostText] = useState<string | null>(null);
   const [lot, setLot] = useState('');
   const [expiryText, setExpiryText] = useState('');
-  // Marcada na entrada, como no Figma; no ajuste não há etiqueta nova.
+  // Marcada quando entra mercadoria, como no Figma; no ajuste e no inventário
+  // não há etiqueta nova.
   const [printLabels, setPrintLabels] = useState(
-    OPERATION_TAB[initialOperation] === 'entry',
+    initialOperation === 'purchase' || initialOperation === 'return',
   );
   const [fieldErrors, setFieldErrors] = useState<MovementFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
-  const tab = OPERATION_TAB[operation];
   const isPurchase = operation === 'purchase';
   const selected = panelProducts.find(
     (candidate) => candidate.product.id === selectedId,
@@ -363,7 +352,7 @@ export function StockMovementDialog({
     Boolean(lot.trim()) ||
     Boolean(expiryText.trim());
 
-  // Quem abriu o painel ("Repor", "+ Entrada", F6...), guardado antes de o
+  // Quem abriu o painel ("Repor", "Movimentar", F6...), guardado antes de o
   // foco entrar nele, como no formulário de produto.
   const [trigger] = useState(() => document.activeElement);
   // Sem produto, o foco vai direto para o código, pronto para o leitor. No
@@ -494,28 +483,6 @@ export function StockMovementDialog({
   function changeOperation(next: StockMovementType) {
     setOperation(next);
     clearErrors('invoiceNumber', 'quantity');
-  }
-
-  function chooseTab(next: StockPanelTab) {
-    if (OPERATION_TAB[operation] !== next) {
-      changeOperation(TAB_DEFAULT_OPERATION[next]);
-    }
-  }
-
-  // Setas trocam de aba, como no padrão de abas do WAI-ARIA.
-  function handleTabKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-    e.preventDefault();
-    const next: StockPanelTab =
-      e.key === 'Home'
-        ? 'entry'
-        : e.key === 'End'
-          ? 'adjustment'
-          : tab === 'entry'
-            ? 'adjustment'
-            : 'entry';
-    chooseTab(next);
-    document.getElementById(TAB_IDS[next])?.focus();
   }
 
   function stepQuantity(step: number) {
@@ -651,31 +618,6 @@ export function StockMovementDialog({
           <p id="stock-movement-subtitle" className={styles.subtitle}>
             Registre entrada por NF-e ou realize ajuste manual de inventário.
           </p>
-          <div
-            className={styles.tabs}
-            role="tablist"
-            aria-label="Tipo de movimentação"
-          >
-            {(['entry', 'adjustment'] as const).map((tabName) => (
-              <button
-                key={tabName}
-                id={TAB_IDS[tabName]}
-                type="button"
-                role="tab"
-                className={styles.tab}
-                aria-selected={tab === tabName}
-                aria-controls={TABPANEL_ID}
-                tabIndex={tab === tabName ? 0 : -1}
-                onClick={() => chooseTab(tabName)}
-                onKeyDown={handleTabKeyDown}
-              >
-                {tabName === 'entry' ? <IconPlusCircle /> : <IconSwap />}
-                {tabName === 'entry'
-                  ? 'Entrada por NF/Compra'
-                  : 'Ajuste Manual / Balanço'}
-              </button>
-            ))}
-          </div>
         </header>
 
         <form
@@ -684,12 +626,7 @@ export function StockMovementDialog({
           onSubmit={handleSubmit}
           noValidate
         >
-          <div
-            id={TABPANEL_ID}
-            role="tabpanel"
-            aria-labelledby={TAB_IDS[tab]}
-            className={styles.body}
-          >
+          <div className={styles.body}>
             {/* 1. Identificação do produto */}
             <section
               className={styles.card}
@@ -1221,7 +1158,7 @@ export function StockMovementDialog({
                 aria-keyshortcuts="F6 Enter"
               >
                 <IconCheckCircle size={20} />
-                {stock.saving ? 'Salvando...' : CONFIRM_LABELS[tab]}
+                {stock.saving ? 'Salvando...' : CONFIRM_LABELS[operation]}
                 <span className={styles.confirmKey} aria-hidden="true">
                   <Kbd tone="onPrimary">F6 / ↵</Kbd>
                 </span>
