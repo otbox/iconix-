@@ -1,4 +1,5 @@
 import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
+import { LAYOUT_OPTIONS } from '../../layoutOptions.js';
 import type { ShortcutKey } from '../../navigation.js';
 import {
   IconCloudOff,
@@ -61,11 +62,11 @@ export function Topbar({
         {!localApiAvailable && (
           <span
             className={styles.apiWarning}
-            title="A pdv-local-api não respondeu. As vendas novas ficam guardadas só neste navegador."
+            title="O serviço local do caixa não respondeu. As vendas novas ficam guardadas à parte, só neste computador."
           >
             <IconCloudOff size={16} />
             <span className={styles.apiWarningText}>
-              API local fora do ar: vendas só neste computador
+              Serviço local fora do ar: vendas só neste computador
             </span>
           </span>
         )}
@@ -90,15 +91,21 @@ export function Topbar({
         </div>
         <div
           className={styles.operator}
-          title={`Operador ${session.operatorName} • Matrícula ${session.operatorRegistration}`}
+          title={
+            LAYOUT_OPTIONS.showOperatorRegistration
+              ? `Operador ${session.operatorName} • Matrícula ${session.operatorRegistration}`
+              : `Operador ${session.operatorName}`
+          }
         >
           <div className={styles.operatorText}>
             <span className={styles.operatorName}>
               Operador {session.operatorName}
             </span>
-            <span className={styles.operatorId}>
-              Matrícula: {session.operatorRegistration}
-            </span>
+            {LAYOUT_OPTIONS.showOperatorRegistration && (
+              <span className={styles.operatorId}>
+                Matrícula: {session.operatorRegistration}
+              </span>
+            )}
           </div>
           <span className={styles.avatar} aria-hidden="true">
             <IconUser size={18} />

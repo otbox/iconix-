@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ROUTE_PATHS } from './routePaths.js';
+import { REMOVED_PATHS, ROUTE_PATHS } from './routePaths.js';
 import { routes } from './routes.js';
 import { saveCartItems } from './features/cart/cartStorage.js';
 import type { CatalogProduct } from './features/products/types.js';
@@ -317,6 +317,32 @@ describe('routes', () => {
       'aria-current',
     );
   });
+
+  it.each(REMOVED_PATHS)(
+    'sends an old link to %s to the showcase',
+    async (path) => {
+      const router = renderAt(path);
+
+      expect(
+        await screen.findByRole('heading', { name: 'Catálogo de produtos' }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(ROUTE_PATHS.home);
+      // Troca a entrada do histórico: o "voltar" não reabre o link antigo.
+      expect(router.state.historyAction).toBe('REPLACE');
+    },
+  );
+
+  it.each([ROUTE_PATHS.home, ROUTE_PATHS.categories, ROUTE_PATHS.cart])(
+    'opens a finished page from the %s tab, never "Em construção"',
+    (path) => {
+      renderAt(path);
+
+      expect(screen.queryByText(/em construção/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Página não encontrada' }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it('renders the not found page for unknown paths', () => {
     renderAt('/rota-que-nao-existe');

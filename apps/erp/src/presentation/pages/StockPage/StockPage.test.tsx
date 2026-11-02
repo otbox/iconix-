@@ -78,14 +78,15 @@ describe('tela Gestão & Movimentação de Estoque', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByText('v2.4')).toBeInTheDocument();
+    expect(screen.queryByText('v2.4')).not.toBeInTheDocument();
     expect(screen.getByText('20 monitorados')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: '1 crítico, mostrar só eles' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Última contagem: Hoje, 08:30'),
-    ).toBeInTheDocument();
+    // Sem contagem registrada, a última contagem fica em travessão.
+    expect(screen.getByText(/Última contagem:/)).toHaveTextContent(
+      'Última contagem: —',
+    );
     for (const [name, key] of [
       ['Movimentações', 'F7'],
       ['Balanço', 'F8'],
@@ -105,19 +106,13 @@ describe('tela Gestão & Movimentação de Estoque', () => {
       within(critical).getByText('Pilha AA Alcalina 4un'),
     ).toBeInTheDocument();
     const entries = screen.getByRole('region', { name: 'Entradas do dia' });
-    expect(within(entries).getByText('+84 unidades')).toBeInTheDocument();
+    // Nada entrou hoje, e sem medição de acurácia o card não aparece.
+    expect(within(entries).getByText('+0 unidades')).toBeInTheDocument();
     expect(within(entries).getByText('Hoje')).toBeInTheDocument();
+    expect(within(entries).getByText('0 NFs')).toBeInTheDocument();
     expect(
-      within(entries).getByText('Recebido: NF-e #4412 • #4409'),
-    ).toBeInTheDocument();
-    expect(within(entries).getByText('2 NFs')).toBeInTheDocument();
-    const accuracy = screen.getByRole('region', {
-      name: 'Acurácia de inventário',
-    });
-    expect(within(accuracy).getByText('98,4% Conferido')).toBeInTheDocument();
-    expect(
-      within(accuracy).getByText('Último balanço físico há 3 dias'),
-    ).toBeInTheDocument();
+      screen.queryByRole('region', { name: 'Acurácia de inventário' }),
+    ).not.toBeInTheDocument();
 
     // Os filtros.
     expect(getSearch()).toHaveAttribute(
@@ -312,12 +307,9 @@ describe('filtros', () => {
     );
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Local:' }),
-      'vitrines',
+      'Vitrine Tech 02',
     );
-    expect(productNames()).toEqual([
-      'Caixinha de Som BT',
-      'Relógio Minimalista Couro',
-    ]);
+    expect(productNames()).toEqual(['Caixinha de Som BT']);
   });
 
   it('avisa quando nenhum produto passa pelos filtros', async () => {

@@ -139,9 +139,6 @@ export class ProductsService implements OnApplicationBootstrap {
     if (dto.cashPrice !== undefined) product.cashPrice = dto.cashPrice;
     if (dto.cardPrice !== undefined) product.cardPrice = dto.cardPrice;
     if (dto.costPrice !== undefined) product.costPrice = dto.costPrice;
-    if (dto.stockQuantity !== undefined) {
-      product.stockQuantity = dto.stockQuantity;
-    }
     if (dto.description !== undefined) product.description = dto.description;
     if (dto.barcode !== undefined) {
       await this.ensureBarcodeIsFree(dto.barcode, product.id);

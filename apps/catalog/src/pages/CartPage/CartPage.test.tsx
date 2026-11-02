@@ -254,6 +254,77 @@ describe('CartPage', () => {
     expect(getSavedProductIds()).toEqual([coat.id]);
   });
 
+  it('asks whether the order was sent after "Pedir", without emptying the cart', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: coat.id, quantity: 1 }]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+    expect(
+      screen.queryByRole('group', { name: 'Pedido enviado?' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+
+    const clearPrompt = screen.getByRole('group', { name: 'Pedido enviado?' });
+    expect(
+      within(clearPrompt).getByRole('button', { name: 'Limpar carrinho' }),
+    ).toBeInTheDocument();
+    expect(
+      within(clearPrompt).getByRole('button', { name: 'Manter itens' }),
+    ).toBeInTheDocument();
+    // Nada é limpo sem o cliente confirmar.
+    expect(getSavedProductIds()).toEqual([coat.id]);
+  });
+
+  it('empties the cart when the customer confirms the order was sent', async () => {
+    const user = userEvent.setup();
+    saveCartItems([
+      { productId: coat.id, quantity: 1 },
+      { productId: charger.id, quantity: 2 },
+    ]);
+    mockCatalogResponse([coat, charger]);
+    renderCartPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+    await user.click(screen.getByRole('button', { name: 'Limpar carrinho' }));
+
+    expect(getSavedProductIds()).toEqual([]);
+    expect(screen.getByText('Seu carrinho está vazio')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Abrir o WhatsApp' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Carrinho limpo.')).toHaveAttribute(
+      'role',
+      'status',
+    );
+    expect(screen.getByRole('heading', { name: 'Carrinho' })).toHaveFocus();
+  });
+
+  it('keeps the items and the WhatsApp link when the customer chooses "Manter itens"', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: coat.id, quantity: 1 }]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+    await user.click(screen.getByRole('button', { name: 'Manter itens' }));
+
+    expect(
+      screen.queryByRole('group', { name: 'Pedido enviado?' }),
+    ).not.toBeInTheDocument();
+    expect(getSavedProductIds()).toEqual([coat.id]);
+    expect(
+      screen.getByRole('link', { name: 'Abrir o WhatsApp' }),
+    ).toHaveFocus();
+
+    // Um novo "Pedir" pergunta de novo.
+    await user.click(screen.getByRole('button', { name: 'Pedir' }));
+
+    expect(
+      screen.getByRole('group', { name: 'Pedido enviado?' }),
+    ).toBeInTheDocument();
+  });
+
   it('takes the WhatsApp link away when an item is removed after "Pedir"', async () => {
     const user = userEvent.setup();
     saveCartItems([
@@ -273,6 +344,102 @@ describe('CartPage', () => {
       screen.queryByRole('link', { name: 'Abrir o WhatsApp' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Aviso do envio')).not.toBeInTheDocument();
+  });
+
+  it('increases and decreases the quantity of an item, updating the subtotal and the total', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: coat.id, quantity: 1 }]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+    await screen.findByRole('link', { name: coat.name });
+    const quantity = screen.getByRole('group', {
+      name: `Quantidade de ${coat.name}`,
+    });
+
+    await user.click(
+      screen.getByRole('button', {
+        name: `Aumentar quantidade de ${coat.name}`,
+      }),
+    );
+    await user.click(
+      screen.getByRole('button', {
+        name: `Aumentar quantidade de ${coat.name}`,
+      }),
+    );
+
+    expect(quantity).toHaveTextContent('3');
+    expect(loadCartItems()).toEqual([{ productId: coat.id, quantity: 3 }]);
+    expect(
+      within(getCartLine(coat.name)).getByText(/3 ×\sR\$\s89,90/),
+    ).toBeInTheDocument();
+    // 3 × 89,90
+    expect(screen.getByText('Total estimado').parentElement).toHaveTextContent(
+      /R\$\s269,70/,
+    );
+    expect(screen.getByText(`Quantidade de ${coat.name}: 3.`)).toHaveAttribute(
+      'role',
+      'status',
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: `Diminuir quantidade de ${coat.name}`,
+      }),
+    );
+
+    expect(quantity).toHaveTextContent('2');
+    expect(loadCartItems()).toEqual([{ productId: coat.id, quantity: 2 }]);
+  });
+
+  it('keeps the item with quantity 1 when "−" is used at 1', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: coat.id, quantity: 1 }]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+    const decreaseButton = await screen.findByRole('button', {
+      name: `Diminuir quantidade de ${coat.name}`,
+    });
+    expect(decreaseButton).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(decreaseButton);
+
+    // Para tirar o produto, o cliente usa o "Remover".
+    expect(loadCartItems()).toEqual([{ productId: coat.id, quantity: 1 }]);
+    expect(screen.getByRole('link', { name: coat.name })).toBeInTheDocument();
+    expect(decreaseButton).toHaveFocus();
+  });
+
+  it('sends the new quantity after it changes, taking the old WhatsApp link away', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: coat.id, quantity: 1 }]);
+    mockCatalogResponse([coat]);
+    renderCartPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir' }));
+    await user.click(
+      screen.getByRole('button', {
+        name: `Aumentar quantidade de ${coat.name}`,
+      }),
+    );
+
+    // O link levaria o pedido com a quantidade antiga.
+    expect(
+      screen.queryByRole('link', { name: 'Abrir o WhatsApp' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Pedir' }));
+
+    expect(placeOrder).toHaveBeenLastCalledWith({
+      items: [
+        {
+          productId: coat.id,
+          name: coat.name,
+          quantity: 2,
+          unitPriceInCents: 8990,
+        },
+      ],
+      totalInCents: 17980,
+    });
   });
 
   it('leaves the products that left the catalog out of the order', async () => {

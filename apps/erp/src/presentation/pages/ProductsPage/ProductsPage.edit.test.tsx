@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -78,7 +79,11 @@ async function openEdit(
 describe('ProductsPage — edição', () => {
   it('editar o preço salva, recarrega a lista com o preço novo e avisa', async () => {
     const user = userEvent.setup();
-    render(<ProductsPage />);
+    render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
     const edit = await openEdit(user, 'Café');
     // A nova busca da lista só termina quando o teste quiser.
     let finishReload!: (products: Product[]) => void;
@@ -113,7 +118,11 @@ describe('ProductsPage — edição', () => {
 
   it('desligar "Aparece no catálogo" mostra o selo de inativo na listagem', async () => {
     const user = userEvent.setup();
-    render(<ProductsPage />);
+    render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
     await openEdit(user, 'Café');
     expect(within(getRow('Café')).getByText('Ativo')).toBeInTheDocument();
     vi.mocked(fetchProducts).mockResolvedValue([
@@ -140,7 +149,11 @@ describe('ProductsPage — edição', () => {
     );
     vi.mocked(fetchProducts).mockResolvedValue([...products].reverse());
     const user = userEvent.setup();
-    render(<ProductsPage />);
+    render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
 
     await screen.findByText('Produto 7');
     const names = screen
@@ -178,7 +191,11 @@ describe('ProductsPage — edição', () => {
 
   it('com a edição aberta, o Tab não sai do formulário para a lista atrás dele', async () => {
     const user = userEvent.setup();
-    render(<ProductsPage />);
+    render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
     await openEdit(user, 'Café');
     const dialog = screen.getByRole('dialog', { name: 'Editar produto' });
 
@@ -200,7 +217,11 @@ describe('ProductsPage — edição', () => {
     });
     vi.mocked(fetchProducts).mockResolvedValue([PAO, CAFE]);
     const user = userEvent.setup();
-    render(<ProductsPage />);
+    render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
     await openEdit(user, 'Café');
 
     // Um leitor de tela que ignora o aria-modal ainda alcança a lista.
@@ -225,7 +246,11 @@ describe('ProductsPage — edição', () => {
     vi.mocked(fetchProducts).mockResolvedValue([SUCO, CAFE]);
     vi.mocked(fetchCategories).mockResolvedValue(['Alimentos', 'Bebidas']);
     const user = userEvent.setup();
-    render(<ProductsPage />);
+    render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
     await screen.findByText('Suco');
     const categoryFilter = screen.getByDisplayValue('Todas as categorias');
     await user.selectOptions(categoryFilter, 'Bebidas');
@@ -268,7 +293,11 @@ describe('ProductsPage — edição', () => {
     );
     vi.mocked(fetchProducts).mockResolvedValue(products);
     const user = userEvent.setup();
-    render(<ProductsPage />);
+    render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
     await screen.findByText('Produto 13');
     await user.selectOptions(
       screen.getByDisplayValue('Status: Todos'),
@@ -303,7 +332,11 @@ describe('ProductsPage — edição', () => {
       new BackendRequestError(404, `/api/v1/products/${CAFE.id}`),
     );
     const user = userEvent.setup();
-    render(<ProductsPage />);
+    render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
     await openEdit(user, 'Café');
     // Outra pessoa excluiu o café: a próxima busca já vem sem ele.
     vi.mocked(fetchProducts).mockResolvedValue([PAO]);

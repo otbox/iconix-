@@ -521,31 +521,13 @@ describe('ProductsController (e2e)', () => {
       expect(response.body.cashPrice).toBe(899);
     });
 
-    it('atualiza stockQuantity (200)', async () => {
+    it('não aceita stockQuantity: o estoque muda só por movimentação (400)', async () => {
       const product = await createProduct();
-      expect(product.stockQuantity).toBe(0);
 
-      const response = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
         .set('Authorization', authorization)
         .field('stockQuantity', '12')
-        .expect(200);
-
-      expect(response.body.stockQuantity).toBe(12);
-    });
-
-    it('rejeita stockQuantity negativo ou não inteiro (400)', async () => {
-      const product = await createProduct();
-
-      await request(app.getHttpServer())
-        .patch(`/api/v1/products/${product.id}`)
-        .set('Authorization', authorization)
-        .field('stockQuantity', '-1')
-        .expect(400);
-      await request(app.getHttpServer())
-        .patch(`/api/v1/products/${product.id}`)
-        .set('Authorization', authorization)
-        .field('stockQuantity', '1.5')
         .expect(400);
     });
 

@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -82,7 +83,11 @@ async function fillAndSave(
 describe('ProductsPage — cadastro', () => {
   it('avisa "Produto cadastrado" quando o formulário fecha depois de salvar', async () => {
     const user = userEvent.setup();
-    const { container } = render(<ProductsPage />);
+    const { container } = render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
     await screen.findByText(/Nenhum produto cadastrado ainda/);
     // A região do aviso já existe, vazia: o leitor de tela só anuncia a
     // mudança de uma região que ele já conhece.
@@ -119,7 +124,11 @@ describe('ProductsPage — cadastro', () => {
     );
     vi.mocked(fetchProducts).mockResolvedValue(products);
     const user = userEvent.setup();
-    const { container } = render(<ProductsPage />);
+    const { container } = render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
     await screen.findByText('Produto 7');
     await user.click(screen.getByRole('button', { name: 'Próxima' }));
     expect(screen.getByText(/Exibindo 7 a 7 de 7 produtos/)).toBeVisible();

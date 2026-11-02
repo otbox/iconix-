@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
 import type { Product } from '../../../domain/product/product.types.js';
@@ -53,16 +53,14 @@ import {
   type StockRow,
   type StockRowActions,
 } from './stockRows.js';
-import { StockShortcutsBar } from './StockShortcutsBar.js';
+import {
+  StockShortcutsBar,
+  type StockShortcutKey,
+} from './StockShortcutsBar.js';
 import { StockTable } from './StockTable.js';
 
 /** "Itens por pág" do rodapé; 6 é o do Figma ("Exibindo 1 a 6"). */
 const PAGE_SIZES = [6, 15, 30] as const;
-
-// PROVISÓRIO: a versão no chip da trilha é a do Figma. O ERP ainda não
-// publica uma versão própria; quando publicar (package.json ou o backend),
-// ela entra aqui.
-const SYSTEM_VERSION = 'v2.4';
 
 export function StockPage() {
   const {
@@ -73,7 +71,13 @@ export function StockPage() {
   } = useProducts();
   const stock = useStock();
 
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  // A tela de Produtos manda o "Repor estoque" com a Situação Crítico no
+  // state da rota; sem ele, a lista abre com todos os produtos.
+  const location = useLocation();
+  const [filters, setFilters] = useState<Filters>(() => ({
+    ...NO_FILTERS,
+    situation: (location.state as Partial<Filters> | null)?.situation ?? 'all',
+  }));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -92,6 +96,8 @@ export function StockPage() {
   const [notice, setNotice] = useState<ToastMessage | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  // A última linha da tabela que teve foco, para o chip "Espaço Selecionar".
+  const lastFocusedRowRef = useRef<string | null>(null);
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
 
   // "Hoje" e "Ontem" da Última entrada são contados a partir de agora.
@@ -208,12 +214,73 @@ export function StockPage() {
     if (productId) selection.toggle(productId);
   }
 
+  // "[Espaço] Selecionar" clicado na barra: o foco foi para o chip, então
+  // vale a última linha que teve foco (ou o único produto na tela). Depois,
+  // o foco volta à linha, para o Espaço continuar marcando.
+  function toggleLastFocusedRow() {
+    const lastId = lastFocusedRowRef.current;
+    const productId =
+      lastId && pageRows.some((row) => row.product.id === lastId)
+        ? lastId
+        : pageRows.length === 1
+          ? pageRows[0].product.id
+          : null;
+    if (!productId) {
+      setNotice((prev) => ({
+        id: (prev?.id ?? 0) + 1,
+        text: 'Clique numa linha da lista e aperte Espaço para selecioná-la.',
+        tone: 'info',
+      }));
+      return;
+    }
+    selection.toggle(productId);
+    document
+      .querySelector<HTMLElement>(`[data-stock-row="${CSS.escape(productId)}"]`)
+      ?.focus();
+  }
+
   // "L Leitor": deixa a busca pronta para o leitor de código de barras, com
   // o texto anterior selecionado para a leitura nova substituí-lo.
   function focusReader() {
     searchRef.current?.focus();
     searchRef.current?.select();
   }
+
+  // Os chips da barra "Atalhos:" fazem o mesmo que as teclas (#259). O F2 é
+  // da moldura, que leva o foco à busca; o chip faz o mesmo aqui.
+  const shortcuts: StockShortcut[] = [
+    {
+      key: 'F2',
+      ariaKey: 'F2',
+      label: 'Buscar',
+      onClick: () => searchRef.current?.focus(),
+    },
+    {
+      key: 'F6',
+      ariaKey: 'F6',
+      label: 'Nova Entrada',
+      onClick: () => openMovementPanel(newMovementRequest()),
+    },
+    {
+      key: 'F7',
+      ariaKey: 'F7',
+      label: 'Movimentações',
+      onClick: () => setMovementsOf({ productId: null }),
+    },
+    {
+      key: 'F8',
+      ariaKey: 'F8',
+      label: 'Balanço',
+      onClick: () => openMovementPanel(inventoryRequest()),
+    },
+    {
+      key: 'Espaço',
+      ariaKey: 'Space',
+      label: 'Selecionar',
+      onClick: toggleLastFocusedRow,
+    },
+    { key: 'L', ariaKey: 'L', label: 'Leitor', onClick: focusReader },
+  ];
 
   // A folha entra na página antes de abrir a janela de impressão e sai
   // quando ela fecha (afterprint). Esperar o evento, e não a volta do
@@ -238,6 +305,18 @@ export function StockPage() {
     l: focusReader,
     L: focusReader,
   });
+
+  // Os chips da barra de atalhos fazem o que a tecla faz. Com o clique, o
+  // foco já está no chip: "Selecionar" marca a linha só quando há uma na
+  // tela (ver toggleFocusedRow).
+  const shortcutActions: Record<StockShortcutKey, () => void> = {
+    F2: () => searchRef.current?.focus(),
+    F6: () => openMovementPanel(newMovementRequest()),
+    F7: () => setMovementsOf({ productId: null }),
+    F8: () => openMovementPanel(inventoryRequest()),
+    Espaço: toggleFocusedRow,
+    L: focusReader,
+  };
 
   // Leitura do leitor fora de um campo: o código vai para a busca.
   useBarcodeScanner({ onScan: (code) => updateFilters({ search: code }) });
@@ -277,7 +356,6 @@ export function StockPage() {
                 </li>
               </ol>
             </nav>
-            <span className={styles.version}>{SYSTEM_VERSION}</span>
           </div>
           <h1 ref={titleRef} className={styles.title} tabIndex={-1}>
             Gestão &amp; Movimentação de{' '}
@@ -369,7 +447,15 @@ export function StockPage() {
         searchRef={searchRef}
       />
 
-      <div className={styles.tableCard}>
+      <div
+        className={styles.tableCard}
+        onFocus={(e) => {
+          const rowId = (e.target as HTMLElement)
+            .closest('[data-stock-row]')
+            ?.getAttribute('data-stock-row');
+          if (rowId) lastFocusedRowRef.current = rowId;
+        }}
+      >
         {showCards && <StockCardList rows={pageRows} actions={actions} />}
         <StockTable
           rows={pageRows}
@@ -422,8 +508,10 @@ export function StockPage() {
       </div>
 
       <StockShortcutsBar
+        shortcuts={shortcuts}
         selectedCount={selection.count}
         canOutput={!loading && !error && outputRows.length > 0}
+        onShortcut={(key) => shortcutActions[key]()}
         onPrint={handlePrint}
         onExport={handleExport}
       />
@@ -442,6 +530,13 @@ export function StockPage() {
             refetchProducts();
             titleRef.current?.focus();
           }}
+          existingProducts={products}
+          // "Abrir produto" do aviso de código repetido: a edição passa
+          // para o dono do código, com o foco guardado no título.
+          onOpenProduct={(owner) => {
+            titleRef.current?.focus();
+            setEditingProduct(owner);
+          }}
         />
       )}
 
@@ -449,7 +544,6 @@ export function StockPage() {
         <StockMovementsDialog
           row={movementsRow}
           rowsById={rowsById}
-          suppliers={stock.suppliers}
           now={now}
           onClose={() => setMovementsOf(null)}
           fallbackFocusRef={titleRef}

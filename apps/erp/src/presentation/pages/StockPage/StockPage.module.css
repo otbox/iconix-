@@ -59,15 +59,6 @@
   color: var(--color-on-surface-variant);
 }
 
-/* Chip "v2.4" ao lado da trilha. */
-.version {
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-container-high);
-  font: var(--font-label-sm);
-  color: var(--color-on-surface-variant);
-}
-
 .title {
   font: var(--font-headline-md);
   font-weight: 700;

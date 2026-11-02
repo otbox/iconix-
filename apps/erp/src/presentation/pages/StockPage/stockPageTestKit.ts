@@ -1,19 +1,20 @@
 // Peças comuns aos testes da tela de Estoque: produtos de exemplo, o backend
-// falso de hoje (só o cadastro de produtos existe) e a abertura do ERP já
-// em /estoque. Só os testes importam este arquivo.
+// falso (cadastro de produtos e estoque, com estado em memória) e a abertura
+// do ERP já em /estoque. Só os testes importam este arquivo.
 import { render, screen, within } from '@testing-library/react';
 import { createElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
+import type { StockMovement } from '../../../domain/stock/stock.types.js';
 import { BACKEND_BASE_PATH } from '../../../infrastructure/api/backendApi.js';
 import { ROUTE_PATHS } from '../../../routePaths.js';
 import { routes } from '../../../routes.js';
 import { PHONE_MEDIA_QUERY } from '../../hooks/useMediaQuery.js';
+import { createStockBackend, notFound } from './stockTestBackend.js';
 
-/** Segunda-feira, 05/10/2026, 15:00 no fuso do navegador. */
-export const TEST_NOW = new Date(2026, 9, 5, 15, 0);
+export { TEST_NOW } from './stockTestBackend.js';
 
 // Código e EAN dos produtos do Figma, como o backend manda no produto.
 const FIGMA_CODES: Record<string, Pick<Product, 'code' | 'barcode'>> = {
@@ -21,7 +22,7 @@ const FIGMA_CODES: Record<string, Pick<Product, 'code' | 'barcode'>> = {
   trico: { code: 'TR-108', barcode: '7894321908221' },
   cafe: { code: 'AL-402', barcode: '7898877112040' },
   caixinha: { code: 'EL-890', barcode: '7893322119011' },
-  mousepad: { code: 'AC-304', barcode: '7896655443210' },
+  'mouse-pad': { code: 'AC-304', barcode: '7896655443210' },
   relogio: { code: 'AC-110', barcode: '7899988776655' },
 };
 
@@ -49,8 +50,7 @@ function makeProduct(
 }
 
 // Os 6 produtos do Figma, cadastrados por último para abrirem a página 1 na
-// ordem da tela; os exemplos provisórios (provisional/figmaExamples.ts)
-// dão o estoque deles pelo nome.
+// ordem da tela. O estoque deles está em STOCK_SEED.
 export const FIGMA_PRODUCTS: Product[] = [
   makeProduct(
     'pilha',
@@ -77,7 +77,7 @@ export const FIGMA_PRODUCTS: Product[] = [
     '2026-10-01T09:00:00.000Z',
   ),
   makeProduct(
-    'mousepad',
+    'mouse-pad',
     'Mouse Pad Ergonômico',
     'Eletrônicos',
     '2026-10-01T08:00:00.000Z',
@@ -107,10 +107,15 @@ export const ALL_PRODUCTS = [...FIGMA_PRODUCTS, ...OTHER_PRODUCTS];
 /** O EAN da Pilha AA no Figma. */
 export const PILHA_EAN = '7891033481023';
 
-// Backend de hoje: o Sergio já logado (o cookie de refresh retoma a sessão)
-// e GET /api/v1/products. As rotas de estoque e categorias respondem como o
-// NestJS responde a uma rota que não tem, e o ERP usa os dados provisórios.
-export function mockBackend(products: Product[] = ALL_PRODUCTS) {
+// Backend falso: o Sergio já logado (o cookie de refresh retoma a sessão),
+// GET /api/v1/products e as rotas de estoque (stockTestBackend.ts). Uma rota
+// que não existe responde como o NestJS responde.
+export function mockBackend(
+  products: Product[] = ALL_PRODUCTS,
+  movements: StockMovement[] = [],
+  minimums: Record<string, number> = {},
+) {
+  const stock = createStockBackend(products, movements, minimums);
   return vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input, init) => {
@@ -125,10 +130,7 @@ export function mockBackend(products: Product[] = ALL_PRODUCTS) {
           user: { name: 'Sergio', role: 'Administrador' },
         });
       }
-      return Response.json(
-        { statusCode: 404, message: `Cannot ${method} ${path}` },
-        { status: 404 },
-      );
+      return stock.answer(method, path, init?.body) ?? notFound(method, path);
     });
 }
 
@@ -149,10 +151,19 @@ export function renderApp(path: string = ROUTE_PATHS.stock) {
   return { router, user: userEvent.setup() };
 }
 
-/** Abre /estoque e espera a tabela carregar. */
+/**
+ * Abre /estoque e espera a tabela carregar. O prazo é maior que o padrão de
+ * 1 s: na CI, com a suíte inteira em paralelo, a primeira renderização da
+ * página pode passar disso.
+ */
 export async function renderStockPage() {
   const result = renderApp();
-  await screen.findByRole('row', { name: /Pilha AA Alcalina 4un/ });
+  // A 1ª carga da tela passa de 1 s no runner da CI.
+  await screen.findByRole(
+    'row',
+    { name: /Pilha AA Alcalina 4un/ },
+    { timeout: 5000 },
+  );
   return result;
 }
 

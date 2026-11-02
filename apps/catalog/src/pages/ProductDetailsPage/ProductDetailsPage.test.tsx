@@ -2,9 +2,19 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { CartProvider } from '../../features/cart/CartProvider.js';
+import {
+  loadCartItems,
+  saveCartItems,
+} from '../../features/cart/cartStorage.js';
 import type { CatalogProduct } from '../../features/products/types.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
+import { mockProductExtras } from '../../test/mockProductExtras.js';
 import { ProductDetailsPage } from './ProductDetailsPage.js';
+
+vi.mock('../../features/products/placeholders/productExtras.js', {
+  spy: true,
+});
 
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 const watch: CatalogProduct = {
@@ -18,8 +28,8 @@ const watch: CatalogProduct = {
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
 
-// Os nomes da Caixinha e do Carregador são os exemplos provisórios de
-// promoção (placeholders/exampleProducts.ts): a Caixinha sai de R$ 119,90,
+// O backend ainda não manda promoção, destaques nem galeria: os testes da
+// promoção simulam esses dados (mockSaleExtras). A Caixinha sai de R$ 119,90,
 // com 3 destaques e 3 fotos; o Carregador sai de R$ 49,90, sem destaques e
 // com uma foto só.
 const speaker: CatalogProduct = {
@@ -55,6 +65,21 @@ const ring: CatalogProduct = {
   imageUrl: null,
 };
 
+function mockSaleExtras() {
+  mockProductExtras({
+    [speaker.id]: {
+      originalPriceInCents: 11990,
+      highlights: [
+        'Conexão Bluetooth 5.0 estável',
+        'Bateria durável com até 8 horas de uso',
+        "Resistente a respingos d'água",
+      ],
+      gallery: Array.from({ length: 3 }, () => speaker.imageUrl ?? ''),
+    },
+    [charger.id]: { originalPriceInCents: 4990 },
+  });
+}
+
 function mockCatalogResponse(products: CatalogProduct[]) {
   vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
     new Response(JSON.stringify(products)),
@@ -66,10 +91,12 @@ function renderDetailsPage(productId: string) {
     [
       { path: ROUTE_PATHS.productDetails, element: <ProductDetailsPage /> },
       { path: ROUTE_PATHS.home, element: <p>Vitrine</p> },
+      { path: ROUTE_PATHS.cart, element: <p>Carrinho</p> },
     ],
     { initialEntries: [`/produtos/${productId}`] },
   );
-  render(<RouterProvider router={router} />);
+  // Como no AppLayout, a página fica dentro do carrinho.
+  render(<RouterProvider router={router} />, { wrapper: CartProvider });
   return router;
 }
 
@@ -130,7 +157,7 @@ describe('ProductDetailsPage', () => {
     });
   });
 
-  it('shows a regular product as in the Figma, with stock, reference, installments and store info', async () => {
+  it('shows a regular product as in the Figma, with stock, reference, price and store info', async () => {
     mockCatalogResponse([watch, ring]);
 
     renderDetailsPage(watch.id);
@@ -142,10 +169,12 @@ describe('ProductDetailsPage', () => {
       screen.getByText('Pronta Entrega na Grande Vitória'),
     ).toBeInTheDocument();
     expect(screen.getByText('Em Estoque')).toBeInTheDocument();
-    expect(screen.getByText('Outros • Coleção Essencial')).toBeInTheDocument();
+    expect(screen.getByText('Outros')).toBeInTheDocument();
     expect(screen.getByText('Ref: #RL-065')).toBeInTheDocument();
     expect(screen.getByText(/^R\$\s65,00$/)).toBeInTheDocument();
-    expect(screen.getByText(/^em até 2× de R\$\s32,50$/)).toBeInTheDocument();
+    // Só o preço real, sem o parcelamento fixo do Figma (#279).
+    expect(screen.queryByText(/em até|sem juros|×/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^R\$\s71,50 no cartão$/)).toBeInTheDocument();
     expect(screen.getByText('Garantia Loja ES')).toBeInTheDocument();
     expect(screen.getByText('3 meses oficial')).toBeInTheDocument();
     expect(screen.getByText('Retirada Local')).toBeInTheDocument();
@@ -161,6 +190,7 @@ describe('ProductDetailsPage', () => {
   });
 
   it('shows a product on sale with the offer, the old price struck through and the savings', async () => {
+    mockSaleExtras();
     mockCatalogResponse([speaker]);
 
     renderDetailsPage(speaker.id);
@@ -178,24 +208,22 @@ describe('ProductDetailsPage', () => {
     expect(screen.getByText('Promoção')).toBeInTheDocument();
     expect(screen.getByText(/^R\$\s119,90$/).tagName).toBe('S');
     expect(screen.getByText(/^R\$\s99,90$/)).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /^Economia de R\$\s20,00 • Pagamento via Pix ou Cartão na entrega$/,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^Economia de R\$\s20,00$/)).toBeInTheDocument();
     expect(
       within(
         screen.getByRole('list', { name: 'Destaques do produto' }),
       ).getAllByRole('listitem'),
     ).toHaveLength(3);
     expect(screen.getByText('3 meses balcão')).toBeInTheDocument();
-    // O parcelamento e o selo de estoque são da tela do produto normal.
-    expect(screen.queryByText(/em até \d+×/)).not.toBeInTheDocument();
+    // Sem formas de pagamento inventadas (#279); o selo de estoque é da
+    // tela do produto normal.
+    expect(screen.queryByText(/Pix|na entrega/)).not.toBeInTheDocument();
     expect(screen.queryByText('Em Estoque')).not.toBeInTheDocument();
   });
 
   it('shows the thumbnails when there is more than one photo and switches the photo', async () => {
     const user = userEvent.setup();
+    mockSaleExtras();
     mockCatalogResponse([speaker]);
     renderDetailsPage(speaker.id);
 
@@ -214,6 +242,7 @@ describe('ProductDetailsPage', () => {
 
   it('opens the photo in full screen and closes it on the X or on Esc, back on the zoom button', async () => {
     const user = userEvent.setup();
+    mockSaleExtras();
     mockCatalogResponse([speaker]);
     renderDetailsPage(speaker.id);
 
@@ -247,6 +276,7 @@ describe('ProductDetailsPage', () => {
   ])(
     'hides the description, highlights and thumbnails of %s that has none',
     async (_, product) => {
+      mockSaleExtras();
       mockCatalogResponse([product]);
 
       renderDetailsPage(product.id);
@@ -268,6 +298,52 @@ describe('ProductDetailsPage', () => {
       ).not.toBeInTheDocument();
     },
   );
+
+  it('adds the product to the same cart as the showcase and links to the cart', async () => {
+    const user = userEvent.setup();
+    mockCatalogResponse([watch]);
+    const router = renderDetailsPage(watch.id);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Adicionar ao carrinho' }),
+    );
+
+    expect(loadCartItems()).toEqual([{ productId: watch.id, quantity: 1 }]);
+    expect(
+      screen.getByText('Relógio Simples adicionado ao carrinho'),
+    ).toHaveAttribute('role', 'status');
+    // O foco fica no mesmo botão, que agora tira o produto.
+    expect(
+      screen.getByRole('button', { name: 'Remover do carrinho' }),
+    ).toHaveFocus();
+    // "Falar sobre este produto" continua lá.
+    expect(
+      screen.getByRole('button', { name: 'Falar sobre este produto' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Ver carrinho' }));
+
+    expect(router.state.location.pathname).toBe(ROUTE_PATHS.cart);
+  });
+
+  it('removes the product from the cart when it is already there', async () => {
+    const user = userEvent.setup();
+    saveCartItems([{ productId: watch.id, quantity: 2 }]);
+    mockCatalogResponse([watch]);
+    renderDetailsPage(watch.id);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Remover do carrinho' }),
+    );
+
+    expect(loadCartItems()).toEqual([]);
+    expect(
+      screen.getByRole('button', { name: 'Adicionar ao carrinho' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Ver carrinho' }),
+    ).not.toBeInTheDocument();
+  });
 
   it('shows "Produto não encontrado" with a way back for an unknown product', async () => {
     const user = userEvent.setup();
@@ -305,8 +381,33 @@ describe('ProductDetailsPage', () => {
     ).toBeInTheDocument();
   });
 
+  // Antes, os produtos com o nome dos exemplos do Figma herdavam promoção,
+  // destaques, galeria e esgotado de mentira (#281).
+  it.each([['Caixinha de Som BT'], ['Carregador Rápido'], ['Casaco de Lã']])(
+    'invents no promotion, highlights, gallery or sold-out status for "%s"',
+    async (name) => {
+      const product = { ...watch, name };
+      mockCatalogResponse([product]);
+
+      renderDetailsPage(product.id);
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Oferta Ativa')).not.toBeInTheDocument();
+      expect(screen.queryByText('Promoção')).not.toBeInTheDocument();
+      expect(screen.queryByText('Status: Esgotado')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('list', { name: 'Destaques do produto' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('list', { name: 'Fotos do produto' }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it('shows the out-of-stock page for a sold-out product', async () => {
-    // Dado provisório: "Casaco de Lã" é o exemplo de produto esgotado.
+    // Simula o estoque que o backend ainda não manda.
     const coat: CatalogProduct = {
       id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
       code: 'Y5ZQC',
@@ -317,6 +418,9 @@ describe('ProductDetailsPage', () => {
       description: 'Casaco de lã batida, forrado.',
       imageUrl: 'https://cdn.test/casaco.jpg',
     };
+    mockProductExtras({
+      [coat.id]: { stockStatus: 'out_of_stock', stockQuantity: 0 },
+    });
     mockCatalogResponse([watch, coat]);
 
     renderDetailsPage(coat.id);
@@ -332,6 +436,10 @@ describe('ProductDetailsPage', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Falar sobre este produto/ }),
+    ).not.toBeInTheDocument();
+    // Produto esgotado não vai para o carrinho.
+    expect(
+      screen.queryByRole('button', { name: /carrinho/ }),
     ).not.toBeInTheDocument();
   });
 });

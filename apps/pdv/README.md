@@ -17,7 +17,7 @@ pnpm --filter pdv dev                    # só o caixa, no navegador
 
 Abra http://localhost:1420. Não precisa de Rust nem de Tauri para usar no navegador.
 
-- `pnpm dev:pdv` sobe o caixa e a `pdv-local-api` juntos. Sem a API local, o caixa funciona do mesmo jeito: o topo avisa "API local fora do ar" e as vendas ficam guardadas no navegador.
+- `pnpm dev:pdv` sobe o caixa e a `pdv-local-api` juntos. Sem a API local, o caixa funciona do mesmo jeito: o topo avisa "Serviço local fora do ar" e as vendas ficam guardadas no navegador.
 - Sem o backend principal, o caixa também funciona: vende os 6 produtos de exemplo do Figma e as vendas ficam pendentes no terminal.
 - `pnpm tauri:dev` abre como janela desktop, com a API local como sidecar (precisa do Rust; veja o README da raiz).
 
@@ -39,14 +39,14 @@ As chamadas têm 5 s de tempo limite: com o backend lento ou fora do ar, o caixa
 5. **Pagamento (F4 "Finalizar Venda")**: só Dinheiro, como no Figma. É o **checkout rápido**: o valor recebido já abre preenchido com o total e selecionado, então o Enter confirma em dinheiro exato. Digitar outro valor substitui o preenchido e mostra o troco. Enquanto o operador não mexe no recebido, ele acompanha o total, inclusive quando entra um desconto em R$. Total = subtotal − desconto; troco = recebido − total. "Confirmar Venda" fica bloqueado enquanto o recebido não cobre o total, e a tela mostra quanto falta. Uma leitura do leitor com o pagamento aberto é ignorada (mesmo com o foco no recebido): o valor recebido volta ao que era, a venda não é confirmada e o diálogo pede para confirmar ou voltar para a sacola (ESC) antes de passar o item.
 6. **Gravação**: a venda vai, ao mesmo tempo, para `POST /sales` na API local e para `POST /api/v1/sales` no backend principal (veja [Gravação da venda](#gravação-da-venda)). Se a API local não responder (ou recusar), a venda fica guardada no navegador e a tela avisa. Se o backend não aceitar, a venda fica pendente no terminal.
 7. **Venda registrada**: "Venda #OFF-NNNN Registrada com Sucesso!", com o comprovante digital (data, operador, pagamento, subtotal, desconto, "Enviada" ou "Pendente de Envio", total pago e troco), os itens registrados e a barra "Caixa Livre". Os avisos de estoque do backend aparecem logo abaixo do título ("Estoque ficou negativo: Pilha AA (−1 un.)"), sem bloquear: o Enter já começa a próxima venda.
-8. **Imprimir (F8)** usa `window.print()` com uma folha que mostra só o cupom não fiscal. **Enviar por WhatsApp** abre o WhatsApp com o texto do cupom (sem número: o WhatsApp pede a conversa).
+8. **Imprimir Cupom (F8)**, o único botão de imprimir da venda registrada, usa `window.print()` com uma folha que mostra só o cupom não fiscal. **Enviar por WhatsApp** abre o WhatsApp com o texto do cupom (sem número: o WhatsApp pede a conversa).
 9. **ENTER ou F2** começam uma venda nova, com a sacola vazia e a busca pronta.
 
 O topo mostra "N pendente": as vendas que o backend principal ainda não aceitou, guardadas no terminal. Com alguma pendente, aparece o botão **Reenviar pendentes** (só o ícone de nuvem na janela do Tauri). Ele manda as pendentes da mais antiga para a mais nova; as aceitas saem da lista, as recusadas ficam (com o motivo) e, com o backend fora do ar, o reenvio para na primeira. As vendas com produto de exemplo não vão ao backend, que não conhece esses produtos: saem da lista e ficam só no caixa. O resultado aparece numa faixa acima do conteúdo ("1 venda enviada ao sistema central.", "Sistema central fora do ar: 1 venda continua pendente.", "OFF-0001 fica só no caixa: venda com produto de exemplo, que o sistema central não conhece.") e some na próxima venda ou no ✕.
 
 Venda só pelo teclado: **F2** busca, **Enter** adiciona, **F4** paga, **Enter** confirma (dinheiro exato) e **Enter** ou **F2** começam a próxima.
 
-A tela foi conferida a partir de 360 px de largura. Na janela do Tauri (800 x 600), o topo mostra a loja, o aviso da API local e o operador só com ícone (o texto aparece ao passar o mouse). Abaixo de 768 px, o menu lateral vira uma faixa no topo, sem o terminal e os ATALHOS RÁPIDOS, e os atalhos F2 e F4 do topo saem (o celular não tem teclas F). Até 1100 px, na venda registrada, "Imprimir Não-Fiscal (F8)" e "Enviar por WhatsApp" descem para baixo do título.
+A tela foi conferida a partir de 360 px de largura. Na janela do Tauri (800 x 600), o topo mostra a loja, o aviso da API local e o operador só com ícone (o texto aparece ao passar o mouse). Abaixo de 768 px, o menu lateral vira uma faixa no topo, sem o terminal e os ATALHOS RÁPIDOS, e os atalhos F2 e F4 do topo saem (o celular não tem teclas F). Até 1100 px, na venda registrada, "Enviar por WhatsApp" desce para baixo do título.
 
 ### Regra do item sem estoque
 
@@ -66,15 +66,29 @@ O estoque desconhecido ("Estoque não conferido") não segura a venda em nenhum 
 | --- | --- | --- | --- |
 | F2 | Vai para a busca | — | Nova venda |
 | F4 | Abre o pagamento | — | — |
-| F8 | Avisa que Sangria / Suprimento está em construção | — | Imprime o cupom |
+| F8 | — | — | Imprime o cupom |
 | ESC | Cancela o item selecionado (ou o último). Com texto na busca, só limpa a busca | Volta para a sacola | Vai para o comprovante ("Ver Cupom") |
 | ENTER | Adiciona o produto da busca | Confirma a venda (com o recebido preenchido, em dinheiro exato) | Nova venda |
 
-Os chips "F2 Catálogo" e "F4 Pagamento" do topo fazem o mesmo que as teclas. Em outra página do menu, F2 e F4 voltam para o caixa.
+Os chips "F2 Catálogo" e "F4 Pagamento" do topo fazem o mesmo que as teclas. Em outra página do menu, F2 e F4 voltam para o caixa. A caixa ATALHOS RÁPIDOS do menu lista só F2, F4 e ESC, as teclas da venda em andamento; o F8 aparece no botão "Imprimir Cupom" da venda registrada.
 
 ### Menu
 
-O PDV não usa rotas: a janela do Tauri não tem barra de endereço, então o menu só troca a área de conteúdo. A sacola continua montada ao trocar de página. Histórico de Vendas, Produtos & Preços, Fechamento de Caixa e Configurações mostram "Em construção" com o que vai ter ali (o cadastro de produtos e preços fica no ERP).
+O PDV não usa rotas: a janela do Tauri não tem barra de endereço, então o menu só troca a área de conteúdo. A sacola continua montada ao trocar de página.
+
+O menu segue a versão simplificada do v2 do Figma (US-16): Caixa PDV, Produtos & Preços, Histórico de Vendas e Fechamento de Caixa; Configurações saiu. Por padrão, ele só mostra as seções que já abrem tela pronta, ou seja, só o Caixa PDV. As outras aparecem, com "Em construção" e o que vai ter ali, quando `showSectionsUnderConstruction` fica `true`.
+
+### Versão simplificada
+
+As escolhas em que o v2 mostra duas versões ficam em `LAYOUT_OPTIONS`, em `src/presentation/layoutOptions.ts`, até o PO fechar a lista de ações da US-16:
+
+| Opção | Padrão | O que faz |
+| --- | --- | --- |
+| `showSectionsUnderConstruction` | `false` | Mostra no menu as seções que ainda não têm tela |
+| `showRegisterAndShift` | `false` | Mostra "Caixa Aberto" e "Turno 01" no cartão do terminal (texto provisório: ainda não existe sessão de caixa) |
+| `showOperatorRegistration` | `false` | Mostra a matrícula abaixo do operador, no topo |
+
+A venda registrada não tem mais "Identificador único temporário", "Buffer de Saída" nem "Gaveta de dinheiro destravada": o envio aparece só como "Pendente de Envio" ou "Enviada" no comprovante, e a barra de baixo mantém "Leitor de código de barras pronto". O aviso de API local fora do ar continua, com o texto "Serviço local fora do ar".
 
 ## Gravação da venda
 
