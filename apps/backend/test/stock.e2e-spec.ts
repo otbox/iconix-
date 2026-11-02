@@ -1,0 +1,239 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { In, Repository } from 'typeorm';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { configureApp } from '../src/app.config.js';
+import { AppModule } from '../src/app.module.js';
+import { Product } from '../src/products/entities/product.entity.js';
+import { StockMovement } from '../src/stock/entities/stock-movement.entity.js';
+import {
+  createTestUser,
+  deleteTestUser,
+  loginAs,
+  type TestUser,
+} from './auth-helper.js';
+
+describe('StockController (e2e)', () => {
+  let app: INestApplication<App>;
+  let moduleFixture: TestingModule;
+  let testUser: TestUser;
+  let authorization: string;
+  let productsRepository: Repository<Product>;
+  let movementsRepository: Repository<StockMovement>;
+  const createdProductIds: string[] = [];
+
+  beforeAll(async () => {
+    moduleFixture = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    configureApp(app);
+    await app.init();
+
+    testUser = await createTestUser(moduleFixture);
+    authorization = await loginAs(app, testUser);
+
+    productsRepository = moduleFixture.get(getRepositoryToken(Product));
+    movementsRepository = moduleFixture.get(getRepositoryToken(StockMovement));
+  });
+
+  afterEach(async () => {
+    if (createdProductIds.length > 0) {
+      // O histórico não tem FK para o produto, então sai à parte.
+      await movementsRepository.delete({ productId: In(createdProductIds) });
+      await productsRepository.delete(createdProductIds);
+      createdProductIds.length = 0;
+    }
+  });
+
+  afterAll(async () => {
+    await deleteTestUser(moduleFixture, testUser);
+    await app.close();
+  });
+
+  async function createProduct(stockQuantity = 10): Promise<Product> {
+    const product = await productsRepository.save(
+      productsRepository.create({
+        name: 'Pilha AA 2un',
+        category: 'Eletrônicos',
+        cashPrice: 500,
+        cardPrice: 550,
+        costPrice: 300,
+        description: null,
+        imageUrl: 'http://localhost:9000/iconix-product-images/fake.png',
+        imageKey: 'products/fake.png',
+        stockQuantity,
+      }),
+    );
+    createdProductIds.push(product.id);
+    return product;
+  }
+
+  function postMovement(body: Record<string, unknown>) {
+    return request(app.getHttpServer())
+      .post('/api/v1/stock/movements')
+      .set('Authorization', authorization)
+      .send({ date: '2026-10-21', ...body });
+  }
+
+  it.each([
+    ['GET', '/api/v1/stock'],
+    ['GET', '/api/v1/stock/summary'],
+    ['GET', '/api/v1/stock/locations'],
+    ['GET', '/api/v1/stock/movements'],
+    ['POST', '/api/v1/stock/movements'],
+  ])('%s %s exige login (401)', async (method, path) => {
+    const server = app.getHttpServer();
+    const call =
+      method === 'GET' ? request(server).get(path) : request(server).post(path);
+    await call.expect(401);
+  });
+
+  it('lista o estoque real do produto, com mínimo e ideal (200)', async () => {
+    const product = await createProduct(7);
+    await productsRepository.update(product.id, {
+      minStock: 3,
+      idealStock: 20,
+    });
+
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/stock')
+      .set('Authorization', authorization)
+      .expect(200);
+
+    expect(response.body).toContainEqual(
+      expect.objectContaining({
+        productId: product.id,
+        currentStock: 7,
+        minStock: 3,
+        idealStock: 20,
+      }),
+    );
+  });
+
+  it('compra soma ao estoque, guarda o histórico e atualiza o custo (201)', async () => {
+    const product = await createProduct(10);
+
+    const response = await postMovement({
+      productId: product.id,
+      type: 'purchase',
+      quantity: 5,
+      supplierName: 'Distrib. Elétrica',
+      invoiceNumber: '4412',
+      unitCost: 350,
+    }).expect(201);
+
+    expect(response.body).toMatchObject({
+      productId: product.id,
+      currentStock: 15,
+      lastEntry: { supplierName: 'Distrib. Elétrica', invoiceNumber: '4412' },
+    });
+    const saved = await productsRepository.findOneByOrFail({ id: product.id });
+    expect(saved.stockQuantity).toBe(15);
+    expect(saved.costPrice).toBe(350);
+    // O preço de venda não muda pela entrada.
+    expect(saved.cashPrice).toBe(500);
+    expect(saved.cardPrice).toBe(550);
+  });
+
+  it('ajuste tira do estoque e inventário substitui pela contagem (201)', async () => {
+    const product = await createProduct(10);
+
+    await postMovement({
+      productId: product.id,
+      type: 'adjustment',
+      quantity: 4,
+    })
+      .expect(201)
+      .expect(({ body }) => expect(body.currentStock).toBe(6));
+    await postMovement({
+      productId: product.id,
+      type: 'inventory',
+      quantity: 9,
+    })
+      .expect(201)
+      .expect(({ body }) => expect(body.currentStock).toBe(9));
+  });
+
+  it('rejeita ajuste maior que o estoque, sem mudar o saldo (400)', async () => {
+    const product = await createProduct(3);
+
+    await postMovement({
+      productId: product.id,
+      type: 'adjustment',
+      quantity: 4,
+    }).expect(400);
+
+    const saved = await productsRepository.findOneByOrFail({ id: product.id });
+    expect(saved.stockQuantity).toBe(3);
+  });
+
+  it.each([
+    ['quantidade zero numa compra', { type: 'purchase', quantity: 0 }],
+    ['quantidade decimal', { type: 'purchase', quantity: 1.5 }],
+    ['tipo sale (só a venda grava)', { type: 'sale', quantity: 1 }],
+  ])('rejeita %s (400)', async (_label, body) => {
+    const product = await createProduct();
+
+    await postMovement({ productId: product.id, ...body }).expect(400);
+  });
+
+  it('produto inexistente dá 404', async () => {
+    await postMovement({
+      productId: '99999999-9999-4999-8999-999999999999',
+      type: 'purchase',
+      quantity: 1,
+    }).expect(404);
+  });
+
+  it('lista as movimentações de um produto, da mais nova, com limite (200)', async () => {
+    const product = await createProduct(10);
+    for (const quantity of [1, 2, 3]) {
+      await postMovement({
+        productId: product.id,
+        type: 'purchase',
+        quantity,
+      }).expect(201);
+    }
+
+    const all = await request(app.getHttpServer())
+      .get('/api/v1/stock/movements')
+      .query({ productId: product.id })
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(all.body.map((m: StockMovement) => m.quantity)).toEqual([3, 2, 1]);
+
+    const limited = await request(app.getHttpServer())
+      .get('/api/v1/stock/movements')
+      .query({ productId: product.id, limit: 2 })
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(limited.body).toHaveLength(2);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/stock/movements')
+      .query({ productId: 'nao-e-uuid' })
+      .set('Authorization', authorization)
+      .expect(400);
+  });
+
+  it('altera o mínimo do produto (200) e rejeita negativo (400)', async () => {
+    const product = await createProduct();
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/stock/${product.id}`)
+      .set('Authorization', authorization)
+      .send({ minStock: 4 })
+      .expect(200)
+      .expect(({ body }) => expect(body.minStock).toBe(4));
+    await request(app.getHttpServer())
+      .patch(`/api/v1/stock/${product.id}`)
+      .set('Authorization', authorization)
+      .send({ minStock: -1 })
+      .expect(400);
+  });
+});

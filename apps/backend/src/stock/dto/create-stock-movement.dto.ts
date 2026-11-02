@@ -12,9 +12,9 @@ import {
   Min,
 } from 'class-validator';
 import { INT4_MAX } from '../../common/constants/int4.constant.js';
-import type { StockMovementType } from '../stock.types.js';
+import type { ManualStockMovementType } from '../stock.types.js';
 
-const MOVEMENT_TYPES: StockMovementType[] = [
+const MOVEMENT_TYPES: ManualStockMovementType[] = [
   'purchase',
   'return',
   'adjustment',
@@ -32,7 +32,7 @@ export class CreateStockMovementDto {
       'purchase (compra com NF-e) e return (devolução) somam; adjustment (ajuste/quebra) tira; inventory (contagem) substitui o estoque pela quantidade.',
   })
   @IsIn(MOVEMENT_TYPES)
-  type!: StockMovementType;
+  type!: ManualStockMovementType;
 
   @ApiProperty({
     description:

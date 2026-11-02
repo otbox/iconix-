@@ -7,25 +7,17 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Product } from '../products/entities/product.entity.js';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
+import { FindMovementsQueryDto } from './dto/find-movements-query.dto.js';
 import { UpdateStockDto } from './dto/update-stock.dto.js';
 import { StockMovement } from './entities/stock-movement.entity.js';
 import { getMovementDelta, validateStockMovement } from './stock.rules.js';
+import { storeDateKey } from './store-date.util.js';
 import type {
   StockEntry,
   StockItem,
   StockLocation,
   StockSummary,
 } from './stock.types.js';
-
-// "Hoje" dos indicadores é o dia da loja, não o do servidor (que costuma
-// rodar em UTC e trocaria o dia à noite).
-const STORE_TIME_ZONE = 'America/Sao_Paulo';
-
-function storeDateKey(date: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: STORE_TIME_ZONE,
-  }).format(date);
-}
 
 function toStockItem(
   product: Product,
@@ -120,16 +112,22 @@ export class StockService {
         );
       }
       if (problem) {
-        throw new BadRequestException('quantity inválida.');
+        throw new BadRequestException(
+          dto.type === 'inventory'
+            ? 'quantity precisa ser um inteiro a partir de 0.'
+            : 'quantity precisa ser um inteiro a partir de 1.',
+        );
       }
 
       const resultingStock =
         previousStock + getMovementDelta(previousStock, dto.type, dto.quantity);
-      await manager.update(
-        Product,
-        { id: product.id },
-        { stockQuantity: resultingStock },
-      );
+      // O custo da compra vira o custo do produto: o cadastro e a entrada não
+      // podem mostrar custos diferentes. Preço de venda só muda no cadastro.
+      const changes: Partial<Product> = { stockQuantity: resultingStock };
+      if (dto.type === 'purchase' && dto.unitCost != null) {
+        changes.costPrice = dto.unitCost;
+      }
+      await manager.update(Product, { id: product.id }, changes);
       await manager.insert(StockMovement, {
         productId: dto.productId,
         type: dto.type,
@@ -148,9 +146,16 @@ export class StockService {
     return this.findOne(dto.productId);
   }
 
-  /** Histórico de movimentações, da mais nova para a mais antiga. */
-  findMovements(): Promise<StockMovement[]> {
-    return this.movements.find({ order: { createdAt: 'DESC' } });
+  /**
+   * Histórico de movimentações, da mais nova para a mais antiga. `productId`
+   * limita a um produto e `limit` às N mais novas.
+   */
+  findMovements(query: FindMovementsQueryDto = {}): Promise<StockMovement[]> {
+    return this.movements.find({
+      where: query.productId ? { productId: query.productId } : {},
+      order: { createdAt: 'DESC' },
+      ...(query.limit ? { take: query.limit } : {}),
+    });
   }
 
   /** Grava mínimo, ideal e endereço do produto. Só o que vier no corpo muda. */

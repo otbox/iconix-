@@ -1,8 +1,12 @@
 // Formato do estoque que a tela Gestão & Estoque do ERP recebe. Espelha
 // apps/erp/src/domain/stock/stock.types.ts: mudou um, mude o outro.
 
-export type StockMovementType =
+/** Movimentações que o ERP registra à mão. */
+export type ManualStockMovementType =
   'purchase' | 'return' | 'adjustment' | 'inventory';
+
+/** Inclui a baixa que cada venda grava sozinha (`sale`). */
+export type StockMovementType = ManualStockMovementType | 'sale';
 
 export interface StockEntry {
   /** ISO 8601, com a hora da movimentação. */
