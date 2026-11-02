@@ -237,10 +237,6 @@ export function SalePage({
           );
           return true;
         }
-        if (key === 'F8') {
-          showNotice('Sangria / Suprimento (F8) ainda está em construção.');
-          return true;
-        }
         if (key === 'Escape') return cancelItem();
         return false;
       case 'payment':

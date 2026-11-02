@@ -603,3 +603,95 @@ describe('alterar o mínimo pelo ⋮ (#184)', () => {
     );
   });
 });
+
+describe('barra de atalhos (#259)', () => {
+  function getShortcutsBar() {
+    return screen.getByRole('region', { name: 'Atalhos:' });
+  }
+
+  function getChip(name: string) {
+    return within(getShortcutsBar()).getByRole('button', { name });
+  }
+
+  it('cada chip é um botão com a tecla; o F7 diz "Movimentações", que é o que ele abre', async () => {
+    await renderStockPage();
+
+    const chips = within(getShortcutsBar()).getAllByRole('button', {
+      name: /^(F2|F6|F7|F8|Espaço|L) /,
+    });
+    expect(
+      chips.map((chip) => [
+        chip.textContent,
+        chip.getAttribute('aria-keyshortcuts'),
+      ]),
+    ).toEqual([
+      ['F2 Buscar', 'F2'],
+      ['F6 Nova Entrada', 'F6'],
+      ['F7 Movimentações', 'F7'],
+      ['F8 Balanço', 'F8'],
+      ['Espaço Selecionar', 'Space'],
+      ['L Leitor', 'L'],
+    ]);
+    expect(screen.queryByText('Histórico NF')).not.toBeInTheDocument();
+  });
+
+  it('F7, F6 e F8 clicados fazem o mesmo que as teclas', async () => {
+    const { user } = await renderStockPage();
+
+    await user.click(getChip('F7 Movimentações'));
+    expect(
+      screen.getByRole('dialog', { name: 'Movimentações' }),
+    ).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(getChip('F6 Nova Entrada'));
+    let panel = await findPanel();
+    expectOpenedOn(panel, 'Entrada por NF/Compra', 'Compra com NF-e');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(getChip('F8 Balanço'));
+    panel = await findPanel();
+    expectOpenedOn(panel, 'Ajuste Manual / Balanço', 'Inventário Geral');
+  });
+
+  it('F2 e L levam o foco à busca', async () => {
+    const { user } = await renderStockPage();
+    const search = screen.getByRole('searchbox', {
+      name: 'Buscar por código, EAN ou nome',
+    });
+
+    await user.click(getChip('F2 Buscar'));
+    expect(search).toHaveFocus();
+
+    await user.click(getChip('L Leitor'));
+    expect(search).toHaveFocus();
+  });
+
+  it('"Espaço Selecionar" marca a última linha em foco e devolve o foco a ela', async () => {
+    const { user } = await renderStockPage();
+    const row = getRow(/Café Especial/);
+    await user.click(within(row).getByText('Prateleira C-01'));
+    expect(row).toHaveFocus();
+
+    await user.click(getChip('Espaço Selecionar'));
+
+    expect(
+      within(row).getByRole('checkbox', {
+        name: 'Selecionar Café Especial Moído 500g',
+      }),
+    ).toBeChecked();
+    expect(row).toHaveFocus();
+  });
+
+  it('"Espaço Selecionar" sem linha em foco só avisa', async () => {
+    const { user } = await renderStockPage();
+
+    await user.click(getChip('Espaço Selecionar'));
+
+    expectNotice(
+      'Clique numa linha da lista e aperte Espaço para selecioná-la.',
+    );
+    expect(screen.queryByRole('checkbox', { checked: true })).toBeNull();
+  });
+});

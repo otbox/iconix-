@@ -30,12 +30,6 @@ export interface FigmaExample {
       invoiceNumber: string;
     };
   };
-  /** Preços anteriores, do mais antigo ao mais novo; o atual é o real. */
-  priceHistory: Array<{
-    date: ExampleDate;
-    cashPrice: number;
-    costPrice: number;
-  }>;
 }
 
 const FIGMA_EXAMPLES: FigmaExample[] = [
@@ -62,18 +56,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
         invoiceNumber: '4110',
       },
     },
-    priceHistory: [
-      {
-        date: { daysAgo: 120, time: '09:00' },
-        cashPrice: 1390,
-        costPrice: 750,
-      },
-      {
-        date: { daysAgo: 60, time: '09:00' },
-        cashPrice: 1490,
-        costPrice: 790,
-      },
-    ],
   },
   {
     names: ['Tricô Acolhedor', 'Tricô Acolhedor Tam M/G'],
@@ -97,18 +79,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
         invoiceNumber: '4409',
       },
     },
-    priceHistory: [
-      {
-        date: { daysAgo: 120, time: '09:00' },
-        cashPrice: 11990,
-        costPrice: 6200,
-      },
-      {
-        date: { daysAgo: 60, time: '09:00' },
-        cashPrice: 12490,
-        costPrice: 6500,
-      },
-    ],
   },
   {
     names: ['Café Especial Moído 500g'],
@@ -132,18 +102,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
         invoiceNumber: '4412',
       },
     },
-    priceHistory: [
-      {
-        date: { daysAgo: 90, time: '09:00' },
-        cashPrice: 2990,
-        costPrice: 1690,
-      },
-      {
-        date: { daysAgo: 45, time: '09:00' },
-        cashPrice: 3150,
-        costPrice: 1780,
-      },
-    ],
   },
   {
     names: ['Caixinha de Som BT', 'Caixinha de Som BT Portátil'],
@@ -168,18 +126,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
         invoiceNumber: '3991',
       },
     },
-    priceHistory: [
-      {
-        date: { daysAgo: 90, time: '09:00' },
-        cashPrice: 12990,
-        costPrice: 5500,
-      },
-      {
-        date: { daysAgo: 30, time: '09:00' },
-        cashPrice: 11990,
-        costPrice: 5500,
-      },
-    ],
   },
   {
     names: ['Mouse Pad Ergonômico'],
@@ -203,13 +149,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
         invoiceNumber: '3712',
       },
     },
-    priceHistory: [
-      {
-        date: { daysAgo: 90, time: '09:00' },
-        cashPrice: 2290,
-        costPrice: 1020,
-      },
-    ],
   },
   {
     names: ['Relógio Simples Minimalista', 'Relógio Minimalista Couro'],
@@ -233,18 +172,6 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
         invoiceNumber: '3501',
       },
     },
-    priceHistory: [
-      {
-        date: { daysAgo: 180, time: '09:00' },
-        cashPrice: 7990,
-        costPrice: 3800,
-      },
-      {
-        date: { daysAgo: 90, time: '09:00' },
-        cashPrice: 8490,
-        costPrice: 4000,
-      },
-    ],
   },
 ];
 

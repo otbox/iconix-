@@ -20,7 +20,6 @@ import {
   IconBanknote,
   IconCashRegister,
   IconCheckCircle,
-  IconCloudOff,
   IconPrinter,
   IconReceipt,
   IconShare,
@@ -41,7 +40,11 @@ type SaleSuccessProps = {
   onNewSale: () => void;
 };
 
-/** "Venda #OFF-1042 Registrada com Sucesso!", igual ao frame do Figma. */
+/**
+ * "Venda #OFF-1042 Registrada com Sucesso!", igual ao frame do Figma, sem os
+ * termos técnicos (US-16): um botão de imprimir só (F8, embaixo) e o status
+ * "Pendente de Envio"/"Enviada" no comprovante.
+ */
 export function SaleSuccess({
   sale,
   session,
@@ -65,7 +68,6 @@ export function SaleSuccess({
           <div className={styles.headline}>
             <p className={styles.meta}>
               <span className={styles.metaChip}>Cupom local emitido</span>
-              Identificador único temporário
             </p>
             <h1
               id="sale-success-title"
@@ -78,10 +80,6 @@ export function SaleSuccess({
             </h1>
           </div>
           <div className={styles.headerActions}>
-            <Button variant="tonal" onClick={onPrint}>
-              <IconPrinter />
-              Imprimir Não-Fiscal (F8)
-            </Button>
             <Button variant="tonal" onClick={onShare}>
               <IconShare />
               Enviar por WhatsApp
@@ -91,8 +89,8 @@ export function SaleSuccess({
 
         {sale.savedOnlyInBrowser && (
           <p className={styles.warning} role="alert">
-            A API local (pdv-local-api) não respondeu. A venda ficou guardada só
-            neste navegador e ainda precisa ser enviada para a API local.
+            O serviço local do caixa não respondeu. A venda ficou guardada à
+            parte, só neste computador, e ainda precisa ser passada para ele.
             {sale.synced && ' Ela já está no sistema central.'}
           </p>
         )}
@@ -172,7 +170,7 @@ export function SaleSuccess({
                 <strong className={styles.mono}>
                   {formatPriceInCents(sale.changeInCents)}
                 </strong>{' '}
-                • Sem pendência
+                • Sem pendência financeira
               </p>
             </div>
           </section>
@@ -185,14 +183,6 @@ export function SaleSuccess({
               <span className={styles.count}>{describeBagCount(summary)}</span>
             </header>
             <RegisteredLines lines={sale.lines} />
-            <p className={styles.buffer}>
-              {sale.synced ? (
-                <IconCheckCircle size={16} />
-              ) : (
-                <IconCloudOff size={16} />
-              )}
-              Buffer de Saída: {sale.synced ? 'Enviado' : 'Aguardando ping'}
-            </p>
           </section>
         </div>
       </section>
@@ -205,9 +195,7 @@ export function SaleSuccess({
           <h2 id="next-customer" className={styles.nextTitle}>
             Caixa Livre • Pronto para Próximo Cliente
           </h2>
-          <p className={styles.nextSub}>
-            Gaveta de dinheiro destravada • Leitor de código de barras pronto
-          </p>
+          <p className={styles.nextSub}>Leitor de código de barras pronto</p>
         </div>
         <div className={styles.nextActions}>
           <Button variant="subtle" onClick={onShowReceipt}>

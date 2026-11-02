@@ -296,11 +296,8 @@ export function StockMovementDialog({
   const [supplierText, setSupplierText] = useState<string | null>(null);
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
-  // Null segue os preços do produto, que mudam com ele.
+  // Null segue o custo do produto, que muda com ele.
   const [unitCostText, setUnitCostText] = useState<string | null>(null);
-  const [suggestedPriceText, setSuggestedPriceText] = useState<string | null>(
-    null,
-  );
   const [lot, setLot] = useState('');
   const [expiryText, setExpiryText] = useState('');
   // Marcada na entrada, como no Figma; no ajuste não há etiqueta nova.
@@ -346,11 +343,11 @@ export function StockMovementDialog({
   const unitCostValue =
     unitCostText ??
     (selected ? formatCentsForInput(selected.product.costPrice) : '');
-  const suggestedPriceValue =
-    suggestedPriceText ??
-    (selected ? formatCentsForInput(selected.product.cashPrice) : '');
   const unitCostCents = parsePriceToCents(unitCostValue);
-  const suggestedPriceCents = parsePriceToCents(suggestedPriceValue);
+  // A margem usa o preço de venda atual do produto. O "Preço de Venda
+  // Sugerido" do Figma saiu (#259): ele não era gravado em lugar nenhum, e o
+  // preço muda em Produtos & Preços.
+  const sellingPriceCents = selected?.product.cashPrice;
   // Unidades que mudam de lugar: no inventário, a diferença para o contado.
   const movedUnits = outcome
     ? Math.abs(outcome.delta)
@@ -362,8 +359,8 @@ export function StockMovementDialog({
       ? getLotTotalCost(unitCostCents, movedUnits)
       : null;
   const margin =
-    unitCostCents !== undefined && suggestedPriceCents !== undefined
-      ? getGrossMarginPercent(suggestedPriceCents, unitCostCents)
+    unitCostCents !== undefined && sellingPriceCents !== undefined
+      ? getGrossMarginPercent(sellingPriceCents, unitCostCents)
       : null;
 
   // Algo se perde ao fechar: um campo diferente de como o painel abriu. A
@@ -377,7 +374,6 @@ export function StockMovementDialog({
     date !== today ||
     Boolean(reason.trim()) ||
     unitCostText !== null ||
-    suggestedPriceText !== null ||
     Boolean(lot.trim()) ||
     Boolean(expiryText.trim());
 
@@ -1112,29 +1108,30 @@ export function StockMovementDialog({
                 <div className={styles.field}>
                   <label
                     className={styles.label}
-                    htmlFor="stock-movement-suggested-price"
+                    htmlFor="stock-movement-selling-price"
                   >
-                    Preço de Venda Sugerido
+                    Preço de Venda Atual
                   </label>
-                  <div className={styles.moneyBox}>
+                  <div className={`${styles.moneyBox} ${styles.readOnlyBox}`}>
                     <span className={styles.moneyPrefix}>R$</span>
                     <input
-                      id="stock-movement-suggested-price"
+                      id="stock-movement-selling-price"
                       type="text"
-                      inputMode="decimal"
-                      autoComplete="off"
+                      readOnly
                       className={styles.moneyInput}
-                      placeholder="0,00"
-                      aria-describedby="stock-movement-suggested-price-hint"
-                      value={suggestedPriceValue}
-                      onChange={(e) => setSuggestedPriceText(e.target.value)}
+                      aria-describedby="stock-movement-selling-price-hint"
+                      value={
+                        sellingPriceCents !== undefined
+                          ? formatMoney(sellingPriceCents)
+                          : '—'
+                      }
                     />
                   </div>
                   <p
-                    id="stock-movement-suggested-price-hint"
+                    id="stock-movement-selling-price-hint"
                     className={styles.fieldHint}
                   >
-                    Só para a margem: o preço do produto não muda aqui.
+                    Para a margem. O preço muda em Produtos &amp; Preços.
                   </p>
                 </div>
                 <p className={styles.margin}>
