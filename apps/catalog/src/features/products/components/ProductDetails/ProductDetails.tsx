@@ -1,11 +1,7 @@
 import { MapPin, Zap } from 'lucide-react';
 import { ShareButton } from '../../../../components/ShareButton/ShareButton.js';
 import { getProductDetailsPath } from '../../../../routePaths.js';
-import { STORE_INFO } from '../../../store/storeInfo.js';
-import {
-  formatPriceInCents,
-  getInstallmentPriceInCents,
-} from '../../formatPrice.js';
+import { formatPriceInCents } from '../../formatPrice.js';
 import {
   getProductExtras,
   type ProductExtras,
@@ -82,8 +78,6 @@ type ProductLayoutProps = {
 // garantia e retirada, o card "Falar sobre este produto" e o rodapé de
 // atendimento fora deles.
 function RegularProductLayout({ product, extras }: ProductLayoutProps) {
-  const { installments } = STORE_INFO;
-
   return (
     <>
       <div className={`${styles.card} ${styles.regularCard}`}>
@@ -106,20 +100,11 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
           <div className={styles.summary}>
             <ProductHeading product={product} extras={extras} />
 
-            <div className={styles.priceRow}>
-              <p className={styles.price}>
-                {formatPriceInCents(product.cashPrice)}
-              </p>
-              {/* Dado provisório: o número de parcelas vem de storeInfo.ts. */}
-              {installments > 1 && (
-                <p className={styles.installments}>
-                  em até {installments}× de{' '}
-                  {formatPriceInCents(
-                    getInstallmentPriceInCents(product.cashPrice, installments),
-                  )}
-                </p>
-              )}
-            </div>
+            {/* Só o preço real do produto: o parcelamento do Figma ("em até
+                2× de R$ 32,50") não tem regra no backend e saiu (#279). */}
+            <p className={styles.price}>
+              {formatPriceInCents(product.cashPrice)}
+            </p>
             {/* Preço do cartão sempre visível, com menos destaque que o
                 Pix/dinheiro. */}
             <p className={styles.cardPrice}>
@@ -209,10 +194,10 @@ function OnSaleProductLayout({
                   {formatPriceInCents(product.cashPrice)}
                 </span>
               </p>
-              {/* Dado provisório: as formas de pagamento vêm de storeInfo.ts. */}
+              {/* Sem as formas de pagamento do Figma ("Pagamento via Pix ou
+                  Cartão na entrega"), que o backend não informa (#279). */}
               <p className={styles.savings}>
-                Economia de {formatPriceInCents(savingsInCents)} • Pagamento via{' '}
-                {STORE_INFO.paymentMethods}
+                Economia de {formatPriceInCents(savingsInCents)}
               </p>
               {/* Preço do cartão sempre visível, com menos destaque que o
                   Pix/dinheiro. */}

@@ -1,12 +1,6 @@
 import type { Product } from '../../domain/product/product.types.js';
-import type {
-  PriceHistoryEntry,
-  ProductExtras,
-} from '../../domain/product/productExtras.types.js';
-import { requestBackend } from './backendApi.js';
-import { isUnknownRoute } from './missingRoute.js';
+import type { ProductExtras } from '../../domain/product/productExtras.types.js';
 import { DEFAULT_EXTRAS } from './provisional/defaults.js';
-import { resolveExampleDate } from './provisional/exampleDates.js';
 import { findFigmaExample } from './provisional/figmaExamples.js';
 
 // Marca, detalhe, preço "de" da promoção e Mais Vendido: campos que as
@@ -55,73 +49,4 @@ export function getProductExtras(product: Product): ProductExtras {
         : null,
     isBestSeller: sent.isBestSeller ?? provisional.isBestSeller,
   };
-}
-
-// Histórico de preço.
-//
-// PROVISÓRIO até o backend ter a rota. Contrato esperado:
-// GET /api/v1/products/:id/price-history devolve
-// [{ cashPrice, costPrice?, changedAt }], com os preços em centavos e a
-// data em ISO 8601. Enquanto ela não existe (404 "Cannot GET ..." do
-// NestJS), o histórico é o do exemplo
-// do Figma mais o preço atual, que é o real. Quando a rota existir, o 404
-// deixa de acontecer e buildProvisionalPriceHistory pode ser apagado.
-interface PriceHistoryResponse {
-  cashPrice: number;
-  costPrice?: number | null;
-  changedAt: string;
-}
-
-function buildProvisionalPriceHistory(
-  product: Product,
-  now: Date,
-): PriceHistoryEntry[] {
-  const current: PriceHistoryEntry = {
-    cashPrice: product.cashPrice,
-    costPrice: product.costPrice,
-    changedAt: product.updatedAt,
-  };
-  // Só os preços do exemplo anteriores ao atual: o histórico não pode
-  // terminar num preço que não é o de hoje.
-  const previous = (findFigmaExample(product.name)?.priceHistory ?? [])
-    .map((entry) => ({
-      cashPrice: entry.cashPrice,
-      costPrice: entry.costPrice,
-      changedAt: resolveExampleDate(entry.date, now),
-    }))
-    .filter(
-      (entry) => Date.parse(entry.changedAt) < Date.parse(current.changedAt),
-    );
-  return [...previous, current];
-}
-
-function sortOldestFirst(entries: PriceHistoryEntry[]): PriceHistoryEntry[] {
-  return [...entries].sort(
-    (a, b) => Date.parse(a.changedAt) - Date.parse(b.changedAt),
-  );
-}
-
-/** Preços que o produto já teve, do mais antigo ao atual. */
-export async function fetchPriceHistory(
-  product: Product,
-): Promise<PriceHistoryEntry[]> {
-  try {
-    const res = await requestBackend(
-      `/api/v1/products/${product.id}/price-history`,
-    );
-    const entries = (await res.json()) as PriceHistoryResponse[];
-    return sortOldestFirst(
-      entries.map((entry) => ({
-        cashPrice: entry.cashPrice,
-        costPrice: entry.costPrice ?? null,
-        changedAt: entry.changedAt,
-      })),
-    );
-  } catch (err) {
-    // Produto excluído também dá 404, mas esse continua sendo erro.
-    if (isUnknownRoute(err)) {
-      return sortOldestFirst(buildProvisionalPriceHistory(product, new Date()));
-    }
-    throw err;
-  }
 }

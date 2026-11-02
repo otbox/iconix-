@@ -5,14 +5,18 @@ import {
   type InitialEntry,
   RouterProvider,
 } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROUTE_PATHS } from '../../../../routePaths.js';
+import { mockProductExtras } from '../../../../test/mockProductExtras.js';
 import { createShowcaseReturnState } from '../../showcaseReturn.js';
 import type { CatalogProduct } from '../../types.js';
 import { OutOfStockDetails } from './OutOfStockDetails.js';
 
-// "Casaco de Lã" é o exemplo provisório de produto esgotado (Vestuário
-// Unissex) e "Suéter Tricô Grafite" tem as últimas 2 unidades.
+vi.mock('../../placeholders/productExtras.js', { spy: true });
+
+// O backend ainda não manda estoque nem coleção: o beforeEach simula o
+// "Casaco de Lã" esgotado (Vestuário Unissex) e o "Suéter Tricô Grafite" com
+// as últimas 2 unidades.
 const coat: CatalogProduct = {
   id: '00000000-0000-4000-8000-000000000001',
   code: 'LJ-4491',
@@ -47,6 +51,17 @@ const scarf = createProduct('4', 'Cachecol Listrado');
 const watch = createProduct('5', 'Relógio Simples', 'Outros');
 
 const coatPath = `/produtos/${coat.id}`;
+
+beforeEach(() => {
+  mockProductExtras({
+    [coat.id]: {
+      collection: 'Vestuário Unissex',
+      stockStatus: 'out_of_stock',
+      stockQuantity: 0,
+    },
+    [sweater.id]: { stockStatus: 'low_stock', stockQuantity: 2 },
+  });
+});
 
 function renderOutOfStockDetails({
   catalogProducts = [coat, watch, cardigan, sweater, scarf],
@@ -115,7 +130,9 @@ describe('OutOfStockDetails', () => {
     });
 
     await user.type(contactField, 'maria@exemplo');
-    await user.click(screen.getByRole('button', { name: 'Avisar' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Enviar no WhatsApp' }),
+    );
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Digite um WhatsApp com DDD ou um e-mail válido.',
@@ -127,6 +144,24 @@ describe('OutOfStockDetails', () => {
     // O foco volta para o campo, pronto para corrigir.
     expect(contactField).toHaveFocus();
     expect(openWindow).not.toHaveBeenCalled();
+  });
+
+  // Não há alerta automático: o cartão diz que o pedido vai pelo WhatsApp
+  // da loja (#263).
+  it('makes clear that the restock request goes through the store WhatsApp', () => {
+    renderOutOfStockDetails();
+
+    const restockAlert = screen.getByRole('region', {
+      name: 'Avise-me quando chegar',
+    });
+    expect(
+      within(restockAlert).getByRole('button', { name: 'Enviar no WhatsApp' }),
+    ).toHaveAccessibleDescription(
+      'Você vai falar com a loja pelo WhatsApp. O aviso não é automático.',
+    );
+    expect(restockAlert).toHaveTextContent(
+      'mande o pedido para a loja: um atendente avisa você.',
+    );
   });
 
   it('opens the store chat with the restock request and the contact', async () => {

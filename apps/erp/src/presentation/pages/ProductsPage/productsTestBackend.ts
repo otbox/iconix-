@@ -1,6 +1,6 @@
 // Backend falso dos testes de Produtos & Preços (só para os testes). O
-// cadastro de produtos responde como o real; estoque, histórico de preço e
-// categorias ainda não existem no backend e respondem como o NestJS responde
+// cadastro de produtos responde como o real; estoque e categorias ainda
+// não existem no backend e respondem como o NestJS responde
 // a uma rota que ele não tem, então a tela usa os dados provisórios (#131).
 import { vi } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
