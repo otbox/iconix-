@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { EXAMPLE_PRODUCTS } from '../../infrastructure/api/provisional/exampleProducts.js';
-import { findProductByCode, searchProducts } from './productSearch.js';
+import {
+  findProductByCode,
+  looksLikeBarcode,
+  searchProducts,
+} from './productSearch.js';
 
 const codes = (products: { code: string }[]) =>
   products.map(({ code }) => code);
@@ -54,5 +58,20 @@ describe('findProductByCode', () => {
   it('não acha com parte do código', () => {
     expect(findProductByCode(EXAMPLE_PRODUCTS, '7891033')).toBeUndefined();
     expect(findProductByCode(EXAMPLE_PRODUCTS, '')).toBeUndefined();
+  });
+});
+
+describe('looksLikeBarcode', () => {
+  it('reconhece de EAN-8 a GTIN-14, só com dígitos', () => {
+    expect(looksLikeBarcode('78910334')).toBe(true);
+    expect(looksLikeBarcode(' 7891033481023 ')).toBe(true);
+    expect(looksLikeBarcode('17891033481020')).toBe(true);
+  });
+
+  it('não confunde com nome, código interno ou número curto', () => {
+    expect(looksLikeBarcode('7891033')).toBe(false);
+    expect(looksLikeBarcode('178910334810201')).toBe(false);
+    expect(looksLikeBarcode('EL-012')).toBe(false);
+    expect(looksLikeBarcode('pilha 4un')).toBe(false);
   });
 });

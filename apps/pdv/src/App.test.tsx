@@ -85,6 +85,8 @@ type MockOptions = {
   stockWarnings?: unknown[];
   /** Produtos do GET /api/v1/products; o POST /api/v1/sales baixa o estoque. */
   backendProducts?: BackendProduct[];
+  /** O GET /api/v1/products só responde depois desta promessa. */
+  productsGate?: Promise<void>;
 };
 
 /**
@@ -97,6 +99,7 @@ function mockLocalApi({
   backendOnline = false,
   stockWarnings = [],
   backendProducts = [BACKEND_PILHA],
+  productsGate,
 }: MockOptions = {}) {
   const sales: StoredSale[] = [];
   const backend = { online: backendOnline };
@@ -105,6 +108,7 @@ function mockLocalApi({
     if (url.startsWith('/backend/')) {
       if (!backend.online) throw new TypeError('Failed to fetch');
       if (url === '/backend/api/v1/products') {
+        await productsGate;
         return jsonResponse(products.map((product) => ({ ...product })));
       }
       if (url === '/backend/api/v1/sales' && init?.method === 'POST') {
@@ -134,7 +138,7 @@ function mockLocalApi({
     return jsonResponse({ message: 'Not Found' }, 404);
   });
   vi.stubGlobal('fetch', fetchMock);
-  return { fetchMock, sales, backend };
+  return { fetchMock, sales, backend, products };
 }
 
 type FetchMock = ReturnType<typeof mockLocalApi>['fetchMock'];
@@ -339,7 +343,7 @@ describe('Caixa PDV', () => {
     // O leitor não clica na busca: só digita o EAN e aperta Enter.
     await user.keyboard('7890000000000{Enter}');
     expect(
-      screen.getByText('Nenhum produto encontrado para “7890000000000”.'),
+      await screen.findByText('Código 7890000000000 não cadastrado'),
     ).toBeInTheDocument();
 
     await user.keyboard('7891033481023{Enter}');
@@ -1096,5 +1100,240 @@ describe('Estoque na sacola', () => {
     const line = within(cartList()).getByRole('listitem');
     expect(within(line).getByText('1x R$ 16,90')).toBeInTheDocument();
     expect(line).toHaveTextContent('Estoque não conferido');
+  });
+});
+
+describe('Leitura de código não cadastrado', () => {
+  function cartIsEmpty() {
+    return screen.queryByRole('list', { name: 'Itens na sacola' }) === null;
+  }
+
+  it('código não cadastrado: recarrega os produtos uma vez, nada entra e o código fica selecionado', async () => {
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [BACKEND_PILHA, BACKEND_MOUSE_PAD],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+
+    await user.keyboard('7890000000000{Enter}');
+
+    expect(
+      await screen.findByText('Código 7890000000000 não cadastrado'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Leitura descartada/)).toBeInTheDocument();
+    expect(cartIsEmpty()).toBe(true);
+    expect(productLoads(fetchMock)).toBe(2);
+    const input = searchBox() as HTMLInputElement;
+    expect(input).toHaveValue('7890000000000');
+    expect(input).toHaveFocus();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 13]);
+
+    // O aviso não prende o leitor: o Enter da próxima leitura adiciona o item.
+    await user.keyboard('7896655443210{Enter}');
+    expect(
+      within(cartList()).getByText('Mouse Pad Ergonômico'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/não cadastrado/)).not.toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+  });
+
+  it('código que é parte do EAN de outro produto não adiciona esse produto', async () => {
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [BACKEND_PILHA, BACKEND_MOUSE_PAD],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+
+    // "78966554" é o começo do EAN do Mouse Pad: antes, o Enter o adicionava.
+    await scan(user, '78966554');
+
+    expect(
+      await screen.findByText('Código 78966554 não cadastrado'),
+    ).toBeInTheDocument();
+    expect(cartIsEmpty()).toBe(true);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('acha o produto cadastrado no ERP depois que o caixa abriu', async () => {
+    const { fetchMock, products } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [BACKEND_PILHA],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+    products.push({ ...BACKEND_MOUSE_PAD });
+
+    await scan(user, '7896655443210');
+
+    expect(
+      await within(
+        await screen.findByRole('list', { name: 'Itens na sacola' }),
+      ).findByText('Mouse Pad Ergonômico'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/não cadastrado/)).not.toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+  });
+
+  it('item sem estoque segue a regra da sacola, sem aviso de código e sem recarga', async () => {
+    stockRule.mode = 'block';
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [BACKEND_PILHA],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+
+    await scan(user, '7891033481023');
+
+    expect(
+      screen.getByText(
+        'Item não adicionado: Pilha AA Alcalina 4un está sem estoque.',
+      ),
+    ).toBeInTheDocument();
+    expect(cartIsEmpty()).toBe(true);
+    expect(screen.queryByText(/não cadastrado/)).not.toBeInTheDocument();
+    expect(productLoads(fetchMock)).toBe(1);
+  });
+
+  it('enquanto os produtos carregam, mostra "Carregando produtos" e a leitura entra quando chegam', async () => {
+    let release = () => {};
+    const productsGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockLocalApi({ backendOnline: true, productsGate });
+    const { user } = renderApp();
+
+    await user.type(searchBox(), 'pilha');
+    expect(screen.getByText('Carregando produtos…')).toBeInTheDocument();
+    expect(screen.queryByText(/Nenhum produto/)).not.toBeInTheDocument();
+
+    await user.clear(searchBox());
+    await scan(user, '7891033481023');
+    expect(screen.getByText('Carregando produtos…')).toBeInTheDocument();
+    expect(cartIsEmpty()).toBe(true);
+
+    release();
+    expect(
+      await within(
+        await screen.findByRole('list', { name: 'Itens na sacola' }),
+      ).findByText('Pilha AA Alcalina 4un'),
+    ).toBeInTheDocument();
+  });
+
+  it('sem nenhum produto carregado, avisa "Produtos indisponíveis" em vez de "não encontrado"', async () => {
+    const { fetchMock } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+
+    await user.type(searchBox(), 'pilha');
+    expect(
+      await screen.findByText(/Produtos indisponíveis no momento/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Nenhum produto encontrado/),
+    ).not.toBeInTheDocument();
+
+    await user.clear(searchBox());
+    await scan(user, '7891033481023');
+    expect(
+      await screen.findByText('Produtos indisponíveis no momento'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/não cadastrado/)).not.toBeInTheDocument();
+  });
+
+  it('com o pagamento aberto, a leitura não muda o valor recebido nem confirma a venda', async () => {
+    const { sales } = mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    await user.keyboard('{F4}');
+    const dialog = screen.getByRole('dialog', { name: 'Pagamento' });
+    const received = within(dialog).getByLabelText('Valor recebido (R$)');
+    expect(received).toHaveValue('15,90');
+
+    // O leitor digita no recebido, que está em foco, e aperta Enter.
+    await user.keyboard('7896655443210{Enter}');
+
+    expect(received).toHaveValue('15,90');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Leitura ignorada: o pagamento está aberto.',
+    );
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'TrocoR$ 0,00',
+    );
+    expect(
+      screen.queryByRole('heading', { name: /Registrada com Sucesso/ }),
+    ).not.toBeInTheDocument();
+    expect(sales).toHaveLength(0);
+
+    // Um valor digitado pelo operador também não muda com a leitura.
+    await user.clear(received);
+    await user.type(received, '20');
+    // A pessoa para de digitar antes de passar o produto no leitor.
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    await user.keyboard('7896655443210{Enter}');
+    expect(received).toHaveValue('20');
+    expect(sales).toHaveLength(0);
+
+    // Fechado o pagamento, a sacola continua só com a Pilha.
+    await user.keyboard('{Escape}');
+    expect(within(cartList()).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('com o foco fora da busca, a leitura vai para a busca e não aperta o botão', async () => {
+    const { fetchMock, backend } = mockLocalApi({
+      backendOnline: true,
+      backendProducts: [BACKEND_PILHA, BACKEND_MOUSE_PAD],
+    });
+    const { user } = renderApp();
+    await waitForProducts(fetchMock);
+    await scan(user, '7896655443210');
+    backend.online = false;
+    await user.keyboard('{F4}');
+    await user.keyboard('{Enter}');
+    await screen.findByRole('heading', { name: /Registrada com Sucesso/ });
+    await screen.findByText('1 pendente');
+
+    const backendSales = () =>
+      fetchMock.mock.calls.filter(
+        ([url, init]) =>
+          url === '/backend/api/v1/sales' && init?.method === 'POST',
+      ).length;
+    await user.click(
+      screen.getByRole('button', { name: 'Reenviar pendentes' }),
+    );
+    await screen.findByText(
+      'Sistema central fora do ar: 1 venda continua pendente.',
+    );
+    const resends = backendSales();
+
+    // Na venda registrada, com o foco no botão: abre a venda nova com o item.
+    await user.keyboard('7896655443210{Enter}');
+    expect(
+      await screen.findByRole('heading', { name: 'Venda em andamento' }),
+    ).toBeInTheDocument();
+    expect(
+      await within(
+        await screen.findByRole('list', { name: 'Itens na sacola' }),
+      ).findByText('Mouse Pad Ergonômico'),
+    ).toBeInTheDocument();
+    expect(searchBox()).toHaveFocus();
+    expect(backendSales()).toBe(resends);
+
+    // Na sacola, depois de clicar no botão de novo.
+    await user.click(
+      screen.getByRole('button', { name: 'Reenviar pendentes' }),
+    );
+    await waitFor(() => expect(backendSales()).toBe(resends + 1));
+    await user.keyboard('7896655443210{Enter}');
+    expect(
+      await within(cartList()).findByText('2x R$ 24,90'),
+    ).toBeInTheDocument();
+    expect(backendSales()).toBe(resends + 1);
+    expect(searchBox()).toHaveFocus();
   });
 });
