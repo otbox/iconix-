@@ -176,7 +176,9 @@ describe('ProductDetailsPage', () => {
     expect(screen.queryByText(/em até|sem juros|×/)).not.toBeInTheDocument();
     expect(screen.getByText(/^R\$\s71,50 no cartão$/)).toBeInTheDocument();
     expect(screen.getByText('Garantia Loja ES')).toBeInTheDocument();
-    expect(screen.getByText('3 meses oficial')).toBeInTheDocument();
+    expect(
+      screen.getByText('Até 30 dias, só defeitos de fábrica'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Retirada Local')).toBeInTheDocument();
     expect(screen.getByText('Vitória & Vila Velha')).toBeInTheDocument();
     expect(
@@ -214,7 +216,9 @@ describe('ProductDetailsPage', () => {
         screen.getByRole('list', { name: 'Destaques do produto' }),
       ).getAllByRole('listitem'),
     ).toHaveLength(3);
-    expect(screen.getByText('3 meses balcão')).toBeInTheDocument();
+    expect(
+      screen.getByText('Até 30 dias, só defeitos de fábrica'),
+    ).toBeInTheDocument();
     // Sem formas de pagamento inventadas (#279); o selo de estoque é da
     // tela do produto normal.
     expect(screen.queryByText(/Pix|na entrega/)).not.toBeInTheDocument();

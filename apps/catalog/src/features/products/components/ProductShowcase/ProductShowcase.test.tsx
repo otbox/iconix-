@@ -109,7 +109,7 @@ describe('ProductShowcase', () => {
       name: 'Garantia Loja ES',
     });
     expect(warranty).toHaveTextContent(
-      'Troca fácil em até 7 dias na loja ou pelo WhatsApp.',
+      'Garantia de até 30 dias apenas para defeitos de fábrica.',
     );
     const lastCard = screen.getAllByRole('article').at(-1);
     expect(
