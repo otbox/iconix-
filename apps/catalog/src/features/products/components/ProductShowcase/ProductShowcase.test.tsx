@@ -90,10 +90,9 @@ describe('ProductShowcase', () => {
 
     // A faixa já aparece enquanto os produtos carregam.
     const banner = screen.getByText(/^Loja Aberta/);
-    expect(banner).toHaveTextContent(
-      'Loja Aberta • Entrega expressa na Grande Vitória',
-    );
-    expect(screen.getByText('Hoje até 19h')).toBeInTheDocument();
+    expect(banner).toHaveTextContent('Loja Aberta');
+    expect(screen.queryByText(/Entrega expressa/)).not.toBeInTheDocument();
+    expect(screen.getByText('Hoje até 18h')).toBeInTheDocument();
 
     const title = await screen.findByRole('heading', {
       level: 2,
