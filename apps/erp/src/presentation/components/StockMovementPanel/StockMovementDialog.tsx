@@ -100,12 +100,14 @@ export interface StockMovementDialogProps {
 const FIELD_IDS: Record<MovementFormField, string> = {
   product: 'stock-movement-code',
   invoiceNumber: 'stock-movement-invoice',
-  supplier: 'stock-movement-supplier',
   date: 'stock-movement-date',
   quantity: 'stock-movement-quantity',
   unitCost: 'stock-movement-unit-cost',
   expiry: 'stock-movement-expiry',
 };
+
+// Fornecedor: texto livre e opcional, sem erro próprio (#258).
+const SUPPLIER_INPUT_ID = 'stock-movement-supplier';
 
 function errorIdOf(field: MovementFormField): string {
   return `${FIELD_IDS[field]}-error`;
@@ -290,7 +292,7 @@ export function StockMovementDialog({
   const [initialTypedQuantity] = useState(typedQuantity);
   const [invoiceNumber, setInvoiceNumber] = useState('');
   // Null segue o fornecedor da última entrada do produto.
-  const [supplierId, setSupplierId] = useState<string | null>(null);
+  const [supplierText, setSupplierText] = useState<string | null>(null);
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
   // Null segue o custo do produto, que muda com ele.
@@ -324,20 +326,15 @@ export function StockMovementDialog({
       ? getMovementOutcome(selectedStock, operation, quantity)
       : null;
 
-  const defaultSupplierId =
-    stock.suppliers.find(
-      (supplier) => supplier.name === selectedStock?.lastEntry?.supplierName,
-    )?.id ?? '';
-  const effectiveSupplierId = supplierId ?? defaultSupplierId;
+  // O fornecedor é texto livre e opcional (#258): não há lista de exemplo.
+  const supplierValue =
+    supplierText ?? selectedStock?.lastEntry?.supplierName ?? '';
+  const supplierName = supplierValue.trim();
 
   const unitCostValue =
     unitCostText ??
     (selected ? formatCentsForInput(selected.product.costPrice) : '');
   const unitCostCents = parsePriceToCents(unitCostValue);
-  // A margem usa o preço de venda atual do produto. O "Preço de Venda
-  // Sugerido" do Figma saiu (#259): ele não era gravado em lugar nenhum, e o
-  // preço muda em Produtos & Preços.
-  const sellingPriceCents = selected?.product.cashPrice;
   // Unidades que mudam de lugar: no inventário, a diferença para o contado.
   const movedUnits = outcome
     ? Math.abs(outcome.delta)
@@ -348,10 +345,14 @@ export function StockMovementDialog({
     unitCostCents !== undefined && movedUnits !== null
       ? getLotTotalCost(unitCostCents, movedUnits)
       : null;
-  const margin =
-    unitCostCents !== undefined && sellingPriceCents !== undefined
-      ? getGrossMarginPercent(sellingPriceCents, unitCostCents)
+  // Os preços de venda são só leitura aqui: quem os muda é o cadastro. A
+  // margem usa o custo digitado, que a compra grava como custo do produto.
+  const marginOf = (price: number | undefined): number | null =>
+    price !== undefined && unitCostCents !== undefined
+      ? getGrossMarginPercent(price, unitCostCents)
       : null;
+  const cashMargin = marginOf(selected?.product.cashPrice);
+  const cardMargin = marginOf(selected?.product.cardPrice);
 
   // Algo se perde ao fechar: um campo diferente de como o painel abriu. A
   // troca de aba sozinha não conta, nem a caixa das etiquetas.
@@ -360,7 +361,7 @@ export function StockMovementDialog({
     Boolean(codeQuery?.trim()) ||
     typedQuantity !== initialTypedQuantity ||
     Boolean(invoiceNumber.trim()) ||
-    supplierId !== null ||
+    supplierText !== null ||
     date !== today ||
     Boolean(reason.trim()) ||
     unitCostText !== null ||
@@ -470,7 +471,7 @@ export function StockMovementDialog({
   // Os preços e o fornecedor seguem o produto novo.
   function resetProductDefaults() {
     setUnitCostText(null);
-    setSupplierId(null);
+    setSupplierText(null);
   }
 
   function selectProduct(product: PanelProduct) {
@@ -497,7 +498,7 @@ export function StockMovementDialog({
 
   function changeOperation(next: StockMovementType) {
     setOperation(next);
-    clearErrors('invoiceNumber', 'supplier', 'quantity');
+    clearErrors('invoiceNumber', 'quantity');
   }
 
   function chooseTab(next: StockPanelTab) {
@@ -556,7 +557,6 @@ export function StockMovementDialog({
       operation,
       stock: selectedStock,
       invoiceNumber,
-      supplierId: effectiveSupplierId,
       date,
       today,
       quantityText,
@@ -580,7 +580,7 @@ export function StockMovementDialog({
       type: operation,
       quantity,
       date,
-      supplierId: isPurchase ? effectiveSupplierId : null,
+      supplierName: isPurchase ? supplierName || null : null,
       invoiceNumber: isPurchase ? invoiceNumber.trim() : null,
       unitCost: unitCostCents ?? null,
       lot: lot.trim() || null,
@@ -833,9 +833,7 @@ export function StockMovementDialog({
                     </legend>
                     <div
                       className={`${styles.invoiceBox}${
-                        fieldErrors.invoiceNumber || fieldErrors.supplier
-                          ? ` ${styles.invalid}`
-                          : ''
+                        fieldErrors.invoiceNumber ? ` ${styles.invalid}` : ''
                       }`}
                     >
                       <span className={styles.invoicePrefix} aria-hidden="true">
@@ -865,27 +863,19 @@ export function StockMovementDialog({
                       <span className={styles.invoiceDash} aria-hidden="true">
                         -
                       </span>
-                      <select
-                        id={FIELD_IDS.supplier}
-                        className={styles.supplierSelect}
-                        aria-label="Fornecedor"
-                        value={effectiveSupplierId}
-                        onChange={(e) => {
-                          setSupplierId(e.target.value);
-                          clearErrors('supplier');
-                        }}
-                        {...errorAttributes('supplier')}
-                      >
-                        <option value="">Fornecedor</option>
-                        {stock.suppliers.map((supplier) => (
-                          <option key={supplier.id} value={supplier.id}>
-                            {supplier.name}
-                          </option>
-                        ))}
-                      </select>
+                      <input
+                        id={SUPPLIER_INPUT_ID}
+                        type="text"
+                        autoComplete="off"
+                        maxLength={120}
+                        className={styles.supplierInput}
+                        placeholder="Fornecedor (opcional)"
+                        aria-label="Fornecedor (opcional)"
+                        value={supplierValue}
+                        onChange={(e) => setSupplierText(e.target.value)}
+                      />
                     </div>
                     <FieldError field="invoiceNumber" errors={fieldErrors} />
-                    <FieldError field="supplier" errors={fieldErrors} />
                   </fieldset>
                 ) : (
                   <div className={styles.field}>
@@ -1068,6 +1058,11 @@ export function StockMovementDialog({
                     />
                   </div>
                   <FieldError field="unitCost" errors={fieldErrors} />
+                  {operation === 'purchase' && (
+                    <p className={styles.fieldHint}>
+                      Passa a ser o custo do produto.
+                    </p>
+                  )}
                 </div>
                 <div className={styles.field}>
                   <label
@@ -1092,46 +1087,59 @@ export function StockMovementDialog({
               <hr className={styles.divider} />
 
               <div className={styles.row}>
-                <div className={styles.field}>
-                  <label
-                    className={styles.label}
-                    htmlFor="stock-movement-selling-price"
-                  >
-                    Preço de Venda Atual
-                  </label>
-                  <div className={`${styles.moneyBox} ${styles.readOnlyBox}`}>
-                    <span className={styles.moneyPrefix}>R$</span>
-                    <input
-                      id="stock-movement-selling-price"
-                      type="text"
-                      readOnly
-                      className={styles.moneyInput}
-                      aria-describedby="stock-movement-selling-price-hint"
-                      value={
-                        sellingPriceCents !== undefined
-                          ? formatMoney(sellingPriceCents)
-                          : '—'
-                      }
-                    />
+                {(
+                  [
+                    [
+                      'cash',
+                      'Preço Pix/dinheiro',
+                      selected?.product.cashPrice,
+                      cashMargin,
+                    ],
+                    [
+                      'card',
+                      'Preço no cartão',
+                      selected?.product.cardPrice,
+                      cardMargin,
+                    ],
+                  ] as const
+                ).map(([key, label, price, margin]) => (
+                  <div key={key} className={styles.field}>
+                    <label
+                      className={styles.label}
+                      htmlFor={`stock-movement-${key}-price`}
+                    >
+                      {label}
+                    </label>
+                    <div className={`${styles.moneyBox} ${styles.readOnlyBox}`}>
+                      <span className={styles.moneyPrefix}>R$</span>
+                      <input
+                        id={`stock-movement-${key}-price`}
+                        type="text"
+                        readOnly
+                        className={styles.moneyInput}
+                        aria-describedby={`stock-movement-${key}-margin`}
+                        value={price !== undefined ? formatMoney(price) : '—'}
+                      />
+                    </div>
+                    <p
+                      id={`stock-movement-${key}-margin`}
+                      className={styles.fieldHint}
+                    >
+                      Margem bruta:{' '}
+                      <strong
+                        className={
+                          margin !== null && margin < 0 ? styles.negative : ''
+                        }
+                      >
+                        {margin !== null ? formatPercent(margin) : '—'}
+                      </strong>
+                    </p>
                   </div>
-                  <p
-                    id="stock-movement-selling-price-hint"
-                    className={styles.fieldHint}
-                  >
-                    Para a margem. O preço muda em Produtos &amp; Preços.
-                  </p>
-                </div>
-                <p className={styles.margin}>
-                  <span>Margem Bruta:</span>
-                  <strong
-                    className={
-                      margin !== null && margin < 0 ? styles.negative : ''
-                    }
-                  >
-                    {margin !== null ? formatPercent(margin) : '—'}
-                  </strong>
-                </p>
+                ))}
               </div>
+              <p className={styles.fieldHint}>
+                Preços de venda mudam em Produtos, não na entrada.
+              </p>
 
               <fieldset className={styles.traceability}>
                 <legend className={styles.traceabilityLegend}>

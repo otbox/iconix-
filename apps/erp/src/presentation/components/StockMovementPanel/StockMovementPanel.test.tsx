@@ -6,8 +6,8 @@ import { useStock } from '../../../application/stock/useStock.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { getStockSituation } from '../../../domain/stock/stockRules.js';
 import { BACKEND_BASE_PATH } from '../../../infrastructure/api/backendApi.js';
-import { createFigmaStockBackend } from '../../../testing/figmaStockBackend.js';
 import { PHONE_MEDIA_QUERY } from '../../hooks/useMediaQuery.js';
+import { createStockBackend } from '../../pages/StockPage/stockTestBackend.js';
 import {
   StockMovementPanel,
   type StockMovementPanelProps,
@@ -55,10 +55,10 @@ const CAIXINHA = makeProduct({
   costPrice: 5500,
 });
 
-// Backend falso: o cadastro de produtos e o módulo de estoque com os dados
-// do Figma (testing/figmaStockBackend.ts).
-function backendWithFigmaStock() {
-  const stock = createFigmaStockBackend(() => [PILHA, CAIXINHA]);
+// Backend falso: o cadastro de produtos e o estoque (com estado em memória,
+// como o servidor).
+function backendWithStock() {
+  const stock = createStockBackend([PILHA, CAIXINHA]);
   return vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input, init) => {
@@ -67,11 +67,12 @@ function backendWithFigmaStock() {
       if (method === 'GET' && path === '/api/v1/products') {
         return Response.json([PILHA, CAIXINHA]);
       }
-      const stockResponse = stock.handle(method, path, init?.body);
-      if (stockResponse) return stockResponse;
-      return Response.json(
-        { statusCode: 404, message: `Cannot ${method} ${path}` },
-        { status: 404 },
+      return (
+        stock.answer(method, path, init?.body) ??
+        Response.json(
+          { statusCode: 404, message: `Cannot ${method} ${path}` },
+          { status: 404 },
+        )
       );
     });
 }
@@ -181,7 +182,7 @@ afterEach(() => {
 
 describe('StockMovementPanel — Repor e custos', () => {
   it('abre o "Repor" da Pilha AA na entrada, com +56 un. e a meta ideal atingida', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { dialog } = await openPanel({
       initialProductId: 'pilha',
       initialQuantity: 56,
@@ -210,8 +211,8 @@ describe('StockMovementPanel — Repor e custos', () => {
     ).toBeInTheDocument();
   });
 
-  it('mostra o lote de R$ 459,20 e a margem de 48,4% com os preços do produto', async () => {
-    backendWithFigmaStock();
+  it('mostra o lote de R$ 459,20 e as margens com os preços do produto, só para leitura', async () => {
+    backendWithStock();
     const { dialog } = await openPanel({
       initialProductId: 'pilha',
       initialQuantity: 56,
@@ -221,19 +222,21 @@ describe('StockMovementPanel — Repor e custos', () => {
     expect(within(dialog).getByLabelText('Custo Total do Lote')).toHaveValue(
       '459,20',
     );
-    // A margem usa o preço de venda atual, só para leitura: o "Preço de
-    // Venda Sugerido" do Figma saiu, porque não era gravado (#259).
-    const sellingPrice = within(dialog).getByLabelText('Preço de Venda Atual');
-    expect(sellingPrice).toHaveValue('15,90');
-    expect(sellingPrice).toHaveAttribute('readonly');
+    const cash = within(dialog).getByLabelText('Preço Pix/dinheiro');
+    const card = within(dialog).getByLabelText('Preço no cartão');
+    expect(cash).toHaveValue('15,90');
+    expect(card).toHaveValue('17,49');
+    expect(cash).toHaveAttribute('readonly');
+    expect(card).toHaveAttribute('readonly');
+    expect(within(dialog).getByText('48,4%')).toBeInTheDocument();
+    expect(within(dialog).getByText('53,1%')).toBeInTheDocument();
     expect(
       within(dialog).queryByLabelText('Preço de Venda Sugerido'),
     ).not.toBeInTheDocument();
-    expect(within(dialog).getByText('48,4%')).toBeInTheDocument();
   });
 
-  it('refaz o lote e a margem ao mudar a quantidade e os preços', async () => {
-    backendWithFigmaStock();
+  it('refaz o lote e as margens ao mudar a quantidade e o custo', async () => {
+    backendWithStock();
     const { user, dialog } = await openPanel({
       initialProductId: 'pilha',
       initialQuantity: 56,
@@ -245,26 +248,35 @@ describe('StockMovementPanel — Repor e custos', () => {
     expect(within(dialog).getByLabelText('Custo Total do Lote')).toHaveValue(
       '467,40',
     );
-    const unitCost = within(dialog).getByLabelText('Custo Unitário');
-    await user.clear(unitCost);
-    await user.type(unitCost, '7,95');
+    const cost = within(dialog).getByLabelText('Custo Unitário');
+    await user.clear(cost);
+    await user.type(cost, '7,95');
     expect(within(dialog).getByText('50,0%')).toBeInTheDocument();
+    expect(within(dialog).getByText('54,5%')).toBeInTheDocument();
+    // O preço de venda não acompanha o custo digitado.
+    expect(within(dialog).getByLabelText('Preço Pix/dinheiro')).toHaveValue(
+      '15,90',
+    );
   });
 });
 
 describe('StockMovementPanel — gravação', () => {
   it('grava a entrada: a linha fica em 60 un. NORMAL com fornecedor e NF, e soma nas entradas do dia', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const onSaved = vi.fn();
     const { user, dialog, unmount } = await openPanel(
       { initialProductId: 'pilha', initialQuantity: 56 },
       { onSaved },
     );
-    expect(screen.getByTestId('today-entries')).toHaveTextContent('84');
-    // O fornecedor vem da última entrada do produto, como no Figma.
-    expect(within(dialog).getByLabelText('Fornecedor')).toHaveDisplayValue(
-      'Distrib. Elétrica',
+    // Nenhuma entrada registrada hoje no backend.
+    await waitFor(() =>
+      expect(screen.getByTestId('today-entries')).toHaveTextContent('0'),
     );
+    // O fornecedor vem da última entrada do produto, como no Figma, e é
+    // texto livre (#258).
+    expect(
+      within(dialog).getByLabelText('Fornecedor (opcional)'),
+    ).toHaveDisplayValue('Distrib. Elétrica');
 
     await user.type(within(dialog).getByLabelText('Número da NF-e'), '004812');
     await user.keyboard('{F6}');
@@ -277,7 +289,7 @@ describe('StockMovementPanel — gravação', () => {
     );
     expect(screen.getByText('Entrada registrada')).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByTestId('today-entries')).toHaveTextContent('140'),
+      expect(screen.getByTestId('today-entries')).toHaveTextContent('56'),
     );
     expect(onSaved).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -287,7 +299,7 @@ describe('StockMovementPanel — gravação', () => {
           type: 'purchase',
           quantity: 56,
           date: getTodayKey(),
-          supplierId: 'distrib-eletrica',
+          supplierName: 'Distrib. Elétrica',
           invoiceNumber: '004812',
           unitCost: 820,
         }),
@@ -313,7 +325,7 @@ describe('StockMovementPanel — gravação', () => {
   });
 
   it('não grava sem a NF na compra e leva o foco ao campo', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel({
       initialProductId: 'pilha',
       initialQuantity: 56,
@@ -331,7 +343,7 @@ describe('StockMovementPanel — gravação', () => {
   });
 
   it('pede o produto e a quantidade antes de gravar', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel();
 
     await user.clear(within(dialog).getByLabelText('Quantidade a Adicionar'));
@@ -354,7 +366,7 @@ describe('StockMovementPanel — gravação', () => {
   });
 
   it('avisa no painel quando o servidor não responde, sem fechar', async () => {
-    const fetchSpy = backendWithFigmaStock();
+    const fetchSpy = backendWithStock();
     const { user, dialog } = await openPanel({
       initialTab: 'adjustment',
       initialProductId: 'pilha',
@@ -374,7 +386,7 @@ describe('StockMovementPanel — gravação', () => {
 
 describe('StockMovementPanel — ajuste e inventário', () => {
   it('tira 2 un. da Pilha AA no Ajuste / Quebra e deixa 02 un.', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const onSaved = vi.fn();
     const { user, dialog } = await openPanel(
       { initialTab: 'adjustment', initialProductId: 'pilha' },
@@ -415,7 +427,7 @@ describe('StockMovementPanel — ajuste e inventário', () => {
   });
 
   it('abre com 1 un. quando o "Repor" não tem nada a repor', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { dialog } = await openPanel({
       initialProductId: 'pilha',
       initialQuantity: 0,
@@ -427,7 +439,7 @@ describe('StockMovementPanel — ajuste e inventário', () => {
   });
 
   it('não deixa o ajuste tirar mais do que o estoque', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel({
       initialTab: 'adjustment',
       initialProductId: 'pilha',
@@ -448,7 +460,7 @@ describe('StockMovementPanel — ajuste e inventário', () => {
   });
 
   it('abre o "Balanço" no Inventário Geral, com a quantidade contada', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel({
       initialTab: 'adjustment',
       initialOperation: 'inventory',
@@ -471,7 +483,7 @@ describe('StockMovementPanel — ajuste e inventário', () => {
   });
 
   it('troca a aba junto com a operação, também pelas setas', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel({ initialProductId: 'pilha' });
 
     await user.click(
@@ -501,7 +513,7 @@ describe('StockMovementPanel — ajuste e inventário', () => {
 
 describe('StockMovementPanel — produto pelo código', () => {
   it('avisa "Produto não encontrado" para um código que não existe', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel();
 
     const code = within(dialog).getByRole('combobox', {
@@ -518,7 +530,7 @@ describe('StockMovementPanel — produto pelo código', () => {
   });
 
   it('escolhe pela leitura do EAN e segue para a quantidade', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel();
 
     await user.keyboard('7891033481023{Enter}');
@@ -534,7 +546,7 @@ describe('StockMovementPanel — produto pelo código', () => {
   });
 
   it('sugere pelo nome e escolhe com as setas e o Enter', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel();
 
     await user.keyboard('caixinha');
@@ -552,7 +564,7 @@ describe('StockMovementPanel — produto pelo código', () => {
   });
 
   it('volta ao código com L e com F2', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel({ initialProductId: 'pilha' });
     const code = within(dialog).getByRole('combobox', {
       name: 'Código de Barras (EAN) ou Código Interno',
@@ -570,7 +582,7 @@ describe('StockMovementPanel — produto pelo código', () => {
 
 describe('StockMovementPanel — fechar e descartar', () => {
   it('pergunta antes de descartar quando há dados, e o Esc fica no painel', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const onClose = vi.fn();
     const { user, dialog } = await openPanel(
       { initialProductId: 'pilha' },
@@ -601,7 +613,7 @@ describe('StockMovementPanel — fechar e descartar', () => {
   });
 
   it('fecha direto sem dados e devolve o foco a quem abriu', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user } = await openPanel({
       initialProductId: 'pilha',
       initialQuantity: 56,
@@ -617,7 +629,7 @@ describe('StockMovementPanel — fechar e descartar', () => {
   });
 
   it('fecha a lista de sugestões no primeiro Esc, sem fechar o painel', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel();
     await user.keyboard('pilha');
     expect(within(dialog).getByRole('listbox', { hidden: true })).toBeVisible();
@@ -633,7 +645,7 @@ describe('StockMovementPanel — fechar e descartar', () => {
 
 describe('StockMovementPanel — etiquetas e celular', () => {
   it('manda imprimir a etiqueta do produto depois de gravar, com a caixa marcada', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel({
       initialProductId: 'pilha',
       initialQuantity: 56,
@@ -672,7 +684,7 @@ describe('StockMovementPanel — etiquetas e celular', () => {
   });
 
   it('não imprime com a caixa desmarcada', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const { user, dialog } = await openPanel({
       initialProductId: 'pilha',
       initialQuantity: 56,
@@ -692,7 +704,7 @@ describe('StockMovementPanel — etiquetas e celular', () => {
 
   it('no celular, abre com o foco no painel e o rodapé com os botões', async () => {
     mockPhoneScreen();
-    backendWithFigmaStock();
+    backendWithStock();
     const { dialog } = await openPanel({ initialProductId: 'pilha' });
 
     expect(dialog).toHaveFocus();
@@ -707,7 +719,7 @@ describe('StockMovementPanel — etiquetas e celular', () => {
 
 describe('StockMovementPanel — sem o estoque da página', () => {
   it('carrega o estoque sozinho e entrega o item gravado no onSaved', async () => {
-    backendWithFigmaStock();
+    backendWithStock();
     const onSaved = vi.fn();
     const user = userEvent.setup();
     render(

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
 import type { Product } from '../../../domain/product/product.types.js';
@@ -59,11 +59,6 @@ import { StockTable } from './StockTable.js';
 /** "Itens por pág" do rodapé; 6 é o do Figma ("Exibindo 1 a 6"). */
 const PAGE_SIZES = [6, 15, 30] as const;
 
-// PROVISÓRIO: a versão no chip da trilha é a do Figma. O ERP ainda não
-// publica uma versão própria; quando publicar (package.json ou o backend),
-// ela entra aqui.
-const SYSTEM_VERSION = 'v2.4';
-
 export function StockPage() {
   const {
     products,
@@ -73,7 +68,13 @@ export function StockPage() {
   } = useProducts();
   const stock = useStock();
 
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  // A tela de Produtos manda o "Repor estoque" com a Situação Crítico no
+  // state da rota; sem ele, a lista abre com todos os produtos.
+  const location = useLocation();
+  const [filters, setFilters] = useState<Filters>(() => ({
+    ...NO_FILTERS,
+    situation: (location.state as Partial<Filters> | null)?.situation ?? 'all',
+  }));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -340,7 +341,6 @@ export function StockPage() {
                 </li>
               </ol>
             </nav>
-            <span className={styles.version}>{SYSTEM_VERSION}</span>
           </div>
           <h1 ref={titleRef} className={styles.title} tabIndex={-1}>
             Gestão &amp; Movimentação de{' '}
@@ -514,6 +514,13 @@ export function StockPage() {
             refetchProducts();
             titleRef.current?.focus();
           }}
+          existingProducts={products}
+          // "Abrir produto" do aviso de código repetido: a edição passa
+          // para o dono do código, com o foco guardado no título.
+          onOpenProduct={(owner) => {
+            titleRef.current?.focus();
+            setEditingProduct(owner);
+          }}
         />
       )}
 
@@ -521,7 +528,6 @@ export function StockPage() {
         <StockMovementsDialog
           row={movementsRow}
           rowsById={rowsById}
-          suppliers={stock.suppliers}
           now={now}
           onClose={() => setMovementsOf(null)}
           fallbackFocusRef={titleRef}

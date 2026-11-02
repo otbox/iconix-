@@ -14,6 +14,7 @@ import { Button } from '../../components/Button/Button.js';
 import { IconBanknote, IconClose } from '../../components/icons.js';
 import { Kbd } from '../../components/Kbd/Kbd.js';
 import { keepTabInside } from '../../components/keepTabInside.js';
+import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import styles from './PaymentDialog.module.css';
 
 export type PaymentConfirmation = {
@@ -38,6 +39,11 @@ type PaymentDialogProps = {
  * Checkout rápido: o valor recebido já vem com o total e selecionado, então
  * o Enter confirma em dinheiro exato, e digitar outro valor substitui o
  * preenchido e mostra o troco.
+ *
+ * Uma leitura do leitor com o pagamento aberto não é valor: os dígitos
+ * entrariam no recebido e o Enter confirmaria a venda com um troco absurdo.
+ * A leitura é reconhecida pelo intervalo entre os dígitos, desfeita e
+ * ignorada, e o diálogo pede para fechar o pagamento antes de ler o item.
  */
 export function PaymentDialog({
   lineCount,
@@ -56,6 +62,37 @@ export function PaymentDialog({
   // (dinheiro exato), inclusive quando ele aplica um desconto.
   const [receivedText, setReceivedText] = useState<string | null>(null);
   const [discountText, setDiscountText] = useState('');
+  // Leituras ignoradas; muda a cada uma, para o aviso ser anunciado de novo.
+  const [ignoredScans, setIgnoredScans] = useState(0);
+  // Os campos como estavam antes do 1º dígito de uma possível leitura.
+  const fields = useRef({ receivedText, discountText });
+  const beforeScan = useRef<{
+    receivedText: string | null;
+    discountText: string;
+  }>({ receivedText: null, discountText: '' });
+  useEffect(() => {
+    fields.current = { receivedText, discountText };
+  });
+
+  useBarcodeScanner({
+    onScanStart: () => {
+      beforeScan.current = fields.current;
+    },
+    onScan: () => {
+      setReceivedText(beforeScan.current.receivedText);
+      setDiscountText(beforeScan.current.discountText);
+      setIgnoredScans((count) => count + 1);
+      return true;
+    },
+  });
+
+  // Com o foco no recebido, ele volta selecionado, como o diálogo abre.
+  useEffect(() => {
+    const received = receivedRef.current;
+    if (ignoredScans > 0 && received && document.activeElement === received) {
+      received.select();
+    }
+  }, [ignoredScans]);
 
   const parsedDiscount = parseReaisToCents(discountText);
   const discountInCents = parsedDiscount ?? 0;
@@ -221,6 +258,16 @@ export function PaymentDialog({
                 )}
               </p>
             </div>
+
+            {ignoredScans > 0 && (
+              <p className={styles.scanNotice} role="alert">
+                <span key={ignoredScans}>
+                  <strong>Leitura ignorada:</strong> o pagamento está aberto.
+                  Confirme a venda ou volte para a sacola (ESC) para passar o
+                  item.
+                </span>
+              </p>
+            )}
 
             {saveError && (
               <p className={styles.saveError} role="alert">

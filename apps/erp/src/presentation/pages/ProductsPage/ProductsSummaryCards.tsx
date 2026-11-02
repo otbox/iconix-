@@ -59,8 +59,8 @@ interface ProductsSummaryCardsProps {
 // "PROMOÇÕES VIGENTES" e "ALERTA REPOSIÇÃO" do Figma. Os links aplicam o
 // filtro do card na lista abaixo, e o rótulo diz isso: o "Repor estoque →"
 // do Figma virou "Ver estoque baixo →", porque ele não registra entrada
-// (#259); os produtos fora do catálogo continuam
-// achados pelo filtro Status.
+// (#259): leva à tela de Estoque já filtrada pela situação crítica. Os
+// produtos fora do catálogo continuam achados pelo filtro Status.
 export function ProductsSummaryCards({
   promotionNames,
   lowStockNames,
@@ -134,7 +134,7 @@ export function ProductsSummaryCards({
         >
           Ver estoque baixo
           <span className="visually-hidden">
-            : mostrar os produtos abaixo do mínimo
+            : ir para o estoque com os produtos abaixo do mínimo
           </span>
           <span aria-hidden="true"> →</span>
         </button>

@@ -1,16 +1,13 @@
 // Backend falso dos testes de Produtos & Preços (só para os testes). O
-// cadastro de produtos responde como o real, com marca, detalhe, promoção e
-// Mais Vendido dos produtos do Figma, e o estoque vem do módulo de estoque
-// falso (testing/figmaStockBackend.ts): o ERP não associa mais dado de
-// exemplo pelo nome do produto (#280). Histórico de preço e categorias
-// respondem como o NestJS responde a uma rota que ele não tem.
+// cadastro de produtos e o estoque (stockTestBackend.ts) respondem como o
+// real; histórico de preço e categorias ainda não existem no backend e
+// respondem como o NestJS responde a uma rota que ele não tem, então a tela
+// usa os dados provisórios (#131).
 import { vi } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
 import { BACKEND_BASE_PATH } from '../../../infrastructure/api/backendApi.js';
-import {
-  createFigmaStockBackend,
-  withFigmaExtras,
-} from '../../../testing/figmaStockBackend.js';
+import { withFigmaExtras } from '../../../testing/figmaExtras.js';
+import { createStockBackend } from '../StockPage/stockTestBackend.js';
 
 // Código e EAN dos produtos do Figma, como o backend manda no produto.
 const FIGMA_CODES: Record<string, Pick<Product, 'code' | 'barcode'>> = {
@@ -18,7 +15,7 @@ const FIGMA_CODES: Record<string, Pick<Product, 'code' | 'barcode'>> = {
   trico: { code: 'TR-108', barcode: '7894321908221' },
   cafe: { code: 'AL-402', barcode: '7898877112040' },
   caixinha: { code: 'EL-890', barcode: '7893322119011' },
-  mousepad: { code: 'AC-304', barcode: '7896655443210' },
+  'mouse-pad': { code: 'AC-304', barcode: '7896655443210' },
   relogio: { code: 'AC-110', barcode: '7899988776655' },
 };
 
@@ -86,7 +83,7 @@ export const PILHA = product(
   3,
 );
 export const MOUSE_PAD = product(
-  'mousepad',
+  'mouse-pad',
   'Mouse Pad Ergonômico',
   'Informática',
   2490,
@@ -127,7 +124,7 @@ export function mockProductsBackend({
   failPatchFor = [],
 }: BackendOptions = {}) {
   let stored = [...products];
-  const stock = createFigmaStockBackend(() => stored);
+  const stock = createStockBackend(products);
 
   const spy = vi
     .spyOn(globalThis, 'fetch')
@@ -137,7 +134,7 @@ export function mockProductsBackend({
       if (method === 'GET' && path === '/api/v1/products') {
         return Response.json(stored);
       }
-      const stockResponse = stock.handle(method, path, init?.body);
+      const stockResponse = stock.answer(method, path, init?.body);
       if (stockResponse) return stockResponse;
       const id = /^\/api\/v1\/products\/([^/]+)$/.exec(path)?.[1];
       if (method === 'PATCH' && id) {

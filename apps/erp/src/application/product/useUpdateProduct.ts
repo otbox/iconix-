@@ -5,10 +5,17 @@ import {
   HTTP_STATUS,
 } from '../../infrastructure/api/backendApi.js';
 import { updateProduct } from '../../infrastructure/api/productApi.js';
-import { describeProductSaveError } from './productSaveError.js';
+import {
+  describeProductSaveError,
+  isBarcodeTaken,
+  type ProductSaveResult,
+} from './productSaveError.js';
 
 interface UseUpdateProductResult {
-  update: (id: string, payload: UpdateProductPayload) => Promise<boolean>;
+  update: (
+    id: string,
+    payload: UpdateProductPayload,
+  ) => Promise<ProductSaveResult>;
   loading: boolean;
   error: string | null;
   // O servidor respondeu que o produto não existe mais: quem usa o hook
@@ -24,14 +31,16 @@ export function useUpdateProduct(): UseUpdateProductResult {
   const update = async (
     id: string,
     payload: UpdateProductPayload,
-  ): Promise<boolean> => {
+  ): Promise<ProductSaveResult> => {
     setLoading(true);
     setError(null);
     setNotFound(false);
     try {
       await updateProduct(id, payload);
-      return true;
+      return 'saved';
     } catch (err) {
+      // O código de barras repetido é avisado no próprio campo.
+      if (isBarcodeTaken(err)) return 'barcode-taken';
       // O produto pode ter sido excluído enquanto o formulário estava
       // aberto, em outra aba ou por outra pessoa.
       if (hasBackendStatus(err, HTTP_STATUS.NOT_FOUND)) {
@@ -48,7 +57,7 @@ export function useUpdateProduct(): UseUpdateProductResult {
           ),
         );
       }
-      return false;
+      return 'failed';
     } finally {
       setLoading(false);
     }

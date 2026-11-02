@@ -31,17 +31,21 @@ function describeRemainingItems(remainingCount: number): string {
 
 export function CartPage() {
   const titleId = useId();
+  const clearPromptTitleId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   // Posição da linha removida: depois que a lista atualiza, o foco vai para
   // o "Remover" da linha que ficou no lugar dela.
   const removedLineIndexRef = useRef<number | null>(null);
-  const { items, removeItem, changeItemQuantity } = useCart();
+  const openWhatsAppLinkRef = useRef<HTMLAnchorElement>(null);
+  const { items, removeItem, changeItemQuantity, clearItems } = useCart();
   // Nome, foto e preço vêm da lista atual do catálogo (o carrinho só guarda
   // id e quantidade), a mesma que a vitrine usa.
   const { state, retry } = useCatalogProducts();
   const [cartAnnouncement, setCartAnnouncement] = useState('');
   const [orderResult, setOrderResult] = useState<PlaceOrderResult | null>(null);
+  // "Manter itens" esconde a pergunta "Pedido enviado?" até o próximo "Pedir".
+  const [isClearPromptDismissed, setIsClearPromptDismissed] = useState(false);
   // O resumo só existe depois que o catálogo carregou; antes disso não há
   // preço para somar nem pedido para montar.
   const summary =
@@ -52,11 +56,28 @@ export function CartPage() {
   const canPlaceOrder = order !== null && order.items.length > 0;
 
   // placeOrder abre o WhatsApp numa aba nova; chamada aqui, dentro do
-  // clique, o navegador não bloqueia. O carrinho não é esvaziado: o cliente
-  // pode voltar sem ter enviado a mensagem.
+  // clique, o navegador não bloqueia. O carrinho não é esvaziado sozinho: o
+  // cliente pode voltar sem ter enviado a mensagem. Em vez disso, a página
+  // pergunta "Pedido enviado?" e só limpa se ele confirmar.
   function handlePlaceOrder() {
     if (!order) return;
     setOrderResult(placeOrder(order));
+    setIsClearPromptDismissed(false);
+  }
+
+  // O carrinho vazio mostra a mensagem de "vazio"; o foco vai para o título,
+  // porque o botão clicado some.
+  function clearCartAfterOrder() {
+    clearItems();
+    setOrderResult(null);
+    setCartAnnouncement('Carrinho limpo.');
+    titleRef.current?.focus();
+  }
+
+  // A pergunta some; o foco vai para o "Abrir o WhatsApp", que continua lá.
+  function keepItemsAfterOrder() {
+    setIsClearPromptDismissed(true);
+    openWhatsAppLinkRef.current?.focus();
   }
 
   // O botão clicado some junto com a linha. Levar o foco para o próximo
@@ -184,6 +205,7 @@ export function CartPage() {
               tela anunciar só o aviso. */}
           {orderResult && (
             <a
+              ref={openWhatsAppLinkRef}
               href={orderResult.whatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -191,6 +213,29 @@ export function CartPage() {
             >
               Abrir o WhatsApp
             </a>
+          )}
+          {orderResult && !isClearPromptDismissed && (
+            <div
+              role="group"
+              aria-labelledby={clearPromptTitleId}
+              className={styles.clearPrompt}
+            >
+              <p id={clearPromptTitleId} className={styles.clearPromptTitle}>
+                Pedido enviado?
+              </p>
+              <p className={styles.clearPromptText}>
+                Se você já enviou a mensagem no WhatsApp, pode limpar o
+                carrinho. Se ainda não enviou, mantenha os itens.
+              </p>
+              <div className={styles.clearPromptActions}>
+                <Button variant="secondary" onClick={clearCartAfterOrder}>
+                  Limpar carrinho
+                </Button>
+                <Button variant="outline" onClick={keepItemsAfterOrder}>
+                  Manter itens
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       )}

@@ -8,7 +8,6 @@ import {
   mockBackend,
   PILHA_EAN,
   renderStockPage,
-  seedStock,
   TEST_NOW,
 } from './stockPageTestKit.js';
 
@@ -209,13 +208,13 @@ describe('movimentações', () => {
       type: 'purchase',
       quantity: 56,
       date: '2026-10-05',
-      supplierId: 'distrib-eletrica',
+      supplierName: 'Distrib. Elétrica',
       invoiceNumber: '004812',
       createdAt: new Date(2026, 9, 5, 10, 30).toISOString(),
       previousStock: 4,
       resultingStock: 60,
     };
-    seedStock({ movements: [movement] });
+    mockBackend(undefined, [movement]);
     const { user } = await renderStockPage();
     const button = screen.getByRole('button', { name: 'Movimentações' });
 
@@ -398,7 +397,7 @@ describe('alterar o mínimo pelo ⋮ (#184)', () => {
 
   // A Caixinha do Figma tem 12 un. (mín. 10, ideal 25): um ajuste de 4 deixa
   // as 8 un. dos critérios da task.
-  function seedCaixinhaWith8Units() {
+  function seedCaixinhaWith8Units(minimums: Record<string, number> = {}) {
     const adjustment: StockMovement = {
       id: 'quebra',
       productId: 'caixinha',
@@ -410,7 +409,7 @@ describe('alterar o mínimo pelo ⋮ (#184)', () => {
       previousStock: 12,
       resultingStock: 8,
     };
-    seedStock({ movements: [adjustment] });
+    mockBackend(undefined, [adjustment], minimums);
   }
 
   function getCriticalChip() {
@@ -476,8 +475,7 @@ describe('alterar o mínimo pelo ⋮ (#184)', () => {
   });
 
   it('8 un. e mínimo 5 → 12: vira crítico na hora, também em Produtos & Preços', async () => {
-    seedCaixinhaWith8Units();
-    seedStock({ minimums: { caixinha: 5 } });
+    seedCaixinhaWith8Units({ caixinha: 5 });
     const { user, router } = await renderStockPage();
     const row = getRow(new RegExp(CAIXINHA));
     expect(within(row).queryByText('Crítico')).not.toBeInTheDocument();

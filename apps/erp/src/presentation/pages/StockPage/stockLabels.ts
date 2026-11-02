@@ -3,7 +3,7 @@
 // conferirem cada caso sem montar a tela.
 import type {
   StockEntry,
-  StockMovementType,
+  StockMovementRecordType,
 } from '../../../domain/stock/stock.types.js';
 import type {
   StockLevel,
@@ -31,12 +31,13 @@ export const SITUATION_TONES: Record<StockSituation, StockQuantityTone> = {
   normal: 'normal',
 };
 
-/** Os nomes do painel Nova Entrada & Movimentação. */
-export const MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
+/** Os nomes do painel Nova Entrada & Movimentação, mais a baixa da venda. */
+export const MOVEMENT_TYPE_LABELS: Record<StockMovementRecordType, string> = {
   purchase: 'Compra com NF-e',
   return: 'Devolução',
   adjustment: 'Ajuste / Quebra',
   inventory: 'Inventário Geral',
+  sale: 'Venda',
 };
 
 /** Pílula de estoque com dois dígitos, como no Figma: "04 un", "18 un". */
@@ -131,11 +132,15 @@ export function formatDaysAgo(iso: string, now: Date): string {
   return `há ${days} dias`;
 }
 
-/** "Distrib. Elétrica (NF #4110)"; sem NF, só o fornecedor. */
+/**
+ * "Distrib. Elétrica (NF #4110)"; sem NF, só o fornecedor; sem fornecedor
+ * (é opcional, #258), só "NF #4110".
+ */
 export function formatEntrySource(entry: StockEntry): string {
-  return entry.invoiceNumber
-    ? `${entry.supplierName} (NF #${entry.invoiceNumber})`
-    : entry.supplierName;
+  const invoice = entry.invoiceNumber ? `NF #${entry.invoiceNumber}` : null;
+  if (entry.supplierName && invoice)
+    return `${entry.supplierName} (${invoice})`;
+  return entry.supplierName ?? invoice ?? '—';
 }
 
 /** "Recebido: NF-e #4412 • #4409". */
@@ -159,11 +164,11 @@ export function formatPercent(value: number): string {
 }
 
 /**
- * Quantidade da movimentação: "+56 un" na entrada, "-2 un" no ajuste e a
- * quantidade contada no inventário.
+ * Quantidade da movimentação: "+56 un" na entrada, "-2 un" no ajuste e na
+ * venda e a quantidade contada no inventário.
  */
 export function formatMovementQuantity(
-  type: StockMovementType,
+  type: StockMovementRecordType,
   quantity: number,
   unit: string,
 ): string {
@@ -172,6 +177,7 @@ export function formatMovementQuantity(
     case 'return':
       return `+${quantity} ${unit}`;
     case 'adjustment':
+    case 'sale':
       return `-${quantity} ${unit}`;
     case 'inventory':
       return `Contagem: ${quantity} ${unit}`;

@@ -1,6 +1,6 @@
+import { MemoryRouter } from 'react-router';
 import {
   act,
-  fireEvent,
   render,
   screen,
   waitFor,
@@ -9,24 +9,13 @@ import {
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
+import { simulateBarcodeScan } from '../../hooks/simulateBarcodeScan.js';
 import { ProductsPage } from './ProductsPage.js';
 import { mockProductsBackend } from './productsTestBackend.js';
 
 vi.mock('../../../infrastructure/browser/downloadCsv.js', () => ({
   downloadCsv: vi.fn(),
 }));
-
-// O leitor manda os dígitos quase juntos (menos de 50ms entre eles). O relógio
-// fica parado durante a leitura: com o relógio real, uma pausa da máquina entre
-// duas teclas (com muitos testes rodando juntos) quebrava o código no meio.
-function scanBarcode(code: string) {
-  const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
-  act(() => {
-    for (const key of code) fireEvent.keyDown(document.body, { key });
-    fireEvent.keyDown(document.body, { key: 'Enter' });
-  });
-  now.mockRestore();
-}
 
 beforeEach(() => {
   localStorage.clear();
@@ -44,7 +33,11 @@ function getCheckbox(name: string) {
 // O estoque chega depois da lista: o selo Reposição só aparece com ele.
 async function renderPage() {
   const user = userEvent.setup();
-  render(<ProductsPage />);
+  render(
+    <MemoryRouter>
+      <ProductsPage />
+    </MemoryRouter>,
+  );
   await within(await screen.findByRole('row', { name: /Pilha AA/ })).findByText(
     'Reposição',
   );
@@ -230,7 +223,7 @@ describe('Produtos & Preços — teclas', () => {
     // O leitor manda os dígitos e o Enter de uma vez, fora de um campo.
     (document.activeElement as HTMLElement).blur();
 
-    scanBarcode('7891033481023');
+    simulateBarcodeScan('7891033481023');
 
     expect(
       screen.getByRole('textbox', { name: 'Buscar produtos' }),
@@ -249,19 +242,90 @@ describe('Produtos & Preços — teclas', () => {
     expect(getCheckbox('Pilha AA Alcalina 4un')).toBeChecked();
   });
 
-  it('avisa quando o leitor lê um EAN que não está cadastrado', async () => {
+  it('o EAN lido que não está cadastrado oferece abrir o cadastro já com ele', async () => {
+    mockProductsBackend();
+    const user = await renderPage();
+    (document.activeElement as HTMLElement).blur();
+
+    simulateBarcodeScan('7890000000000');
+
+    const notice = screen.getByRole('alert');
+    expect(notice).toHaveTextContent('Código 7890000000000 não cadastrado.');
+    expect(
+      screen.getByText('Nenhum produto encontrado para os filtros aplicados.'),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(notice).getByRole('button', { name: 'Cadastrar com este código' }),
+    );
+
+    const form = screen.getByRole('dialog', { name: 'Novo Produto' });
+    expect(within(form).getByLabelText('Código de barras (EAN)')).toHaveValue(
+      '7890000000000',
+    );
+  });
+
+  it('o F6 com o aviso na tela cadastra com o código lido', async () => {
+    mockProductsBackend();
+    const user = await renderPage();
+    (document.activeElement as HTMLElement).blur();
+    simulateBarcodeScan('7890000000000');
+
+    await user.keyboard('{F6}');
+
+    expect(
+      within(
+        screen.getByRole('dialog', { name: 'Novo Produto' }),
+      ).getByLabelText('Código de barras (EAN)'),
+    ).toHaveValue('7890000000000');
+  });
+
+  it('o aviso some ao mudar a busca', async () => {
+    mockProductsBackend();
+    const user = await renderPage();
+    (document.activeElement as HTMLElement).blur();
+    simulateBarcodeScan('7890000000000');
+
+    await user.clear(screen.getByRole('textbox', { name: 'Buscar produtos' }));
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('no cadastro, o código de um produto da lista mostra o nome dele e "Abrir produto" abre a edição', async () => {
+    mockProductsBackend();
+    const user = await renderPage();
+    await user.click(screen.getByRole('button', { name: /Novo Produto/ }));
+    await user.type(screen.getByLabelText(/Nome/), 'Pilha nova');
+    const form = screen.getByRole('dialog', { name: 'Novo Produto' });
+    act(() => form.focus());
+
+    // Com o formulário aberto, a leitura chega no próprio formulário.
+    simulateBarcodeScan('7891033481023', form);
+
+    expect(
+      screen.getByText(/Este código já é do produto/).parentElement,
+    ).toHaveTextContent('Este código já é do produto Pilha AA Alcalina 4un.');
+    await user.click(screen.getByRole('button', { name: 'Abrir produto' }));
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+
+    const edit = screen.getByRole('dialog', { name: 'Editar produto' });
+    expect(within(edit).getByLabelText(/Nome/)).toHaveValue(
+      'Pilha AA Alcalina 4un',
+    );
+    expect(screen.queryByRole('dialog', { name: 'Novo Produto' })).toBeNull();
+  });
+
+  it('pede outra leitura quando o código lido não é um EAN válido', async () => {
     mockProductsBackend();
     await renderPage();
     (document.activeElement as HTMLElement).blur();
 
-    scanBarcode('7890000000000');
+    simulateBarcodeScan('7890000000001');
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Nenhum produto com o EAN 7890000000000.',
+      'Código 7890000000001 não reconhecido. Leia de novo.',
     );
-    expect(
-      screen.getByText('Nenhum produto encontrado para os filtros aplicados.'),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 
@@ -374,27 +438,17 @@ describe('Produtos & Preços — Reajuste em Lote', () => {
   });
 });
 
-describe('Produtos & Preços — histórico de preço', () => {
-  it('abre a lista de preços do produto, do atual ao mais antigo', async () => {
-    mockProductsBackend();
-    const user = await renderPage();
-    const historyButton = screen.getByRole('button', {
-      name: 'Histórico de preço de Pilha AA Alcalina 4un',
-    });
+describe('Produtos & Preços — histórico de preço (#282)', () => {
+  it('a linha não tem o botão: o backend ainda não guarda os preços anteriores', async () => {
+    const { spy } = mockProductsBackend();
+    await renderPage();
 
-    await user.click(historyButton);
-
-    const dialog = screen.getByRole('dialog', { name: 'Histórico de preço' });
-    expect(dialog).toHaveAccessibleDescription('Pilha AA Alcalina 4un');
-    const prices = await within(dialog).findAllByRole('listitem');
-    // Sem a rota, só o preço atual, que é o real: nenhum preço anterior
-    // de exemplo (#280).
-    expect(prices).toHaveLength(1);
-    expect(prices[0]).toHaveTextContent('R$ 15,90');
-    expect(prices[0]).toHaveTextContent('Atual');
-
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(historyButton).toHaveFocus();
+    const row = screen.getByRole('row', { name: /Pilha AA/ });
+    expect(
+      within(row).queryByRole('button', { name: /Histórico de preço/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      spy.mock.calls.some(([input]) => String(input).includes('price-history')),
+    ).toBe(false);
   });
 });

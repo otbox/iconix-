@@ -6,12 +6,10 @@ import {
   IsOptional,
   IsPositive,
   IsString,
-  Max,
   MaxLength,
   Min,
 } from 'class-validator';
 import { IsGtin } from '../gtin.util.js';
-import { INT4_MAX } from '../../common/constants/int4.constant.js';
 
 export class UpdateProductDto {
   @ApiPropertyOptional({ maxLength: 150 })
@@ -56,19 +54,6 @@ export class UpdateProductDto {
   @IsInt()
   @Min(0)
   costPrice?: number;
-
-  @ApiPropertyOptional({
-    description: 'Quantidade em estoque, em unidades (inteiro, 0 ou mais)',
-    example: 12,
-    minimum: 0,
-    maximum: INT4_MAX,
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(INT4_MAX)
-  stockQuantity?: number;
 
   @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
