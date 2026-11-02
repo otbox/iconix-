@@ -44,7 +44,9 @@ describe('ProductsService', () => {
     update: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
     createQueryBuilder: ReturnType<typeof vi.fn>;
+    manager: { transaction: ReturnType<typeof vi.fn> };
   };
+  let movements: Array<Record<string, unknown>>;
   // O que o banco guardou: o save numera a linha (codeNumber) e o
   // findOneByOrFail a devolve sem o codeNumber, que tem select: false.
   let rows: Map<string, Record<string, unknown>>;
@@ -59,8 +61,26 @@ describe('ProductsService', () => {
 
   beforeEach(async () => {
     rows = new Map();
+    movements = [];
     productsWithoutCode = [];
+    // Transação do cadastro com estoque inicial: grava no mesmo "banco".
+    const transactionManager = {
+      save: vi.fn(async (_entity, data) => {
+        const row = { id: 'generated-id', codeNumber: rows.size + 1, ...data };
+        rows.set(row.id, row);
+        return row;
+      }),
+      update: vi.fn(async (_entity, { id }, changes) => {
+        Object.assign(rows.get(id) ?? {}, changes);
+      }),
+      insert: vi.fn(async (_entity, values) => {
+        movements.push(values);
+      }),
+    };
     repository = {
+      manager: {
+        transaction: vi.fn(async (work) => work(transactionManager)),
+      },
       create: vi.fn((data) => data),
       save: vi.fn(async (data) => {
         const row = { id: 'generated-id', codeNumber: rows.size + 1, ...data };
@@ -120,6 +140,45 @@ describe('ProductsService', () => {
     cardPrice: 1090,
     description: 'Refrigerante de cola',
   };
+
+  it('sem quantidade inicial, o produto nasce com 0 e sem movimentação', async () => {
+    await service.create(dto, buildFile());
+    await service.create({ ...dto, stockQuantity: 0 }, buildFile());
+
+    expect(rows.get('generated-id')?.stockQuantity).toBe(0);
+    expect(movements).toEqual([]);
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+  });
+
+  it('grava o estoque mínimo informado no cadastro, e 0 quando não vem', async () => {
+    await service.create({ ...dto, minStock: 5 }, buildFile());
+    expect(rows.get('generated-id')?.minStock).toBe(5);
+
+    rows.clear();
+    await service.create(dto, buildFile());
+    expect(rows.get('generated-id')?.minStock).toBe(0);
+  });
+
+  it('com quantidade inicial, grava o saldo e a movimentação initial juntos', async () => {
+    const result = await service.create(
+      { ...dto, costPrice: 600, stockQuantity: 12 },
+      buildFile(),
+    );
+
+    expect(result.stockQuantity).toBe(12);
+    expect(result.code).toBeTruthy();
+    expect(repository.manager.transaction).toHaveBeenCalledOnce();
+    expect(movements).toEqual([
+      expect.objectContaining({
+        productId: 'generated-id',
+        type: 'initial',
+        quantity: 12,
+        previousStock: 0,
+        resultingStock: 12,
+        unitCost: 600,
+      }),
+    ]);
+  });
 
   it('cria o produto com a imagem enviada pro storage', async () => {
     const file = buildFile();
@@ -333,6 +392,19 @@ describe('ProductsService', () => {
       );
 
       expect(result.costPrice).toBe(600);
+    });
+
+    it('atualiza minStock sem mexer no saldo', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { minStock: 8 },
+        undefined,
+      );
+
+      expect(result.minStock).toBe(8);
+      expect(result.stockQuantity).toBe(5);
     });
 
     it('normaliza a categoria enviada antes de persistir', async () => {

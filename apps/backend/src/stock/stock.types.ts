@@ -5,8 +5,11 @@
 export type ManualStockMovementType =
   'purchase' | 'return' | 'adjustment' | 'inventory';
 
-/** Inclui a baixa que cada venda grava sozinha (`sale`). */
-export type StockMovementType = ManualStockMovementType | 'sale';
+/**
+ * Inclui o que o sistema grava sozinho: a baixa de cada venda (`sale`) e o
+ * saldo informado no cadastro do produto (`initial`).
+ */
+export type StockMovementType = ManualStockMovementType | 'sale' | 'initial';
 
 export interface StockEntry {
   /** ISO 8601, com a hora da movimentação. */
