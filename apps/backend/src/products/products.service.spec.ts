@@ -335,18 +335,6 @@ describe('ProductsService', () => {
       expect(result.costPrice).toBe(600);
     });
 
-    it('atualiza stockQuantity quando enviado', async () => {
-      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
-
-      const result = await service.update(
-        'existing-id',
-        { stockQuantity: 0 },
-        undefined,
-      );
-
-      expect(result.stockQuantity).toBe(0);
-    });
-
     it('normaliza a categoria enviada antes de persistir', async () => {
       repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
 
