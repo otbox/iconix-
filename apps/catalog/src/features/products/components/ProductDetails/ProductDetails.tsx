@@ -8,6 +8,7 @@ import {
 } from '../../placeholders/productExtras.js';
 import type { CatalogProduct } from '../../types.js';
 import { BackToShowcaseLink } from '../BackToShowcaseLink/BackToShowcaseLink.js';
+import { AddToCartButton } from './AddToCartButton.js';
 import { DeliveryStrip } from './DeliveryStrip.js';
 import styles from './ProductDetails.module.css';
 import { ProductGallery } from './ProductGallery.js';
@@ -111,6 +112,8 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
             </p>
           </div>
 
+          <CartAction product={product} extras={extras} />
+
           {/* A descrição é opcional no cadastro (US-01): sem ela, a caixa
               não aparece. */}
           {product.description && (
@@ -204,6 +207,8 @@ function OnSaleProductLayout({
             </div>
           </div>
 
+          <CartAction product={product} extras={extras} />
+
           {product.description && (
             <p className={styles.description}>{product.description}</p>
           )}
@@ -223,6 +228,14 @@ function OnSaleProductLayout({
       </div>
     </div>
   );
+}
+
+// Produto esgotado não vai para o carrinho. Hoje a ProductDetailsPage já
+// mostra outra tela para ele (OutOfStockDetails); a checagem fica aqui
+// também para o botão nunca aparecer num produto sem estoque.
+function CartAction({ product, extras }: ProductLayoutProps) {
+  if (extras.stockStatus === 'out_of_stock') return null;
+  return <AddToCartButton product={product} />;
 }
 
 // Nome e referência (o código do produto) para a mensagem do WhatsApp e o

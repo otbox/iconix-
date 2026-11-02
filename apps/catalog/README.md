@@ -71,7 +71,9 @@ A página do produto (`features/products/components/ProductDetails`) segue as du
 
 No computador, a foto fica numa coluna e as informações na outra; o card "Falar sobre este produto" fica embaixo da coluna das informações.
 
-- O preço é só o real do produto: o à vista (`cashPrice`) em destaque e o do cartão (`cardPrice`) menor, embaixo. O parcelamento ("em até 2× de R$ 32,50") e as formas de pagamento ("Pagamento via Pix ou Cartão na entrega") do Figma ficaram de fora: não há regra de parcelas nem de pagamento no backend, e o catálogo não promete o que a loja não confirmou.
+- Nas duas telas, logo abaixo do preço, o botão "Adicionar ao carrinho" (`AddToCartButton`, fora do Figma, com o `Button` do design system) usa o mesmo carrinho da vitrine (`useCart`). Com o produto no carrinho, ele vira "Remover do carrinho" e aparece o "Ver carrinho"; a mudança é anunciada ao leitor de tela. Produto esgotado não mostra o botão.
+
+- O parcelamento ("em até 2× de R$ 32,50") usa `getInstallmentPriceInCents` (`formatPrice.ts`): o preço dividido pelo número de parcelas de `storeInfo.ts`, arredondado para cima em centavos, para a soma das parcelas nunca ficar abaixo do preço.
 - O ERP ainda aceita uma foto só por produto. Para mostrar as miniaturas do Figma, o exemplo provisório da Caixinha repete a mesma foto 3 vezes.
 
 - Os ícones dos destaques saem de palavras do texto ("bluetooth", "bateria", "água"); os outros destaques ganham um ✓.
