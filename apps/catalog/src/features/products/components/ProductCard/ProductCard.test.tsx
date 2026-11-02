@@ -2,8 +2,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { mockProductExtras } from '../../../../test/mockProductExtras.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductCard } from './ProductCard.js';
+
+vi.mock('../../placeholders/productExtras.js', { spy: true });
 
 // Categoria do enum do backend (PRODUCT_CATEGORIES) e id no formato UUID.
 const watch: CatalogProduct = {
@@ -17,7 +20,8 @@ const watch: CatalogProduct = {
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
 
-// Exemplo provisório do Figma (placeholders/): preço original de R$ 49,90.
+// Em promoção quando o backend mandar o preço original de R$ 49,90 (simulado
+// com mockProductExtras).
 const charger: CatalogProduct = {
   id: 'f3b1c2d4-0000-4000-8000-000000000066',
   code: 'Y5ZQC',
@@ -114,7 +118,8 @@ describe('ProductCard', () => {
     expect(getCartButton('Relógio Simples').className).not.toMatch(/onSale/);
   });
 
-  it('shows the "Carregador Rápido" on sale, from R$ 49,90 for R$ 39,90', () => {
+  it('shows a product on sale, from R$ 49,90 for R$ 39,90', () => {
+    mockProductExtras({ [charger.id]: { originalPriceInCents: 4990 } });
     renderCard(charger);
 
     expect(screen.getByText('Promo')).toBeInTheDocument();
@@ -126,6 +131,7 @@ describe('ProductCard', () => {
   });
 
   it('reads the old and the current price to screen readers', () => {
+    mockProductExtras({ [charger.id]: { originalPriceInCents: 4990 } });
     renderCard(charger);
 
     expect(screen.getByText(/R\$\s49,90/).closest('p')).toHaveTextContent(
@@ -133,11 +139,13 @@ describe('ProductCard', () => {
     );
   });
 
-  it('shows no promotion when the original price is not above the selling price', () => {
-    renderCard({ ...charger, cashPrice: 4990 });
+  // Antes, um produto com o nome de um exemplo do Figma herdava a promoção
+  // dele (#281).
+  it('invents no promotion for a product with the name of a Figma example', () => {
+    renderCard(charger);
 
     expect(screen.queryByText('Promo')).not.toBeInTheDocument();
-    expect(screen.getAllByText(/R\$\s49,90/)).toHaveLength(1);
+    expect(screen.queryByText(/R\$\s49,90/)).not.toBeInTheDocument();
     expect(getCartButton('Carregador Rápido').className).not.toMatch(/onSale/);
   });
 });

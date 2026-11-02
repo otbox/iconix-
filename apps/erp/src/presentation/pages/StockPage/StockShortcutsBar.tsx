@@ -3,17 +3,19 @@ import { Kbd } from '../../components/Kbd/Kbd.js';
 import { IconDownload, IconKeyboard, IconPrinter } from './StockIcons.js';
 import styles from './StockShortcutsBar.module.css';
 
-// As teclas que a StockPage atende (useShortcuts e useBarcodeScanner).
-const SHORTCUTS = [
-  { key: 'F2', label: 'Buscar' },
-  { key: 'F6', label: 'Nova Entrada' },
-  { key: 'F7', label: 'Histórico NF' },
-  { key: 'F8', label: 'Balanço' },
-  { key: 'Espaço', label: 'Selecionar' },
-  { key: 'L', label: 'Leitor' },
-];
+/** Uma tecla que a StockPage atende (useShortcuts e useBarcodeScanner). */
+export interface StockShortcut {
+  /** A tecla como aparece no chip: "F2", "Espaço". */
+  key: string;
+  /** O nome da tecla no aria-keyshortcuts: "F2", "Space". */
+  ariaKey: string;
+  label: string;
+  /** O mesmo que a tecla faz (#259). */
+  onClick: () => void;
+}
 
 type StockShortcutsBarProps = {
+  shortcuts: readonly StockShortcut[];
   selectedCount: number;
   /** Sem linhas para imprimir ou exportar, os dois botões ficam desligados. */
   canOutput: boolean;
@@ -21,10 +23,13 @@ type StockShortcutsBarProps = {
   onExport: () => void;
 };
 
-// Barra "ATALHOS:" do rodapé do Figma, com Imprimir e Exportar. Os dois usam
-// as linhas marcadas; sem nenhuma marcada, as que passam pelos filtros. No
-// celular a barra sai (veja o CSS): sem teclado, os atalhos não servem.
+// Barra "ATALHOS:" do rodapé do Figma, com Imprimir e Exportar. Cada chip
+// também é um botão que faz o mesmo que a tecla, como na barra de Produtos
+// (#259). Imprimir e Exportar usam as linhas marcadas; sem nenhuma marcada,
+// as que passam pelos filtros. No celular a barra sai (veja o CSS): sem
+// teclado, os atalhos não servem.
 export function StockShortcutsBar({
+  shortcuts,
   selectedCount,
   canOutput,
   onPrint,
@@ -37,11 +42,18 @@ export function StockShortcutsBar({
         Atalhos:
       </h2>
       <ul className={styles.list}>
-        {SHORTCUTS.map(({ key, label }) => (
+        {shortcuts.map(({ key, ariaKey, label, onClick }) => (
           <li key={key}>
-            <Kbd tone="accent" label={label} className={styles.chip}>
-              {key}
-            </Kbd>
+            <button
+              type="button"
+              className={styles.chipButton}
+              aria-keyshortcuts={ariaKey}
+              onClick={onClick}
+            >
+              <Kbd tone="accent" label={label} className={styles.chip}>
+                {key}
+              </Kbd>
+            </button>
           </li>
         ))}
       </ul>

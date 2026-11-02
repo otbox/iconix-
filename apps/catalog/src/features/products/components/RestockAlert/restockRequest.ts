@@ -50,7 +50,7 @@ export function buildRestockAlertMessage({
 }
 
 export type RestockAlertResult = {
-  /** Aviso para mostrar ao cliente depois de tocar em "Avisar". */
+  /** Aviso para mostrar ao cliente depois de tocar em "Enviar no WhatsApp". */
   notice: string;
   /** Link do WhatsApp com o pedido, para o caso de a aba nova não abrir. */
   whatsAppUrl: string;

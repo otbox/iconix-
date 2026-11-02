@@ -16,14 +16,16 @@ vi.mock('../../../infrastructure/browser/downloadCsv.js', () => ({
   downloadCsv: vi.fn(),
 }));
 
-// O leitor manda os dígitos quase juntos (menos de 50ms entre eles). Disparar as
-// teclas de uma vez imita isso sem depender do tempo da máquina, que com
-// muitos testes rodando juntos passava do limite e fazia o teste falhar.
+// O leitor manda os dígitos quase juntos (menos de 50ms entre eles). O relógio
+// fica parado durante a leitura: com o relógio real, uma pausa da máquina entre
+// duas teclas (com muitos testes rodando juntos) quebrava o código no meio.
 function scanBarcode(code: string) {
+  const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
   act(() => {
     for (const key of code) fireEvent.keyDown(document.body, { key });
     fireEvent.keyDown(document.body, { key: 'Enter' });
   });
+  now.mockRestore();
 }
 
 beforeEach(() => {
