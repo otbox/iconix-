@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App.js';
 import type { StockRuleMode } from './domain/sale/stockRule.js';
+import { LAYOUT_OPTIONS } from './presentation/layoutOptions.js';
 
 // O modo da regra de estoque é uma constante (decisão do PO, padrão "avisar").
 // Aqui cada teste pode escolher outro modo.
@@ -14,8 +15,13 @@ vi.mock('./domain/sale/stockRule.js', async (importOriginal) => ({
   },
 }));
 
+// As opções da versão simplificada (US-16) também são constantes; cada teste
+// que muda uma volta ao padrão no fim.
+const DEFAULT_LAYOUT_OPTIONS = { ...LAYOUT_OPTIONS };
+
 afterEach(() => {
   stockRule.mode = 'warn';
+  Object.assign(LAYOUT_OPTIONS, DEFAULT_LAYOUT_OPTIONS);
 });
 
 type StoredSale = {
@@ -214,7 +220,6 @@ describe('Caixa PDV', () => {
     expect(screen.queryByText(/Welcome to Tauri/)).not.toBeInTheDocument();
     expect(screen.getByText('Loja ES')).toBeInTheDocument();
     expect(screen.getByText('TERMINAL #01')).toBeInTheDocument();
-    expect(screen.getByText('Caixa Aberto')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Caixa PDV' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -226,6 +231,68 @@ describe('Caixa PDV', () => {
     expect(screen.getByText('Operador Carlos')).toBeInTheDocument();
     expect(await screen.findByText('0 pendentes')).toBeInTheDocument();
     expect(searchBox()).toHaveFocus();
+  });
+
+  it('versão simplificada: menu só com o caixa, sem turno, matrícula nem F8', async () => {
+    mockLocalApi();
+    renderApp();
+    await screen.findByText('0 pendentes');
+
+    const menu = screen.getByRole('navigation', { name: 'Menu do caixa' });
+    expect(
+      within(menu)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Caixa PDV']);
+    expect(screen.queryByText('Caixa Aberto')).not.toBeInTheDocument();
+    expect(screen.queryByText('Turno 01')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Matrícula/)).not.toBeInTheDocument();
+
+    const shortcuts = screen.getByRole('region', { name: 'Atalhos rápidos' });
+    expect(
+      within(shortcuts)
+        .getAllByRole('listitem')
+        .map((item) => item.firstChild?.textContent),
+    ).toEqual(['F2 Buscar Item', 'F4 Finalizar Venda', 'ESC Cancelar Item']);
+    expect(screen.queryByText(/Sangria/)).not.toBeInTheDocument();
+  });
+
+  it('as opções do layout trazem de volta o turno e a matrícula do frame de desktop', async () => {
+    LAYOUT_OPTIONS.showRegisterAndShift = true;
+    LAYOUT_OPTIONS.showOperatorRegistration = true;
+    mockLocalApi();
+    renderApp();
+    await screen.findByText('0 pendentes');
+
+    expect(screen.getByText('Caixa Aberto')).toBeInTheDocument();
+    expect(screen.getByText('Turno 01')).toBeInTheDocument();
+    expect(screen.getByText('Matrícula: #4409')).toBeInTheDocument();
+  });
+
+  it('cada atalho da lista faz o que diz e o F8 não mostra "em construção"', async () => {
+    mockLocalApi();
+    const { user } = renderApp();
+    await scan(user, '7891033481023');
+    await scan(user, '7896655443210');
+    // O foco sai da busca: o F2 tem que trazê-lo de volta.
+    screen.getByRole('button', { name: 'Caixa PDV' }).focus();
+
+    await user.keyboard('{F2}');
+    expect(searchBox()).toHaveFocus();
+
+    await user.keyboard('{F8}');
+    expect(screen.queryByText(/construção/i)).not.toBeInTheDocument();
+    expect(within(cartList()).getAllByRole('listitem')).toHaveLength(2);
+
+    await user.keyboard('{Escape}');
+    expect(
+      screen.getByText('Item cancelado: Mouse Pad Ergonômico'),
+    ).toBeInTheDocument();
+
+    await user.keyboard('{F4}');
+    expect(
+      screen.getByRole('dialog', { name: 'Pagamento' }),
+    ).toBeInTheDocument();
   });
 
   it('busca "pilha", adiciona 1x R$ 15,90 e, de novo, vira 2x R$ 31,80', async () => {
@@ -397,7 +464,7 @@ describe('Caixa PDV', () => {
     expect(receipt).toHaveTextContent('Pendente de Envio');
     expect(within(receipt).getByText('R$ 330,00')).toBeInTheDocument();
     expect(receipt).toHaveTextContent(
-      'Troco devolvido: R$ 20,00 • Sem pendência',
+      'Troco devolvido: R$ 20,00 • Sem pendência financeira',
     );
     expect(
       screen.getByRole('region', { name: 'Itens registrados' }),
@@ -537,8 +604,17 @@ describe('Caixa PDV', () => {
     await user.keyboard('{Enter}');
     await screen.findByRole('heading', { name: /Registrada com Sucesso/ });
 
+    // Um botão de imprimir só, e sem os termos técnicos do frame.
+    expect(screen.getAllByRole('button', { name: /Imprimir/ })).toHaveLength(1);
+    expect(screen.getByText('Leitor de código de barras pronto')).toBeVisible();
+    for (const technical of [/Buffer de Saída/, /Identificador/, /Gaveta/]) {
+      expect(screen.queryByText(technical)).not.toBeInTheDocument();
+    }
+
     await user.keyboard('{F8}');
     expect(print).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: /Imprimir Cupom/ }));
+    expect(print).toHaveBeenCalledTimes(2);
 
     await user.click(
       screen.getByRole('button', { name: 'Enviar por WhatsApp' }),
@@ -557,7 +633,7 @@ describe('Caixa PDV', () => {
     const { user } = renderApp();
     expect(
       await screen.findByText(
-        'API local fora do ar: vendas só neste computador',
+        'Serviço local fora do ar: vendas só neste computador',
       ),
     ).toBeInTheDocument();
 
@@ -566,9 +642,11 @@ describe('Caixa PDV', () => {
     await pay(user, { received: '20' });
     await user.keyboard('{Enter}');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'A API local (pdv-local-api) não respondeu. A venda ficou guardada só neste navegador',
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'O serviço local do caixa não respondeu. A venda ficou guardada à parte, só neste computador',
     );
+    expect(alert).not.toHaveTextContent(/pdv-local-api|API/);
     expect(
       JSON.parse(window.localStorage.getItem('pdv.browserSales')!),
     ).toHaveLength(1);
@@ -636,6 +714,8 @@ describe('Caixa PDV', () => {
       name: 'Comprovante digital',
     });
     expect(receipt).toHaveTextContent('Pendente de Envio');
+    // Sem internet, o pendente aparece sem termos técnicos.
+    expect(screen.queryByText(/Buffer|ping/)).not.toBeInTheDocument();
     expect(await screen.findByText('1 pendente')).toBeInTheDocument();
     expect(
       JSON.parse(window.localStorage.getItem('pdv.pendingSales')!),
@@ -690,10 +770,22 @@ describe('Caixa PDV', () => {
     ).toBe(false);
   });
 
-  it('itens do menu sem tela mostram "Em construção" e a sacola continua', async () => {
+  it('com as seções em construção ligadas, o menu do v2 abre "Em construção" e a sacola continua', async () => {
+    LAYOUT_OPTIONS.showSectionsUnderConstruction = true;
     mockLocalApi();
     const { user } = renderApp();
     await scan(user, '7891033481023');
+    const menu = screen.getByRole('navigation', { name: 'Menu do caixa' });
+    expect(
+      within(menu)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual([
+      'Caixa PDV',
+      'Produtos & Preços',
+      'Histórico de Vendas',
+      'Fechamento de Caixa',
+    ]);
 
     await user.click(
       screen.getByRole('button', { name: 'Histórico de Vendas' }),

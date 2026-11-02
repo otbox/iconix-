@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildWhatsAppUrl,
+  DEFAULT_STORE_WHATSAPP_NUMBER,
   isMobileDevice,
   openWhatsAppChat,
+  resolveStoreWhatsAppNumber,
 } from './whatsAppLink.js';
 
 const ANDROID_PHONE_USER_AGENT =
@@ -25,6 +27,39 @@ function mockUserAgentData(mobile: boolean) {
     configurable: true,
   });
 }
+
+describe('resolveStoreWhatsAppNumber', () => {
+  it.each([undefined, '', '   '])(
+    'uses the default store number when the variable is %j',
+    (configuredNumber) => {
+      expect(resolveStoreWhatsAppNumber(configuredNumber)).toBe(
+        DEFAULT_STORE_WHATSAPP_NUMBER,
+      );
+    },
+  );
+
+  it.each([
+    ['5527998765432', '5527998765432'],
+    ['+55 (27) 99876-5432', '5527998765432'],
+    ['55 27 99876.5432', '5527998765432'],
+  ])('keeps only the digits of %s', (configuredNumber, expected) => {
+    expect(resolveStoreWhatsAppNumber(configuredNumber)).toBe(expected);
+  });
+
+  it.each(['99876-5432', 'loja', '+55 27 99876-5432 99999'])(
+    'warns and uses the default store number for the invalid %s',
+    (configuredNumber) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(resolveStoreWhatsAppNumber(configuredNumber)).toBe(
+        DEFAULT_STORE_WHATSAPP_NUMBER,
+      );
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('VITE_STORE_WHATSAPP_NUMBER inválido'),
+      );
+    },
+  );
+});
 
 describe('buildWhatsAppUrl', () => {
   // "&" no meio do texto cortaria a mensagem se não fosse codificado.
