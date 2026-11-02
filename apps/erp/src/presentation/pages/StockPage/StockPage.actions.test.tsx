@@ -642,13 +642,13 @@ describe('barra de atalhos (#259)', () => {
 
     await user.click(getChip('F6 Nova Entrada'));
     let panel = await findPanel();
-    expectOpenedOn(panel, 'Entrada por NF/Compra', 'Compra com NF-e');
+    expectOpenedOn(panel, 'Compra com NF-e');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await user.click(getChip('F8 Balanço'));
     panel = await findPanel();
-    expectOpenedOn(panel, 'Ajuste Manual / Balanço', 'Inventário Geral');
+    expectOpenedOn(panel, 'Inventário Geral');
   });
 
   it('F2 e L levam o foco à busca', async () => {
