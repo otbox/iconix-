@@ -129,6 +129,73 @@ describe('ProductModal — preço no celular', () => {
   });
 });
 
+describe('ProductModal — quantidade inicial', () => {
+  it('envia a quantidade inicial do cadastro, sem aceitar letras', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
+    const stock = screen.getByLabelText(/Quantidade inicial em estoque/);
+    await user.type(stock, '1a2');
+
+    expect(stock).toHaveValue('12');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    expect(createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ stockQuantity: 12 }),
+    );
+  });
+
+  it('envia o estoque mínimo informado no cadastro, sem aceitar letras', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
+    const minimum = screen.getByLabelText(/Estoque mínimo/);
+    await user.type(minimum, '5x');
+
+    expect(minimum).toHaveValue('5');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    expect(createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ minStock: 5 }),
+    );
+  });
+
+  it('sem quantidade inicial, o cadastro não manda estoque', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    expect(createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ stockQuantity: undefined }),
+    );
+  });
+
+  it('recusa quantidade acima do limite do banco, sem enviar', async () => {
+    const { user, container } = renderModal();
+    await fillRequiredFields(user, container);
+    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
+    await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
+    await user.type(
+      screen.getByLabelText(/Quantidade inicial em estoque/),
+      '2147483648',
+    );
+
+    await user.click(screen.getByRole('button', { name: /Salvar produto/ }));
+
+    expect(createProduct).not.toHaveBeenCalled();
+    expect(
+      screen.getByLabelText(/Quantidade inicial em estoque/),
+    ).toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
 // Gatilho mínimo, como o "Novo Produto" da página: abre e fecha o formulário.
 function ModalWithTrigger() {
   const [open, setOpen] = useState(false);

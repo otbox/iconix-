@@ -11,6 +11,7 @@ export interface ProductFormText {
   cashPrice: string;
   cardPrice: string;
   costPrice: string;
+  minStock: string;
   barcode: string;
   description: string;
   isActiveInCatalog: boolean;
@@ -29,6 +30,7 @@ export function toProductFormText(product?: Product): ProductFormText {
       cashPrice: '',
       cardPrice: '',
       costPrice: '',
+      minStock: '',
       barcode: '',
       description: '',
       isActiveInCatalog: true,
@@ -40,6 +42,8 @@ export function toProductFormText(product?: Product): ProductFormText {
     cashPrice: formatCentsForInput(product.cashPrice),
     cardPrice: formatCentsForInput(product.cardPrice),
     costPrice: product.costPrice ? formatCentsForInput(product.costPrice) : '',
+    // Diferente do custo, o zero aparece: é o mínimo de verdade do produto.
+    minStock: String(product.minStock),
     barcode: product.barcode ?? '',
     description: product.description ?? '',
     isActiveInCatalog: product.isActiveInCatalog,
@@ -53,6 +57,7 @@ export interface EditedProduct {
   cashPrice: number; // centavos; preço à vista (Pix/dinheiro)
   cardPrice: number; // centavos; preço no cartão
   costPrice: number; // centavos; vazio no formulário é zero
+  minStock: number; // vazio no formulário é zero
   barcode: string; // vazio é sem código de barras
   description: string;
   isActiveInCatalog: boolean;
@@ -78,6 +83,7 @@ export function buildProductChanges(
     changes.cardPrice = edited.cardPrice;
   if (edited.costPrice !== product.costPrice)
     changes.costPrice = edited.costPrice;
+  if (edited.minStock !== product.minStock) changes.minStock = edited.minStock;
   // Descrição apagada vai como texto vazio, para o backend apagá-la também.
   if (edited.description !== (product.description ?? ''))
     changes.description = edited.description;

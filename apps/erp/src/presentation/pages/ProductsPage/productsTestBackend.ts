@@ -37,6 +37,7 @@ function product(
     // valores usados nos testes de Reajuste em Lote).
     cardPrice: cashPrice + 500,
     costPrice,
+    minStock: 0,
     description: null,
     imageUrl: '',
     ...(FIGMA_CODES[id] ?? { code: 'K7P2Q', barcode: null }),

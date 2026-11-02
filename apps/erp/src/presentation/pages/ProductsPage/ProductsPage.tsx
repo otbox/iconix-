@@ -34,6 +34,7 @@ import {
   hasActiveFilters,
   isInPromotion,
   isLowStock,
+  needsRestock,
   matchesProductFilters,
   type ProductFilters,
 } from './productFilters.js';
@@ -225,6 +226,7 @@ export function ProductsPage() {
 
   const promotionItems = items.filter(isInPromotion);
   const lowStockItems = items.filter(isLowStock);
+  const restockItems = items.filter(needsRestock);
 
   // O produto do EAN buscado (lido pelo leitor ou digitado) fica destacado.
   const searchedCode = filters.search.trim();
@@ -402,7 +404,7 @@ export function ProductsPage() {
 
       <ProductsSummaryCards
         promotionNames={promotionItems.map((item) => item.product.name)}
-        lowStockNames={lowStockItems.map((item) => item.product.name)}
+        lowStockNames={restockItems.map((item) => item.product.name)}
         onShowPromotions={() => showOnly({ status: 'promocao' })}
         onShowLowStock={() =>
           navigate(ROUTE_PATHS.stock, { state: { situation: 'critical' } })
@@ -547,7 +549,12 @@ export function ProductsPage() {
           key={editingProduct.id}
           product={editingProduct}
           onClose={() => setEditingProduct(null)}
-          onSuccess={() => handleProductChanged('Produto atualizado')}
+          onSuccess={() => {
+            // O estoque mínimo muda na edição, e o filtro e o selo de estoque
+            // dependem dele.
+            stock.reload();
+            handleProductChanged('Produto atualizado');
+          }}
           onProductGone={handleEditedProductGone}
         />
       )}

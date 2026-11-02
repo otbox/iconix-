@@ -12,6 +12,7 @@ function makeProduct(overrides: Partial<Product>): Product {
     cashPrice: 1000,
     cardPrice: 1100,
     costPrice: 500,
+    minStock: 0,
     description: null,
     imageUrl: 'http://localhost:9000/foto.jpg',
     code: 'K7P2Q',
@@ -30,6 +31,7 @@ const PILHA = makeProduct({
   category: 'Eletrônicos',
   cashPrice: 1590,
   costPrice: 820,
+  minStock: 0,
 });
 
 // Resposta do NestJS para uma rota que ainda não existe.

@@ -23,6 +23,7 @@ function product(
     cashPrice: 1000,
     cardPrice: 1100,
     costPrice: 500,
+    minStock: 0,
     description: null,
     imageUrl: '',
     code,

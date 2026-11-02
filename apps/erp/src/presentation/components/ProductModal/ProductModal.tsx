@@ -45,6 +45,8 @@ const FIELD_FOCUS_IDS: Record<ProductFormField, string> = {
   cashPrice: 'product-cash-price',
   cardPrice: 'product-card-price',
   costPrice: 'product-cost-price',
+  stockQuantity: 'product-stock-quantity',
+  minStock: 'product-min-stock',
   barcode: 'product-barcode',
 };
 
@@ -103,6 +105,9 @@ export function ProductModal({
   const [cashPrice, setCashPrice] = useState(initial.cashPrice);
   const [cardPrice, setCardPrice] = useState(initial.cardPrice);
   const [costPrice, setCostPrice] = useState(initial.costPrice);
+  // Só no cadastro: o saldo de um produto existente muda pela tela de Estoque.
+  const [stockQuantity, setStockQuantity] = useState('');
+  const [minStock, setMinStock] = useState(initial.minStock);
   const [barcode, setBarcode] = useState(initial.barcode);
   const [description, setDescription] = useState(initial.description);
   const [isActiveInCatalog, setIsActiveInCatalog] = useState(
@@ -131,6 +136,8 @@ export function ProductModal({
     cashPrice,
     cardPrice,
     costPrice,
+    stockQuantity,
+    minStock,
     barcode,
   };
   // Algo se perde ao fechar: um campo diferente de como abriu (preenchido,
@@ -142,6 +149,8 @@ export function ProductModal({
     cashPrice.trim() !== initial.cashPrice ||
     cardPrice.trim() !== initial.cardPrice ||
     costPrice.trim() !== initial.costPrice ||
+    stockQuantity.trim() !== '' ||
+    minStock.trim() !== initial.minStock ||
     barcode.trim() !== initial.barcode ||
     description.trim() !== initial.description.trim() ||
     isActiveInCatalog !== initial.isActiveInCatalog ||
@@ -322,6 +331,7 @@ export function ProductModal({
         cashPrice: cashCents,
         cardPrice: cardCents,
         costPrice: costCents ?? 0,
+        minStock: minStock.trim() ? Number(minStock) : 0,
         barcode: barcode.trim(),
         description: description.trim(),
         isActiveInCatalog,
@@ -341,6 +351,8 @@ export function ProductModal({
         cashPrice: cashCents,
         cardPrice: cardCents,
         costPrice: costCents,
+        stockQuantity: stockQuantity.trim() ? Number(stockQuantity) : undefined,
+        minStock: minStock.trim() ? Number(minStock) : undefined,
         barcode: barcode.trim() || undefined,
         description: description.trim() || undefined,
         image,
@@ -650,6 +662,68 @@ export function ProductModal({
                 </span>
               )}
             </div>
+          </div>
+
+          <div className={styles.row}>
+            {(
+              [
+                {
+                  field: 'stockQuantity',
+                  id: 'product-stock-quantity',
+                  label: 'Quantidade inicial em estoque',
+                  hint: 'Opcional — entra no histórico como estoque inicial',
+                  value: stockQuantity,
+                  setValue: setStockQuantity,
+                },
+                {
+                  field: 'minStock',
+                  id: 'product-min-stock',
+                  label: 'Estoque mínimo',
+                  hint: isEditing
+                    ? 'Abaixo dele o produto fica com estoque baixo'
+                    : 'Opcional — abaixo dele o produto fica com estoque baixo',
+                  value: minStock,
+                  setValue: setMinStock,
+                },
+              ] as const
+            )
+              // O saldo só se define no cadastro; depois, por movimentação.
+              .filter(({ field }) => !(isEditing && field === 'stockQuantity'))
+              .map(({ field, id, label, hint, value, setValue }) => (
+                <div
+                  key={field}
+                  className={`${styles.field}${isEditing ? ` ${styles.fullWidth}` : ''}`}
+                >
+                  <label className={styles.label} htmlFor={id}>
+                    {label}
+                  </label>
+                  <input
+                    id={id}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className={`${styles.input}${fieldErrors[field] ? ` ${styles.error}` : ''}`}
+                    placeholder="0"
+                    value={value}
+                    onChange={(e) =>
+                      changeField(
+                        field,
+                        e.target.value.replace(/\D/g, ''),
+                        setValue,
+                      )
+                    }
+                    aria-describedby={`${id}-hint`}
+                    {...errorAttributes(field)}
+                  />
+                  {fieldErrors[field] ? (
+                    <FieldError field={field} message={fieldErrors[field]} />
+                  ) : (
+                    <span id={`${id}-hint`} className={styles.fieldHint}>
+                      {hint}
+                    </span>
+                  )}
+                </div>
+              ))}
           </div>
 
           <div className={styles.row}>

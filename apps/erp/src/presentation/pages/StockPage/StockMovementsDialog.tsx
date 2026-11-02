@@ -26,8 +26,9 @@ type StockMovementsDialogProps = {
 };
 
 function describeSource(movement: StockMovement): string | null {
-  // O motivo da venda guarda só o número dela, que não diz nada na lista.
-  if (movement.type === 'sale') return null;
+  // O motivo da venda guarda só o número dela, e o do saldo inicial repete o
+  // tipo: nenhum diz algo a mais na lista.
+  if (movement.type === 'sale' || movement.type === 'initial') return null;
   if (movement.reason) return `Motivo: ${movement.reason}`;
   const invoice = movement.invoiceNumber
     ? `NF #${movement.invoiceNumber}`

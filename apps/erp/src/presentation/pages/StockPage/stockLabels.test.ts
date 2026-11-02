@@ -87,6 +87,8 @@ describe('quantidade da movimentação', () => {
     expect(formatMovementQuantity('purchase', 56, 'un')).toBe('+56 un');
     expect(formatMovementQuantity('return', 1, 'un')).toBe('+1 un');
     expect(formatMovementQuantity('adjustment', 2, 'un')).toBe('-2 un');
+    expect(formatMovementQuantity('sale', 3, 'un')).toBe('-3 un');
+    expect(formatMovementQuantity('initial', 12, 'un')).toBe('+12 un');
     expect(formatMovementQuantity('inventory', 30, 'un')).toBe(
       'Contagem: 30 un',
     );
