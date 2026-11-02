@@ -56,9 +56,9 @@ function describeCritical(count: number): string {
   return count === 1 ? '1 Produto Crítico' : `${count} Produtos Críticos`;
 }
 
-// Os três cards do topo do Figma: Reposição urgente, Entradas do dia e
-// Acurácia de inventário. Cada um é uma seção com título, para o leitor de
-// tela navegar por eles.
+// Os cards do topo do Figma: Reposição urgente, Entradas do dia e, quando há
+// acurácia medida, Acurácia de inventário. Cada um é uma seção com título,
+// para o leitor de tela navegar por eles.
 export function StockKpiCards({
   criticalNames,
   summary,
@@ -148,34 +148,36 @@ export function StockKpiCards({
         </div>
       </section>
 
-      <section
-        className={`${styles.card} ${styles.accuracy}`}
-        aria-labelledby="stock-kpi-accuracy"
-      >
-        <div className={styles.top}>
-          <span className={styles.icon} aria-hidden="true">
-            <IconVerified />
-          </span>
-          <div className={styles.heading}>
-            <h2 id="stock-kpi-accuracy" className={styles.label}>
-              Acurácia de inventário
-            </h2>
-            <p className={styles.value}>
-              {summary
-                ? `${formatPercent(summary.inventoryAccuracy)} Conferido`
-                : '—'}
-            </p>
+      {/* Sem acurácia medida (nenhum inventário contado), o card não aparece:
+          não há número a mostrar. */}
+      {summary?.inventoryAccuracy != null && (
+        <section
+          className={`${styles.card} ${styles.accuracy}`}
+          aria-labelledby="stock-kpi-accuracy"
+        >
+          <div className={styles.top}>
+            <span className={styles.icon} aria-hidden="true">
+              <IconVerified />
+            </span>
+            <div className={styles.heading}>
+              <h2 id="stock-kpi-accuracy" className={styles.label}>
+                Acurácia de inventário
+              </h2>
+              <p className={styles.value}>
+                {`${formatPercent(summary.inventoryAccuracy)} Conferido`}
+              </p>
+            </div>
+            <ProgressRing percent={summary.inventoryAccuracy} />
           </div>
-          {summary && <ProgressRing percent={summary.inventoryAccuracy} />}
-        </div>
-        <div className={styles.bottom}>
-          <span className={styles.detail}>
-            {summary?.lastInventoryAt
-              ? `Último balanço físico ${formatDaysAgo(summary.lastInventoryAt, now)}`
-              : 'Nenhum balanço físico registrado'}
-          </span>
-        </div>
-      </section>
+          <div className={styles.bottom}>
+            <span className={styles.detail}>
+              {summary.lastInventoryAt
+                ? `Último balanço físico ${formatDaysAgo(summary.lastInventoryAt, now)}`
+                : 'Nenhum balanço físico registrado'}
+            </span>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

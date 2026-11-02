@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
 import { SaleItem } from './entities/sale-item.entity.js';
 import { Sale } from './entities/sale.entity.js';
+import { StockMovement } from '../stock/entities/stock-movement.entity.js';
 import { SalesService } from './sales.service.js';
 
 const COFFEE_ID = '11111111-1111-4111-8111-111111111111';
@@ -22,6 +23,7 @@ describe('SalesService', () => {
   // Banco em memória: o mock do EntityManager lê e escreve nestes mapas.
   let products: Map<string, StoredProduct>;
   let sales: Map<string, Sale>;
+  let movements: Array<Record<string, unknown>>;
   let manager: {
     find: ReturnType<typeof vi.fn>;
     insert: ReturnType<typeof vi.fn>;
@@ -39,6 +41,7 @@ describe('SalesService', () => {
       [SUGAR_ID, { id: SUGAR_ID, name: 'Açúcar 1kg', stockQuantity: 0 }],
     ]);
     sales = new Map();
+    movements = [];
 
     manager = {
       find: vi.fn(async (_entity, { where }: FindOptions) => {
@@ -56,6 +59,8 @@ describe('SalesService', () => {
           sales.set(values.id, { ...values, items: [] });
         } else if (entity === SaleItem) {
           for (const item of values) sales.get(item.saleId)?.items.push(item);
+        } else if (entity === StockMovement) {
+          movements.push(...values);
         }
       }),
       decrement: vi.fn(async (_entity, { id }, _property, quantity) => {
@@ -161,6 +166,44 @@ describe('SalesService', () => {
       expect(second.sale.stockWarnings).toEqual([
         { productId: SUGAR_ID, name: 'Açúcar 1kg', stockQuantity: -2 },
       ]);
+    });
+
+    it('grava a baixa no histórico do estoque, com o saldo antes e depois', async () => {
+      await service.register(
+        buildSale({
+          items: [
+            { productId: COFFEE_ID, quantity: 2, unitPrice: 1500 },
+            { productId: COFFEE_ID, quantity: 1, unitPrice: 1500 },
+            { productId: SUGAR_ID, quantity: 1, unitPrice: 600 },
+          ],
+        }),
+      );
+
+      expect(movements).toEqual([
+        expect.objectContaining({
+          productId: COFFEE_ID,
+          type: 'sale',
+          quantity: 3,
+          previousStock: 10,
+          resultingStock: 7,
+          reason: `Venda ${SALE_ID}`,
+        }),
+        expect.objectContaining({
+          productId: SUGAR_ID,
+          type: 'sale',
+          quantity: 1,
+          previousStock: 0,
+          resultingStock: -1,
+        }),
+      ]);
+    });
+
+    it('não grava a baixa de novo quando o mesmo id é reenviado', async () => {
+      const dto = buildSale();
+      await service.register(dto);
+      await service.register(dto);
+
+      expect(movements).toHaveLength(1);
     });
 
     it('devolve a venda já gravada quando o mesmo id é reenviado, sem descontar de novo', async () => {

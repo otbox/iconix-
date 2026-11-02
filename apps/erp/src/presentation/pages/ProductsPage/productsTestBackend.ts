@@ -1,10 +1,12 @@
 // Backend falso dos testes de Produtos & Preços (só para os testes). O
-// cadastro de produtos responde como o real; estoque e categorias ainda
-// não existem no backend e respondem como o NestJS responde
-// a uma rota que ele não tem, então a tela usa os dados provisórios (#131).
+// cadastro de produtos e o estoque (stockTestBackend.ts) respondem como o
+// real; histórico de preço e categorias ainda não existem no backend e
+// respondem como o NestJS responde a uma rota que ele não tem, então a tela
+// usa os dados provisórios (#131).
 import { vi } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
 import { BACKEND_BASE_PATH } from '../../../infrastructure/api/backendApi.js';
+import { createStockBackend } from '../StockPage/stockTestBackend.js';
 
 // Código e EAN dos produtos do Figma, como o backend manda no produto.
 const FIGMA_CODES: Record<string, Pick<Product, 'code' | 'barcode'>> = {
@@ -121,6 +123,7 @@ export function mockProductsBackend({
   failPatchFor = [],
 }: BackendOptions = {}) {
   let stored = [...products];
+  const stock = createStockBackend(products);
 
   const spy = vi
     .spyOn(globalThis, 'fetch')
@@ -130,6 +133,8 @@ export function mockProductsBackend({
       if (method === 'GET' && path === '/api/v1/products') {
         return Response.json(stored);
       }
+      const stockResponse = stock.answer(method, path, init?.body);
+      if (stockResponse) return stockResponse;
       const id = /^\/api\/v1\/products\/([^/]+)$/.exec(path)?.[1];
       if (method === 'PATCH' && id) {
         if (failPatchFor.includes(id)) {

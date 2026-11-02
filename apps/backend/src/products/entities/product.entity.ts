@@ -87,6 +87,25 @@ export class Product {
   @Column({ type: 'int', default: 0 })
   stockQuantity!: number;
 
+  // Mínimo e ideal de estoque, em unidades: o produto fica crítico abaixo do
+  // mínimo. Zero enquanto o cadastro não define (ver PATCH /stock/:productId).
+  @ApiProperty({ description: 'Estoque mínimo, em unidades.', example: 10 })
+  @Column({ type: 'int', default: 0 })
+  minStock!: number;
+
+  @ApiProperty({ description: 'Estoque ideal, em unidades.', example: 40 })
+  @Column({ type: 'int', default: 0 })
+  idealStock!: number;
+
+  // Endereço na loja, ex.: "Corredor A-02" e o complemento "Gaveta 01 (Balcão)".
+  @ApiProperty({ nullable: true, maxLength: 100 })
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  location!: string | null;
+
+  @ApiProperty({ nullable: true, maxLength: 100 })
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  sublocation!: string | null;
+
   @ApiProperty({ maxLength: 2000, nullable: true })
   @Column({ type: 'text', nullable: true })
   description!: string | null;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useProductExtras } from '../../../application/product/useProductExtras.js';
 import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
@@ -26,6 +27,7 @@ import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { useRowSelection } from '../../hooks/useRowSelection.js';
 import { useShortcuts } from '../../hooks/useShortcuts.js';
+import { ROUTE_PATHS } from '../../../routePaths.js';
 import { ProductCardList } from './ProductCardList.js';
 import { buildProductCsvRows } from './productCsv.js';
 import {
@@ -110,6 +112,7 @@ export function ProductsPage() {
   // são os do backend.
   const { extrasById } = useProductExtras(products);
   const stock = useStock();
+  const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   // Código que o cadastro abre já preenchido ("Cadastrar com este código").
   const [newProductBarcode, setNewProductBarcode] = useState<string>();
@@ -443,7 +446,9 @@ export function ProductsPage() {
         promotionNames={promotionItems.map((item) => item.product.name)}
         lowStockNames={lowStockItems.map((item) => item.product.name)}
         onShowPromotions={() => showOnly({ status: 'promocao' })}
-        onShowLowStock={() => showOnly({ stock: 'baixo' })}
+        onShowLowStock={() =>
+          navigate(ROUTE_PATHS.stock, { state: { situation: 'critical' } })
+        }
       />
 
       <ProductsFilters

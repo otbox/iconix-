@@ -746,28 +746,7 @@
   border-top: 1px solid var(--color-surface-container);
 }
 
-/* "Margem Bruta: 48,4%", alinhada com o campo do preço sugerido. */
-.margin {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-xs);
-  min-height: var(--field-height);
-  margin-top: calc(1.25rem + var(--space-xs));
-  padding: 0 var(--space-sm);
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-container-low);
-  font: var(--font-body-md);
-  color: var(--color-on-surface-variant);
-}
-
-.margin strong {
-  font: var(--font-label-lg);
-  font-size: 1rem;
-  color: var(--color-primary);
-}
-
-.margin .negative {
+.fieldHint .negative {
   color: var(--color-error);
 }
 

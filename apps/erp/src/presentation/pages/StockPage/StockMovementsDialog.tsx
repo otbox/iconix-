@@ -1,9 +1,6 @@
 import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useStockMovements } from '../../../application/stock/useStockMovements.js';
-import type {
-  StockMovement,
-  Supplier,
-} from '../../../domain/stock/stock.types.js';
+import type { StockMovement } from '../../../domain/stock/stock.types.js';
 import { keepTabInside } from '../../components/ProductModal/keepTabInside.js';
 import { IconClose } from './StockIcons.js';
 import styles from './StockMovementsDialog.module.css';
@@ -22,34 +19,32 @@ type StockMovementsDialogProps = {
   /** Produto do "Ver movimentações"; null lista todos (botão e F7). */
   row: StockRow | null;
   rowsById: ReadonlyMap<string, StockRow>;
-  suppliers: readonly Supplier[];
   now: Date;
   onClose: () => void;
   /** Recebe o foco ao fechar quando quem abriu não está mais na tela. */
   fallbackFocusRef: RefObject<HTMLElement | null>;
 };
 
-function describeSource(
-  movement: StockMovement,
-  suppliers: readonly Supplier[],
-): string | null {
+function describeSource(movement: StockMovement): string | null {
+  // O motivo da venda guarda só o número dela, que não diz nada na lista.
+  if (movement.type === 'sale') return null;
   if (movement.reason) return `Motivo: ${movement.reason}`;
-  const supplier = suppliers.find((item) => item.id === movement.supplierId);
   const invoice = movement.invoiceNumber
     ? `NF #${movement.invoiceNumber}`
     : null;
-  if (supplier && invoice) return `${supplier.name} (${invoice})`;
-  return supplier?.name ?? invoice;
+  if (movement.supplierName && invoice) {
+    return `${movement.supplierName} (${invoice})`;
+  }
+  return movement.supplierName || invoice;
 }
 
-// "Movimentações" e F7 (o chip "F7 Movimentações" da barra de atalhos) abrem esta lista. O Figma não desenha
+// "Movimentações" e F7 (Movimentações) abrem esta lista. O Figma não desenha
 // a tela: é uma lista simples das movimentações registradas, da mais nova
 // para a mais antiga, com o tipo, a quantidade, o estoque antes e depois e
 // a NF ou o motivo. O registro em si fica no painel Nova Entrada (#134).
 export function StockMovementsDialog({
   row,
   rowsById,
-  suppliers,
   now,
   onClose,
   fallbackFocusRef,
@@ -107,7 +102,7 @@ export function StockMovementsDialog({
         {shown.map((movement) => {
           const movementRow = rowsById.get(movement.productId);
           const unit = movementRow?.stock.unit ?? 'un';
-          const source = describeSource(movement, suppliers);
+          const source = describeSource(movement);
           return (
             <li key={movement.id} className={styles.item}>
               <div className={styles.itemTop}>

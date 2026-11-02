@@ -60,6 +60,23 @@
   background: var(--color-surface-container-high);
 }
 
+/* O botão só leva o chip: sem a moldura padrão, com o foco visível pelo
+   teclado. */
+.chipButton {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chipButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .output .outputButton {
   gap: var(--space-2xs);
   min-height: var(--chip-height);

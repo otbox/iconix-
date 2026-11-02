@@ -1,4 +1,12 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
@@ -10,11 +18,20 @@ vi.mock('../../../infrastructure/browser/downloadCsv.js', () => ({
   downloadCsv: vi.fn(),
 }));
 
-// O leitor manda os dígitos quase juntos (menos de 50ms entre eles). O relógio
-// é do teste, sem depender do tempo da máquina, que com muitos testes rodando
-// juntos (ou no runner da CI) passava do limite e fazia o teste falhar.
-function scanBarcode(code: string, target: Element = document.body) {
-  simulateBarcodeScan(code, target);
+// O leitor manda os dígitos quase juntos (menos de 50ms entre eles). O
+// relógio fica parado durante a leitura para ela não depender do tempo da
+// máquina: com muitos testes rodando juntos, uma pausa entre duas teclas
+// passava do limite e a leitura perdia os primeiros dígitos.
+function scanBarcode(code: string) {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    act(() => {
+      for (const key of code) fireEvent.keyDown(document.body, { key });
+      fireEvent.keyDown(document.body, { key: 'Enter' });
+    });
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 beforeEach(() => {
@@ -33,7 +50,11 @@ function getCheckbox(name: string) {
 // O estoque chega depois da lista: o selo Reposição só aparece com ele.
 async function renderPage() {
   const user = userEvent.setup();
-  render(<ProductsPage />);
+  render(
+    <MemoryRouter>
+      <ProductsPage />
+    </MemoryRouter>,
+  );
   await within(await screen.findByRole('row', { name: /Pilha AA/ })).findByText(
     'Reposição',
   );
