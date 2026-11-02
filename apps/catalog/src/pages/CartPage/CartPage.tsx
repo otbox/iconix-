@@ -38,7 +38,7 @@ export function CartPage() {
   // o "Remover" da linha que ficou no lugar dela.
   const removedLineIndexRef = useRef<number | null>(null);
   const openWhatsAppLinkRef = useRef<HTMLAnchorElement>(null);
-  const { items, removeItem, clearItems } = useCart();
+  const { items, removeItem, changeItemQuantity, clearItems } = useCart();
   // Nome, foto e preço vêm da lista atual do catálogo (o carrinho só guarda
   // id e quantidade), a mesma que a vitrine usa.
   const { state, retry } = useCatalogProducts();
@@ -70,7 +70,7 @@ export function CartPage() {
   function clearCartAfterOrder() {
     clearItems();
     setOrderResult(null);
-    setRemovalAnnouncement('Carrinho limpo.');
+    setCartAnnouncement('Carrinho limpo.');
     titleRef.current?.focus();
   }
 

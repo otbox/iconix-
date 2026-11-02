@@ -55,8 +55,6 @@ export interface StockMovementInput {
   quantity: number;
   /** Dia da movimentação, "AAAA-MM-DD" (campo "Data de Entrada"). */
   date: string;
-  /** Fornecedor de GET /api/v1/suppliers, quando a rota existir. */
-  supplierId?: string | null;
   /** Fornecedor digitado (texto livre e opcional, #258). */
   supplierName?: string | null;
   invoiceNumber?: string | null;

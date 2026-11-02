@@ -53,10 +53,7 @@ import {
   type StockRow,
   type StockRowActions,
 } from './stockRows.js';
-import {
-  StockShortcutsBar,
-  type StockShortcutKey,
-} from './StockShortcutsBar.js';
+import { type StockShortcut, StockShortcutsBar } from './StockShortcutsBar.js';
 import { StockTable } from './StockTable.js';
 
 /** "Itens por pág" do rodapé; 6 é o do Figma ("Exibindo 1 a 6"). */
@@ -306,18 +303,6 @@ export function StockPage() {
     L: focusReader,
   });
 
-  // Os chips da barra de atalhos fazem o que a tecla faz. Com o clique, o
-  // foco já está no chip: "Selecionar" marca a linha só quando há uma na
-  // tela (ver toggleFocusedRow).
-  const shortcutActions: Record<StockShortcutKey, () => void> = {
-    F2: () => searchRef.current?.focus(),
-    F6: () => openMovementPanel(newMovementRequest()),
-    F7: () => setMovementsOf({ productId: null }),
-    F8: () => openMovementPanel(inventoryRequest()),
-    Espaço: toggleFocusedRow,
-    L: focusReader,
-  };
-
   // Leitura do leitor fora de um campo: o código vai para a busca.
   useBarcodeScanner({ onScan: (code) => updateFilters({ search: code }) });
 
@@ -511,7 +496,6 @@ export function StockPage() {
         shortcuts={shortcuts}
         selectedCount={selection.count}
         canOutput={!loading && !error && outputRows.length > 0}
-        onShortcut={(key) => shortcutActions[key]()}
         onPrint={handlePrint}
         onExport={handleExport}
       />

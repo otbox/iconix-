@@ -29,11 +29,8 @@ function describeSource(movement: StockMovement): string | null {
   // O motivo da venda guarda só o número dela, que não diz nada na lista.
   if (movement.type === 'sale') return null;
   if (movement.reason) return `Motivo: ${movement.reason}`;
-  // O nome digitado (#258) ou, sem ele, o da lista do backend.
-  const supplierName =
-    movement.supplierName ||
-    suppliers.find((item) => item.id === movement.supplierId)?.name ||
-    null;
+  // O fornecedor é o nome digitado na entrada (#258).
+  const supplierName = movement.supplierName || null;
   const invoice = movement.invoiceNumber
     ? `NF #${movement.invoiceNumber}`
     : null;

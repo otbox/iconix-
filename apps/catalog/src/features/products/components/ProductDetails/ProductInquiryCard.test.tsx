@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockProductExtras } from '../../../../test/mockProductExtras.js';
 import { CartProvider } from '../../../cart/CartProvider.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductDetails } from './ProductDetails.js';

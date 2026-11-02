@@ -1,12 +1,5 @@
 import { MemoryRouter } from 'react-router';
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
@@ -17,22 +10,6 @@ import { mockProductsBackend } from './productsTestBackend.js';
 vi.mock('../../../infrastructure/browser/downloadCsv.js', () => ({
   downloadCsv: vi.fn(),
 }));
-
-// O leitor manda os dígitos quase juntos (menos de 50ms entre eles). O
-// relógio fica parado durante a leitura para ela não depender do tempo da
-// máquina: com muitos testes rodando juntos, uma pausa entre duas teclas
-// passava do limite e a leitura perdia os primeiros dígitos.
-function scanBarcode(code: string) {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  try {
-    act(() => {
-      for (const key of code) fireEvent.keyDown(document.body, { key });
-      fireEvent.keyDown(document.body, { key: 'Enter' });
-    });
-  } finally {
-    vi.useRealTimers();
-  }
-}
 
 beforeEach(() => {
   localStorage.clear();
@@ -240,7 +217,7 @@ describe('Produtos & Preços — teclas', () => {
     // O leitor manda os dígitos e o Enter de uma vez, fora de um campo.
     (document.activeElement as HTMLElement).blur();
 
-    scanBarcode('7891033481023');
+    simulateBarcodeScan('7891033481023');
 
     expect(
       screen.getByRole('textbox', { name: 'Buscar produtos' }),
@@ -264,7 +241,7 @@ describe('Produtos & Preços — teclas', () => {
     const user = await renderPage();
     (document.activeElement as HTMLElement).blur();
 
-    scanBarcode('7890000000000');
+    simulateBarcodeScan('7890000000000');
 
     const notice = screen.getByRole('alert');
     expect(notice).toHaveTextContent('Código 7890000000000 não cadastrado.');
@@ -286,7 +263,7 @@ describe('Produtos & Preços — teclas', () => {
     mockProductsBackend();
     const user = await renderPage();
     (document.activeElement as HTMLElement).blur();
-    scanBarcode('7890000000000');
+    simulateBarcodeScan('7890000000000');
 
     await user.keyboard('{F6}');
 
@@ -301,7 +278,7 @@ describe('Produtos & Preços — teclas', () => {
     mockProductsBackend();
     const user = await renderPage();
     (document.activeElement as HTMLElement).blur();
-    scanBarcode('7890000000000');
+    simulateBarcodeScan('7890000000000');
 
     await user.clear(screen.getByRole('textbox', { name: 'Buscar produtos' }));
 
@@ -317,7 +294,7 @@ describe('Produtos & Preços — teclas', () => {
     act(() => form.focus());
 
     // Com o formulário aberto, a leitura chega no próprio formulário.
-    scanBarcode('7891033481023', form);
+    simulateBarcodeScan('7891033481023', form);
 
     expect(
       screen.getByText(/Este código já é do produto/).parentElement,
@@ -337,7 +314,7 @@ describe('Produtos & Preços — teclas', () => {
     await renderPage();
     (document.activeElement as HTMLElement).blur();
 
-    scanBarcode('7890000000001');
+    simulateBarcodeScan('7890000000001');
 
     expect(screen.getByRole('status')).toHaveTextContent(
       'Código 7890000000001 não reconhecido. Leia de novo.',

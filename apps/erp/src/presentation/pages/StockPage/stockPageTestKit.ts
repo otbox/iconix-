@@ -11,6 +11,7 @@ import type { StockMovement } from '../../../domain/stock/stock.types.js';
 import { BACKEND_BASE_PATH } from '../../../infrastructure/api/backendApi.js';
 import { ROUTE_PATHS } from '../../../routePaths.js';
 import { routes } from '../../../routes.js';
+import { withFigmaExtras } from '../../../testing/figmaExtras.js';
 import { PHONE_MEDIA_QUERY } from '../../hooks/useMediaQuery.js';
 import { createStockBackend, notFound } from './stockTestBackend.js';
 
@@ -32,7 +33,7 @@ function makeProduct(
   category: string,
   createdAt: string,
 ): Product {
-  return {
+  return withFigmaExtras({
     id,
     name,
     category,
@@ -46,7 +47,7 @@ function makeProduct(
     isActiveInCatalog: true,
     createdAt,
     updatedAt: createdAt,
-  };
+  });
 }
 
 // Os 6 produtos do Figma, cadastrados por último para abrirem a página 1 na

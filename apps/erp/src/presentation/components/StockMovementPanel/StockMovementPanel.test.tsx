@@ -268,7 +268,10 @@ describe('StockMovementPanel — gravação', () => {
       { initialProductId: 'pilha', initialQuantity: 56 },
       { onSaved },
     );
-    expect(screen.getByTestId('today-entries')).toHaveTextContent('84');
+    // Nenhuma entrada registrada hoje no backend.
+    await waitFor(() =>
+      expect(screen.getByTestId('today-entries')).toHaveTextContent('0'),
+    );
     // O fornecedor vem da última entrada do produto, como no Figma, e é
     // texto livre (#258).
     expect(
@@ -296,7 +299,6 @@ describe('StockMovementPanel — gravação', () => {
           type: 'purchase',
           quantity: 56,
           date: getTodayKey(),
-          supplierId: null,
           supplierName: 'Distrib. Elétrica',
           invoiceNumber: '004812',
           unitCost: 820,

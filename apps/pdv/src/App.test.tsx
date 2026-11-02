@@ -1247,6 +1247,10 @@ describe('Leitura de código não cadastrado', () => {
   });
 
   it('com o pagamento aberto, a leitura não muda o valor recebido nem confirma a venda', async () => {
+    // O leitor é reconhecido pelo intervalo entre as teclas (50 ms); com o
+    // relógio parado, uma máquina lenta não faz a leitura parecer digitação.
+    let now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
     const { sales } = mockLocalApi();
     const { user } = renderApp();
     await scan(user, '7891033481023');
@@ -1274,7 +1278,7 @@ describe('Leitura de código não cadastrado', () => {
     await user.clear(received);
     await user.type(received, '20');
     // A pessoa para de digitar antes de passar o produto no leitor.
-    await new Promise((resolve) => setTimeout(resolve, 80));
+    now += 80;
     await user.keyboard('7896655443210{Enter}');
     expect(received).toHaveValue('20');
     expect(sales).toHaveLength(0);
@@ -1282,6 +1286,7 @@ describe('Leitura de código não cadastrado', () => {
     // Fechado o pagamento, a sacola continua só com a Pilha.
     await user.keyboard('{Escape}');
     expect(within(cartList()).getAllByRole('listitem')).toHaveLength(1);
+    clock.mockRestore();
   });
 
   it('com o foco fora da busca, a leitura vai para a busca e não aperta o botão', async () => {

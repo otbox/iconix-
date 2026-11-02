@@ -6,6 +6,7 @@
 import { vi } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
 import { BACKEND_BASE_PATH } from '../../../infrastructure/api/backendApi.js';
+import { withFigmaExtras } from '../../../testing/figmaExtras.js';
 import { createStockBackend } from '../StockPage/stockTestBackend.js';
 
 // Código e EAN dos produtos do Figma, como o backend manda no produto.
@@ -27,7 +28,7 @@ function product(
   minutesAgo: number,
 ): Product {
   const date = new Date(Date.UTC(2026, 9, 1, 12, 0) - minutesAgo * 60_000);
-  return {
+  return withFigmaExtras({
     id,
     name,
     category,
@@ -44,7 +45,7 @@ function product(
     isActiveInCatalog: true,
     createdAt: date.toISOString(),
     updatedAt: date.toISOString(),
-  };
+  });
 }
 
 // Os 6 produtos do Figma, na ordem da tela (o mais novo primeiro), com os
