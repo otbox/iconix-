@@ -158,6 +158,7 @@ export function renderApp(path: string = ROUTE_PATHS.stock) {
  */
 export async function renderStockPage() {
   const result = renderApp();
+  // A 1ª carga da tela passa de 1 s no runner da CI.
   await screen.findByRole(
     'row',
     { name: /Pilha AA Alcalina 4un/ },

@@ -87,6 +87,19 @@ describe('useCart', () => {
     expect(result.current.items).toEqual([{ productId: COAT_ID, quantity: 2 }]);
   });
 
+  it('empties the cart, also in the browser', () => {
+    saveCartItems([
+      { productId: COAT_ID, quantity: 1 },
+      { productId: SPEAKER_ID, quantity: 3 },
+    ]);
+    const { result } = renderCart();
+
+    act(() => result.current.clearItems());
+
+    expect(result.current.items).toEqual([]);
+    expect(getSavedCart()).toEqual([]);
+  });
+
   it('saves every change in the browser', () => {
     const { result } = renderCart();
 

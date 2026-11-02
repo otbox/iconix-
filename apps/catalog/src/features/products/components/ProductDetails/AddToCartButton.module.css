@@ -1,0 +1,11 @@
+/* Botões um ao lado do outro, dividindo a largura; em telas estreitas, um
+   embaixo do outro. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.button {
+  flex: 1 1 var(--info-tile-min-width);
+}

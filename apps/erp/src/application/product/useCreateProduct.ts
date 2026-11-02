@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import type { CreateProductPayload } from '../../domain/product/product.types.js';
 import { createProduct } from '../../infrastructure/api/productApi.js';
-import { describeProductSaveError } from './productSaveError.js';
+import {
+  describeProductSaveError,
+  isBarcodeTaken,
+  type ProductSaveResult,
+} from './productSaveError.js';
 
 interface UseCreateProductResult {
-  create: (payload: CreateProductPayload) => Promise<boolean>;
+  create: (payload: CreateProductPayload) => Promise<ProductSaveResult>;
   loading: boolean;
   error: string | null;
 }
@@ -13,13 +17,18 @@ export function useCreateProduct(): UseCreateProductResult {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const create = async (payload: CreateProductPayload): Promise<boolean> => {
+  const create = async (
+    payload: CreateProductPayload,
+  ): Promise<ProductSaveResult> => {
     setLoading(true);
     setError(null);
     try {
       await createProduct(payload);
-      return true;
+      return 'saved';
     } catch (err) {
+      // O código de barras repetido é avisado no próprio campo, por quem
+      // usa o hook: aqui não vira erro geral do formulário.
+      if (isBarcodeTaken(err)) return 'barcode-taken';
       setError(
         describeProductSaveError(
           err,
@@ -27,7 +36,7 @@ export function useCreateProduct(): UseCreateProductResult {
           payload.category,
         ),
       );
-      return false;
+      return 'failed';
     } finally {
       setLoading(false);
     }
