@@ -96,6 +96,8 @@ export function StockPage() {
   const [notice, setNotice] = useState<ToastMessage | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  // A última linha da tabela que teve foco, para o chip "Espaço Selecionar".
+  const lastFocusedRowRef = useRef<string | null>(null);
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
 
   // "Hoje" e "Ontem" da Última entrada são contados a partir de agora.
@@ -212,12 +214,73 @@ export function StockPage() {
     if (productId) selection.toggle(productId);
   }
 
+  // "[Espaço] Selecionar" clicado na barra: o foco foi para o chip, então
+  // vale a última linha que teve foco (ou o único produto na tela). Depois,
+  // o foco volta à linha, para o Espaço continuar marcando.
+  function toggleLastFocusedRow() {
+    const lastId = lastFocusedRowRef.current;
+    const productId =
+      lastId && pageRows.some((row) => row.product.id === lastId)
+        ? lastId
+        : pageRows.length === 1
+          ? pageRows[0].product.id
+          : null;
+    if (!productId) {
+      setNotice((prev) => ({
+        id: (prev?.id ?? 0) + 1,
+        text: 'Clique numa linha da lista e aperte Espaço para selecioná-la.',
+        tone: 'info',
+      }));
+      return;
+    }
+    selection.toggle(productId);
+    document
+      .querySelector<HTMLElement>(`[data-stock-row="${CSS.escape(productId)}"]`)
+      ?.focus();
+  }
+
   // "L Leitor": deixa a busca pronta para o leitor de código de barras, com
   // o texto anterior selecionado para a leitura nova substituí-lo.
   function focusReader() {
     searchRef.current?.focus();
     searchRef.current?.select();
   }
+
+  // Os chips da barra "Atalhos:" fazem o mesmo que as teclas (#259). O F2 é
+  // da moldura, que leva o foco à busca; o chip faz o mesmo aqui.
+  const shortcuts: StockShortcut[] = [
+    {
+      key: 'F2',
+      ariaKey: 'F2',
+      label: 'Buscar',
+      onClick: () => searchRef.current?.focus(),
+    },
+    {
+      key: 'F6',
+      ariaKey: 'F6',
+      label: 'Nova Entrada',
+      onClick: () => openMovementPanel(newMovementRequest()),
+    },
+    {
+      key: 'F7',
+      ariaKey: 'F7',
+      label: 'Movimentações',
+      onClick: () => setMovementsOf({ productId: null }),
+    },
+    {
+      key: 'F8',
+      ariaKey: 'F8',
+      label: 'Balanço',
+      onClick: () => openMovementPanel(inventoryRequest()),
+    },
+    {
+      key: 'Espaço',
+      ariaKey: 'Space',
+      label: 'Selecionar',
+      onClick: toggleLastFocusedRow,
+    },
+    { key: 'L', ariaKey: 'L', label: 'Leitor', onClick: focusReader },
+  ];
 
   // A folha entra na página antes de abrir a janela de impressão e sai
   // quando ela fecha (afterprint). Esperar o evento, e não a volta do
@@ -384,7 +447,15 @@ export function StockPage() {
         searchRef={searchRef}
       />
 
-      <div className={styles.tableCard}>
+      <div
+        className={styles.tableCard}
+        onFocus={(e) => {
+          const rowId = (e.target as HTMLElement)
+            .closest('[data-stock-row]')
+            ?.getAttribute('data-stock-row');
+          if (rowId) lastFocusedRowRef.current = rowId;
+        }}
+      >
         {showCards && <StockCardList rows={pageRows} actions={actions} />}
         <StockTable
           rows={pageRows}
@@ -437,6 +508,7 @@ export function StockPage() {
       </div>
 
       <StockShortcutsBar
+        shortcuts={shortcuts}
         selectedCount={selection.count}
         canOutput={!loading && !error && outputRows.length > 0}
         onShortcut={(key) => shortcutActions[key]()}

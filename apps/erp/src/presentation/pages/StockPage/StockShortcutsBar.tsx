@@ -17,6 +17,7 @@ const SHORTCUTS: Array<{ key: StockShortcutKey; label: string }> = [
 ];
 
 type StockShortcutsBarProps = {
+  shortcuts: readonly StockShortcut[];
   selectedCount: number;
   /** Sem linhas para imprimir ou exportar, os dois botões ficam desligados. */
   canOutput: boolean;
@@ -30,6 +31,7 @@ type StockShortcutsBarProps = {
 // linhas marcadas; sem nenhuma marcada, as que passam pelos filtros. No
 // celular a barra sai (veja o CSS): sem teclado, os atalhos não servem.
 export function StockShortcutsBar({
+  shortcuts,
   selectedCount,
   canOutput,
   onShortcut,
@@ -43,7 +45,7 @@ export function StockShortcutsBar({
         Atalhos:
       </h2>
       <ul className={styles.list}>
-        {SHORTCUTS.map(({ key, label }) => (
+        {shortcuts.map(({ key, ariaKey, label, onClick }) => (
           <li key={key}>
             <button
               type="button"
