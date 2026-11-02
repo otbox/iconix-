@@ -34,6 +34,7 @@ const PRODUCT: Product = {
   cashPrice: 1990,
   cardPrice: 2190,
   costPrice: 1250,
+  minStock: 0,
   description: 'Torra média',
   imageUrl: 'https://fotos.example/cafe.jpg',
   code: 'K7P2Q',
@@ -110,6 +111,46 @@ describe('ProductModal — edição', () => {
       screen.getByText('Opcional: sem foto nova, fica a atual.'),
     ).toBeInTheDocument();
     expect(getCatalogSwitch()).toBeChecked();
+  });
+
+  it('na edição não pede quantidade inicial: o saldo muda pela tela de Estoque', async () => {
+    await renderEdit();
+
+    expect(
+      screen.queryByLabelText(/Quantidade inicial em estoque/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('abre com o estoque mínimo atual do produto, inclusive zero', async () => {
+    const { unmount } = await renderEdit({ ...PRODUCT, minStock: 5 });
+    expect(screen.getByLabelText(/Estoque mínimo/)).toHaveValue('5');
+    unmount();
+
+    await renderEdit();
+    expect(screen.getByLabelText(/Estoque mínimo/)).toHaveValue('0');
+  });
+
+  it('alterar o estoque mínimo envia só ele, sem aceitar letras', async () => {
+    const { user, onSuccess } = await renderEdit({ ...PRODUCT, minStock: 5 });
+    const minimum = screen.getByLabelText(/Estoque mínimo/);
+    await user.clear(minimum);
+    await user.type(minimum, '8a');
+
+    expect(minimum).toHaveValue('8');
+
+    await user.click(getSave());
+
+    expect(updateProduct).toHaveBeenCalledWith(PRODUCT.id, { minStock: 8 });
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('apagar o estoque mínimo grava zero', async () => {
+    const { user } = await renderEdit({ ...PRODUCT, minStock: 5 });
+    await user.clear(screen.getByLabelText(/Estoque mínimo/));
+
+    await user.click(getSave());
+
+    expect(updateProduct).toHaveBeenCalledWith(PRODUCT.id, { minStock: 0 });
   });
 
   it('abre com o custo vazio quando o produto foi cadastrado sem custo', async () => {

@@ -20,9 +20,9 @@ export const STORE_INFO = {
   warranty: {
     title: 'Garantia Loja ES',
     /** Card da vitrine. */
-    exchangePolicy: 'Troca fácil em até 7 dias na loja ou pelo WhatsApp.',
-    /** Página do produto ("3 meses oficial"). */
-    period: '3 meses',
+    exchangePolicy: 'Garantia de até 30 dias apenas para defeitos de fábrica.',
+    /** Página do produto ("Até 30 dias, só defeitos de fábrica"). */
+    period: 'Até 30 dias, só defeitos de fábrica',
   },
   /** Local do estoque, na página do produto esgotado ("Loja ES • Estoque Central"). */
   stockLocation: 'Estoque Central',

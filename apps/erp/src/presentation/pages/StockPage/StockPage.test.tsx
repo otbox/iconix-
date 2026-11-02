@@ -194,7 +194,7 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     expect(within(caixinha).getByText('+2 un p/ mín')).toBeInTheDocument();
     expect(
       within(caixinha).getByRole('button', {
-        name: 'Entrada de Caixinha de Som BT',
+        name: 'Movimentar Caixinha de Som BT',
       }),
     ).toBeInTheDocument();
 

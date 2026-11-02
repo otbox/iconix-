@@ -10,6 +10,7 @@ function product(id: string, createdAt: string): Product {
     cashPrice: 100,
     cardPrice: 110,
     costPrice: 0,
+    minStock: 0,
     description: null,
     imageUrl: '',
     code: 'K7P2Q',

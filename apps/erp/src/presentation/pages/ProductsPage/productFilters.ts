@@ -57,9 +57,31 @@ export function isInPromotion(item: ProductListItem): boolean {
   return item.discountPercent !== null;
 }
 
-/** Abaixo do mínimo (ou zerado): o "com estoque baixo" e os "críticos". */
-export function isLowStock(item: ProductListItem): boolean {
+/**
+ * Abaixo do mínimo, zerado ou não: os "críticos", o selo Reposição e o "Repor
+ * estoque →". Já o "estoque baixo" (abaixo) deixa os zerados de fora.
+ */
+export function needsRestock(item: ProductListItem): boolean {
   return item.stockSituation === 'critical';
+}
+
+/**
+ * Estoque baixo: tem pelo menos uma unidade, mas menos que o mínimo do
+ * próprio produto. É o filtro Estoque e o "N com estoque baixo" do cabeçalho.
+ */
+export function isLowStock(item: ProductListItem): boolean {
+  const { stock } = item;
+  return Boolean(
+    stock && !isOutOfStock(stock) && stock.currentStock < stock.minStock,
+  );
+}
+
+/** Em estoque: tem unidades e está no mínimo do produto ou acima dele. */
+function isInStock(item: ProductListItem): boolean {
+  const { stock } = item;
+  return Boolean(
+    stock && !isOutOfStock(stock) && stock.currentStock >= stock.minStock,
+  );
 }
 
 // O filtro Status olha o que o produto é, e não só o selo da linha: o selo
@@ -80,19 +102,20 @@ function matchesStatus(item: ProductListItem, status: StatusFilter): boolean {
     case 'promocao':
       return isInPromotion(item);
     case 'reposicao':
-      return isLowStock(item);
+      return needsRestock(item);
   }
 }
 
-// "Estoque baixo" é o mesmo grupo do "N com estoque baixo" do cabeçalho e
-// do "Ver estoque baixo →", e inclui os zerados; "Em estoque" é do mínimo para
-// cima. Sem o estoque carregado, o produto só aparece em "Todos".
+// Os três grupos não se sobrepõem, e cada um usa o mínimo do próprio produto:
+// "Sem estoque" é o zerado, "Estoque baixo" vai de 1 unidade até abaixo do
+// mínimo e "Em estoque" é do mínimo para cima. Sem o estoque carregado, o
+// produto só aparece em "Todos".
 function matchesStock(item: ProductListItem, stock: StockFilter): boolean {
   if (stock === '') return true;
   if (!item.stock) return false;
   switch (stock) {
     case 'em-estoque':
-      return !isLowStock(item);
+      return isInStock(item);
     case 'baixo':
       return isLowStock(item);
     case 'sem-estoque':

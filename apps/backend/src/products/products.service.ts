@@ -9,6 +9,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { CategoriesService } from '../categories/categories.service.js';
+import { StockMovement } from '../stock/entities/stock-movement.entity.js';
+import { storeDateKey } from '../stock/store-date.util.js';
 import { StorageService } from '../storage/storage.service.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
@@ -83,12 +85,15 @@ export class ProductsService implements OnApplicationBootstrap {
 
     const { key, url } = await this.uploadProductImage(file);
 
+    const initialStock = dto.stockQuantity ?? 0;
     const product = this.productsRepository.create({
       name: dto.name,
       category,
       cashPrice: dto.cashPrice,
       cardPrice: dto.cardPrice,
       costPrice: dto.costPrice ?? 0,
+      stockQuantity: initialStock,
+      minStock: dto.minStock ?? 0,
       description: dto.description ?? null,
       barcode: dto.barcode ?? null,
       imageUrl: url,
@@ -98,10 +103,15 @@ export class ProductsService implements OnApplicationBootstrap {
     // O codeNumber só existe depois do INSERT (volta no RETURNING); o code
     // vem dele. A busca no fim devolve o produto sem o codeNumber, que tem
     // select: false.
-    const saved = await this.saveProduct(product);
-    await this.productsRepository.update(saved.id, {
-      code: encodeProductCode(saved.codeNumber),
-    });
+    let saved: Product;
+    if (initialStock > 0) {
+      saved = await this.saveWithInitialStock(product, initialStock);
+    } else {
+      saved = await this.saveProduct(product);
+      await this.productsRepository.update(saved.id, {
+        code: encodeProductCode(saved.codeNumber),
+      });
+    }
     return this.productsRepository.findOneByOrFail({ id: saved.id });
   }
 
@@ -139,6 +149,7 @@ export class ProductsService implements OnApplicationBootstrap {
     if (dto.cashPrice !== undefined) product.cashPrice = dto.cashPrice;
     if (dto.cardPrice !== undefined) product.cardPrice = dto.cardPrice;
     if (dto.costPrice !== undefined) product.costPrice = dto.costPrice;
+    if (dto.minStock !== undefined) product.minStock = dto.minStock;
     if (dto.description !== undefined) product.description = dto.description;
     if (dto.barcode !== undefined) {
       await this.ensureBarcodeIsFree(dto.barcode, product.id);
@@ -177,6 +188,44 @@ export class ProductsService implements OnApplicationBootstrap {
     const owner = await this.productsRepository.findOneBy({ barcode });
     if (owner && owner.id !== productId) {
       throw new ConflictException(DUPLICATE_BARCODE_MESSAGE);
+    }
+  }
+
+  /**
+   * Grava o produto, o code e a movimentação "initial" juntos: o saldo do
+   * cadastro nunca fica sem a linha que explica de onde veio.
+   */
+  private async saveWithInitialStock(
+    product: Product,
+    initialStock: number,
+  ): Promise<Product> {
+    try {
+      return await this.productsRepository.manager.transaction(
+        async (manager) => {
+          const saved = await manager.save(Product, product);
+          await manager.update(
+            Product,
+            { id: saved.id },
+            { code: encodeProductCode(saved.codeNumber) },
+          );
+          await manager.insert(StockMovement, {
+            productId: saved.id,
+            type: 'initial',
+            quantity: initialStock,
+            previousStock: 0,
+            resultingStock: initialStock,
+            date: storeDateKey(new Date()),
+            unitCost: product.costPrice > 0 ? product.costPrice : null,
+            reason: 'Cadastro do produto',
+          });
+          return saved;
+        },
+      );
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException(DUPLICATE_BARCODE_MESSAGE);
+      }
+      throw error;
     }
   }
 

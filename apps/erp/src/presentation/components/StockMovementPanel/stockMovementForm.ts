@@ -16,25 +16,6 @@ import {
 // React: busca do produto pelo código, formatos da tela e conferência do
 // formulário antes de gravar.
 
-/** As duas abas do painel. */
-export type StockPanelTab = 'entry' | 'adjustment';
-
-// A aba é o grupo da operação: compra e devolução somam ("Entrada por
-// NF/Compra"); ajuste e inventário corrigem ("Ajuste Manual / Balanço").
-// Escolher na grade uma operação do outro grupo troca a aba junto.
-export const OPERATION_TAB: Record<StockMovementType, StockPanelTab> = {
-  purchase: 'entry',
-  return: 'entry',
-  adjustment: 'adjustment',
-  inventory: 'adjustment',
-};
-
-/** A operação que cada aba marca ao ser aberta. */
-export const TAB_DEFAULT_OPERATION: Record<StockPanelTab, StockMovementType> = {
-  entry: 'purchase',
-  adjustment: 'adjustment',
-};
-
 /** Ordem da grade 2×2 do Figma, que também é a ordem das setas. */
 export const OPERATIONS: readonly StockMovementType[] = [
   'purchase',
@@ -73,9 +54,11 @@ export const TOTAL_COST_LABELS: Record<StockMovementType, string> = {
   inventory: 'Custo da Diferença',
 };
 
-export const CONFIRM_LABELS: Record<StockPanelTab, string> = {
-  entry: 'Confirmar Entrada',
+export const CONFIRM_LABELS: Record<StockMovementType, string> = {
+  purchase: 'Confirmar Entrada',
+  return: 'Confirmar Devolução',
   adjustment: 'Confirmar Ajuste',
+  inventory: 'Confirmar Inventário',
 };
 
 /** O aviso que a página mostra depois de gravar. */

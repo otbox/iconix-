@@ -28,6 +28,7 @@ export function getMovementDelta(
   switch (type) {
     case 'purchase':
     case 'return':
+    case 'initial':
       return quantity;
     case 'adjustment':
     case 'sale':

@@ -40,6 +40,7 @@ function makeProduct(
     cashPrice: 1590,
     cardPrice: 1749,
     costPrice: 820,
+    minStock: 0,
     description: null,
     imageUrl: `https://fotos.example/${id}.jpg`,
     ...(FIGMA_CODES[id] ?? { code: 'K7P2Q', barcode: null }),

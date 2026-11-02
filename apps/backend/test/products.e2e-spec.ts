@@ -3,11 +3,12 @@ import { INestApplication } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../src/app.config.js';
 import { AppModule } from '../src/app.module.js';
 import { Product } from '../src/products/entities/product.entity.js';
+import { StockMovement } from '../src/stock/entities/stock-movement.entity.js';
 import {
   createTestUser,
   deleteTestUser,
@@ -40,6 +41,7 @@ describe('ProductsController (e2e)', () => {
   // Rotas de escrita exigem login (veja test/auth.e2e-spec.ts).
   let authorization: string;
   let productsRepository: Repository<Product>;
+  let movementsRepository: Repository<StockMovement>;
   const createdProductIds: string[] = [];
 
   beforeAll(async () => {
@@ -55,10 +57,13 @@ describe('ProductsController (e2e)', () => {
     authorization = await loginAs(app, testUser);
 
     productsRepository = moduleFixture.get(getRepositoryToken(Product));
+    movementsRepository = moduleFixture.get(getRepositoryToken(StockMovement));
   });
 
   afterEach(async () => {
     if (createdProductIds.length > 0) {
+      // O histórico não tem FK para o produto, então sai à parte.
+      await movementsRepository.delete({ productId: In(createdProductIds) });
       await productsRepository.delete(createdProductIds);
       createdProductIds.length = 0;
     }
@@ -97,6 +102,122 @@ describe('ProductsController (e2e)', () => {
 
     createdProductIds.push(response.body.id);
   });
+
+  it('cadastra com quantidade inicial e registra a movimentação initial (201)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('cashPrice', '999')
+      .field('cardPrice', '1090')
+      .field('costPrice', '400')
+      .field('stockQuantity', '12')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+    createdProductIds.push(response.body.id);
+
+    expect(response.body.stockQuantity).toBe(12);
+    expect(response.body.code).toBeTruthy();
+    const movements = await movementsRepository.find({
+      where: { productId: response.body.id },
+    });
+    expect(movements).toHaveLength(1);
+    expect(movements[0]).toMatchObject({
+      type: 'initial',
+      quantity: 12,
+      previousStock: 0,
+      resultingStock: 12,
+      unitCost: 400,
+    });
+  });
+
+  it('cadastra com estoque mínimo, que a rota de estoque devolve (201)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('cashPrice', '999')
+      .field('cardPrice', '1090')
+      .field('minStock', '5')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+    createdProductIds.push(response.body.id);
+
+    const stock = await request(app.getHttpServer())
+      .get('/api/v1/stock')
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(stock.body).toContainEqual(
+      expect.objectContaining({ productId: response.body.id, minStock: 5 }),
+    );
+  });
+
+  it.each(['-1', '1.5'])(
+    'rejeita minStock inválido "%s" no cadastro (400)',
+    async (minStock) => {
+      await request(app.getHttpServer())
+        .post('/api/v1/products')
+        .set('Authorization', authorization)
+        .field('name', 'Refrigerante 2L')
+        .field('category', 'Bebidas')
+        .field('cashPrice', '999')
+        .field('cardPrice', '1090')
+        .field('minStock', minStock)
+        .attach('image', VALID_PNG, {
+          filename: 'photo.png',
+          contentType: 'image/png',
+        })
+        .expect(400);
+    },
+  );
+
+  it('sem quantidade inicial, o estoque nasce 0 e sem movimentação (201)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('cashPrice', '999')
+      .field('cardPrice', '1090')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+    createdProductIds.push(response.body.id);
+
+    expect(response.body.stockQuantity).toBe(0);
+    await expect(
+      movementsRepository.countBy({ productId: response.body.id }),
+    ).resolves.toBe(0);
+  });
+
+  it.each(['-1', '1.5', 'abc'])(
+    'rejeita stockQuantity inválido "%s" no cadastro (400)',
+    async (stockQuantity) => {
+      await request(app.getHttpServer())
+        .post('/api/v1/products')
+        .set('Authorization', authorization)
+        .field('name', 'Refrigerante 2L')
+        .field('category', 'Bebidas')
+        .field('cashPrice', '999')
+        .field('cardPrice', '1090')
+        .field('stockQuantity', stockQuantity)
+        .attach('image', VALID_PNG, {
+          filename: 'photo.png',
+          contentType: 'image/png',
+        })
+        .expect(400);
+    },
+  );
 
   it('usa costPrice 0 quando não informado (201)', async () => {
     const response = await request(app.getHttpServer())
@@ -507,6 +628,38 @@ describe('ProductsController (e2e)', () => {
         imageKey: 'products/fake4.png',
       });
     });
+
+    it('altera o estoque mínimo, que a rota de estoque devolve (200)', async () => {
+      const product = await createProduct();
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
+        .field('minStock', '7')
+        .expect(200);
+
+      expect(response.body.minStock).toBe(7);
+      const stock = await request(app.getHttpServer())
+        .get('/api/v1/stock')
+        .set('Authorization', authorization)
+        .expect(200);
+      expect(stock.body).toContainEqual(
+        expect.objectContaining({ productId: product.id, minStock: 7 }),
+      );
+    });
+
+    it.each(['-1', '1.5'])(
+      'rejeita minStock inválido "%s" (400)',
+      async (minStock) => {
+        const product = await createProduct();
+
+        await request(app.getHttpServer())
+          .patch(`/api/v1/products/${product.id}`)
+          .set('Authorization', authorization)
+          .field('minStock', minStock)
+          .expect(400);
+      },
+    );
 
     it('atualiza costPrice (200)', async () => {
       const product = await createProduct();

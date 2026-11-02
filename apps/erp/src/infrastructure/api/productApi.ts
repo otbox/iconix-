@@ -20,6 +20,9 @@ export async function createProduct(
   form.append('cardPrice', String(payload.cardPrice));
   if (payload.costPrice !== undefined)
     form.append('costPrice', String(payload.costPrice));
+  if (payload.stockQuantity)
+    form.append('stockQuantity', String(payload.stockQuantity));
+  if (payload.minStock) form.append('minStock', String(payload.minStock));
   if (payload.description) form.append('description', payload.description);
   if (payload.barcode) form.append('barcode', payload.barcode);
   form.append('image', payload.image);
@@ -44,6 +47,8 @@ export async function updateProduct(
     form.append('cardPrice', String(payload.cardPrice));
   if (payload.costPrice !== undefined)
     form.append('costPrice', String(payload.costPrice));
+  if (payload.minStock !== undefined)
+    form.append('minStock', String(payload.minStock));
   if (payload.description !== undefined)
     form.append('description', payload.description);
   if (payload.barcode !== undefined) form.append('barcode', payload.barcode);

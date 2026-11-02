@@ -16,7 +16,7 @@ export function StoreBenefitTiles() {
         </span>
         <span className={styles.tileText}>
           <span className={styles.tileTitle}>{STORE_INFO.warranty.title}</span>
-          {STORE_INFO.warranty.period} oficial
+          {STORE_INFO.warranty.period}
         </span>
       </li>
       <li className={styles.tile}>
@@ -43,7 +43,7 @@ export function WarrantyCard() {
           {STORE_INFO.warranty.title}
         </span>
         <span className={styles.warrantyPeriod}>
-          {STORE_INFO.warranty.period} balcão
+          {STORE_INFO.warranty.period}
         </span>
       </span>
     </p>

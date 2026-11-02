@@ -22,6 +22,7 @@ function makeProduct(
     cashPrice: 1990,
     cardPrice: 2190,
     costPrice: 1000,
+    minStock: 0,
     description: null,
     imageUrl: 'http://localhost:9000/foto.jpg',
     code: 'K7P2Q',
@@ -44,6 +45,7 @@ const PILHA = makeProduct({
   cashPrice: 1590,
   cardPrice: 1749,
   costPrice: 820,
+  minStock: 0,
 });
 const CAIXINHA = makeProduct({
   id: 'caixinha',
@@ -53,6 +55,7 @@ const CAIXINHA = makeProduct({
   cashPrice: 9990,
   cardPrice: 10989,
   costPrice: 5500,
+  minStock: 0,
 });
 
 // Backend falso: o cadastro de produtos e o estoque (com estado em memória,
@@ -188,9 +191,6 @@ describe('StockMovementPanel — Repor e custos', () => {
       initialQuantity: 56,
     });
 
-    expect(
-      within(dialog).getByRole('tab', { name: 'Entrada por NF/Compra' }),
-    ).toHaveAttribute('aria-selected', 'true');
     expect(
       within(dialog).getByRole('radio', { name: 'Compra com NF-e' }),
     ).toBeChecked();
@@ -368,7 +368,7 @@ describe('StockMovementPanel — gravação', () => {
   it('avisa no painel quando o servidor não responde, sem fechar', async () => {
     const fetchSpy = backendWithStock();
     const { user, dialog } = await openPanel({
-      initialTab: 'adjustment',
+      initialOperation: 'adjustment',
       initialProductId: 'pilha',
     });
     fetchSpy.mockRejectedValue(new TypeError('Failed to fetch'));
@@ -389,13 +389,10 @@ describe('StockMovementPanel — ajuste e inventário', () => {
     backendWithStock();
     const onSaved = vi.fn();
     const { user, dialog } = await openPanel(
-      { initialTab: 'adjustment', initialProductId: 'pilha' },
+      { initialOperation: 'adjustment', initialProductId: 'pilha' },
       { onSaved },
     );
 
-    expect(
-      within(dialog).getByRole('tab', { name: 'Ajuste Manual / Balanço' }),
-    ).toHaveAttribute('aria-selected', 'true');
     expect(
       within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
     ).toBeChecked();
@@ -441,7 +438,7 @@ describe('StockMovementPanel — ajuste e inventário', () => {
   it('não deixa o ajuste tirar mais do que o estoque', async () => {
     backendWithStock();
     const { user, dialog } = await openPanel({
-      initialTab: 'adjustment',
+      initialOperation: 'adjustment',
       initialProductId: 'pilha',
     });
 
@@ -462,7 +459,6 @@ describe('StockMovementPanel — ajuste e inventário', () => {
   it('abre o "Balanço" no Inventário Geral, com a quantidade contada', async () => {
     backendWithStock();
     const { user, dialog } = await openPanel({
-      initialTab: 'adjustment',
       initialOperation: 'inventory',
       initialProductId: 'pilha',
     });
@@ -482,32 +478,44 @@ describe('StockMovementPanel — ajuste e inventário', () => {
     );
   });
 
-  it('troca a aba junto com a operação, também pelas setas', async () => {
+  it('o Tipo de Operação é o único seletor: sem abas, e troca o botão e os campos', async () => {
     backendWithStock();
     const { user, dialog } = await openPanel({ initialProductId: 'pilha' });
 
-    await user.click(
-      within(dialog).getByRole('tab', { name: 'Ajuste Manual / Balanço' }),
-    );
+    expect(within(dialog).queryByRole('tablist')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('tab')).not.toBeInTheDocument();
     expect(
-      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
-    ).toBeChecked();
-    expect(
-      within(dialog).getByRole('button', { name: 'Confirmar Ajuste' }),
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
     ).toBeInTheDocument();
 
     await user.click(
-      within(dialog).getByRole('radio', { name: 'Compra com NF-e' }),
+      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
     );
     expect(
-      within(dialog).getByRole('tab', { name: 'Entrada por NF/Compra' }),
-    ).toHaveAttribute('aria-selected', 'true');
+      within(dialog).getByRole('button', { name: 'Confirmar Ajuste' }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByLabelText('Quantidade a Remover'),
+    ).toBeInTheDocument();
 
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Inventário Geral' }),
+    );
+    expect(
+      within(dialog).getByRole('button', { name: 'Confirmar Inventário' }),
+    ).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Devolução' }));
+    expect(
+      within(dialog).getByRole('button', { name: 'Confirmar Devolução' }),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('Número da NF-e')).toBeNull();
+
+    // As setas andam pelos tipos, como em qualquer grupo de rádios.
     await user.keyboard('{ArrowRight}');
     expect(
-      within(dialog).getByRole('radio', { name: 'Devolução' }),
+      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
     ).toBeChecked();
-    expect(within(dialog).queryByLabelText('Número da NF-e')).toBeNull();
   });
 });
 
@@ -725,7 +733,7 @@ describe('StockMovementPanel — sem o estoque da página', () => {
     render(
       <StockMovementPanel
         open
-        initialTab="adjustment"
+        initialOperation="adjustment"
         initialProductId="pilha"
         onClose={() => {}}
         onSaved={onSaved}

@@ -10,6 +10,7 @@ const CAFE: Product = {
   cashPrice: 3250,
   cardPrice: 3575,
   costPrice: 1850,
+  minStock: 0,
   description: null,
   imageUrl: 'http://localhost:9000/cafe.jpg',
   code: 'K7P2Q',

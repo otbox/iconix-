@@ -23,9 +23,8 @@ import { useRowSelection } from '../../hooks/useRowSelection.js';
 import { useShortcuts } from '../../hooks/useShortcuts.js';
 import { MinStockDialog } from './MinStockDialog.js';
 import {
-  adjustmentRequest,
-  entryRequest,
   inventoryRequest,
+  productMovementRequest,
   type MovementPanelRequest,
   newMovementRequest,
   restockRequest,
@@ -163,7 +162,7 @@ export function StockPage() {
 
   // ── Ponto de ligação com o painel Nova Entrada & Movimentação (#134) ──
   // Todos os botões e teclas que registram movimentação (Nova Entrada /
-  // Ajuste e F6, Repor, + Entrada, Ajuste, Balanço e F8) chamam esta função
+  // Ajuste e F6, Repor, Movimentar, Balanço e F8) chamam esta função
   // com o pedido montado em movementRequest.ts (aba, operação, produto e
   // quantidade). O painel grava pelo `stock.registerMovement` desta página,
   // então a linha e os cards mudam na hora; ele guarda o botão em foco ao
@@ -174,8 +173,7 @@ export function StockPage() {
 
   const actions: StockRowActions = {
     onRestock: (row) => openMovementPanel(restockRequest(row.stock)),
-    onEntry: (row) => openMovementPanel(entryRequest(row.product.id)),
-    onAdjust: (row) => openMovementPanel(adjustmentRequest(row.product.id)),
+    onMove: (row) => openMovementPanel(productMovementRequest(row.product.id)),
     onEdit: (row) => setEditingProduct(row.product),
     onShowMovements: (row) => setMovementsOf({ productId: row.product.id }),
     onChangeMinStock: (row) => setMinStockOf(row.product.id),
@@ -562,7 +560,6 @@ export function StockPage() {
           que o painel fecha. */}
       <StockMovementPanel
         open={movementRequest !== null}
-        initialTab={movementRequest?.tab}
         initialOperation={movementRequest?.operation}
         initialProductId={movementRequest?.productId}
         initialQuantity={movementRequest?.quantity}

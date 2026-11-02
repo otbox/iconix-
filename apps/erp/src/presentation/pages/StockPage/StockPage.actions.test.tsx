@@ -53,12 +53,8 @@ function getCodeField(panel: HTMLElement) {
   });
 }
 
-// Aba e Tipo de Operação com que o painel abriu.
-function expectOpenedOn(panel: HTMLElement, tab: string, operation: string) {
-  expect(within(panel).getByRole('tab', { name: tab })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+// Tipo de Operação com que o painel abriu.
+function expectOpenedOn(panel: HTMLElement, operation: string) {
   expect(within(panel).getByRole('radio', { name: operation })).toBeChecked();
 }
 
@@ -72,7 +68,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     await user.click(button);
 
     const panel = await findPanel();
-    expectOpenedOn(panel, 'Entrada por NF/Compra', 'Compra com NF-e');
+    expectOpenedOn(panel, 'Compra com NF-e');
     expect(getCodeField(panel)).toHaveValue('');
     expect(getCodeField(panel)).toHaveFocus();
 
@@ -90,7 +86,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     );
 
     const panel = await findPanel();
-    expectOpenedOn(panel, 'Entrada por NF/Compra', 'Compra com NF-e');
+    expectOpenedOn(panel, 'Compra com NF-e');
     expect(getCodeField(panel)).toHaveValue(
       `${PILHA_EAN} - Pilha AA Alcalina 4un`,
     );
@@ -113,10 +109,10 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     expect(
       within(pilha).getByText('Distrib. Elétrica (NF #4812)'),
     ).toBeInTheDocument();
-    // "Repor" virou "+ Entrada", e o foco voltou para ele.
+    // "Repor" virou "Movimentar", e o foco voltou para ele.
     expect(
       within(pilha).getByRole('button', {
-        name: 'Entrada de Pilha AA Alcalina 4un',
+        name: 'Movimentar Pilha AA Alcalina 4un',
       }),
     ).toHaveFocus();
     // A etiqueta é a mesma folha de Produtos & Preços.
@@ -126,31 +122,37 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     ).toHaveTextContent('Pilha AA Alcalina 4un');
   });
 
-  it('"+ Entrada" abre a entrada com o produto, e "Ajuste", a aba de ajuste', async () => {
+  it('"Movimentar" abre o painel com o produto, e o ajuste é um clique no Tipo de Operação', async () => {
     const { user } = await renderStockPage();
-    const entry = screen.getByRole('button', {
-      name: 'Entrada de Café Especial Moído 500g',
+    const move = screen.getByRole('button', {
+      name: 'Movimentar Café Especial Moído 500g',
     });
-
-    await user.click(entry);
-    let panel = await findPanel();
-    expectOpenedOn(panel, 'Entrada por NF/Compra', 'Compra com NF-e');
-    expect(getCodeField(panel)).toHaveValue(
-      '7898877112040 - Café Especial Moído 500g',
-    );
-    await user.keyboard('{Escape}');
-    expect(entry).toHaveFocus();
-
-    await user.click(
-      screen.getByRole('button', {
+    // Um botão só: o ajuste não tem mais um botão próprio na linha.
+    expect(
+      screen.queryByRole('button', {
         name: 'Ajuste de Café Especial Moído 500g',
       }),
-    );
-    panel = await findPanel();
-    expectOpenedOn(panel, 'Ajuste Manual / Balanço', 'Ajuste / Quebra');
+    ).not.toBeInTheDocument();
+
+    await user.click(move);
+    const panel = await findPanel();
+    expectOpenedOn(panel, 'Compra com NF-e');
     expect(getCodeField(panel)).toHaveValue(
       '7898877112040 - Café Especial Moído 500g',
     );
+
+    await user.click(
+      within(panel).getByRole('radio', { name: 'Ajuste / Quebra' }),
+    );
+    expect(
+      within(panel).getByRole('radio', { name: 'Ajuste / Quebra' }),
+    ).toBeChecked();
+    expect(getCodeField(panel)).toHaveValue(
+      '7898877112040 - Café Especial Moído 500g',
+    );
+
+    await user.keyboard('{Escape}');
+    expect(move).toHaveFocus();
   });
 
   it('"Balanço" abre o Inventário Geral, sem produto', async () => {
@@ -159,7 +161,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     await user.click(screen.getByRole('button', { name: 'Balanço' }));
 
     const panel = await findPanel();
-    expectOpenedOn(panel, 'Ajuste Manual / Balanço', 'Inventário Geral');
+    expectOpenedOn(panel, 'Inventário Geral');
     expect(getCodeField(panel)).toHaveValue('');
   });
 
@@ -168,7 +170,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
 
     await user.keyboard('{F6}');
     let panel = await findPanel();
-    expectOpenedOn(panel, 'Entrada por NF/Compra', 'Compra com NF-e');
+    expectOpenedOn(panel, 'Compra com NF-e');
     expect(getCodeField(panel)).toHaveValue('');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -176,7 +178,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
 
     await user.keyboard('{F8}');
     panel = await findPanel();
-    expectOpenedOn(panel, 'Ajuste Manual / Balanço', 'Inventário Geral');
+    expectOpenedOn(panel, 'Inventário Geral');
   });
 
   it('com o painel aberto, L leva ao código e as teclas da página ficam quietas', async () => {

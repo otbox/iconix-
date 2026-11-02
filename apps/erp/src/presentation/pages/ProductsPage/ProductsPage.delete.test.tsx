@@ -14,6 +14,7 @@ function makeProduct(id: string, name: string): Product {
     cashPrice: 1990,
     cardPrice: 2190,
     costPrice: 1000,
+    minStock: 0,
     description: null,
     imageUrl: '',
     code: 'K7P2Q',

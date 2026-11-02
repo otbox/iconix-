@@ -47,17 +47,12 @@ describe('Estoque no celular', () => {
         name: 'Repor Pilha AA Alcalina 4un',
       }),
     ).toBeInTheDocument();
-    expect(
-      within(pilha).getByRole('button', {
-        name: 'Ajuste de Pilha AA Alcalina 4un',
-      }),
-    ).toBeInTheDocument();
 
     const cafe = getCard(list, 'Café Especial Moído 500g');
     expect(within(cafe).getByText('Normal')).toBeInTheDocument();
     expect(
       within(cafe).getByRole('button', {
-        name: 'Entrada de Café Especial Moído 500g',
+        name: 'Movimentar Café Especial Moído 500g',
       }),
     ).toBeInTheDocument();
   });
@@ -68,7 +63,7 @@ describe('Estoque no celular', () => {
 
     await user.click(
       within(getCard(list, 'Pilha AA Alcalina 4un')).getByRole('button', {
-        name: 'Ajuste de Pilha AA Alcalina 4un',
+        name: 'Repor Pilha AA Alcalina 4un',
       }),
     );
 
@@ -76,8 +71,8 @@ describe('Estoque no celular', () => {
       name: 'Nova Entrada & Movimentação',
     });
     expect(
-      within(panel).getByRole('tab', { name: 'Ajuste Manual / Balanço' }),
-    ).toHaveAttribute('aria-selected', 'true');
+      within(panel).getByRole('radio', { name: 'Compra com NF-e' }),
+    ).toBeChecked();
     // No celular o foco vai para o painel, e não para o código, para o
     // teclado não cobrir a tela ao abrir.
     expect(panel).toHaveFocus();

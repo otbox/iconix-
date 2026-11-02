@@ -34,6 +34,7 @@ function product(
     cashPrice: 1990,
     cardPrice: 2190,
     costPrice: 0,
+    minStock: 0,
     description: null,
     imageUrl: `https://fotos.example/${name}.jpg`,
     code: 'K7P2Q',

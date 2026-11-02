@@ -7,11 +7,8 @@ import type {
   StockMovementType,
 } from '../../../domain/stock/stock.types.js';
 import { getQuantityToIdeal } from '../../../domain/stock/stockRules.js';
-import type { StockPanelTab } from '../../components/StockMovementPanel/StockMovementPanel.js';
 
 export interface MovementPanelRequest {
-  /** "Entrada por NF/Compra" ou "Ajuste Manual / Balanço". */
-  tab: StockPanelTab;
   /** Tipo de Operação já escolhido no painel. */
   operation: StockMovementType;
   /** Produto já escolhido; null abre o painel com o campo do código vazio. */
@@ -23,7 +20,6 @@ export interface MovementPanelRequest {
 /** "Nova Entrada / Ajuste" e F6: o painel abre sem produto. */
 export function newMovementRequest(): MovementPanelRequest {
   return {
-    tab: 'entry',
     operation: 'purchase',
     productId: null,
     quantity: null,
@@ -33,32 +29,22 @@ export function newMovementRequest(): MovementPanelRequest {
 /** "Repor" da linha crítica: compra até o ideal (+56 un na Pilha AA). */
 export function restockRequest(stock: StockItem): MovementPanelRequest {
   return {
-    tab: 'entry',
     operation: 'purchase',
     productId: stock.productId,
     quantity: getQuantityToIdeal(stock),
   };
 }
 
-/** "+ Entrada" das outras linhas. */
-export function entryRequest(productId: string): MovementPanelRequest {
-  return { tab: 'entry', operation: 'purchase', productId, quantity: null };
-}
-
-/** "Ajuste" de cada linha. */
-export function adjustmentRequest(productId: string): MovementPanelRequest {
-  return {
-    tab: 'adjustment',
-    operation: 'adjustment',
-    productId,
-    quantity: null,
-  };
+/** "Movimentar" das outras linhas: abre na compra, e as abas trocam o tipo. */
+export function productMovementRequest(
+  productId: string,
+): MovementPanelRequest {
+  return { operation: 'purchase', productId, quantity: null };
 }
 
 /** "Balanço" e F8: inventário, sem produto escolhido. */
 export function inventoryRequest(): MovementPanelRequest {
   return {
-    tab: 'adjustment',
     operation: 'inventory',
     productId: null,
     quantity: null,
