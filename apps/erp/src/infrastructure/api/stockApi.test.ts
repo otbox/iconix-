@@ -1,65 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Product } from '../../domain/product/product.types.js';
-import type { StockMovementInput } from '../../domain/stock/stock.types.js';
-import { getStockSituation } from '../../domain/stock/stockRules.js';
-import { BACKEND_BASE_PATH, BackendRequestError } from './backendApi.js';
-import { DEFAULT_STOCK } from './provisional/defaults.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type {
+  StockItem,
+  StockMovementInput,
+} from '../../domain/stock/stock.types.js';
+import {
+  BACKEND_BASE_PATH,
+  BackendRequestError,
+  HTTP_STATUS,
+} from './backendApi.js';
 import {
   fetchStockItems,
-  fetchStockLocations,
-  fetchStockMovements,
   fetchStockOverview,
-  fetchStockSummary,
-  fetchSuppliers,
   registerStockMovement,
   updateStockMinimum,
 } from './stockApi.js';
 
-const STORAGE_KEY = 'iconix.erp.movimentacoesEstoqueProvisorias';
-const TODAY = '2026-10-05';
-const YESTERDAY = '2026-10-04';
-
-function makeProduct(overrides: Partial<Product>): Product {
-  return {
-    id: 'produto',
-    name: 'Produto',
-    category: 'Outros',
-    cashPrice: 1000,
-    cardPrice: 1100,
-    costPrice: 500,
-    description: null,
-    imageUrl: 'http://localhost:9000/foto.jpg',
-    code: 'K7P2Q',
-    barcode: null,
-    imageKey: 'foto.jpg',
-    isActiveInCatalog: true,
-    createdAt: '2026-10-01T12:00:00.000Z',
-    updatedAt: '2026-10-01T12:00:00.000Z',
-    ...overrides,
-  };
-}
-
-const PILHA = makeProduct({
-  id: 'pilha',
-  name: 'Pilha AA Alcalina 4un',
-  category: 'Eletrônicos',
-  cashPrice: 1590,
-  cardPrice: 1749,
-  costPrice: 820,
-});
-// Exemplo do Figma com a última entrada "Hoje, 07:45".
-const CAFE = makeProduct({
-  id: 'cafe',
-  name: 'Café Especial Moído 500g',
-  category: 'Alimentos',
-});
-const CANETA = makeProduct({
-  id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
-  name: 'Caneta Azul',
-  category: 'Papelaria',
-});
-
-const PILHA_ENTRY: StockMovementInput = {
+const PILHA_ITEM: StockItem = {
   productId: 'pilha',
   type: 'purchase',
   quantity: 56,
@@ -69,18 +25,16 @@ const PILHA_ENTRY: StockMovementInput = {
   unitCost: 820,
 };
 
-type Route = (init?: RequestInit) => Response;
-
-// Backend falso: só as rotas passadas existem. As outras respondem como o
-// NestJS responde a uma rota que ele não tem.
-function fakeBackend(routes: Record<string, Route>) {
+// Backend falso: responde pelo método e pelo caminho; rota sem resposta
+// configurada devolve 404, como o NestJS faz.
+function fakeBackend(routes: Record<string, () => Response>) {
   return vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input, init) => {
       const path = String(input).replace(BACKEND_BASE_PATH, '');
       const method = init?.method ?? 'GET';
       const route = routes[`${method} ${path}`];
-      if (route) return route(init);
+      if (route) return route();
       return Response.json(
         {
           statusCode: 404,
@@ -92,46 +46,15 @@ function fakeBackend(routes: Record<string, Route>) {
     });
 }
 
-// Só o cadastro de produtos existe, como no backend de hoje.
-function backendWithoutStock(products: Product[] = [PILHA, CANETA]) {
-  return fakeBackend({
-    'GET /api/v1/products': () => Response.json(products),
-  });
-}
-
-function requestedPaths(fetchSpy: ReturnType<typeof fakeBackend>): string[] {
-  return fetchSpy.mock.calls.map(([input]) =>
-    String(input).replace(BACKEND_BASE_PATH, ''),
-  );
-}
-
-beforeEach(() => {
-  localStorage.clear();
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(`${TODAY}T15:00:00`));
-});
-
 afterEach(() => {
-  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
-describe('estoque provisório, enquanto o backend não tem a rota', () => {
-  it('a Pilha AA recebe 4 un., mínimo 20, ideal 60 e fica CRÍTICO', async () => {
-    backendWithoutStock();
+describe('stockApi', () => {
+  it('lê o estoque do backend em GET /api/v1/stock', async () => {
+    fakeBackend({ 'GET /api/v1/stock': () => Response.json([PILHA_ITEM]) });
 
-    const [pilha] = await fetchStockItems();
-
-    expect(pilha).toMatchObject({
-      productId: 'pilha',
-      currentStock: 4,
-      minStock: 20,
-      idealStock: 60,
-      unit: 'un',
-      location: 'Corredor A-02',
-      sublocation: 'Gaveta 01 (Balcão)',
-      lastEntry: { supplierName: 'Distrib. Elétrica', invoiceNumber: '4110' },
-    });
-    expect(getStockSituation(pilha)).toBe('critical');
+    await expect(fetchStockItems()).resolves.toEqual([PILHA_ITEM]);
   });
 
   it('produto fora do Figma recebe sempre o estoque padrão', async () => {
@@ -429,182 +352,78 @@ describe('com o módulo de estoque no backend', () => {
 
   it('usa os indicadores, os fornecedores e os locais do backend', async () => {
     const summary = {
-      critical: 7,
-      todayEntries: { units: 12, invoiceNumbers: ['9001'] },
-      inventoryAccuracy: 91.2,
-      lastCountAt: '2026-10-05T09:00:00Z',
+      critical: 1,
+      todayEntries: { units: 0, invoiceNumbers: [] },
+      inventoryAccuracy: null,
+      lastCountAt: null,
       lastInventoryAt: null,
     };
     fakeBackend({
-      'GET /api/v1/stock': () => Response.json([REAL_PILHA]),
-      'GET /api/v1/stock/summary': () => Response.json(summary),
-      'GET /api/v1/suppliers': () =>
-        Response.json([{ id: 'f1', name: 'Atacadão' }]),
+      'GET /api/v1/stock': () => Response.json([PILHA_ITEM]),
       'GET /api/v1/stock/locations': () =>
         Response.json([{ id: 'balcao', name: 'Balcão' }]),
+      'GET /api/v1/stock/summary': () => Response.json(summary),
     });
 
     await expect(fetchStockOverview()).resolves.toEqual({
-      items: [REAL_PILHA],
-      suppliers: [{ id: 'f1', name: 'Atacadão' }],
+      items: [PILHA_ITEM],
       locations: [{ id: 'balcao', name: 'Balcão' }],
       summary,
     });
   });
-});
 
-describe('navegador sem armazenamento', () => {
-  it('não quebra e a entrada vale até recarregar a página', async () => {
-    // Módulo novo: a memória das movimentações não guardadas começa vazia.
-    vi.resetModules();
-    const api = await import('./stockApi.js');
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new DOMException('Bloqueado', 'SecurityError');
-    });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('Bloqueado', 'SecurityError');
-    });
-    backendWithoutStock();
-
-    await expect(api.registerStockMovement(PILHA_ENTRY)).resolves.toMatchObject(
-      { currentStock: 60 },
-    );
-    const [pilha] = await api.fetchStockItems();
-    expect(pilha.currentStock).toBe(60);
-  });
-});
-
-describe('alterar o mínimo (#184)', () => {
-  const MINIMUMS_KEY = 'iconix.erp.minimosEstoqueProvisorios';
-
-  describe('provisório, enquanto o PATCH responde 404', () => {
-    it('a Pilha AA (4 un., mín. 20) com mínimo 3 sai do crítico e continua assim ao recarregar', async () => {
-      backendWithoutStock();
-
-      const updated = await updateStockMinimum('pilha', 3);
-
-      expect(updated).toMatchObject({
-        productId: 'pilha',
-        currentStock: 4,
-        minStock: 3,
-        idealStock: 60,
-      });
-      expect(getStockSituation(updated)).not.toBe('critical');
-      const [pilha] = await fetchStockItems();
-      expect(pilha.minStock).toBe(3);
-      expect(JSON.parse(localStorage.getItem(MINIMUMS_KEY) ?? '')).toEqual({
-        pilha: 3,
-      });
+  it('envia a movimentação em JSON e devolve o estoque atualizado', async () => {
+    const input: StockMovementInput = {
+      productId: 'pilha',
+      type: 'purchase',
+      quantity: 56,
+      date: '2026-10-05',
+      supplierName: 'Distrib. Elétrica',
+      invoiceNumber: '004812',
+    };
+    const updated = { ...PILHA_ITEM, currentStock: 60 };
+    const fetchSpy = fakeBackend({
+      'POST /api/v1/stock/movements': () =>
+        Response.json(updated, { status: 201 }),
     });
 
-    it('o produto fora do Figma com mínimo acima do estoque vira crítico, e o resumo conta ele', async () => {
-      backendWithoutStock();
-
-      await updateStockMinimum(CANETA.id, DEFAULT_STOCK.currentStock + 1);
-
-      const items = await fetchStockItems();
-      const caneta = items.find((item) => item.productId === CANETA.id);
-      expect(caneta?.minStock).toBe(DEFAULT_STOCK.currentStock + 1);
-      expect(getStockSituation(caneta!)).toBe('critical');
-      const summary = await fetchStockSummary(items);
-      // Pilha AA (exemplo crítico) e a Caneta.
-      expect(summary.critical).toBe(2);
-    });
-
-    it('a movimentação registrada depois mantém o mínimo alterado', async () => {
-      backendWithoutStock();
-      await updateStockMinimum('pilha', 70);
-
-      await expect(registerStockMovement(PILHA_ENTRY)).resolves.toMatchObject({
-        currentStock: 60,
-        minStock: 70,
-      });
-    });
-
-    it.each([-1, 2.5, Number.NaN])(
-      'recusa com 400 o mínimo %s, sem guardar nada',
-      async (minStock) => {
-        backendWithoutStock();
-
-        await expect(
-          updateStockMinimum('pilha', minStock),
-        ).rejects.toMatchObject({ status: 400 });
-        expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
-      },
-    );
-
-    it('recusa com 404 o mínimo de um produto que não existe', async () => {
-      backendWithoutStock();
-
-      await expect(updateStockMinimum('sumiu', 5)).rejects.toMatchObject({
-        status: 404,
-      });
-      expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
-    });
-
-    it('ignora o mínimo guardado estragado no navegador', async () => {
-      localStorage.setItem(
-        MINIMUMS_KEY,
-        JSON.stringify({ pilha: -4, [CANETA.id]: 'dez' }),
-      );
-      backendWithoutStock();
-
-      const [pilha, caneta] = await fetchStockItems();
-      expect(pilha.minStock).toBe(20);
-      expect(caneta.minStock).toBe(DEFAULT_STOCK.minStock);
-    });
-
-    it('a falta de conexão continua sendo erro e nada é guardado', async () => {
-      vi.spyOn(globalThis, 'fetch').mockRejectedValue(
-        new TypeError('Failed to fetch'),
-      );
-
-      await expect(updateStockMinimum('pilha', 5)).rejects.toBeInstanceOf(
-        TypeError,
-      );
-      expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
-    });
+    await expect(registerStockMovement(input)).resolves.toEqual(updated);
+    const [, init] = fetchSpy.mock.calls[0];
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(String(init?.body))).toEqual(input);
   });
 
-  describe('com a rota no backend', () => {
-    it('grava pelo PATCH /api/v1/stock/:productId em JSON e não guarda nada no navegador', async () => {
-      const saved = {
-        productId: 'pilha',
-        currentStock: 4,
-        minStock: 3,
-        idealStock: 60,
-        unit: 'un',
-        locationId: null,
-        location: null,
-        sublocation: null,
-        lastEntry: null,
-      };
-      const fetchSpy = fakeBackend({
-        'PATCH /api/v1/stock/pilha': () => Response.json(saved),
-      });
-
-      await expect(updateStockMinimum('pilha', 3)).resolves.toEqual(saved);
-
-      const [, init] = fetchSpy.mock.calls[0];
-      expect(init?.headers).toEqual({ 'Content-Type': 'application/json' });
-      expect(JSON.parse(init?.body as string)).toEqual({ minStock: 3 });
-      expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
+  it('grava o mínimo em PATCH /api/v1/stock/:productId', async () => {
+    const fetchSpy = fakeBackend({
+      'PATCH /api/v1/stock/pilha': () =>
+        Response.json({ ...PILHA_ITEM, minStock: 25 }),
     });
 
-    it('o 404 de produto não encontrado no PATCH continua sendo erro', async () => {
-      fakeBackend({
-        'GET /api/v1/products': () => Response.json([PILHA]),
-        'PATCH /api/v1/stock/pilha': () =>
-          Response.json(
-            { statusCode: 404, message: 'Produto não encontrado' },
-            { status: 404 },
-          ),
-      });
-
-      await expect(updateStockMinimum('pilha', 3)).rejects.toMatchObject({
-        status: 404,
-      });
-      expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
+    await expect(updateStockMinimum('pilha', 25)).resolves.toMatchObject({
+      minStock: 25,
     });
+    const [, init] = fetchSpy.mock.calls[0];
+    expect(init?.method).toBe('PATCH');
+    expect(JSON.parse(String(init?.body))).toEqual({ minStock: 25 });
+  });
+
+  it('erro do backend continua sendo erro, sem dado provisório', async () => {
+    fakeBackend({
+      'POST /api/v1/stock/movements': () =>
+        Response.json(
+          { statusCode: 404, message: 'Produto não encontrado.' },
+          { status: 404 },
+        ),
+    });
+
+    const error = await registerStockMovement({
+      productId: 'sumido',
+      type: 'purchase',
+      quantity: 1,
+      date: '2026-10-05',
+    }).catch((err: unknown) => err);
+
+    expect(error).toBeInstanceOf(BackendRequestError);
+    expect((error as BackendRequestError).status).toBe(HTTP_STATUS.NOT_FOUND);
   });
 });

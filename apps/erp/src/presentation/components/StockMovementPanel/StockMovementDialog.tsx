@@ -344,10 +344,6 @@ export function StockMovementDialog({
     unitCostText ??
     (selected ? formatCentsForInput(selected.product.costPrice) : '');
   const unitCostCents = parsePriceToCents(unitCostValue);
-  // A margem usa o preço de venda atual do produto. O "Preço de Venda
-  // Sugerido" do Figma saiu (#259): ele não era gravado em lugar nenhum, e o
-  // preço muda em Produtos & Preços.
-  const sellingPriceCents = selected?.product.cashPrice;
   // Unidades que mudam de lugar: no inventário, a diferença para o contado.
   const movedUnits = outcome
     ? Math.abs(outcome.delta)
@@ -358,10 +354,14 @@ export function StockMovementDialog({
     unitCostCents !== undefined && movedUnits !== null
       ? getLotTotalCost(unitCostCents, movedUnits)
       : null;
-  const margin =
-    unitCostCents !== undefined && sellingPriceCents !== undefined
-      ? getGrossMarginPercent(sellingPriceCents, unitCostCents)
+  // Os preços de venda são só leitura aqui: quem os muda é o cadastro. A
+  // margem usa o custo digitado, que a compra grava como custo do produto.
+  const marginOf = (price: number | undefined): number | null =>
+    price !== undefined && unitCostCents !== undefined
+      ? getGrossMarginPercent(price, unitCostCents)
       : null;
+  const cashMargin = marginOf(selected?.product.cashPrice);
+  const cardMargin = marginOf(selected?.product.cardPrice);
 
   // Algo se perde ao fechar: um campo diferente de como o painel abriu. A
   // troca de aba sozinha não conta, nem a caixa das etiquetas.
@@ -1081,6 +1081,11 @@ export function StockMovementDialog({
                     />
                   </div>
                   <FieldError field="unitCost" errors={fieldErrors} />
+                  {operation === 'purchase' && (
+                    <p className={styles.fieldHint}>
+                      Passa a ser o custo do produto.
+                    </p>
+                  )}
                 </div>
                 <div className={styles.field}>
                   <label
@@ -1105,46 +1110,59 @@ export function StockMovementDialog({
               <hr className={styles.divider} />
 
               <div className={styles.row}>
-                <div className={styles.field}>
-                  <label
-                    className={styles.label}
-                    htmlFor="stock-movement-selling-price"
-                  >
-                    Preço de Venda Atual
-                  </label>
-                  <div className={`${styles.moneyBox} ${styles.readOnlyBox}`}>
-                    <span className={styles.moneyPrefix}>R$</span>
-                    <input
-                      id="stock-movement-selling-price"
-                      type="text"
-                      readOnly
-                      className={styles.moneyInput}
-                      aria-describedby="stock-movement-selling-price-hint"
-                      value={
-                        sellingPriceCents !== undefined
-                          ? formatMoney(sellingPriceCents)
-                          : '—'
-                      }
-                    />
+                {(
+                  [
+                    [
+                      'cash',
+                      'Preço Pix/dinheiro',
+                      selected?.product.cashPrice,
+                      cashMargin,
+                    ],
+                    [
+                      'card',
+                      'Preço no cartão',
+                      selected?.product.cardPrice,
+                      cardMargin,
+                    ],
+                  ] as const
+                ).map(([key, label, price, margin]) => (
+                  <div key={key} className={styles.field}>
+                    <label
+                      className={styles.label}
+                      htmlFor={`stock-movement-${key}-price`}
+                    >
+                      {label}
+                    </label>
+                    <div className={`${styles.moneyBox} ${styles.readOnlyBox}`}>
+                      <span className={styles.moneyPrefix}>R$</span>
+                      <input
+                        id={`stock-movement-${key}-price`}
+                        type="text"
+                        readOnly
+                        className={styles.moneyInput}
+                        aria-describedby={`stock-movement-${key}-margin`}
+                        value={price !== undefined ? formatMoney(price) : '—'}
+                      />
+                    </div>
+                    <p
+                      id={`stock-movement-${key}-margin`}
+                      className={styles.fieldHint}
+                    >
+                      Margem bruta:{' '}
+                      <strong
+                        className={
+                          margin !== null && margin < 0 ? styles.negative : ''
+                        }
+                      >
+                        {margin !== null ? formatPercent(margin) : '—'}
+                      </strong>
+                    </p>
                   </div>
-                  <p
-                    id="stock-movement-selling-price-hint"
-                    className={styles.fieldHint}
-                  >
-                    Para a margem. O preço muda em Produtos &amp; Preços.
-                  </p>
-                </div>
-                <p className={styles.margin}>
-                  <span>Margem Bruta:</span>
-                  <strong
-                    className={
-                      margin !== null && margin < 0 ? styles.negative : ''
-                    }
-                  >
-                    {margin !== null ? formatPercent(margin) : '—'}
-                  </strong>
-                </p>
+                ))}
               </div>
+              <p className={styles.fieldHint}>
+                Preços de venda mudam em Produtos, não na entrada.
+              </p>
 
               <fieldset className={styles.traceability}>
                 <legend className={styles.traceabilityLegend}>

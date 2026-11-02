@@ -22,6 +22,8 @@ import {
 } from './dto/sale-response.dto.js';
 import { SaleItem } from './entities/sale-item.entity.js';
 import { Sale } from './entities/sale.entity.js';
+import { StockMovement } from '../stock/entities/stock-movement.entity.js';
+import { storeDateKey } from '../stock/store-date.util.js';
 
 // Código do Postgres para violação de chave única/primária.
 const UNIQUE_VIOLATION = '23505';
@@ -110,6 +112,7 @@ export class SalesService {
           lock: { mode: 'pessimistic_write' },
         });
         const nameById = new Map(products.map((p) => [p.id, p.name]));
+        const stockById = new Map(products.map((p) => [p.id, p.stockQuantity]));
         const missing = productIds.filter((id) => !nameById.has(id));
         if (missing.length > 0) {
           throw new NotFoundException(
@@ -138,6 +141,23 @@ export class SalesService {
         // UPDATE se a venda já existisse, em vez de esbarrar na chave.
         await manager.insert(Sale, sale);
         await manager.insert(SaleItem, items);
+        // A baixa também entra no histórico do estoque, uma linha por produto,
+        // com o saldo lido sob o lock acima.
+        const movements = [...quantityByProduct].map(
+          ([productId, quantity]) => {
+            const previousStock = stockById.get(productId) as number;
+            return {
+              productId,
+              type: 'sale' as const,
+              quantity,
+              previousStock,
+              resultingStock: previousStock - quantity,
+              date: storeDateKey(sale.soldAt),
+              reason: `Venda ${dto.id}`,
+            };
+          },
+        );
+        await manager.insert(StockMovement, movements);
         for (const [productId, quantity] of quantityByProduct) {
           await manager.decrement(
             Product,

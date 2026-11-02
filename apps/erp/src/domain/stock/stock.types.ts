@@ -1,7 +1,6 @@
-// Estoque de um produto, no formato que a tela Gestão & Estoque do Figma
-// mostra e que o módulo de estoque do backend deve devolver em
-// GET /api/v1/stock. Hoje vem do adaptador provisório
-// (infrastructure/api/stockApi.ts).
+// Estoque de um produto, no formato que a tela Gestão & Estoque mostra e que
+// o backend devolve em GET /api/v1/stock (infrastructure/api/stockApi.ts).
+// Espelha apps/backend/src/stock/stock.types.ts: mudou um, mude o outro.
 
 /** Última entrada do produto: a coluna "Última entrada". */
 export interface StockEntry {
@@ -42,6 +41,9 @@ export type StockLevels = Pick<
 export type StockMovementType =
   'purchase' | 'return' | 'adjustment' | 'inventory';
 
+/** No histórico, além das do painel, entra a baixa que cada venda grava. */
+export type StockMovementRecordType = StockMovementType | 'sale';
+
 /** Corpo do POST /api/v1/stock/movements. */
 export interface StockMovementInput {
   productId: string;
@@ -65,16 +67,12 @@ export interface StockMovementInput {
 }
 
 /** Movimentação registrada (GET /api/v1/stock/movements). */
-export interface StockMovement extends StockMovementInput {
+export interface StockMovement extends Omit<StockMovementInput, 'type'> {
   id: string;
+  type: StockMovementRecordType;
   createdAt: string; // ISO 8601
   previousStock: number;
   resultingStock: number;
-}
-
-export interface Supplier {
-  id: string;
-  name: string;
 }
 
 export interface StockLocation {
@@ -88,8 +86,8 @@ export interface StockSummary {
   critical: number;
   /** Card "Entradas do dia": unidades e as NFs recebidas hoje. */
   todayEntries: { units: number; invoiceNumbers: string[] };
-  /** Acurácia do inventário, de 0 a 100 (98,4%). */
-  inventoryAccuracy: number;
+  /** Acurácia do inventário, de 0 a 100 (98,4%). Null sem medição: o card some. */
+  inventoryAccuracy: number | null;
   /** "Última contagem: Hoje, 08:30". */
   lastCountAt: string | null;
   /** "Último balanço físico há 3 dias". */

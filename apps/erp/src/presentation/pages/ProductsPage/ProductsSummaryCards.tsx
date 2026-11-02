@@ -134,7 +134,7 @@ export function ProductsSummaryCards({
         >
           Ver estoque baixo
           <span className="visually-hidden">
-            : mostrar os produtos abaixo do mínimo
+            : ir para o estoque com os produtos abaixo do mínimo
           </span>
           <span aria-hidden="true"> →</span>
         </button>

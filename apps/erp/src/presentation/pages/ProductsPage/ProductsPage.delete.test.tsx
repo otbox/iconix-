@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -70,7 +71,11 @@ function deleteCalls(fetchSpy: ReturnType<typeof mockBackend>) {
 // quando a confirmação é cancelada.
 async function openDeleteDialog(productName: string) {
   const user = userEvent.setup();
-  render(<ProductsPage />);
+  render(
+    <MemoryRouter>
+      <ProductsPage />
+    </MemoryRouter>,
+  );
   const row = (await screen.findByText(productName)).closest('tr')!;
   const moreButton = within(row).getByRole('button', {
     name: `Mais ações para ${productName}`,

@@ -1,11 +1,9 @@
-import type { Product } from '../../domain/product/product.types.js';
 import type {
   StockItem,
   StockLocation,
   StockMovement,
   StockMovementInput,
   StockSummary,
-  Supplier,
 } from '../../domain/stock/stock.types.js';
 import {
   getMovementDelta,
@@ -69,12 +67,10 @@ const STOCK_PATH = '/api/v1/stock';
 const STOCK_MOVEMENTS_PATH = '/api/v1/stock/movements';
 const STOCK_SUMMARY_PATH = '/api/v1/stock/summary';
 const STOCK_LOCATIONS_PATH = '/api/v1/stock/locations';
-const SUPPLIERS_PATH = '/api/v1/suppliers';
 
 /** Tudo o que a tela de estoque carrega de uma vez. */
 export interface StockOverview {
   items: StockItem[];
-  suppliers: Supplier[];
   locations: StockLocation[];
   summary: StockSummary;
 }
@@ -249,120 +245,32 @@ export function fetchStockLocations(): Promise<StockLocation[]> {
 }
 
 export function fetchStockMovements(): Promise<StockMovement[]> {
-  return getOrProvisional(STOCK_MOVEMENTS_PATH, readStoredMovements);
+  return getJson(STOCK_MOVEMENTS_PATH);
 }
 
-/**
- * Indicadores da tela. `items` só é usado sem a rota, para contar os
- * críticos na mesma lista que a tela mostra.
- */
-export function fetchStockSummary(
-  items: readonly StockItem[],
-): Promise<StockSummary> {
-  return getOrProvisional(STOCK_SUMMARY_PATH, () =>
-    buildProvisionalSummary(items, readStoredMovements(), new Date()),
-  );
+export function fetchStockSummary(): Promise<StockSummary> {
+  return getJson(STOCK_SUMMARY_PATH);
 }
 
 export async function fetchStockOverview(): Promise<StockOverview> {
-  const [items, suppliers, locations] = await Promise.all([
+  const [items, locations, summary] = await Promise.all([
     fetchStockItems(),
-    fetchSuppliers(),
     fetchStockLocations(),
+    fetchStockSummary(),
   ]);
-  const summary = await fetchStockSummary(items);
-  return { items, suppliers, locations, summary };
-}
-
-// PROVISÓRIO: confere e guarda a movimentação como o backend faria,
-// inclusive com os mesmos códigos de erro do contrato.
-async function registerProvisionalMovement(
-  input: StockMovementInput,
-): Promise<StockItem> {
-  const product = (await fetchProducts()).find(
-    (candidate) => candidate.id === input.productId,
-  );
-  if (!product) {
-    throw new BackendRequestError(
-      HTTP_STATUS.NOT_FOUND,
-      STOCK_MOVEMENTS_PATH,
-      'Produto não encontrado.',
-    );
-  }
-  const movements = readStoredMovements();
-  const minimums = readStoredMinimums();
-  const now = new Date();
-  const item = buildProductStock(product, movements, minimums, now);
-  if (validateStockMovement(item.currentStock, input.type, input.quantity)) {
-    throw new BackendRequestError(
-      HTTP_STATUS.BAD_REQUEST,
-      STOCK_MOVEMENTS_PATH,
-      'quantity inválida.',
-    );
-  }
-
-  const delta = getMovementDelta(item.currentStock, input.type, input.quantity);
-  const movement: StockMovement = {
-    ...input,
-    id: createMovementId(),
-    createdAt: now.toISOString(),
-    previousStock: item.currentStock,
-    resultingStock: item.currentStock + delta,
-  };
-  saveStoredMovement(movement);
-  // Refaz o produto com a movimentação nova, como na próxima carga: a
-  // primeira compra também tira a última entrada do exemplo.
-  return buildProductStock(product, [...movements, movement], minimums, now);
+  return { items, locations, summary };
 }
 
 /** Registra a movimentação e devolve o estoque do produto atualizado. */
 export async function registerStockMovement(
   input: StockMovementInput,
 ): Promise<StockItem> {
-  try {
-    const res = await requestBackend(STOCK_MOVEMENTS_PATH, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-    });
-    return (await res.json()) as StockItem;
-  } catch (err) {
-    if (isUnknownRoute(err)) return registerProvisionalMovement(input);
-    throw err;
-  }
-}
-
-// PROVISÓRIO: confere e guarda o mínimo como o backend faria, com os mesmos
-// códigos de erro do contrato.
-async function updateProvisionalMinStock(
-  productId: string,
-  minStock: number,
-  path: string,
-): Promise<StockItem> {
-  const product = (await fetchProducts()).find(
-    (candidate) => candidate.id === productId,
-  );
-  if (!product) {
-    throw new BackendRequestError(
-      HTTP_STATUS.NOT_FOUND,
-      path,
-      'Produto não encontrado.',
-    );
-  }
-  if (!isValidMinStock(minStock)) {
-    throw new BackendRequestError(
-      HTTP_STATUS.BAD_REQUEST,
-      path,
-      'minStock inválido.',
-    );
-  }
-  saveStoredMinimum(productId, minStock);
-  return buildProductStock(
-    product,
-    readStoredMovements(),
-    readStoredMinimums(),
-    new Date(),
-  );
+  const res = await requestBackend(STOCK_MOVEMENTS_PATH, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return (await res.json()) as StockItem;
 }
 
 /** Grava o mínimo do produto e devolve o estoque dele atualizado. */
@@ -370,19 +278,13 @@ export async function updateStockMinimum(
   productId: string,
   minStock: number,
 ): Promise<StockItem> {
-  const path = `${STOCK_PATH}/${encodeURIComponent(productId)}`;
-  try {
-    const res = await requestBackend(path, {
+  const res = await requestBackend(
+    `${STOCK_PATH}/${encodeURIComponent(productId)}`,
+    {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ minStock }),
-    });
-    return (await res.json()) as StockItem;
-  } catch (err) {
-    // Como no POST: o 404 de produto inexistente continua sendo erro.
-    if (isUnknownRoute(err)) {
-      return updateProvisionalMinStock(productId, minStock, path);
-    }
-    throw err;
-  }
+    },
+  );
+  return (await res.json()) as StockItem;
 }

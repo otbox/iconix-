@@ -98,3 +98,26 @@
   color: var(--color-on-surface-variant);
   font: var(--font-body-md);
 }
+
+/* Aviso não bloqueante do Figma (código não cadastrado): faixa vermelha
+   clara abaixo da busca, sem botão, para o foco ficar no leitor. */
+.alert {
+  margin-top: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border-left: 4px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+  font: var(--font-body-md);
+}
+
+.alertText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.alertTitle {
+  font: var(--font-headline-sm);
+  overflow-wrap: anywhere;
+}

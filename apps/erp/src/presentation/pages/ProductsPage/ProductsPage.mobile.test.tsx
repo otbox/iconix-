@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -73,7 +74,11 @@ async function renderOnPhone() {
   mockPhoneScreen();
   const fetchSpy = mockBackend();
   const user = userEvent.setup();
-  render(<ProductsPage />);
+  render(
+    <MemoryRouter>
+      <ProductsPage />
+    </MemoryRouter>,
+  );
   const list = await screen.findByRole('list', { name: 'Produtos' });
   return { user, list, fetchSpy };
 }
@@ -216,7 +221,11 @@ describe('ProductsPage — listagem no celular', () => {
 
   it('keeps the table on the computer', async () => {
     mockBackend();
-    render(<ProductsPage />);
+    render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
 
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(await screen.findByText('Café Especial')).toBeInTheDocument();

@@ -11,8 +11,6 @@ import {
   TEST_NOW,
 } from './stockPageTestKit.js';
 
-const MOVEMENTS_KEY = 'iconix.erp.movimentacoesEstoqueProvisorias';
-
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(TEST_NOW);
@@ -216,7 +214,7 @@ describe('movimentações', () => {
       previousStock: 4,
       resultingStock: 60,
     };
-    localStorage.setItem(MOVEMENTS_KEY, JSON.stringify([movement]));
+    mockBackend(undefined, [movement]);
     const { user } = await renderStockPage();
     const button = screen.getByRole('button', { name: 'Movimentações' });
 
@@ -395,12 +393,11 @@ describe('imprimir', () => {
 });
 
 describe('alterar o mínimo pelo ⋮ (#184)', () => {
-  const MINIMUMS_KEY = 'iconix.erp.minimosEstoqueProvisorios';
   const CAIXINHA = 'Caixinha de Som BT';
 
   // A Caixinha do Figma tem 12 un. (mín. 10, ideal 25): um ajuste de 4 deixa
   // as 8 un. dos critérios da task.
-  function seedCaixinhaWith8Units() {
+  function seedCaixinhaWith8Units(minimums: Record<string, number> = {}) {
     const adjustment: StockMovement = {
       id: 'quebra',
       productId: 'caixinha',
@@ -412,7 +409,7 @@ describe('alterar o mínimo pelo ⋮ (#184)', () => {
       previousStock: 12,
       resultingStock: 8,
     };
-    localStorage.setItem(MOVEMENTS_KEY, JSON.stringify([adjustment]));
+    mockBackend(undefined, [adjustment], minimums);
   }
 
   function getCriticalChip() {
@@ -478,8 +475,7 @@ describe('alterar o mínimo pelo ⋮ (#184)', () => {
   });
 
   it('8 un. e mínimo 5 → 12: vira crítico na hora, também em Produtos & Preços', async () => {
-    seedCaixinhaWith8Units();
-    localStorage.setItem(MINIMUMS_KEY, JSON.stringify({ caixinha: 5 }));
+    seedCaixinhaWith8Units({ caixinha: 5 });
     const { user, router } = await renderStockPage();
     const row = getRow(new RegExp(CAIXINHA));
     expect(within(row).queryByText('Crítico')).not.toBeInTheDocument();
@@ -541,7 +537,6 @@ describe('alterar o mínimo pelo ⋮ (#184)', () => {
       expect(field).toHaveAttribute('aria-invalid', 'true');
       expect(field).toHaveFocus();
       expect(patchCalls(fetchSpy)).toHaveLength(0);
-      expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
     },
   );
 
@@ -581,7 +576,6 @@ describe('alterar o mínimo pelo ⋮ (#184)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     const row = getRow(new RegExp(CAIXINHA));
     expect(within(row).getByText('10 un')).toBeInTheDocument();
-    expect(localStorage.getItem(MINIMUMS_KEY)).toBeNull();
   });
 
   it('o produto excluído no backend (404) avisa no diálogo', async () => {

@@ -1,8 +1,9 @@
-// PROVISÓRIO: os 6 produtos das telas Produtos & Preços e Gestão & Estoque
-// do Figma, com os campos que o backend ainda não tem. Só valem para os
+// PROVISÓRIO: os 6 produtos da tela Produtos & Preços do Figma, com os campos
+// que o backend ainda não tem (marca, detalhe, promoção, mais vendido, histórico
+// de preço). Só valem para os
 // produtos cadastrados no ERP com o mesmo nome (sem diferença de acento,
-// maiúscula ou espaço). Só os adaptadores (productExtrasApi.ts e
-// stockApi.ts) leem este arquivo; as telas recebem os dados pelos hooks.
+// maiúscula ou espaço). Só o adaptador productExtrasApi.ts lê este arquivo;
+// as telas recebem os dados pelos hooks.
 //
 // Como apagar: quando o backend mandar um campo, o adaptador passa a usar o
 // campo e o exemplo dele sai daqui. Quando todos chegarem, apague a pasta
@@ -23,13 +24,12 @@ export interface FigmaExample {
   /** Os nomes com que o produto aparece nas telas. */
   names: string[];
   extras: ProductExtras;
-  stock: Omit<StockItem, 'productId' | 'lastEntry'> & {
-    lastEntry: {
-      date: ExampleDate;
-      supplierName: string;
-      invoiceNumber: string;
-    };
-  };
+  /** Preços anteriores, do mais antigo ao mais novo; o atual é o real. */
+  priceHistory: Array<{
+    date: ExampleDate;
+    cashPrice: number;
+    costPrice: number;
+  }>;
 }
 
 const FIGMA_EXAMPLES: FigmaExample[] = [
@@ -41,21 +41,18 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       originalPrice: null,
       isBestSeller: false,
     },
-    // "-16 un p/ ideal" no Figma é a distância até o mínimo (4 - 20).
-    stock: {
-      currentStock: 4,
-      minStock: 20,
-      idealStock: 60,
-      unit: 'un',
-      locationId: 'corredores',
-      location: 'Corredor A-02',
-      sublocation: 'Gaveta 01 (Balcão)',
-      lastEntry: {
-        date: '2024-05-28T10:15:00',
-        supplierName: 'Distrib. Elétrica',
-        invoiceNumber: '4110',
+    priceHistory: [
+      {
+        date: { daysAgo: 120, time: '09:00' },
+        cashPrice: 1390,
+        costPrice: 750,
       },
-    },
+      {
+        date: { daysAgo: 60, time: '09:00' },
+        cashPrice: 1490,
+        costPrice: 790,
+      },
+    ],
   },
   {
     names: ['Tricô Acolhedor', 'Tricô Acolhedor Tam M/G'],
@@ -65,20 +62,18 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       originalPrice: null,
       isBestSeller: false,
     },
-    stock: {
-      currentStock: 18,
-      minStock: 10,
-      idealStock: 30,
-      unit: 'un',
-      locationId: 'araras',
-      location: 'Arara B-04',
-      sublocation: 'Depósito Superior',
-      lastEntry: {
-        date: { daysAgo: 1, time: '16:20' },
-        supplierName: 'Confecções Sul',
-        invoiceNumber: '4409',
+    priceHistory: [
+      {
+        date: { daysAgo: 120, time: '09:00' },
+        cashPrice: 11990,
+        costPrice: 6200,
       },
-    },
+      {
+        date: { daysAgo: 60, time: '09:00' },
+        cashPrice: 12490,
+        costPrice: 6500,
+      },
+    ],
   },
   {
     names: ['Café Especial Moído 500g'],
@@ -88,20 +83,18 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       originalPrice: null,
       isBestSeller: true,
     },
-    stock: {
-      currentStock: 45,
-      minStock: 25,
-      idealStock: 50,
-      unit: 'un',
-      locationId: 'prateleiras',
-      location: 'Prateleira C-01',
-      sublocation: 'Gôndola Central',
-      lastEntry: {
-        date: { daysAgo: 0, time: '07:45' },
-        supplierName: 'Torrefação',
-        invoiceNumber: '4412',
+    priceHistory: [
+      {
+        date: { daysAgo: 90, time: '09:00' },
+        cashPrice: 2990,
+        costPrice: 1690,
       },
-    },
+      {
+        date: { daysAgo: 45, time: '09:00' },
+        cashPrice: 3150,
+        costPrice: 1780,
+      },
+    ],
   },
   {
     names: ['Caixinha de Som BT', 'Caixinha de Som BT Portátil'],
@@ -112,20 +105,18 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       originalPrice: 11990,
       isBestSeller: false,
     },
-    stock: {
-      currentStock: 12,
-      minStock: 10,
-      idealStock: 25,
-      unit: 'un',
-      locationId: 'vitrines',
-      location: 'Vitrine Tech 02',
-      sublocation: 'Trancado / Seguro',
-      lastEntry: {
-        date: '2024-05-24T14:30:00',
-        supplierName: 'TechGlobal',
-        invoiceNumber: '3991',
+    priceHistory: [
+      {
+        date: { daysAgo: 90, time: '09:00' },
+        cashPrice: 12990,
+        costPrice: 5500,
       },
-    },
+      {
+        date: { daysAgo: 30, time: '09:00' },
+        cashPrice: 11990,
+        costPrice: 5500,
+      },
+    ],
   },
   {
     names: ['Mouse Pad Ergonômico'],
@@ -135,20 +126,13 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       originalPrice: null,
       isBestSeller: false,
     },
-    stock: {
-      currentStock: 29,
-      minStock: 15,
-      idealStock: 40,
-      unit: 'un',
-      locationId: 'corredores',
-      location: 'Corredor A-01',
-      sublocation: 'Nicho Superior',
-      lastEntry: {
-        date: '2024-05-20T11:00:00',
-        supplierName: 'OfficeExpress',
-        invoiceNumber: '3712',
+    priceHistory: [
+      {
+        date: { daysAgo: 90, time: '09:00' },
+        cashPrice: 2290,
+        costPrice: 1020,
       },
-    },
+    ],
   },
   {
     names: ['Relógio Simples Minimalista', 'Relógio Minimalista Couro'],
@@ -158,20 +142,18 @@ const FIGMA_EXAMPLES: FigmaExample[] = [
       originalPrice: null,
       isBestSeller: false,
     },
-    stock: {
-      currentStock: 15,
-      minStock: 10,
-      idealStock: 20,
-      unit: 'un',
-      locationId: 'vitrines',
-      location: 'Vitrine Frontal 01',
-      sublocation: 'Expositor Vidro',
-      lastEntry: {
-        date: '2024-05-18T09:40:00',
-        supplierName: 'Atelier',
-        invoiceNumber: '3501',
+    priceHistory: [
+      {
+        date: { daysAgo: 180, time: '09:00' },
+        cashPrice: 7990,
+        costPrice: 3800,
       },
-    },
+      {
+        date: { daysAgo: 90, time: '09:00' },
+        cashPrice: 8490,
+        costPrice: 4000,
+      },
+    ],
   },
 ];
 
