@@ -29,13 +29,16 @@ function describeSource(movement: StockMovement): string | null {
   // O motivo da venda guarda só o número dela, que não diz nada na lista.
   if (movement.type === 'sale') return null;
   if (movement.reason) return `Motivo: ${movement.reason}`;
+  // O nome digitado (#258) ou, sem ele, o da lista do backend.
+  const supplierName =
+    movement.supplierName ||
+    suppliers.find((item) => item.id === movement.supplierId)?.name ||
+    null;
   const invoice = movement.invoiceNumber
     ? `NF #${movement.invoiceNumber}`
     : null;
-  if (movement.supplierName && invoice) {
-    return `${movement.supplierName} (${invoice})`;
-  }
-  return movement.supplierName || invoice;
+  if (supplierName && invoice) return `${supplierName} (${invoice})`;
+  return supplierName ?? invoice;
 }
 
 // "Movimentações" e F7 (Movimentações) abrem esta lista. O Figma não desenha

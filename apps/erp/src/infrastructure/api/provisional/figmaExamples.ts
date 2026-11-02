@@ -14,6 +14,10 @@
 // - o preço à vista é sempre o real: o exemplo guarda só o preço "de".
 import { toComparableText } from '../../../domain/text/comparableText.js';
 import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
+import type {
+  StockItem,
+  StockSummary,
+} from '../../../domain/stock/stock.types.js';
 import type { ExampleDate } from './exampleDates.js';
 
 export interface FigmaExample {
@@ -172,3 +176,19 @@ export function findFigmaExample(
 ): FigmaExample | undefined {
   return EXAMPLES_BY_NAME.get(toExampleKey(productName));
 }
+
+/**
+ * Indicadores fixos da tela de estoque. As entradas de hoje registradas no
+ * navegador somam às do Figma ("+84 unidades", NF-e #4412 e #4409).
+ */
+export const EXAMPLE_SUMMARY: {
+  todayEntries: StockSummary['todayEntries'];
+  inventoryAccuracy: number;
+  lastCountAt: ExampleDate;
+  lastInventoryAt: ExampleDate;
+} = {
+  todayEntries: { units: 84, invoiceNumbers: ['4412', '4409'] },
+  inventoryAccuracy: 98.4,
+  lastCountAt: { daysAgo: 0, time: '08:30' },
+  lastInventoryAt: { daysAgo: 3, time: '18:00' },
+};

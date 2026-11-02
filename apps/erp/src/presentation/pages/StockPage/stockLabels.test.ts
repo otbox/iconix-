@@ -67,6 +67,14 @@ describe('textos dos cards e da última entrada', () => {
         invoiceNumber: null,
       }),
     ).toBe('Atelier');
+    // O fornecedor é opcional (#258): sem ele, só a NF.
+    expect(
+      formatEntrySource({
+        date: '2026-10-05T10:15:00',
+        supplierName: null,
+        invoiceNumber: '777',
+      }),
+    ).toBe('NF #777');
   });
 
   it('lista as NFs recebidas hoje como no Figma', () => {

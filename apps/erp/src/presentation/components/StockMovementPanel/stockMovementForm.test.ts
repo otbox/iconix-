@@ -95,7 +95,6 @@ describe('validateMovementForm', () => {
     operation: 'purchase',
     stock: PILHA_STOCK,
     invoiceNumber: '004812',
-    supplierName: 'Distrib. Elétrica',
     date: '2026-10-05',
     today: '2026-10-05',
     quantityText: '56',
@@ -107,13 +106,12 @@ describe('validateMovementForm', () => {
     expect(validateMovementForm(valid)).toEqual({});
   });
 
-  it('pede o produto, a quantidade e, na compra, a NF; o fornecedor é opcional', () => {
+  it('pede o produto, a quantidade e, na compra, a NF; o fornecedor é opcional (#258)', () => {
     expect(
       validateMovementForm({
         ...valid,
         stock: null,
         invoiceNumber: '',
-        supplierName: '',
         quantityText: '0',
       }),
     ).toEqual({
@@ -130,7 +128,6 @@ describe('validateMovementForm', () => {
         ...valid,
         operation: 'inventory',
         invoiceNumber: '',
-        supplierName: '',
         quantityText: '0',
       }),
     ).toEqual({});

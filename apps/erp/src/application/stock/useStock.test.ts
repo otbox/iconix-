@@ -65,9 +65,9 @@ describe('useStock', () => {
     expect(result.current.error).toBeNull();
     expect(result.current.itemsByProductId.get('pilha')?.currentStock).toBe(4);
     expect(result.current.summary?.critical).toBe(1);
-    expect(result.current.locations).toEqual([
-      { id: 'corredores', name: 'Corredores' },
-    ]);
+    // Sem as rotas, nenhuma lista de exemplo (#258).
+    expect(result.current.suppliers).toEqual([]);
+    expect(result.current.locations).toEqual([]);
   });
 
   it('registra a entrada e atualiza a linha e os indicadores', async () => {

@@ -106,6 +106,10 @@ const FIELD_IDS: Record<MovementFormField, string> = {
   expiry: 'stock-movement-expiry',
 };
 
+// Fornecedor: texto livre e opcional, sem erro próprio (#258).
+const SUPPLIER_INPUT_ID = 'stock-movement-supplier';
+const SUPPLIER_LIST_ID = 'stock-movement-suppliers';
+
 function errorIdOf(field: MovementFormField): string {
   return `${FIELD_IDS[field]}-error`;
 }
@@ -323,8 +327,18 @@ export function StockMovementDialog({
       ? getMovementOutcome(selectedStock, operation, quantity)
       : null;
 
-  const effectiveSupplier =
+  // O fornecedor é texto livre e opcional (#258): não há lista de exemplo.
+  // Os fornecedores de GET /api/v1/suppliers, quando a rota existir, só
+  // sugerem nomes; o escolhido da lista também leva o id.
+  const supplierValue =
     supplierText ?? selectedStock?.lastEntry?.supplierName ?? '';
+  const supplierName = supplierValue.trim();
+  const supplierId =
+    stock.suppliers.find(
+      (supplier) =>
+        supplier.name.toLocaleLowerCase('pt-BR') ===
+        supplierName.toLocaleLowerCase('pt-BR'),
+    )?.id ?? null;
 
   const unitCostValue =
     unitCostText ??
@@ -466,6 +480,7 @@ export function StockMovementDialog({
   // Os preços e o fornecedor seguem o produto novo.
   function resetProductDefaults() {
     setUnitCostText(null);
+    setSuggestedPriceText(null);
     setSupplierText(null);
   }
 
@@ -552,7 +567,6 @@ export function StockMovementDialog({
       operation,
       stock: selectedStock,
       invoiceNumber,
-      supplierName: effectiveSupplier,
       date,
       today,
       quantityText,
@@ -576,7 +590,8 @@ export function StockMovementDialog({
       type: operation,
       quantity,
       date,
-      supplierName: isPurchase ? effectiveSupplier.trim() || null : null,
+      supplierId: isPurchase ? supplierId : null,
+      supplierName: isPurchase ? supplierName || null : null,
       invoiceNumber: isPurchase ? invoiceNumber.trim() : null,
       unitCost: unitCostCents ?? null,
       lot: lot.trim() || null,
@@ -860,16 +875,28 @@ export function StockMovementDialog({
                         -
                       </span>
                       <input
-                        id="stock-movement-supplier"
+                        id={SUPPLIER_INPUT_ID}
                         type="text"
                         autoComplete="off"
-                        maxLength={150}
-                        className={styles.supplierSelect}
+                        maxLength={120}
+                        className={styles.supplierInput}
                         placeholder="Fornecedor (opcional)"
-                        aria-label="Fornecedor"
-                        value={effectiveSupplier}
+                        aria-label="Fornecedor (opcional)"
+                        list={
+                          stock.suppliers.length > 0
+                            ? SUPPLIER_LIST_ID
+                            : undefined
+                        }
+                        value={supplierValue}
                         onChange={(e) => setSupplierText(e.target.value)}
                       />
+                      {stock.suppliers.length > 0 && (
+                        <datalist id={SUPPLIER_LIST_ID}>
+                          {stock.suppliers.map((supplier) => (
+                            <option key={supplier.id} value={supplier.name} />
+                          ))}
+                        </datalist>
+                      )}
                     </div>
                     <FieldError field="invoiceNumber" errors={fieldErrors} />
                   </fieldset>
