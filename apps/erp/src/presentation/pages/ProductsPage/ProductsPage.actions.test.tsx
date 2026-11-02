@@ -434,27 +434,17 @@ describe('Produtos & Preços — Reajuste em Lote', () => {
   });
 });
 
-describe('Produtos & Preços — histórico de preço', () => {
-  it('abre a lista de preços do produto, do atual ao mais antigo', async () => {
-    mockProductsBackend();
-    const user = await renderPage();
-    const historyButton = screen.getByRole('button', {
-      name: 'Histórico de preço de Pilha AA Alcalina 4un',
-    });
+describe('Produtos & Preços — histórico de preço (#282)', () => {
+  it('a linha não tem o botão: o backend ainda não guarda os preços anteriores', async () => {
+    const { spy } = mockProductsBackend();
+    await renderPage();
 
-    await user.click(historyButton);
-
-    const dialog = screen.getByRole('dialog', { name: 'Histórico de preço' });
-    expect(dialog).toHaveAccessibleDescription('Pilha AA Alcalina 4un');
-    const prices = await within(dialog).findAllByRole('listitem');
-    // O exemplo do Figma tem dois preços anteriores; o atual é o real.
-    expect(prices).toHaveLength(3);
-    expect(prices[0]).toHaveTextContent('R$ 15,90');
-    expect(prices[0]).toHaveTextContent('Atual');
-    expect(prices[2]).toHaveTextContent('R$ 13,90');
-
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(historyButton).toHaveFocus();
+    const row = screen.getByRole('row', { name: /Pilha AA/ });
+    expect(
+      within(row).queryByRole('button', { name: /Histórico de preço/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      spy.mock.calls.some(([input]) => String(input).includes('price-history')),
+    ).toBe(false);
   });
 });

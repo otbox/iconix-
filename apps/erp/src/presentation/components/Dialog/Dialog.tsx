@@ -22,8 +22,9 @@ interface DialogProps {
   footer: ReactNode;
 }
 
-// Diálogo simples das ações que o Figma não desenha (reajuste em lote e
-// histórico de preço), com o mesmo comportamento do formulário de produto:
+// Diálogo simples das ações que o Figma não desenha (reajuste em lote,
+// categorias e mínimo de estoque), com o mesmo comportamento do formulário
+// de produto:
 // aria-modal, Tab preso dentro, Esc e o fundo fecham, e o foco volta para o
 // botão que abriu. Como na confirmação de exclusão, não há ✕: o rodapé
 // sempre tem "Cancelar" ou "Fechar".
