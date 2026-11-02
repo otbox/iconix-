@@ -4,7 +4,7 @@ import styles from './Button.module.css';
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   /**
    * primary: amarelo da marca (ação principal, ex.: "Nova Venda").
-   * tonal: cinza #eeeeee (ex.: "Imprimir Não-Fiscal").
+   * tonal: cinza #eeeeee (ex.: "Enviar por WhatsApp").
    * subtle: cinza #f3f3f3 (ex.: "Ver Cupom").
    */
   variant?: 'primary' | 'tonal' | 'subtle';

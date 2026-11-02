@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { mockProductExtras } from '../../../../test/mockProductExtras.js';
 import type { CatalogProduct } from '../../types.js';
 import { getAvailableSuggestions } from './availableSuggestions.js';
+
+vi.mock('../../placeholders/productExtras.js', { spy: true });
 
 function createProduct(
   id: string,
@@ -19,7 +22,7 @@ function createProduct(
   };
 }
 
-// "Casaco de Lã" é o exemplo provisório de produto esgotado.
+// O produto esgotado da página; o estoque é simulado com mockProductExtras.
 const coat = createProduct('1', 'Casaco de Lã');
 
 describe('getAvailableSuggestions', () => {
@@ -37,6 +40,10 @@ describe('getAvailableSuggestions', () => {
   it('leaves out the products that are also sold out', () => {
     const anotherSoldOutCoat = createProduct('2', 'Casaco de lã');
     const cardigan = createProduct('3', 'Cardigan Suave');
+    mockProductExtras({
+      [coat.id]: { stockStatus: 'out_of_stock' },
+      [anotherSoldOutCoat.id]: { stockStatus: 'out_of_stock' },
+    });
 
     expect(
       getAvailableSuggestions(coat, [coat, anotherSoldOutCoat, cardigan]),

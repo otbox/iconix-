@@ -149,7 +149,11 @@ export function renderApp(path: string = ROUTE_PATHS.stock) {
   return { router, user: userEvent.setup() };
 }
 
-/** Abre /estoque e espera a tabela carregar. */
+/**
+ * Abre /estoque e espera a tabela carregar. O prazo é maior que o padrão de
+ * 1 s: na CI, com a suíte inteira em paralelo, a primeira renderização da
+ * página pode passar disso.
+ */
 export async function renderStockPage() {
   const result = renderApp();
   // A 1ª carga da tela passa de 1 s no runner da CI.

@@ -85,7 +85,7 @@ function matchesStatus(item: ProductListItem, status: StatusFilter): boolean {
 }
 
 // "Estoque baixo" é o mesmo grupo do "N com estoque baixo" do cabeçalho e
-// do "Repor estoque →", e inclui os zerados; "Em estoque" é do mínimo para
+// do "Ver estoque baixo →", e inclui os zerados; "Em estoque" é do mínimo para
 // cima. Sem o estoque carregado, o produto só aparece em "Todos".
 function matchesStock(item: ProductListItem, stock: StockFilter): boolean {
   if (stock === '') return true;
