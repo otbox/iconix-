@@ -39,6 +39,7 @@ const PRODUCT_A: Product = {
   cashPrice: 1290,
   cardPrice: 1390,
   costPrice: 700,
+  minStock: 0,
   description: null,
   imageUrl: 'https://fotos.example/pilha.jpg',
   code: 'K7P2Q',
