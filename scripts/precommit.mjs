@@ -2,10 +2,23 @@
 // Hook de pre-commit nativo (git core.hooksPath, sem husky/lint-staged).
 // Roda só nos arquivos staged: bloqueia segredos óbvios e checa lint/formatação
 // usando as mesmas ferramentas já configuradas nos apps (oxlint) e na raiz (Prettier).
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 
 function run(cmd, args, options = {}) {
   return execFileSync(cmd, args, { encoding: 'utf8', ...options });
+}
+
+// No Windows o pnpm é `pnpm.cmd`, e o Node só roda `.cmd` por um shell; por
+// isso a linha vai montada, com cada argumento entre aspas (pastas com espaço).
+function runPnpm(args) {
+  if (process.platform !== 'win32') return run('pnpm', args);
+  const quoted = args.map((arg) => `"${arg.replaceAll('"', '""')}"`);
+  return execSync(`pnpm ${quoted.join(' ')}`, { encoding: 'utf8' });
+}
+
+// Sem stdout (ex.: o comando nem rodou), mostra o erro em vez de "undefined".
+function outputOf(err) {
+  return err.stdout || err.stderr || err.message;
 }
 
 function getStagedFiles() {
@@ -102,9 +115,9 @@ function checkLintAndFormat(files) {
   );
   if (prettierFiles.length > 0) {
     try {
-      run('pnpm', ['exec', 'prettier', '--check', ...prettierFiles]);
+      runPnpm(['exec', 'prettier', '--check', ...prettierFiles]);
     } catch (err) {
-      problems.push('Formatação (Prettier) falhou:\n' + err.stdout);
+      problems.push('Formatação (Prettier) falhou:\n' + outputOf(err));
     }
   }
 
@@ -120,9 +133,9 @@ function checkLintAndFormat(files) {
   }
   for (const [app, appFiles] of byApp) {
     try {
-      run('pnpm', ['--filter', app, 'exec', 'oxlint', ...appFiles]);
+      runPnpm(['--filter', app, 'exec', 'oxlint', ...appFiles]);
     } catch (err) {
-      problems.push(`Lint (oxlint) falhou em apps/${app}:\n` + err.stdout);
+      problems.push(`Lint (oxlint) falhou em apps/${app}:\n` + outputOf(err));
     }
   }
 
