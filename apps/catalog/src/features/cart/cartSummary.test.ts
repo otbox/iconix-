@@ -3,6 +3,7 @@ import type { CatalogProduct } from '../products/types.js';
 import { buildCartSummary } from './cartSummary.js';
 
 const coat: CatalogProduct = {
+  isAvailable: true,
   id: '00000000-0000-4000-8000-000000000001',
   code: 'Y5ZQC',
   name: 'Casaco de Lã',
@@ -14,6 +15,7 @@ const coat: CatalogProduct = {
 };
 
 const charger: CatalogProduct = {
+  isAvailable: true,
   id: '00000000-0000-4000-8000-000000000002',
   code: 'Y5ZQC',
   name: 'Carregador Rápido USB-C',
@@ -79,6 +81,25 @@ describe('buildCartSummary', () => {
       productId: REMOVED_PRODUCT_ID,
     });
     expect(summary.totalInCents).toBe(8990);
+  });
+
+  it('marks a product that sold out and leaves it out of the total', () => {
+    const soldOutCoat = { ...coat, isAvailable: false };
+
+    const summary = buildCartSummary(
+      [
+        { productId: soldOutCoat.id, quantity: 2 },
+        { productId: charger.id, quantity: 1 },
+      ],
+      [soldOutCoat, charger],
+    );
+
+    expect(summary.lines[0]).toEqual({
+      status: 'outOfStock',
+      product: soldOutCoat,
+      quantity: 2,
+    });
+    expect(summary.totalInCents).toBe(3990);
   });
 
   it('returns an empty summary for an empty cart', () => {

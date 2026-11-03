@@ -1,6 +1,5 @@
 // Conversa com a loja pelo WhatsApp: número, link e abertura da conversa.
-// Usado pelo pedido do carrinho, pelo "Falar sobre este produto" e pelo
-// "Avise-me quando chegar" do produto esgotado.
+// Usado pelo pedido do carrinho e pelo "Falar sobre este produto".
 
 // WhatsApp do Sergio, dono da loja, que recebe os pedidos (definido na
 // US-08). Vale quando VITE_STORE_WHATSAPP_NUMBER não está no .env.

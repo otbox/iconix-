@@ -15,6 +15,7 @@ function createProduct(
 ): CatalogProduct {
   const id = `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
   return {
+    isAvailable: true,
     id,
     code: 'Y5ZQC',
     name,

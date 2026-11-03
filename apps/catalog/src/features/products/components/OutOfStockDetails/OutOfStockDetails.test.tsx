@@ -18,6 +18,7 @@ vi.mock('../../placeholders/productExtras.js', { spy: true });
 // "Casaco de Lã" esgotado (Vestuário Unissex) e o "Suéter Tricô Grafite" com
 // as últimas 2 unidades.
 const coat: CatalogProduct = {
+  isAvailable: true,
   id: '00000000-0000-4000-8000-000000000001',
   code: 'LJ-4491',
   name: 'Casaco de Lã',
@@ -34,6 +35,7 @@ function createProduct(
   category = 'Vestuário',
 ): CatalogProduct {
   return {
+    isAvailable: true,
     id: `00000000-0000-4000-8000-00000000000${id}`,
     code: 'Y5ZQC',
     name,
@@ -121,75 +123,17 @@ describe('OutOfStockDetails', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows an error on the field and does not open WhatsApp for an invalid contact', async () => {
-    const user = userEvent.setup();
-    const openWindow = vi.spyOn(window, 'open').mockReturnValue(null);
-    renderOutOfStockDetails();
-    const contactField = screen.getByRole('textbox', {
-      name: 'WhatsApp ou e-mail',
-    });
-
-    await user.type(contactField, 'maria@exemplo');
-    await user.click(
-      screen.getByRole('button', { name: 'Enviar no WhatsApp' }),
-    );
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Digite um WhatsApp com DDD ou um e-mail válido.',
-    );
-    expect(contactField).toHaveAttribute('aria-invalid', 'true');
-    expect(contactField).toHaveAccessibleDescription(
-      'Digite um WhatsApp com DDD ou um e-mail válido.',
-    );
-    // O foco volta para o campo, pronto para corrigir.
-    expect(contactField).toHaveFocus();
-    expect(openWindow).not.toHaveBeenCalled();
-  });
-
-  // Não há alerta automático: o cartão diz que o pedido vai pelo WhatsApp
-  // da loja (#263).
-  it('makes clear that the restock request goes through the store WhatsApp', () => {
+  // O sistema não avisa o cliente quando o produto chega, então a página não
+  // oferece o "Avise-me quando chegar".
+  it('offers no restock alert, since the store does not notify customers', () => {
     renderOutOfStockDetails();
 
-    const restockAlert = screen.getByRole('region', {
-      name: 'Avise-me quando chegar',
-    });
     expect(
-      within(restockAlert).getByRole('button', { name: 'Enviar no WhatsApp' }),
-    ).toHaveAccessibleDescription(
-      'Você vai falar com a loja pelo WhatsApp. O aviso não é automático.',
-    );
-    expect(restockAlert).toHaveTextContent(
-      'mande o pedido para a loja: um atendente avisa você.',
-    );
-  });
-
-  it('opens the store chat with the restock request and the contact', async () => {
-    const user = userEvent.setup();
-    const openWindow = vi.spyOn(window, 'open').mockReturnValue(null);
-    renderOutOfStockDetails();
-
-    await user.type(
-      screen.getByRole('textbox', { name: 'WhatsApp ou e-mail' }),
-      '(11) 98765-4321{Enter}',
-    );
-
-    expect(openWindow).toHaveBeenCalledTimes(1);
-    const [whatsAppUrl] = openWindow.mock.calls[0] as [string];
-    expect(new URL(whatsAppUrl).searchParams.get('text')).toBe(
-      'Quero ser avisado quando o Casaco de Lã (Cód: #LJ-4491) voltar ao estoque. Meu contato: (11) 98765-4321',
-    );
-    // O compartilhar do computador também tem um role="status".
-    const restockAlert = screen.getByRole('region', {
-      name: 'Avise-me quando chegar',
-    });
-    expect(within(restockAlert).getByRole('status')).toHaveTextContent(
-      'Abrimos o WhatsApp com o seu pedido de aviso. É só tocar em enviar.',
-    );
+      screen.queryByRole('region', { name: 'Avise-me quando chegar' }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Abrir o WhatsApp' }),
-    ).toHaveAttribute('href', whatsAppUrl);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      screen.queryByRole('textbox', { name: 'WhatsApp ou e-mail' }),
+    ).not.toBeInTheDocument();
   });
 
   it('suggests up to 2 products of the same category that are in stock', () => {

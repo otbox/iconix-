@@ -18,6 +18,7 @@ vi.mock('../../features/products/placeholders/productExtras.js', {
 
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 const watch: CatalogProduct = {
+  isAvailable: true,
   id: '6d9b1c2e-3f4a-4b5c-8d6e-7f8091a2b3c4',
   code: 'RL-065',
   name: 'Relógio Simples',
@@ -33,6 +34,7 @@ const watch: CatalogProduct = {
 // com 3 destaques e 3 fotos; o Carregador sai de R$ 49,90, sem destaques e
 // com uma foto só.
 const speaker: CatalogProduct = {
+  isAvailable: true,
   id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
   code: 'Y5ZQC',
   name: 'Caixinha de Som BT',
@@ -44,6 +46,7 @@ const speaker: CatalogProduct = {
 };
 
 const charger: CatalogProduct = {
+  isAvailable: true,
   id: '7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b',
   code: 'Y5ZQC',
   name: 'Carregador Rápido',
@@ -55,6 +58,7 @@ const charger: CatalogProduct = {
 };
 
 const ring: CatalogProduct = {
+  isAvailable: true,
   id: '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b',
   code: 'Y5ZQC',
   name: 'Anel Dourado',
@@ -413,6 +417,7 @@ describe('ProductDetailsPage', () => {
   it('shows the out-of-stock page for a sold-out product', async () => {
     // Simula o estoque que o backend ainda não manda.
     const coat: CatalogProduct = {
+      isAvailable: true,
       id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
       code: 'Y5ZQC',
       name: 'Casaco de Lã',

@@ -13,6 +13,7 @@ vi.mock('../../placeholders/productExtras.js', { spy: true });
 // backend manda no produto. A promoção da Caixinha é simulada com
 // mockProductExtras, como se o backend mandasse o preço "de".
 const watch: CatalogProduct = {
+  isAvailable: true,
   id: '6d9b1c2e-3f4a-4b5c-8d6e-7f8091a2b3c4',
   code: 'RL-065',
   name: 'Relógio Simples',
@@ -24,6 +25,7 @@ const watch: CatalogProduct = {
 };
 
 const speaker: CatalogProduct = {
+  isAvailable: true,
   id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
   code: 'EL-099',
   name: 'Caixinha de Som BT',

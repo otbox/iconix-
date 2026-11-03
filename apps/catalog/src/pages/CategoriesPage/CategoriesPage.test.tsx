@@ -18,6 +18,7 @@ function createProduct(
   name = `Produto ${index}`,
 ): CatalogProduct {
   return {
+    isAvailable: true,
     id: productId(index),
     code: 'Y5ZQC',
     name,

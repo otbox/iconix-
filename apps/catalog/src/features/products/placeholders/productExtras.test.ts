@@ -4,6 +4,7 @@ import { getProductExtras } from './productExtras.js';
 
 function createProduct(overrides: Partial<CatalogProduct>): CatalogProduct {
   return {
+    isAvailable: true,
     id: 'f3b1c2d4-0000-4000-8000-000000000001',
     code: 'Y5ZQC',
     name: 'Mouse Simples com Fio',
@@ -28,6 +29,15 @@ describe('getProductExtras', () => {
       highlights: [],
       gallery: ['https://cdn.test/produto.jpg'],
     });
+  });
+
+  it('reads the stock status from isAvailable', () => {
+    expect(
+      getProductExtras(createProduct({ isAvailable: false })).stockStatus,
+    ).toBe('out_of_stock');
+    expect(
+      getProductExtras(createProduct({ isAvailable: true })).stockStatus,
+    ).toBe('in_stock');
   });
 
   it('leaves the gallery empty for a product without photo', () => {

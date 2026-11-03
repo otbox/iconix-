@@ -24,6 +24,7 @@ vi.mock('../../features/cart/placeOrder.js', () => ({
 
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 const coat: CatalogProduct = {
+  isAvailable: true,
   id: '00000000-0000-4000-8000-000000000001',
   code: 'LJ-4491',
   name: 'Casaco de Lã',
@@ -35,6 +36,7 @@ const coat: CatalogProduct = {
 };
 
 const charger: CatalogProduct = {
+  isAvailable: true,
   id: '00000000-0000-4000-8000-000000000002',
   code: 'EPSTP',
   name: 'Carregador Rápido USB-C',
@@ -518,6 +520,7 @@ describe('CartPage', () => {
     const user = userEvent.setup();
     const products = ['Anel', 'Brinco', 'Colar', 'Pulseira'].map(
       (name, index): CatalogProduct => ({
+        isAvailable: true,
         id: `00000000-0000-4000-8000-00000000001${index}`,
         code: 'Y5ZQC',
         name,
@@ -582,6 +585,42 @@ describe('CartPage', () => {
         'Produto que saiu do catálogo removido do carrinho. Resta 1 item.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('blocks "Pedir" while the cart has a sold out item, until it is removed', async () => {
+    const user = userEvent.setup();
+    const soldOutCoat = { ...coat, isAvailable: false };
+    saveCartItems([
+      { productId: soldOutCoat.id, quantity: 1 },
+      { productId: charger.id, quantity: 1 },
+    ]);
+    mockCatalogResponse([soldOutCoat, charger]);
+
+    renderCartPage();
+
+    await screen.findByRole('link', { name: coat.name });
+    const coatLine = getCartLine(coat.name);
+    expect(within(coatLine).getByText(/Esgotado/)).toBeInTheDocument();
+    // Sem preço, e fora do total estimado.
+    expect(within(coatLine).queryByText(/R\$/)).not.toBeInTheDocument();
+    expect(screen.getByText('Total estimado').parentElement).toHaveTextContent(
+      /R\$\s39,90/,
+    );
+    const orderButton = screen.getByRole('button', { name: 'Pedir' });
+    expect(orderButton).toBeDisabled();
+    expect(orderButton).toHaveAccessibleDescription(
+      'Há produtos esgotados no carrinho. Remova-os para fazer o pedido.',
+    );
+
+    await user.click(
+      within(coatLine).getByRole('button', {
+        name: `Remover ${coat.name} do carrinho`,
+      }),
+    );
+
+    expect(screen.getByRole('button', { name: 'Pedir' })).toBeEnabled();
+    expect(screen.queryByText(/produtos esgotados/)).not.toBeInTheDocument();
+    expect(getSavedProductIds()).toEqual([charger.id]);
   });
 
   it('shows a loading state while the catalog loads', () => {

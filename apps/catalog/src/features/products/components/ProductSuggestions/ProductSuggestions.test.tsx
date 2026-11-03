@@ -9,6 +9,7 @@ import { ProductSuggestions } from './ProductSuggestions.js';
 vi.mock('../../placeholders/productExtras.js', { spy: true });
 
 const watch: CatalogProduct = {
+  isAvailable: true,
   id: 'f3b1c2d4-0000-4000-8000-000000000065',
   code: 'Y5ZQC',
   name: 'Relógio Esportivo Classic',

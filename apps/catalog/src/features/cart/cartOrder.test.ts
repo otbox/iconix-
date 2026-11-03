@@ -4,6 +4,7 @@ import { buildCartOrder } from './cartOrder.js';
 import { buildCartSummary } from './cartSummary.js';
 
 const coat: CatalogProduct = {
+  isAvailable: true,
   id: '00000000-0000-4000-8000-000000000001',
   code: 'Y5ZQC',
   name: 'Casaco de Lã',
@@ -15,6 +16,7 @@ const coat: CatalogProduct = {
 };
 
 const watch: CatalogProduct = {
+  isAvailable: true,
   id: '00000000-0000-4000-8000-000000000003',
   code: 'Y5ZQC',
   name: 'Relógio Simples',
@@ -28,6 +30,29 @@ const watch: CatalogProduct = {
 const REMOVED_PRODUCT_ID = '00000000-0000-4000-8000-000000000099';
 
 describe('buildCartOrder', () => {
+  it('leaves a sold out product out of the order', () => {
+    const soldOutWatch = { ...watch, isAvailable: false };
+    const summary = buildCartSummary(
+      [
+        { productId: coat.id, quantity: 1 },
+        { productId: soldOutWatch.id, quantity: 1 },
+      ],
+      [coat, soldOutWatch],
+    );
+
+    expect(buildCartOrder(summary)).toEqual({
+      items: [
+        {
+          productId: coat.id,
+          name: 'Casaco de Lã',
+          quantity: 1,
+          unitPriceInCents: 8990,
+        },
+      ],
+      totalInCents: 8990,
+    });
+  });
+
   it('lists each product with name, quantity and unit price, plus the total', () => {
     const summary = buildCartSummary(
       [

@@ -3,7 +3,8 @@ import { Product } from '../entities/product.entity.js';
 
 // Formato de produto exposto pro catálogo público: sem campos internos de
 // gestão (costPrice, stockQuantity, barcode, imageKey, isActiveInCatalog,
-// createdAt, updatedAt).
+// createdAt, updatedAt). Do estoque sai só se há saldo (isAvailable), nunca
+// a quantidade.
 export class CatalogProductDto {
   @ApiProperty()
   id!: string;
@@ -40,6 +41,13 @@ export class CatalogProductDto {
   @ApiProperty()
   imageUrl!: string;
 
+  @ApiProperty({
+    description:
+      'false quando o produto está esgotado (sem saldo em estoque). A quantidade não é exposta.',
+    example: true,
+  })
+  isAvailable!: boolean;
+
   static fromProduct(product: Product): CatalogProductDto {
     const dto = new CatalogProductDto();
     dto.id = product.id;
@@ -50,6 +58,7 @@ export class CatalogProductDto {
     dto.cardPrice = product.cardPrice;
     dto.description = product.description;
     dto.imageUrl = product.imageUrl;
+    dto.isAvailable = product.stockQuantity > 0;
     return dto;
   }
 }
