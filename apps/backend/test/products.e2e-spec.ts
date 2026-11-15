@@ -846,5 +846,38 @@ describe('ProductsController (e2e)', () => {
       expect(returned.code).toBe(created.body.code);
       expect(returned).not.toHaveProperty('barcode');
     });
+
+    it.each([
+      ['com saldo', 3, true],
+      ['sem saldo', 0, false],
+      ['com saldo negativo (venda sem estoque)', -2, false],
+    ])(
+      'informa isAvailable de um produto %s, sem expor a quantidade (200)',
+      async (_, stockQuantity, isAvailable) => {
+        const product = await productsRepository.save(
+          productsRepository.create({
+            name: `Produto ${stockQuantity} un`,
+            category: 'Alimentos',
+            cashPrice: 1000,
+            cardPrice: 1100,
+            description: null,
+            imageUrl: 'http://localhost:9000/iconix-product-images/fake8.png',
+            imageKey: 'products/fake8.png',
+            stockQuantity,
+          }),
+        );
+        createdProductIds.push(product.id);
+
+        const response = await request(app.getHttpServer())
+          .get('/api/v1/catalog/products')
+          .expect(200);
+
+        const returned = response.body.find(
+          (item: { id: string }) => item.id === product.id,
+        );
+        expect(returned.isAvailable).toBe(isAvailable);
+        expect(returned).not.toHaveProperty('stockQuantity');
+      },
+    );
   });
 });

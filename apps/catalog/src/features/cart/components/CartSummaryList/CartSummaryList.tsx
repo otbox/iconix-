@@ -28,7 +28,41 @@ export function CartSummaryList({
     <>
       <ul className={styles.list}>
         {summary.lines.map((line) =>
-          line.status === 'available' ? (
+          line.status === 'outOfStock' ? (
+            <li
+              key={line.product.id}
+              className={`${styles.item} ${styles.outOfStock}`}
+            >
+              <ProductImage
+                src={line.product.imageUrl}
+                alt={line.product.name}
+                className={styles.thumbnail}
+              />
+              <div className={styles.info}>
+                <Link
+                  to={getProductDetailsPath(line.product.id)}
+                  className={styles.name}
+                >
+                  {line.product.name}
+                </Link>
+                <p className={styles.reference}>Ref: #{line.product.code}</p>
+                {/* Sem preço nem quantidade: o item não entra no total. */}
+                <p className={styles.outOfStockNotice}>
+                  Esgotado: remova este item para fazer o pedido
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.removeButton}
+                data-remove-button
+                aria-label={`Remover ${line.product.name} do carrinho`}
+                onClick={() => onRemoveProduct(line.product)}
+              >
+                <Trash2 size={16} />
+                Remover
+              </button>
+            </li>
+          ) : line.status === 'available' ? (
             <li key={line.product.id} className={styles.item}>
               <ProductImage
                 src={line.product.imageUrl}

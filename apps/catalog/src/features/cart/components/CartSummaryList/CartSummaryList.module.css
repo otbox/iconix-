@@ -140,6 +140,18 @@
   color: var(--color-on-surface-variant);
 }
 
+/* Item que esgotou depois de entrar no carrinho: a foto fica apagada e o
+   aviso em vermelho diz o que fazer. */
+.outOfStock .thumbnail {
+  opacity: 0.5;
+}
+
+.outOfStockNotice {
+  color: var(--color-error);
+  font: var(--font-label-md);
+  font-weight: 700;
+}
+
 .unavailableIcon {
   display: grid;
   place-items: center;

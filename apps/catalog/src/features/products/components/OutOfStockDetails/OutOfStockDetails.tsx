@@ -12,7 +12,6 @@ import type { CatalogProduct } from '../../types.js';
 import { BackToShowcaseLink } from '../BackToShowcaseLink/BackToShowcaseLink.js';
 import { ProductImage } from '../ProductImage/ProductImage.js';
 import { ProductSuggestions } from '../ProductSuggestions/ProductSuggestions.js';
-import { RestockAlert } from '../RestockAlert/RestockAlert.js';
 import { getAvailableSuggestions } from './availableSuggestions.js';
 import styles from './OutOfStockDetails.module.css';
 
@@ -119,12 +118,6 @@ export function OutOfStockDetails({
             <ArrowLeft size={20} className={styles.backIcon} />
             Voltar para a vitrine
           </Link>
-
-          <RestockAlert
-            productName={product.name}
-            referenceCode={product.code}
-            className={styles.restockAlert}
-          />
         </div>
       </div>
 

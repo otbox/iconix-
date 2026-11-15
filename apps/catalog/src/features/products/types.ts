@@ -15,4 +15,7 @@ export type CatalogProduct = {
   // O backend hoje exige foto no cadastro, mas a US-05 prevê produtos sem
   // foto; tratar como opcional evita quebrar a vitrine quando isso mudar.
   imageUrl: string | null;
+  /** false quando o produto está esgotado: ele continua na vitrine, mas não
+   * pode ir para o carrinho. O backend não manda a quantidade em estoque. */
+  isAvailable: boolean;
 };

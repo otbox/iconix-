@@ -32,6 +32,7 @@ function describeRemainingItems(remainingCount: number): string {
 export function CartPage() {
   const titleId = useId();
   const clearPromptTitleId = useId();
+  const outOfStockNoticeId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   // Posição da linha removida: depois que a lista atualiza, o foco vai para
@@ -51,9 +52,14 @@ export function CartPage() {
   const summary =
     state.status === 'success' ? buildCartSummary(items, state.products) : null;
   const order = summary ? buildCartOrder(summary) : null;
-  // Desabilitado enquanto carrega, com erro ou se todos os itens saíram do
-  // catálogo (não sobraria nada para pedir).
-  const canPlaceOrder = order !== null && order.items.length > 0;
+  // Item que esgotou depois de entrar no carrinho: o pedido só sai depois que
+  // o cliente o remove.
+  const hasOutOfStockItems =
+    summary?.lines.some((line) => line.status === 'outOfStock') ?? false;
+  // Desabilitado enquanto carrega, com erro, com item esgotado ou se todos os
+  // itens saíram do catálogo (não sobraria nada para pedir).
+  const canPlaceOrder =
+    order !== null && order.items.length > 0 && !hasOutOfStockItems;
 
   // placeOrder abre o WhatsApp numa aba nova; chamada aqui, dentro do
   // clique, o navegador não bloqueia. O carrinho não é esvaziado sozinho: o
@@ -194,9 +200,20 @@ export function CartPage() {
 
       {items.length > 0 && (
         <div className={styles.order}>
-          <Button disabled={!canPlaceOrder} onClick={handlePlaceOrder}>
+          <Button
+            disabled={!canPlaceOrder}
+            aria-describedby={
+              hasOutOfStockItems ? outOfStockNoticeId : undefined
+            }
+            onClick={handlePlaceOrder}
+          >
             Pedir
           </Button>
+          {hasOutOfStockItems && (
+            <p id={outOfStockNoticeId} className={styles.orderNotice}>
+              Há produtos esgotados no carrinho. Remova-os para fazer o pedido.
+            </p>
+          )}
           <p role="status" className={styles.orderNotice}>
             {orderResult?.notice}
           </p>

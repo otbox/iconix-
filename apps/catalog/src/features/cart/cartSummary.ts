@@ -8,13 +8,16 @@ export type CartSummaryLine =
       quantity: number;
       subtotalInCents: number;
     }
+  // O produto esgotou depois de entrar no carrinho: ainda tem nome e foto
+  // para mostrar, mas não entra no total nem no pedido.
+  | { status: 'outOfStock'; product: CatalogProduct; quantity: number }
   // O produto foi inativado ou removido depois de entrar no carrinho: não há
   // mais nome nem preço para mostrar.
   | { status: 'unavailable'; productId: string };
 
 export type CartSummary = {
   lines: CartSummaryLine[];
-  /** Soma, em centavos, só dos produtos que ainda estão no catálogo. */
+  /** Soma, em centavos, só dos produtos que estão no catálogo e em estoque. */
   totalInCents: number;
 };
 
@@ -33,6 +36,10 @@ export function buildCartSummary(
     const product = productsById.get(item.productId);
     if (!product) {
       return { status: 'unavailable', productId: item.productId };
+    }
+
+    if (!product.isAvailable) {
+      return { status: 'outOfStock', product, quantity: item.quantity };
     }
 
     return {
