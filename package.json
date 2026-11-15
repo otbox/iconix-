@@ -10,6 +10,7 @@
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "precommit": "node scripts/precommit.mjs",
     "dev": "turbo run dev",
+    "qa": "node scripts/qa.mjs",
     "dev:backend": "turbo run dev --filter=backend",
     "dev:pdv": "concurrently -n api,pdv -c blue,green \"pnpm --filter pdv-local-api dev\" \"turbo run dev --filter=pdv\"",
     "dev:erp": "turbo run dev --filter=erp",
