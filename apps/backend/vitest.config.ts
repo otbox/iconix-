@@ -9,5 +9,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
+    // lcov.info é o que o SonarQube lê (ver scripts/sonar-merge-lcov.mjs).
+    coverage: { reporter: ['text', 'lcov'] },
   },
 });
