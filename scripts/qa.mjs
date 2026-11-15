@@ -14,7 +14,9 @@ function run(command, args) {
     throw result.error;
   }
   if (result.status !== 0) {
-    console.error(`\n[qa] falhou: ${command} ${args.join(' ')} (código ${result.status})`);
+    console.error(
+      `\n[qa] falhou: ${command} ${args.join(' ')} (código ${result.status})`,
+    );
     process.exit(result.status ?? 1);
   }
 }
@@ -46,11 +48,17 @@ function waitForStack(timeoutMs = 180_000) {
   const deadline = Date.now() + timeoutMs;
 
   while (Date.now() < deadline) {
-    const ps = spawnSync('docker', ['compose', 'ps', '-a', '--format', 'json'], {
-      cwd: root,
-      encoding: 'utf8',
-    });
-    const services = new Map(parseComposePs(ps.stdout ?? '').map((s) => [s.Service, s]));
+    const ps = spawnSync(
+      'docker',
+      ['compose', 'ps', '-a', '--format', 'json'],
+      {
+        cwd: root,
+        encoding: 'utf8',
+      },
+    );
+    const services = new Map(
+      parseComposePs(ps.stdout ?? '').map((s) => [s.Service, s]),
+    );
 
     const failed = [
       ...longRunning.filter((name) => services.get(name)?.State === 'exited'),
@@ -69,7 +77,9 @@ function waitForStack(timeoutMs = 180_000) {
     const ready =
       longRunning.every((name) => {
         const s = services.get(name);
-        return s?.State === 'running' && (s.Health === '' || s.Health === 'healthy');
+        return (
+          s?.State === 'running' && (s.Health === '' || s.Health === 'healthy')
+        );
       }) &&
       oneShot.every((name) => {
         const s = services.get(name);
@@ -77,13 +87,17 @@ function waitForStack(timeoutMs = 180_000) {
       });
 
     if (ready) {
-      console.log('[qa] containers prontos: db, minio, minio-init e minio-policy');
+      console.log(
+        '[qa] containers prontos: db, minio, minio-init e minio-policy',
+      );
       return;
     }
     spawnSync('sleep', ['3']);
   }
 
-  console.error('\n[qa] tempo esgotado esperando os containers. Veja: docker compose ps -a');
+  console.error(
+    '\n[qa] tempo esgotado esperando os containers. Veja: docker compose ps -a',
+  );
   process.exit(1);
 }
 
@@ -99,7 +113,10 @@ run('docker', ['compose', 'up', '-d']);
 waitForStack();
 
 console.log('\n[qa] 4/4 iniciando os apps (turbo run dev)');
-const dev = spawn('pnpm', ['exec', 'turbo', 'run', 'dev'], { cwd: root, stdio: 'inherit' });
+const dev = spawn('pnpm', ['exec', 'turbo', 'run', 'dev'], {
+  cwd: root,
+  stdio: 'inherit',
+});
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => dev.kill(signal));
