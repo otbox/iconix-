@@ -8,6 +8,8 @@ export default defineConfig((configEnv) =>
       test: {
         environment: 'jsdom',
         setupFiles: ['./src/setupTests.ts'],
+        // lcov.info é o que o SonarQube lê (ver scripts/sonar-merge-lcov.mjs).
+        coverage: { reporter: ['text', 'lcov'] },
       },
     }),
   ),
