@@ -49,7 +49,7 @@ const BACKEND_PILHA: {
   barcode: string | null;
   name: string;
   category: string;
-  cashPrice: number;
+  pixPrice: number;
   imageUrl: string;
   stockQuantity: number;
 } = {
@@ -58,7 +58,7 @@ const BACKEND_PILHA: {
   barcode: '7891033481023',
   name: 'Pilha AA Alcalina 4un',
   category: 'Eletrônicos',
-  cashPrice: 1690,
+  pixPrice: 1690,
   imageUrl: 'https://cdn.exemplo/pilha.png',
   stockQuantity: 0,
 };
@@ -70,7 +70,7 @@ const BACKEND_MOUSE_PAD = {
   barcode: '7896655443210',
   name: 'Mouse Pad Ergonômico',
   category: 'Acessórios',
-  cashPrice: 2490,
+  pixPrice: 2490,
   imageUrl: 'https://cdn.exemplo/mouse-pad.png',
   stockQuantity: 5,
 };

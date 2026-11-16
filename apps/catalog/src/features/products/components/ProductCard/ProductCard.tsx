@@ -75,13 +75,13 @@ export function ProductCard({
                 </>
               )}
               <span className={styles.currentPrice}>
-                {formatPriceInCents(product.cashPrice)}
+                {formatPriceInCents(product.pixPrice)}
               </span>
             </p>
             {/* Preço do cartão sempre visível, com menos destaque que o
                 Pix/dinheiro (decisão da equipe, confirmada com o lojista). */}
             <p className={styles.cardPrice}>
-              {formatPriceInCents(product.cardPrice)} no cartão
+              {formatPriceInCents(product.basePrice)} no cartão
             </p>
           </div>
           {/* O nome do botão já diz o que o toque faz (adicionar ou remover),

@@ -85,7 +85,7 @@ export function CartSummaryList({
                 {line.quantity > 1 && (
                   <p className={styles.unitPrice}>
                     {line.quantity} ×{' '}
-                    {formatPriceInCents(line.product.cashPrice)}
+                    {formatPriceInCents(line.product.pixPrice)}
                   </p>
                 )}
                 <QuantityStepper

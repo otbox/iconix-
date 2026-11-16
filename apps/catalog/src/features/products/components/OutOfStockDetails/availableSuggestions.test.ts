@@ -16,8 +16,8 @@ function createProduct(
     code: 'Y5ZQC',
     name,
     category,
-    cashPrice: 9990,
-    cardPrice: 10989,
+    pixPrice: 9990,
+    basePrice: 10989,
     description: null,
     imageUrl: null,
   };

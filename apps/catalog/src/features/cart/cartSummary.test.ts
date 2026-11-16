@@ -8,8 +8,8 @@ const coat: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Casaco de Lã',
   category: 'Vestuário',
-  cashPrice: 8990,
-  cardPrice: 9889,
+  pixPrice: 8990,
+  basePrice: 9889,
   description: null,
   imageUrl: null,
 };
@@ -20,8 +20,8 @@ const charger: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Carregador Rápido USB-C',
   category: 'Eletrônicos',
-  cashPrice: 3990,
-  cardPrice: 4389,
+  pixPrice: 3990,
+  basePrice: 4389,
   description: null,
   imageUrl: null,
 };

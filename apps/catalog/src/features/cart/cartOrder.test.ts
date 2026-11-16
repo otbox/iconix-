@@ -9,8 +9,8 @@ const coat: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Casaco de Lã',
   category: 'Vestuário',
-  cashPrice: 8990,
-  cardPrice: 9889,
+  pixPrice: 8990,
+  basePrice: 9889,
   description: null,
   imageUrl: null,
 };
@@ -21,8 +21,8 @@ const watch: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Relógio Simples',
   category: 'Outros',
-  cashPrice: 6500,
-  cardPrice: 7150,
+  pixPrice: 6500,
+  basePrice: 7150,
   description: null,
   imageUrl: null,
 };
