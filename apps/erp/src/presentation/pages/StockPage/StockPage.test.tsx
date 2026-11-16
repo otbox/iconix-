@@ -87,9 +87,11 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     expect(screen.getByText(/Última contagem:/)).toHaveTextContent(
       'Última contagem: —',
     );
+    expect(
+      screen.queryByRole('button', { name: 'Balanço' }),
+    ).not.toBeInTheDocument();
     for (const [name, key] of [
       ['Movimentações', 'F7'],
-      ['Balanço', 'F8'],
       ['Nova Entrada / Ajuste', 'F6'],
     ]) {
       expect(screen.getByRole('button', { name })).toHaveAttribute(
@@ -109,7 +111,10 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     // Nada entrou hoje, e sem medição de acurácia o card não aparece.
     expect(within(entries).getByText('+0 unidades')).toBeInTheDocument();
     expect(within(entries).getByText('Hoje')).toBeInTheDocument();
-    expect(within(entries).getByText('0 NFs')).toBeInTheDocument();
+    expect(
+      within(entries).getByText('Nenhuma entrada hoje'),
+    ).toBeInTheDocument();
+    expect(within(entries).queryByText('0 NFs')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: 'Acurácia de inventário' }),
     ).not.toBeInTheDocument();

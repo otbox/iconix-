@@ -51,7 +51,7 @@ export function IconCash() {
   );
 }
 
-/** Compra com NF-e. */
+/** Compra. */
 export function IconTruck() {
   return (
     <Icon>
@@ -77,16 +77,6 @@ export function IconBreakage() {
   return (
     <Icon>
       <path d="M4 7h10M6 7l1 13h6l1-13M8 4h4M17 10h4M17 14h4" />
-    </Icon>
-  );
-}
-
-/** Inventário Geral. */
-export function IconArchive() {
-  return (
-    <Icon>
-      <rect x="3" y="4" width="18" height="5" rx="1" />
-      <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" />
     </Icon>
   );
 }

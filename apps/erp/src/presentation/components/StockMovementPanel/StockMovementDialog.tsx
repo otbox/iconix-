@@ -18,7 +18,6 @@ import { formatCode } from '../../../domain/product/productCodes.js';
 import type {
   StockItem,
   StockMovementInput,
-  StockMovementType,
 } from '../../../domain/stock/stock.types.js';
 import {
   getLotTotalCost,
@@ -32,7 +31,6 @@ import { hasModifierKey, isTypingTarget } from '../../hooks/keyboardContext.js';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { Badge, type BadgeVariant } from '../Badge/Badge.js';
 import { Kbd } from '../Kbd/Kbd.js';
-import type { ProductLabel } from '../LabelSheet/LabelSheet.js';
 import { DiscardConfirmDialog } from '../ProductModal/DiscardConfirmDialog.js';
 import { keepTabInside } from '../ProductModal/keepTabInside.js';
 import { PricingFields } from '../PricingFields/PricingFields.js';
@@ -45,7 +43,6 @@ import {
 } from '../PricingFields/pricingForm.js';
 import { usePricing } from '../PricingFields/usePricing.js';
 import {
-  IconArchive,
   IconBreakage,
   IconCash,
   IconCheckCircle,
@@ -76,6 +73,7 @@ import {
   validateMovementForm,
   type MovementFormErrors,
   type MovementFormField,
+  type PanelOperation,
   type PanelProduct,
   type StockMovementSaved,
 } from './stockMovementForm.js';
@@ -85,12 +83,12 @@ export type StockState = ReturnType<typeof useStock>;
 
 export interface StockMovementDialogProps {
   stock: StockState;
-  initialOperation: StockMovementType;
+  initialOperation: PanelOperation;
   initialProductId: string | null;
   initialQuantity: number | null;
   onClose: () => void;
-  /** Depois de gravar, com as etiquetas a imprimir (null sem a caixa). */
-  onSaved: (saved: StockMovementSaved, labels: ProductLabel[] | null) => void;
+  /** Depois de gravar e antes de fechar. */
+  onSaved: (saved: StockMovementSaved) => void;
   /** Recebe o foco ao fechar quando quem abriu não está mais na tela. */
   fallbackFocusRef?: RefObject<HTMLElement | null>;
 }
@@ -115,19 +113,17 @@ function errorIdOf(field: MovementFormField): string {
   return `${FIELD_IDS[field]}-error`;
 }
 
-const OPERATION_ICONS: Record<StockMovementType, ComponentType> = {
+const OPERATION_ICONS: Record<PanelOperation, ComponentType> = {
   purchase: IconTruck,
   return: IconReturn,
   adjustment: IconBreakage,
-  inventory: IconArchive,
 };
 
 // Motivos comuns, sugeridos no campo; a pessoa pode escrever outro.
-const REASON_SUGGESTIONS: Record<StockMovementType, readonly string[]> = {
+const REASON_SUGGESTIONS: Record<PanelOperation, readonly string[]> = {
   purchase: [],
   return: ['Cliente desistiu da compra', 'Troca', 'Defeito'],
   adjustment: ['Quebra', 'Vencido', 'Furto ou perda', 'Uso interno'],
-  inventory: ['Contagem do balanço', 'Erro de contagem anterior'],
 };
 
 const SITUATION_BADGES: Record<
@@ -162,7 +158,7 @@ function ResultSummary({
   quantity,
 }: {
   stock: StockItem;
-  operation: StockMovementType;
+  operation: PanelOperation;
   outcome: StockMovementOutcome;
   quantity: number;
 }) {
@@ -179,14 +175,7 @@ function ResultSummary({
         ? { variant: 'restock' as const, text: 'Ainda abaixo do mínimo' }
         : { variant: 'inStock' as const, text: 'Acima do mínimo' };
 
-  const sign =
-    operation === 'inventory' ? '→' : operation === 'adjustment' ? '−' : '+';
-  // No inventário a quantidade é a contada: o resultado é ela mesma, e o
-  // que importa é a diferença para o que o sistema tinha.
-  const difference =
-    outcome.delta === 0
-      ? 'sem diferença'
-      : `${outcome.delta < 0 ? '−' : '+'}${Math.abs(outcome.delta)} ${unit}`;
+  const sign = operation === 'adjustment' ? '−' : '+';
 
   return (
     <div className={`${styles.result} ${styles[tone]}`}>
@@ -196,42 +185,21 @@ function ResultSummary({
       <p className={styles.resultText}>
         Estoque: <strong>{formatUnits(outcome.previousStock, unit)}</strong>{' '}
         {sign}{' '}
-        {operation === 'inventory' ? (
-          <>
-            <strong className={styles.resultTotal}>
-              {formatUnits(outcome.resultingStock, unit)}
-            </strong>{' '}
-            <span className={styles.resultDelta}>({difference})</span>
-          </>
-        ) : (
-          <>
-            {/* O que entra ou sai vai sem o zero à esquerda: "04 un − 2 un
-                = 02 un". */}
-            <span className={styles.resultDelta}>
-              {quantity} {unit}
-            </span>{' '}
-            ={' '}
-            <strong className={styles.resultTotal}>
-              {formatUnits(outcome.resultingStock, unit)}
-            </strong>
-          </>
-        )}
+        {/* O que entra ou sai vai sem o zero à esquerda: "04 un − 2 un =
+            02 un". */}
+        <span className={styles.resultDelta}>
+          {quantity} {unit}
+        </span>{' '}
+        ={' '}
+        <strong className={styles.resultTotal}>
+          {formatUnits(outcome.resultingStock, unit)}
+        </strong>
       </p>
       <Badge variant={badge.variant} className={styles.resultBadge}>
         {badge.text}
       </Badge>
     </div>
   );
-}
-
-function toProductLabel({ product }: PanelProduct): ProductLabel {
-  return {
-    id: product.id,
-    name: product.name,
-    pixPrice: product.pixPrice,
-    code: product.code,
-    barcode: product.barcode,
-  };
 }
 
 // O preço base e o desconto do Pix que a compra muda no produto; o que ficou
@@ -253,7 +221,7 @@ function changedPrices(
 }
 
 // Painel lateral "Nova Entrada & Movimentação" do Figma (frame Html → Body):
-// registra a chegada de mercadoria por NF ou corrige o estoque. Fica montado
+// registra a chegada de mercadoria ou corrige o estoque. Fica montado
 // só enquanto está aberto, então cada abertura começa do zero e busca os
 // produtos de novo (um preço trocado em Produtos já aparece aqui).
 export function StockMovementDialog({
@@ -295,9 +263,8 @@ export function StockMovementDialog({
   // Null enquanto o campo mostra o produto escolhido; o texto, ao digitar.
   const [codeQuery, setCodeQuery] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
-  // Null segue a quantidade padrão: 1, ou no inventário o estoque que o
-  // sistema tem, que a pessoa corrige com o que contou. Um "Repor" sem nada
-  // a repor (quantidade zero) também abre no padrão.
+  // Null segue a quantidade padrão: 1. Um "Repor" sem nada a repor
+  // (quantidade zero) também abre no padrão.
   const [typedQuantity, setTypedQuantity] = useState<string | null>(
     initialQuantity !== null && initialQuantity > 0
       ? String(initialQuantity)
@@ -311,11 +278,6 @@ export function StockMovementDialog({
   const [reason, setReason] = useState('');
   const [lot, setLot] = useState('');
   const [expiryText, setExpiryText] = useState('');
-  // Marcada quando entra mercadoria, como no Figma; no ajuste e no inventário
-  // não há etiqueta nova.
-  const [printLabels, setPrintLabels] = useState(
-    initialOperation === 'purchase' || initialOperation === 'return',
-  );
   const [fieldErrors, setFieldErrors] = useState<MovementFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
@@ -329,9 +291,7 @@ export function StockMovementDialog({
   const loadError = productsError ?? stock.error;
   const codeValue =
     codeQuery ?? (selected ? getProductCodeLabel(selected) : '');
-  const quantityText =
-    typedQuantity ??
-    String(operation === 'inventory' ? (selectedStock?.currentStock ?? 0) : 1);
+  const quantityText = typedQuantity ?? '1';
   const quantity = parseQuantity(quantityText);
   const outcome =
     selectedStock && quantity !== null
@@ -359,19 +319,13 @@ export function StockMovementDialog({
     onChange: clearPricingErrors,
   });
   const unitCostCents = pricing.resolved.costCents;
-  // Unidades que mudam de lugar: no inventário, a diferença para o contado.
-  const movedUnits = outcome
-    ? Math.abs(outcome.delta)
-    : operation === 'inventory'
-      ? null
-      : quantity;
   const totalCost =
-    unitCostCents !== undefined && movedUnits !== null
-      ? getLotTotalCost(unitCostCents, movedUnits)
+    unitCostCents !== undefined && quantity !== null
+      ? getLotTotalCost(unitCostCents, quantity)
       : null;
 
   // Algo se perde ao fechar: um campo diferente de como o painel abriu. A
-  // troca de aba sozinha não conta, nem a caixa das etiquetas.
+  // troca de aba sozinha não conta.
   const hasUnsavedData =
     selectedId !== initialProductId ||
     Boolean(codeQuery?.trim()) ||
@@ -400,7 +354,7 @@ export function StockMovementDialog({
       const focusWasLost =
         !document.activeElement || document.activeElement === document.body;
       if (!focusWasLost) return;
-      // Aberto pelo F6 ou F8, não havia botão em foco; e, depois de gravar,
+      // Aberto pelo F6, não havia botão em foco; e, depois de gravar,
       // a linha pode sair da tela (filtro "Críticos"). Nos dois casos o foco
       // vai para o fallback da página, e não se perde.
       const canReturn =
@@ -519,14 +473,13 @@ export function StockMovementDialog({
     }
   }
 
-  function changeOperation(next: StockMovementType) {
+  function changeOperation(next: PanelOperation) {
     setOperation(next);
     clearErrors('invoiceNumber', 'quantity');
   }
 
   function stepQuantity(step: number) {
-    const smallest = operation === 'inventory' ? 0 : 1;
-    setTypedQuantity(String(Math.max(smallest, (quantity ?? 0) + step)));
+    setTypedQuantity(String(Math.max(1, (quantity ?? 0) + step)));
     clearErrors('quantity');
   }
 
@@ -582,7 +535,7 @@ export function StockMovementDialog({
       quantity,
       date,
       supplierName: isPurchase ? supplierName || null : null,
-      invoiceNumber: isPurchase ? invoiceNumber.trim() : null,
+      invoiceNumber: isPurchase ? invoiceNumber.trim() || null : null,
       // Sem custo digitado, a movimentação fica sem custo e o do produto não muda.
       unitCost: pricing.state.costText.trim() ? (unitCostCents ?? null) : null,
       // A compra reprecifica o produto, mas só manda o que mudou.
@@ -596,10 +549,11 @@ export function StockMovementDialog({
       setFormError(result.message);
       return;
     }
-    onSaved(
-      { item: result.item, movement, message: SAVED_MESSAGES[operation] },
-      printLabels ? [toProductLabel(selected)] : null,
-    );
+    onSaved({
+      item: result.item,
+      movement,
+      message: SAVED_MESSAGES[operation],
+    });
     onClose();
   }
 
@@ -611,8 +565,7 @@ export function StockMovementDialog({
         .filter(Boolean)
         .join(', ')
     : '';
-  const quantitySign =
-    operation === 'adjustment' ? '−' : operation === 'inventory' ? '' : '+';
+  const quantitySign = operation === 'adjustment' ? '−' : '+';
   const reasonListId = `stock-movement-reasons-${operation}`;
 
   return (
@@ -657,7 +610,7 @@ export function StockMovementDialog({
             </button>
           </div>
           <p id="stock-movement-subtitle" className={styles.subtitle}>
-            Registre entrada por NF-e ou realize ajuste manual de inventário.
+            Registre a compra de mercadoria ou faça um ajuste manual do estoque.
           </p>
         </header>
 
@@ -803,7 +756,7 @@ export function StockMovementDialog({
                 {isPurchase ? (
                   <fieldset className={styles.field}>
                     <legend className={`${styles.label} ${styles.legend}`}>
-                      NF-e / Fornecedor
+                      Fornecedor e NF-e (opcionais)
                     </legend>
                     <div
                       className={`${styles.invoiceBox}${
@@ -825,8 +778,8 @@ export function StockMovementDialog({
                             '--digits': invoiceNumber.length,
                           } as CSSProperties
                         }
-                        placeholder="004812"
-                        aria-label="Número da NF-e"
+                        placeholder="NF-e"
+                        aria-label="Número da NF-e (opcional)"
                         value={invoiceNumber}
                         onChange={(e) => {
                           setInvoiceNumber(e.target.value.replace(/\D/g, ''));
@@ -1126,14 +1079,6 @@ export function StockMovementDialog({
           </div>
 
           <footer className={styles.footer}>
-            <label className={styles.printOption}>
-              <input
-                type="checkbox"
-                checked={printLabels}
-                onChange={(e) => setPrintLabels(e.target.checked)}
-              />
-              Imprimir etiquetas térmicas de gôndola/balcão após salvar
-            </label>
             <div className={styles.footerActions}>
               <button
                 type="button"

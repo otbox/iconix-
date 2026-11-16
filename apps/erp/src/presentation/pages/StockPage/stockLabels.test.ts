@@ -78,10 +78,14 @@ describe('textos dos cards e da última entrada', () => {
   });
 
   it('lista as NFs recebidas hoje como no Figma', () => {
-    expect(formatReceivedInvoices(['4412', '4409'])).toBe(
+    expect(formatReceivedInvoices(['4412', '4409'], 84)).toBe(
       'Recebido: NF-e #4412 • #4409',
     );
-    expect(formatReceivedInvoices([])).toBe('Nenhuma NF recebida hoje');
+  });
+
+  it('diz o que entrou hoje quando não há NF', () => {
+    expect(formatReceivedInvoices([], 12)).toBe('Sem NF-e informada');
+    expect(formatReceivedInvoices([], 0)).toBe('Nenhuma entrada hoje');
   });
 
   it('escreve a acurácia com vírgula', () => {

@@ -16,57 +16,56 @@ import {
 // React: busca do produto pelo código, formatos da tela e conferência do
 // formulário antes de gravar.
 
-/** Ordem da grade 2×2 do Figma, que também é a ordem das setas. */
-export const OPERATIONS: readonly StockMovementType[] = [
+/**
+ * Os tipos de operação que o painel registra. O inventário (contagem) não
+ * tem mais cartão aqui, embora o histórico ainda possa trazer movimentações
+ * desse tipo.
+ */
+export type PanelOperation = Exclude<StockMovementType, 'inventory'>;
+
+/** Ordem da grade do Figma, que também é a ordem das setas. */
+export const OPERATIONS: readonly PanelOperation[] = [
   'purchase',
   'return',
   'adjustment',
-  'inventory',
 ];
 
-export const OPERATION_LABELS: Record<StockMovementType, string> = {
-  purchase: 'Compra com NF-e',
+export const OPERATION_LABELS: Record<PanelOperation, string> = {
+  purchase: 'Compra',
   return: 'Devolução',
   adjustment: 'Ajuste / Quebra',
-  inventory: 'Inventário Geral',
 };
 
-export const QUANTITY_LABELS: Record<StockMovementType, string> = {
+export const QUANTITY_LABELS: Record<PanelOperation, string> = {
   purchase: 'Quantidade a Adicionar',
   return: 'Quantidade a Adicionar',
   adjustment: 'Quantidade a Remover',
-  inventory: 'Quantidade Contada',
 };
 
-export const DATE_LABELS: Record<StockMovementType, string> = {
+export const DATE_LABELS: Record<PanelOperation, string> = {
   purchase: 'Data de Entrada',
   return: 'Data de Entrada',
   adjustment: 'Data do Ajuste',
-  inventory: 'Data da Contagem',
 };
 
-// No ajuste, o custo é o da mercadoria que saiu; no inventário, o da
-// diferença entre o contado e o que o sistema tinha.
-export const TOTAL_COST_LABELS: Record<StockMovementType, string> = {
+// No ajuste, o custo é o da mercadoria que saiu.
+export const TOTAL_COST_LABELS: Record<PanelOperation, string> = {
   purchase: 'Custo Total do Lote',
   return: 'Custo Total do Lote',
   adjustment: 'Custo do Ajuste',
-  inventory: 'Custo da Diferença',
 };
 
-export const CONFIRM_LABELS: Record<StockMovementType, string> = {
+export const CONFIRM_LABELS: Record<PanelOperation, string> = {
   purchase: 'Confirmar Entrada',
   return: 'Confirmar Devolução',
   adjustment: 'Confirmar Ajuste',
-  inventory: 'Confirmar Inventário',
 };
 
 /** O aviso que a página mostra depois de gravar. */
-export const SAVED_MESSAGES: Record<StockMovementType, string> = {
+export const SAVED_MESSAGES: Record<PanelOperation, string> = {
   purchase: 'Entrada registrada',
   return: 'Devolução registrada',
   adjustment: 'Ajuste registrado',
-  inventory: 'Inventário registrado',
 };
 
 /** O que o painel entrega à página depois de gravar. */
@@ -210,7 +209,7 @@ export type MovementFormField = (typeof MOVEMENT_FORM_FIELDS)[number];
 export type MovementFormErrors = Partial<Record<MovementFormField, string>>;
 
 export interface MovementFormValues {
-  operation: StockMovementType;
+  operation: PanelOperation;
   /** O estoque do produto escolhido; null sem produto. */
   stock: StockItem | null;
   invoiceNumber: string;
@@ -234,9 +233,7 @@ function validateQuantity(values: MovementFormValues): string | undefined {
     quantity ?? Number.NaN,
   );
   if (problem === 'invalidQuantity') {
-    return operation === 'inventory'
-      ? 'Informe a quantidade contada, um número inteiro a partir de zero.'
-      : 'Informe uma quantidade inteira maior que zero.';
+    return 'Informe uma quantidade inteira maior que zero.';
   }
   // Sem produto, o aviso do produto já basta.
   if (problem === 'exceedsStock' && stock) {
@@ -258,12 +255,15 @@ export function validateMovementForm(
     errors.product =
       'Escolha o produto pelo código de barras, código interno ou nome.';
   }
-  if (values.operation === 'purchase') {
-    if (!values.invoiceNumber.trim()) {
-      errors.invoiceNumber = 'Informe o número da NF-e.';
-    } else if (!INVOICE_NUMBER.test(values.invoiceNumber.trim())) {
-      errors.invoiceNumber = 'Use só os números da NF-e, até 9 dígitos.';
-    }
+  // A NF-e é opcional (quem compra costuma não ter nota); se vier, precisa
+  // estar no formato.
+  const invoiceNumber = values.invoiceNumber.trim();
+  if (
+    values.operation === 'purchase' &&
+    invoiceNumber &&
+    !INVOICE_NUMBER.test(invoiceNumber)
+  ) {
+    errors.invoiceNumber = 'Use só os números da NF-e, até 9 dígitos.';
   }
   if (!values.date) {
     errors.date = 'Informe a data.';

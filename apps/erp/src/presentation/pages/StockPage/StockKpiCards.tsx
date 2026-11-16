@@ -140,11 +140,15 @@ export function StockKpiCards({
         </div>
         <div className={styles.bottom}>
           <span className={styles.detail}>
-            {summary ? formatReceivedInvoices(invoices) : '—'}
+            {summary
+              ? formatReceivedInvoices(invoices, summary.todayEntries.units)
+              : '—'}
           </span>
-          <span className={styles.count}>
-            {pluralize(invoices.length, 'NF', 'NFs')}
-          </span>
+          {invoices.length > 0 && (
+            <span className={styles.count}>
+              {pluralize(invoices.length, 'NF', 'NFs')}
+            </span>
+          )}
         </div>
       </section>
 
