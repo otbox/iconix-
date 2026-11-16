@@ -1,9 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Product } from '../entities/product.entity.js';
+import { calculatePixPricing } from '../pricing.util.js';
 
 // Formato de produto exposto pro catálogo público: sem campos internos de
-// gestão (costPrice, stockQuantity, barcode, imageKey, isActiveInCatalog,
-// createdAt, updatedAt). Do estoque sai só se há saldo (isAvailable), nunca
+// gestão (costPrice, pixDiscountPercent, stockQuantity, barcode, imageKey,
+// isActiveInCatalog, createdAt, updatedAt). Do estoque sai só se há saldo (isAvailable), nunca
 // a quantidade.
 export class CatalogProductDto {
   @ApiProperty()
@@ -24,16 +25,17 @@ export class CatalogProductDto {
 
   @ApiProperty({
     description:
-      'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
-    example: 1990,
+      'Preço no Pix/dinheiro em centavos, com o desconto aplicado (ex: 1986 = R$19,86)',
+    example: 1986,
   })
-  cashPrice!: number;
+  pixPrice!: number;
 
   @ApiProperty({
-    description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+    description:
+      'Preço base (sem desconto, o do cartão) em centavos (ex: 2090 = R$20,90)',
     example: 2090,
   })
-  cardPrice!: number;
+  basePrice!: number;
 
   @ApiProperty({ maxLength: 2000, nullable: true })
   description!: string | null;
@@ -54,8 +56,11 @@ export class CatalogProductDto {
     dto.code = product.code;
     dto.name = product.name;
     dto.category = product.category;
-    dto.cashPrice = product.cashPrice;
-    dto.cardPrice = product.cardPrice;
+    dto.pixPrice = calculatePixPricing(
+      product.basePrice,
+      product.pixDiscountPercent,
+    ).pixPrice;
+    dto.basePrice = product.basePrice;
     dto.description = product.description;
     dto.imageUrl = product.imageUrl;
     dto.isAvailable = product.stockQuantity > 0;

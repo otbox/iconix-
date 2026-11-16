@@ -8,9 +8,9 @@ import type {
 import { validateStockMovement } from '../../../domain/stock/stockRules.js';
 import { toComparableText } from '../../../domain/text/comparableText.js';
 import {
-  MAX_PRICE_CENTS,
-  parsePriceToCents,
-} from '../ProductModal/priceInput.js';
+  validatePricing,
+  type PricingState,
+} from '../PricingFields/pricingForm.js';
 
 // Regras e textos do painel Nova Entrada & Movimentação que não dependem de
 // React: busca do produto pelo código, formatos da tela e conferência do
@@ -198,7 +198,10 @@ export const MOVEMENT_FORM_FIELDS = [
   'invoiceNumber',
   'date',
   'quantity',
-  'unitCost',
+  'costPrice',
+  'markup',
+  'basePrice',
+  'pixDiscountPercent',
   'expiry',
 ] as const;
 
@@ -213,7 +216,8 @@ export interface MovementFormValues {
   date: string;
   today: string;
   quantityText: string;
-  unitCostText: string;
+  /** Custo, markup, preço base e desconto do Pix: têm a validação própria. */
+  pricing: PricingState;
   expiryText: string;
 }
 
@@ -238,18 +242,10 @@ function validateQuantity(values: MovementFormValues): string | undefined {
   return undefined;
 }
 
-function validateUnitCost(text: string): string | undefined {
-  if (!text.trim()) return undefined;
-  const cents = parsePriceToCents(text);
-  if (cents === undefined) return 'Informe um custo válido, como 8,20.';
-  if (cents > MAX_PRICE_CENTS) return 'Custo acima do máximo aceito.';
-  return undefined;
-}
-
 /**
- * Confere o que o painel vai gravar: o produto e a quantidade. Fornecedor
- * (texto livre, #258), NF-e, lote e custo são opcionais; NF-e, validade e
- * custo, se vierem, precisam estar no formato.
+ * Confere o que o painel vai gravar: o produto, a quantidade e, na compra,
+ * a NF. Fornecedor (texto livre, #258), lote e custo são opcionais; o custo, o
+ * preço e o desconto do Pix, se vierem, precisam estar no formato.
  */
 export function validateMovementForm(
   values: MovementFormValues,
@@ -275,7 +271,15 @@ export function validateMovementForm(
     errors.date = 'A data não pode ser depois de hoje.';
   }
   errors.quantity = validateQuantity(values);
-  errors.unitCost = validateUnitCost(values.unitCostText);
+  // O custo vale em toda operação; o preço e o desconto do Pix, só na compra,
+  // que é quando o painel reprecifica o produto.
+  const pricingErrors = validatePricing(values.pricing);
+  errors.costPrice = pricingErrors.costPrice;
+  if (values.operation === 'purchase') {
+    errors.markup = pricingErrors.markup;
+    errors.basePrice = pricingErrors.basePrice;
+    errors.pixDiscountPercent = pricingErrors.pixDiscountPercent;
+  }
   if (parseExpiry(values.expiryText) === undefined) {
     errors.expiry = 'Informe a validade como mês/ano, por exemplo 12/2026.';
   }

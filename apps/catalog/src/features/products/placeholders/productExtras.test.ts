@@ -9,8 +9,8 @@ function createProduct(overrides: Partial<CatalogProduct>): CatalogProduct {
     code: 'Y5ZQC',
     name: 'Mouse Simples com Fio',
     category: 'Eletrônicos',
-    cashPrice: 3500,
-    cardPrice: 3850,
+    pixPrice: 3500,
+    basePrice: 3850,
     description: null,
     imageUrl: 'https://cdn.test/produto.jpg',
     ...overrides,
@@ -55,7 +55,7 @@ describe('getProductExtras', () => {
     'Casaco de Lã',
     'Suéter Tricô Grafite',
   ])('invents nothing for a product named "%s"', (name) => {
-    const product = createProduct({ name, cashPrice: 3990 });
+    const product = createProduct({ name, pixPrice: 3990 });
 
     expect(getProductExtras(product)).toEqual(
       getProductExtras(createProduct({})),

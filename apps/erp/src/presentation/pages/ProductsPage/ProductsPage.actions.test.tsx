@@ -333,7 +333,7 @@ describe('Produtos & Preços — Reajuste em Lote', () => {
     await user.click(screen.getByRole('button', { name: 'Reajuste em Lote' }));
     const dialog = screen.getByRole('dialog', { name: 'Reajuste em Lote' });
     expect(dialog).toHaveAccessibleDescription(
-      'Muda o preço de venda de 2 produtos marcados.',
+      'Muda o preço (cartão e Pix) de 2 produtos marcados.',
     );
     const percent = within(dialog).getByLabelText('Porcentagem');
     expect(percent).toHaveFocus();
@@ -343,8 +343,16 @@ describe('Produtos & Preços — Reajuste em Lote', () => {
     const preview = within(dialog).getByRole('region', {
       name: 'Prévia do reajuste',
     });
-    expect(preview).toHaveTextContent(/R\$ 32,50 → passa para R\$ 35,75/);
-    expect(preview).toHaveTextContent(/R\$ 15,90 → passa para R\$ 17,49/);
+    // O reajuste muda o preço no cartão (o base) e o Pix acompanha, com o
+    // desconto de cada produto.
+    expect(preview).toHaveTextContent(
+      /Cartão R\$ 37,50 → passa para R\$ 41,25/,
+    );
+    expect(preview).toHaveTextContent(/Pix R\$ 32,50 → passa para R\$ 35,75/);
+    expect(preview).toHaveTextContent(
+      /Cartão R\$ 20,90 → passa para R\$ 22,99/,
+    );
+    expect(preview).toHaveTextContent(/Pix R\$ 15,90 → passa para R\$ 17,49/);
 
     await user.click(
       within(dialog).getByRole('button', { name: 'Aplicar reajuste' }),
@@ -354,8 +362,8 @@ describe('Produtos & Preços — Reajuste em Lote', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
     expect(patchCalls()).toEqual([
-      { path: '/api/v1/products/cafe', cashPrice: '3575' },
-      { path: '/api/v1/products/pilha', cashPrice: '1749' },
+      { path: '/api/v1/products/cafe', basePrice: '4125' },
+      { path: '/api/v1/products/pilha', basePrice: '2299' },
     ]);
     expect(screen.getByRole('status')).toHaveTextContent(
       'Preços atualizados: 2 produtos',
@@ -394,7 +402,8 @@ describe('Produtos & Preços — Reajuste em Lote', () => {
     expect(
       within(dialog).getByRole('button', { name: 'Fechar' }),
     ).toHaveFocus();
-    // O que foi salvo já aparece na lista: R$ 15,90 - 5% = R$ 15,11.
+    // O que foi salvo já aparece na lista: o cartão cai 5% (R$ 20,90 → R$ 19,86)
+    // e o Pix acompanha: R$ 15,11.
     expect(
       await within(getRow('Pilha AA')).findByText('15,11'),
     ).toBeInTheDocument();
@@ -410,7 +419,7 @@ describe('Produtos & Preços — Reajuste em Lote', () => {
     await user.click(screen.getByRole('button', { name: 'Reajuste em Lote' }));
     const dialog = screen.getByRole('dialog', { name: 'Reajuste em Lote' });
     expect(dialog).toHaveAccessibleDescription(
-      'Nenhuma linha marcada: muda o preço de venda de 2 produtos da lista filtrada.',
+      'Nenhuma linha marcada: muda o preço (cartão e Pix) de 2 produtos da lista filtrada.',
     );
 
     await user.click(within(dialog).getByRole('radio', { name: 'Reduzir' }));

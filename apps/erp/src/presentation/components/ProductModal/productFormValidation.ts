@@ -1,5 +1,8 @@
 import { hasGtinFormat, isValidGtin } from '../../../domain/product/gtin.js';
-import { MAX_PRICE_CENTS, parsePriceToCents } from './priceInput.js';
+import {
+  validatePricing,
+  type PricingState,
+} from '../PricingFields/pricingForm.js';
 
 // Limite da coluna int do backend.
 const MAX_STOCK_QUANTITY = 2_147_483_647;
@@ -8,9 +11,8 @@ export interface ProductFormValues {
   image: File | null;
   name: string;
   category: string; // vazio enquanto nenhuma foi escolhida
-  cashPrice: string;
-  cardPrice: string;
-  costPrice: string;
+  /** Custo, markup, preço base e desconto do Pix: têm a validação própria. */
+  pricing: PricingState;
   /** Só no cadastro; na edição fica vazio. */
   stockQuantity: string;
   /** No cadastro começa vazio; na edição, com o mínimo atual. */
@@ -24,9 +26,10 @@ export const PRODUCT_FORM_FIELDS = [
   'image',
   'name',
   'category',
-  'cashPrice',
-  'cardPrice',
   'costPrice',
+  'markup',
+  'basePrice',
+  'pixDiscountPercent',
   'stockQuantity',
   'minStock',
   'barcode',
@@ -34,51 +37,6 @@ export const PRODUCT_FORM_FIELDS = [
 
 export type ProductFormField = (typeof PRODUCT_FORM_FIELDS)[number];
 export type ProductFormErrors = Partial<Record<ProductFormField, string>>;
-
-export const MAX_PRICE_MESSAGE = `O preço máximo é R$ ${(
-  MAX_PRICE_CENTS / 100
-).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
-
-// "-5" não chega a ser um preço para o conversor, mas a pessoa quis dizer um
-// valor: o aviso explica o que falta em vez de dizer só "inválido".
-function isNegative(value: string): boolean {
-  return /^(?:R\$\s*)?-/.test(value.trim());
-}
-
-function validateCashPrice(value: string): string | undefined {
-  if (!value.trim()) return 'Informe o preço à vista (Pix/dinheiro)';
-  if (isNegative(value))
-    return 'O preço à vista (Pix/dinheiro) precisa ser maior que zero';
-  const cents = parsePriceToCents(value);
-  if (cents === undefined)
-    return 'Informe um preço à vista (Pix/dinheiro) válido, como 19,90';
-  if (cents <= 0)
-    return 'O preço à vista (Pix/dinheiro) precisa ser maior que zero';
-  if (cents > MAX_PRICE_CENTS) return MAX_PRICE_MESSAGE;
-  return undefined;
-}
-
-function validateCardPrice(value: string): string | undefined {
-  if (!value.trim()) return 'Informe o preço no cartão';
-  if (isNegative(value)) return 'O preço no cartão precisa ser maior que zero';
-  const cents = parsePriceToCents(value);
-  if (cents === undefined)
-    return 'Informe um preço no cartão válido, como 21,90';
-  if (cents <= 0) return 'O preço no cartão precisa ser maior que zero';
-  if (cents > MAX_PRICE_CENTS) return MAX_PRICE_MESSAGE;
-  return undefined;
-}
-
-// Opcional: vazio vale e é omitido no envio.
-function validateCostPrice(value: string): string | undefined {
-  if (!value.trim()) return undefined;
-  if (isNegative(value)) return 'O preço de custo não pode ser negativo';
-  const cents = parsePriceToCents(value);
-  if (cents === undefined)
-    return 'Informe um preço de custo válido, como 12,50';
-  if (cents > MAX_PRICE_CENTS) return MAX_PRICE_MESSAGE;
-  return undefined;
-}
 
 // Opcional: vazio vale (o produto começa sem estoque, ou com mínimo 0).
 function validateWholeNumber(
@@ -114,12 +72,11 @@ export function validateProductField(
       return values.name.trim() ? undefined : 'Informe o nome';
     case 'category':
       return values.category ? undefined : 'Escolha a categoria';
-    case 'cashPrice':
-      return validateCashPrice(values.cashPrice);
-    case 'cardPrice':
-      return validateCardPrice(values.cardPrice);
     case 'costPrice':
-      return validateCostPrice(values.costPrice);
+    case 'markup':
+    case 'basePrice':
+    case 'pixDiscountPercent':
+      return validatePricing(values.pricing)[field];
     case 'stockQuantity':
       return validateWholeNumber(
         values.stockQuantity,

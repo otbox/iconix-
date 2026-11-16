@@ -3,7 +3,7 @@ import { BACKEND_BASE_PATH } from './backendApi.js';
 import { createProduct } from './productApi.js';
 
 describe('createProduct', () => {
-  it('envia multipart com os preços em centavos e omite o que ficou vazio', async () => {
+  it('envia multipart com o preço base em centavos, o desconto do Pix e omite o que ficou vazio', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(Response.json({ id: 'product-id' }, { status: 201 }));
@@ -13,8 +13,8 @@ describe('createProduct', () => {
       createProduct({
         name: 'Café',
         category: 'Alimentos',
-        cashPrice: 1990,
-        cardPrice: 2190,
+        basePrice: 2190,
+        pixDiscountPercent: 9.13,
         costPrice: 1250,
         image,
       }),
@@ -26,8 +26,10 @@ describe('createProduct', () => {
     // Sem Content-Type: o navegador põe o do multipart, com o boundary.
     expect(init?.headers).toBeUndefined();
     const body = init?.body as FormData;
-    expect(body.get('cashPrice')).toBe('1990');
-    expect(body.get('cardPrice')).toBe('2190');
+    expect(body.get('basePrice')).toBe('2190');
+    expect(body.get('pixDiscountPercent')).toBe('9.13');
+    // O preço Pix é calculado pelo backend: não vai no corpo.
+    expect(body.has('pixPrice')).toBe(false);
     expect(body.get('costPrice')).toBe('1250');
     expect(body.has('description')).toBe(false);
     expect(body.get('image')).toBeInstanceOf(File);

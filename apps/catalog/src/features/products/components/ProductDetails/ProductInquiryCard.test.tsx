@@ -18,8 +18,8 @@ const watch: CatalogProduct = {
   code: 'RL-065',
   name: 'Relógio Simples',
   category: 'Outros',
-  cashPrice: 6500,
-  cardPrice: 7150,
+  pixPrice: 6500,
+  basePrice: 7150,
   description: null,
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
@@ -30,8 +30,8 @@ const speaker: CatalogProduct = {
   code: 'EL-099',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
-  cashPrice: 9990,
-  cardPrice: 10989,
+  pixPrice: 9990,
+  basePrice: 10989,
   description: null,
   imageUrl: 'https://cdn.test/caixinha.jpg',
 };

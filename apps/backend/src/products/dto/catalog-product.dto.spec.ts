@@ -8,8 +8,8 @@ function buildProduct(stockQuantity: number): Product {
     code: 'Y5ZQC',
     name: 'Café Torrado 500g',
     category: 'Alimentos',
-    cashPrice: 1500,
-    cardPrice: 1650,
+    basePrice: 1650,
+    pixDiscountPercent: 10,
     description: null,
     imageUrl: 'http://localhost:9000/iconix-product-images/cafe.png',
     stockQuantity,
@@ -26,6 +26,25 @@ describe('CatalogProductDto.fromProduct', () => {
     expect(CatalogProductDto.fromProduct(buildProduct(stockQuantity))).toEqual(
       expect.objectContaining({ isAvailable }),
     );
+  });
+
+  it('expõe o preço base e o preço Pix com o desconto aplicado', () => {
+    expect(CatalogProductDto.fromProduct(buildProduct(12))).toEqual(
+      expect.objectContaining({ basePrice: 1650, pixPrice: 1485 }),
+    );
+  });
+
+  it('não expõe o custo, o desconto nem os nomes antigos de preço', () => {
+    const dto = CatalogProductDto.fromProduct(buildProduct(12));
+    for (const field of [
+      'costPrice',
+      'pixDiscountPercent',
+      'pixDiscountAmount',
+      'cashPrice',
+      'cardPrice',
+    ]) {
+      expect(dto).not.toHaveProperty(field);
+    }
   });
 
   it('não expõe a quantidade em estoque', () => {

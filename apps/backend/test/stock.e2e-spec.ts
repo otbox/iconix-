@@ -60,8 +60,7 @@ describe('StockController (e2e)', () => {
       productsRepository.create({
         name: 'Pilha AA 2un',
         category: 'Eletrônicos',
-        cashPrice: 500,
-        cardPrice: 550,
+        basePrice: 550,
         costPrice: 300,
         description: null,
         imageUrl: 'http://localhost:9000/iconix-product-images/fake.png',
@@ -135,9 +134,73 @@ describe('StockController (e2e)', () => {
     const saved = await productsRepository.findOneByOrFail({ id: product.id });
     expect(saved.stockQuantity).toBe(15);
     expect(saved.costPrice).toBe(350);
-    // O preço de venda não muda pela entrada.
-    expect(saved.cashPrice).toBe(500);
-    expect(saved.cardPrice).toBe(550);
+    // Sem preço no corpo, o preço de venda não muda pela entrada.
+    expect(saved.basePrice).toBe(550);
+    expect(saved.pixDiscountPercent).toBe(0);
+  });
+
+  it('compra com preço base e desconto do Pix reprecifica o produto (201)', async () => {
+    const product = await createProduct(10);
+
+    await postMovement({
+      productId: product.id,
+      type: 'purchase',
+      quantity: 5,
+      unitCost: 350,
+      basePrice: 2090,
+      pixDiscountPercent: 5,
+    }).expect(201);
+
+    const saved = await productsRepository.findOneByOrFail({ id: product.id });
+    expect(saved).toMatchObject({
+      stockQuantity: 15,
+      costPrice: 350,
+      basePrice: 2090,
+      pixDiscountPercent: 5,
+    });
+  });
+
+  it('compra só com o desconto mantém o preço base (201)', async () => {
+    const product = await createProduct(10);
+
+    await postMovement({
+      productId: product.id,
+      type: 'purchase',
+      quantity: 1,
+      pixDiscountPercent: 10,
+    }).expect(201);
+
+    const saved = await productsRepository.findOneByOrFail({ id: product.id });
+    expect(saved).toMatchObject({ basePrice: 550, pixDiscountPercent: 10 });
+  });
+
+  it('rejeita preço fora da compra e não mexe no estoque (400)', async () => {
+    const product = await createProduct(10);
+
+    await postMovement({
+      productId: product.id,
+      type: 'adjustment',
+      quantity: 1,
+      basePrice: 999,
+    }).expect(400);
+
+    const saved = await productsRepository.findOneByOrFail({ id: product.id });
+    expect(saved).toMatchObject({ stockQuantity: 10, basePrice: 550 });
+  });
+
+  it('rejeita desconto que zera o preço Pix e desfaz a compra (400)', async () => {
+    const product = await createProduct(10);
+
+    await postMovement({
+      productId: product.id,
+      type: 'purchase',
+      quantity: 5,
+      basePrice: 1,
+      pixDiscountPercent: 99.99,
+    }).expect(400);
+
+    const saved = await productsRepository.findOneByOrFail({ id: product.id });
+    expect(saved).toMatchObject({ stockQuantity: 10, basePrice: 550 });
   });
 
   it('ajuste tira do estoque e inventário substitui pela contagem (201)', async () => {

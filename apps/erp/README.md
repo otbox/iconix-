@@ -40,17 +40,17 @@ O ERP é o painel de gestão da loja (produtos, preços e estoque). Ele segue as
 
 ### Componentes e hooks para as telas
 
-| Peça | Pasta | Para quê |
-| --- | --- | --- |
-| `Button` | `presentation/components/Button` | Primário, contorno e tonal, com o chip da tecla (`shortcut="F6"`, anunciado por `aria-keyshortcuts`). `getButtonClassName` dá a mesma cara a um `<Link>` |
-| `Kbd` | `presentation/components/Kbd` | Chip da tecla ("F2") ou da tecla com a ação ("F2 Catálogo") |
-| `Badge` | `presentation/components/Badge` | Selos das telas: Ativo, Mais Vendido, Promoção, Reposição, CRÍTICO, NORMAL, ATENÇÃO, Meta atingida e as tags de estoque |
-| `StockQuantityPill` | `presentation/components/StockQuantityPill` | Pílula de estoque ("18 un."), vermelha ou amarela, com legenda opcional |
-| `Pagination` e `PageSizeSelect` | `presentation/components/Pagination` | "Anterior 1 2 3 … 24 Próxima" ou setas, e "Itens por pág" |
-| `useShortcuts` | `presentation/hooks` | Teclas F e Espaço da página; ficam quietas enquanto se digita, com um diálogo aberto ou com a gaveta aberta |
-| `useRowSelection` | `presentation/hooks` | Linhas marcadas, uma a uma ou a página toda |
-| `useBarcodeScanner` | `presentation/hooks` | Leitura do leitor de código de barras (dígitos rápidos seguidos de Enter) fora dos campos de texto; com `scope`, também dentro dos campos de um formulário, que voltam a ter o que tinham antes da leitura |
-| `downloadCsv` | `infrastructure/browser` | Planilha com `;` e BOM, que abre certo no Excel em português. Texto que começa com = + - @ ganha um apóstrofo para não virar fórmula; só um número negativo puro ("-16") passa como está |
+| Peça                            | Pasta                                       | Para quê                                                                                                                                                                                                   |
+| ------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                        | `presentation/components/Button`            | Primário, contorno e tonal, com o chip da tecla (`shortcut="F6"`, anunciado por `aria-keyshortcuts`). `getButtonClassName` dá a mesma cara a um `<Link>`                                                   |
+| `Kbd`                           | `presentation/components/Kbd`               | Chip da tecla ("F2") ou da tecla com a ação ("F2 Catálogo")                                                                                                                                                |
+| `Badge`                         | `presentation/components/Badge`             | Selos das telas: Ativo, Mais Vendido, Promoção, Reposição, CRÍTICO, NORMAL, ATENÇÃO, Meta atingida e as tags de estoque                                                                                    |
+| `StockQuantityPill`             | `presentation/components/StockQuantityPill` | Pílula de estoque ("18 un."), vermelha ou amarela, com legenda opcional                                                                                                                                    |
+| `Pagination` e `PageSizeSelect` | `presentation/components/Pagination`        | "Anterior 1 2 3 … 24 Próxima" ou setas, e "Itens por pág"                                                                                                                                                  |
+| `useShortcuts`                  | `presentation/hooks`                        | Teclas F e Espaço da página; ficam quietas enquanto se digita, com um diálogo aberto ou com a gaveta aberta                                                                                                |
+| `useRowSelection`               | `presentation/hooks`                        | Linhas marcadas, uma a uma ou a página toda                                                                                                                                                                |
+| `useBarcodeScanner`             | `presentation/hooks`                        | Leitura do leitor de código de barras (dígitos rápidos seguidos de Enter) fora dos campos de texto; com `scope`, também dentro dos campos de um formulário, que voltam a ter o que tinham antes da leitura |
+| `downloadCsv`                   | `infrastructure/browser`                    | Planilha com `;` e BOM, que abre certo no Excel em português. Texto que começa com = + - @ ganha um apóstrofo para não virar fórmula; só um número negativo puro ("-16") passa como está                   |
 
 ### Login e sessão
 
@@ -58,12 +58,12 @@ Todas as páginas do ERP exigem login. Sem sessão, qualquer endereço leva a `/
 
 O backend cria o administrador no primeiro boot a partir de `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL` e `ERP_ADMIN_PASSWORD` (veja `apps/backend/.env.example`), só se ainda não houver usuários. Ainda não existe cadastro de usuários nem "esqueci a senha".
 
-| Rota | O que faz |
-| --- | --- |
-| `POST /api/v1/auth/login` | Recebe `{ "email", "password" }` e devolve `{ "accessToken", "user": { "name", "role" } }`; grava o refresh token num cookie httpOnly. Senha ou e-mail errados: 401 |
-| `POST /api/v1/auth/refresh` | Troca o refresh token do cookie por um novo e devolve outro access token. Sem sessão: 401 |
-| `POST /api/v1/auth/logout` | Revoga o refresh token e apaga o cookie (204) |
-| `GET /api/v1/me` | Com `Authorization: Bearer`, devolve `{ "name": "Sergio", "role": "Administrador" }` |
+| Rota                        | O que faz                                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/auth/login`   | Recebe `{ "email", "password" }` e devolve `{ "accessToken", "user": { "name", "role" } }`; grava o refresh token num cookie httpOnly. Senha ou e-mail errados: 401 |
+| `POST /api/v1/auth/refresh` | Troca o refresh token do cookie por um novo e devolve outro access token. Sem sessão: 401                                                                           |
+| `POST /api/v1/auth/logout`  | Revoga o refresh token e apaga o cookie (204)                                                                                                                       |
+| `GET /api/v1/me`            | Com `Authorization: Bearer`, devolve `{ "name": "Sergio", "role": "Administrador" }`                                                                                |
 
 Como funciona (`src/infrastructure/api/backendApi.ts` e `sessionApi.ts`, `src/application/session/AuthProvider.tsx`):
 
@@ -83,19 +83,20 @@ A página `/produtos` lista os produtos (`GET /api/v1/products`) e cadastra pelo
 
 `POST /api/v1/products` recebe `multipart/form-data`. O navegador define automaticamente o `Content-Type` e o boundary do `FormData`.
 
-| Campo | Regra |
-| --- | --- |
-| `name` | Obrigatório, até 150 caracteres |
-| `category` | Obrigatória; o nome de uma categoria que o backend aceita (veja "Categorias" abaixo) |
-| `sellingPrice` | Obrigatório, inteiro em centavos maior que zero e até 2.147.483.647 (R$ 21.474.836,47) |
-| `costPrice` | Opcional, inteiro em centavos de zero a 2.147.483.647; vazio é omitido |
-| `minStock` | Opcional, inteiro de zero a 2.147.483.647; vazio é omitido (o backend grava 0). Abaixo dele o produto é "estoque baixo". Depois do cadastro, o `PATCH` o aceita e o formulário de edição o mostra; também se altera na tela de Estoque ("Alterar mínimo") |
-| `stockQuantity` | Opcional, inteiro de zero a 2.147.483.647; vazio ou zero é omitido. O backend grava o saldo e a movimentação `initial` na mesma transação. Só no cadastro: o `PATCH` o recusa (400), e o saldo de um produto existente muda pela tela de Estoque |
-| `description` | Opcional, até 2.000 caracteres; recomendada no formulário porque aparece no catálogo |
-| `barcode` | Opcional; EAN-8, UPC-A, EAN-13 ou GTIN-14 (só dígitos, com o verificador certo) e único entre os produtos; vazio é omitido |
-| `image` | Obrigatória; JPEG, PNG ou WebP, até 5 MB |
+| Campo                | Regra                                                                                                                                                                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`               | Obrigatório, até 150 caracteres                                                                                                                                                                                                                           |
+| `category`           | Obrigatória; o nome de uma categoria que o backend aceita (veja "Categorias" abaixo)                                                                                                                                                                      |
+| `basePrice`          | Obrigatório, inteiro em centavos maior que zero e até 2.147.483.647 (R$ 21.474.836,47): o preço base, sem desconto, que é o do cartão                                                                                                                     |
+| `pixDiscountPercent` | Opcional, de 0 a 99,99 com até 2 casas: o desconto do Pix sobre o preço base; sem ele, ou zero, não há desconto                                                                                                                                           |
+| `costPrice`          | Opcional, inteiro em centavos de zero a 2.147.483.647; vazio é omitido                                                                                                                                                                                    |
+| `minStock`           | Opcional, inteiro de zero a 2.147.483.647; vazio é omitido (o backend grava 0). Abaixo dele o produto é "estoque baixo". Depois do cadastro, o `PATCH` o aceita e o formulário de edição o mostra; também se altera na tela de Estoque ("Alterar mínimo") |
+| `stockQuantity`      | Opcional, inteiro de zero a 2.147.483.647; vazio ou zero é omitido. O backend grava o saldo e a movimentação `initial` na mesma transação. Só no cadastro: o `PATCH` o recusa (400), e o saldo de um produto existente muda pela tela de Estoque          |
+| `description`        | Opcional, até 2.000 caracteres; recomendada no formulário porque aparece no catálogo                                                                                                                                                                      |
+| `barcode`            | Opcional; EAN-8, UPC-A, EAN-13 ou GTIN-14 (só dígitos, com o verificador certo) e único entre os produtos; vazio é omitido                                                                                                                                |
+| `image`              | Obrigatória; JPEG, PNG ou WebP, até 5 MB                                                                                                                                                                                                                  |
 
-O formulário confere tudo isso antes de enviar. O limite dos preços vem do inteiro de 32 bits do banco: acima dele, o backend responde com erro 500 em vez de recusar o valor. Fotos grandes, ou em outro formato que o navegador abra, são reduzidas e convertidas para JPEG antes do envio. As recusas do backend (400, 409, 413 e 415) viram mensagens próprias em português; o texto cru dele não aparece na tela. O 409 é o código de barras que já é de outro produto.
+**Precificação.** O banco guarda só o custo, o preço base e o desconto do Pix. O preço Pix (`pixPrice`), o valor do desconto (`pixDiscountAmount`), o markup e o lucro são sempre calculados: o backend devolve os dois primeiros em cada produto (somente leitura, `cashPrice` e `cardPrice` não existem mais), e o ERP calcula os outros dois na tela (`domain/product/pricing.ts`). O markup é o lucro sobre o custo, `(preço − custo) ÷ custo`. No formulário (`PricingFields`, o mesmo bloco do painel Nova Entrada), o preço no cartão e o markup se calculam um ao outro: o último que a pessoa digitou manda, e o outro aparece já calculado (informar o markup exige o custo). "Aplicar desconto no Pix" liga o campo "Desconto (%)" e mostra o preço Pix, o desconto em reais, o markup e o lucro no Pix; desligado, o desconto é zero. O formulário confere tudo isso antes de enviar. O limite dos preços vem do inteiro de 32 bits do banco: acima dele, o backend responde com erro 500 em vez de recusar o valor. Fotos grandes, ou em outro formato que o navegador abra, são reduzidas e convertidas para JPEG antes do envio. As recusas do backend (400, 409, 413 e 415) viram mensagens próprias em português; o texto cru dele não aparece na tela. O 409 é o código de barras que já é de outro produto.
 
 O campo "Código de barras (EAN)" aceita a leitura do leitor USB, e o Enter do fim da leitura não envia o formulário. A leitura vale com o foco em qualquer ponto do formulário: com o foco em outro campo (o Nome, por exemplo), o código vai para o campo de código de barras e o campo em foco fica como estava, com o foco nele; sem foco num campo, ou com ele no próprio código, o foco segue para o próximo campo vazio. Uma leitura que não passa na regra do backend (tamanho ou verificador) avisa "Código não reconhecido. Leia de novo ou digite", sem mexer nos outros campos. Um código que já é de outro produto da lista carregada mostra o nome dele, com "Abrir produto" (abre a edição dele, depois de confirmar o descarte) e "Limpar código", e o formulário não salva com ele. Se ainda assim o backend responder 409 ao salvar, o aviso fica no campo e o resto continua preenchido; uma falha de rede mostra o aviso de conexão e deixa salvar de novo. Cada leitura é anunciada ao leitor de tela. O código interno do produto (`code`, ex.: "Y5ZQC") não vai no cadastro: o backend gera e ele nunca muda; a edição só o mostra, ao lado do título. O antigo campo `price` não é enviado. Produtos novos ficam ativos no catálogo por padrão.
 
@@ -128,7 +129,7 @@ A página segue o Figma "Produtos & Preços (Otimizado)". O que ela tem, além d
 - **Ações da linha:** a etiqueta imprime a etiqueta do produto; o ⋮ tem "Editar" e "Excluir", com os fluxos de antes. Ao fechar o formulário ou a confirmação, o foco volta ao ⋮.
 - **Seleção e teclas:** a caixa do cabeçalho marca as linhas da página, com o traço quando só parte está marcada. F2 vai para a busca (é da moldura), F6 abre o cadastro, F7 exporta a planilha, F8 imprime as etiquetas das linhas marcadas e Espaço marca a linha em foco (um clique na linha, fora dos botões, põe o foco nela). Os chips da barra "Atalhos operacionais" fazem o mesmo que as teclas. Com o formulário ou um diálogo aberto, nenhuma tecla da página dispara.
 - **Leitor de código de barras:** a leitura do leitor, em qualquer ponto da página fora de um campo de texto, põe o EAN na busca, tira os outros filtros e destaca a linha do produto, que recebe o foco (o Espaço já a marca). Um EAN válido que não está cadastrado mostra o aviso "Código ... não cadastrado." com "Cadastrar com este código" (ou F6), que abre o cadastro já com ele; o aviso some ao mudar a busca. Uma leitura que não é um EAN válido pede outra.
-- **Reajuste em Lote:** aumenta ou reduz o preço de venda em %, nas linhas marcadas ou, sem nenhuma marcada, em toda a lista filtrada, com a prévia "de → para". Cada preço vai pelo `PATCH /api/v1/products/:id` que a edição já usa, só com o `sellingPrice`, um produto de cada vez (`useBulkPriceUpdate`). Tudo salvo: o diálogo fecha e aparece "Preços atualizados". Com alguma falha, o diálogo diz quantos foram salvos e quais falharam, e a lista já mostra os que foram salvos. A redução precisa ser menor que 100%, e nenhum preço pode zerar nem passar de R$ 21.474.836,47.
+- **Reajuste em Lote:** aumenta ou reduz o preço no cartão (o preço base) em %, e o preço Pix acompanha, nas linhas marcadas ou, sem nenhuma marcada, em toda a lista filtrada, com a prévia "de → para" do cartão e do Pix. Cada preço vai pelo `PATCH /api/v1/products/:id` que a edição já usa, só com o `basePrice` (o desconto do Pix de cada produto continua o mesmo), um produto de cada vez (`useBulkPriceUpdate`). Tudo salvo: o diálogo fecha e aparece "Preços atualizados". Com alguma falha, o diálogo diz quantos foram salvos e quais falharam, e a lista já mostra os que foram salvos. A redução precisa ser menor que 100%, e nenhum preço (nem o Pix) pode zerar, nem o do cartão passar de R$ 21.474.836,47.
 - **Etiquetas:** a impressão do navegador abre só com as etiquetas (nome, preço, código e EAN), em 3 colunas no tamanho das folhas A4 de etiquetas adesivas (63,5 × 38,1 mm). `LabelSheet` e `useLabelPrinting` (`presentation/components/LabelSheet`) servem a Produtos & Preços e podem servir a outras telas.
 - **Exportar planilha:** baixa um CSV com todas as linhas filtradas, de todas as páginas, com marca, código, EAN, estoque, preços e status, pelo `downloadCsv`. Importar planilha não aparece enquanto o backend não importa (ver "Dependências do backend").
 - **Rodapé:** "Exibindo 1 a 6 de N produtos" e a paginação "Anterior 1 2 3 … 24 Próxima". O aviso do Figma "Preços sincronizam em tempo real no PDV" saiu: é do caixa, e essa sincronização não existe.
@@ -152,10 +153,10 @@ Contrato: `GET` devolve `[{ "id": "...", "name": "Tênis" }]`; `POST` recebe `{ 
 
 As telas Produtos & Preços e Gestão & Estoque do Figma mostram campos que o backend ainda não tem: marca, detalhe, preço "de" da promoção, "Mais Vendido", histórico de preço e todo o estoque (quantidade, mínimo, ideal, local, última entrada, movimentações, fornecedores e indicadores). Até as rotas existirem, esses dados vêm de uma camada provisória, no mesmo padrão das categorias: cada adaptador tenta a rota real e, enquanto ela responde 404 (rota que não existe), usa valores padrão. Nome, categoria, foto, preços, código, EAN e "Aparece no catálogo" continuam vindo do backend, e o preço de venda é sempre o real.
 
-| O quê | Adaptador | Rota que substitui o provisório |
-| --- | --- | --- |
+| O quê                                     | Adaptador             | Rota que substitui o provisório                             |
+| ----------------------------------------- | --------------------- | ----------------------------------------------------------- |
 | Marca, detalhe, preço "de" e Mais Vendido | `productExtrasApi.ts` | campos novos no produto (`GET/POST/PATCH /api/v1/products`) |
-| Histórico de preço | `productExtrasApi.ts` | `GET /api/v1/products/:id/price-history` |
+| Histórico de preço                        | `productExtrasApi.ts` | `GET /api/v1/products/:id/price-history`                    |
 
 Os adaptadores ficam em `src/infrastructure/api`. As telas não leem os exemplos direto: usam os hooks `useProductExtras` e `usePriceHistory` (`src/application/product`), que devolvem os tipos do domínio (`src/domain/product/productExtras.types.ts`). O estoque segue o caminho sem camada provisória: `useStock` (`src/application/stock`) chama `stockApi.ts`, que fala direto com `GET /api/v1/stock`, `GET /api/v1/stock/movements`, `GET /api/v1/stock/summary`, `GET /api/v1/stock/locations`, `POST /api/v1/stock/movements` e `PATCH /api/v1/stock/:productId`. As regras ficam no domínio, sem React: o selo da linha (`productBadge.ts`), o código com "#" e o EAN que falta como "—" (`productCodes.ts`), o verificador do EAN (`gtin.ts`), e a situação do estoque, as distâncias até o mínimo e o ideal, o resultado de uma movimentação, o custo do lote e a margem bruta (`stockRules.ts`).
 
@@ -174,7 +175,7 @@ Os adaptadores ficam em `src/infrastructure/api`. As telas não leem os exemplos
 - Produto: os campos opcionais `brand`, `variant` (detalhe), `originalPrice` (preço "de", só em promoção) e `isBestSeller`. Cada campo que o backend mandar já vale no lugar do padrão. Em `brand`, `variant` e `originalPrice`, `null` também vale (o produto não tem); `isBestSeller` deve vir sempre preenchido, e um `null` nele fica no padrão (`false`). O código (`code`) e o EAN (`barcode`) já vêm do backend.
 - `GET /api/v1/products/:id/price-history` devolve `[{ "sellingPrice", "costPrice", "changedAt" }]`.
 - `GET /api/v1/stock` devolve `[{ "productId", "currentStock", "minStock", "idealStock", "unit": "un", "locationId", "location": "Corredor A-02", "sublocation": "Gaveta 01 (Balcão)", "lastEntry": { "date", "supplierName", "invoiceNumber" } }]`, com `lastEntry` nulo quando não houve entrada e `supplierName` nulo quando a entrada não informou o fornecedor.
-- `POST /api/v1/stock/movements` recebe, em JSON, `{ "productId", "type": "purchase" | "return" | "adjustment" | "inventory", "quantity", "date": "AAAA-MM-DD", "supplierId", "supplierName", "invoiceNumber", "unitCost", "lot", "expiresAt", "reason" }`, com os sete últimos opcionais (`supplierName` é o fornecedor digitado, texto livre; `supplierId` só vem quando o nome é um dos de `GET /api/v1/suppliers`), e devolve o item de estoque atualizado. A quantidade é sempre positiva: o ajuste tira e o inventário troca o estoque pela quantidade contada. Responde 400 para quantidade inválida ou ajuste maior que o estoque, e 404 para produto inexistente.
+- `POST /api/v1/stock/movements` recebe, em JSON, `{ "productId", "type": "purchase" | "return" | "adjustment" | "inventory", "quantity", "date": "AAAA-MM-DD", "supplierId", "supplierName", "invoiceNumber", "unitCost", "basePrice", "pixDiscountPercent", "lot", "expiresAt", "reason" }`, com os nove últimos opcionais (`basePrice` e `pixDiscountPercent` só valem na compra e reprecificam o produto na mesma transação; em outro tipo, 400) (`supplierName` é o fornecedor digitado, texto livre; `supplierId` só vem quando o nome é um dos de `GET /api/v1/suppliers`), e devolve o item de estoque atualizado. A quantidade é sempre positiva: o ajuste tira e o inventário troca o estoque pela quantidade contada. Responde 400 para quantidade inválida ou ajuste maior que o estoque, e 404 para produto inexistente.
 - `PATCH /api/v1/stock/:productId` recebe, em JSON, `{ "minStock" }` (inteiro a partir de zero) e devolve o item de estoque atualizado. Responde 400 para mínimo negativo, decimal ou vazio, e 404 para produto inexistente (task [Back] #183).
 - `GET /api/v1/stock/movements` devolve as movimentações, da mais nova, com `id`, `createdAt`, `previousStock` e `resultingStock`. Aceita `?productId=` e `?limit=`. Além dos quatro tipos do painel, traz `sale`, a baixa que cada venda grava sozinha, e `initial`, o saldo informado no cadastro do produto.
 - `GET /api/v1/stock/summary` devolve `{ "critical", "todayEntries": { "units", "invoiceNumbers" }, "inventoryAccuracy", "lastCountAt", "lastInventoryAt" }`, com a acurácia de 0 a 100.
@@ -207,20 +208,20 @@ A página `/estoque` segue o Figma "Gestão & Cadastro de Estoque": o que está 
 - **Tipo de Operação:** o único seletor do painel, em grade: Compra e Devolução (somam) e Ajuste / Quebra (tira). O inventário ("Inventário Geral" e o botão "Balanço", F8) saiu da tela; o backend e o histórico ainda aceitam movimentações do tipo `inventory`. Não há abas: o tipo escolhido troca os campos (NF-e e fornecedor só na compra, motivo nas outras), o rótulo da quantidade e o botão ("Confirmar Entrada", "Confirmar Devolução" ou "Confirmar Ajuste").
 - **1. Identificação do produto:** o campo "Código de Barras (EAN) ou Código Interno" sugere produtos pelo nome, pelo código ou pelo EAN, e o Enter escolhe (a leitura do leitor termina com Enter). Um código que não existe mostra "Produto não encontrado". O cartão mostra foto, código, categoria, local e a situação ("4 UN (CRÍTICO)").
 - **2. Dados da movimentação:** na compra, a NF-e e o fornecedor são opcionais, porque quem compra raramente tem nota. A NF-e, se vier, tem só números (até 9 dígitos); o fornecedor é texto livre (#258), já preenchido com o da última entrada do produto. Quando `GET /api/v1/suppliers` existir, os nomes dele aparecem como sugestão no campo. A data começa em hoje e não aceita data futura. A quantidade tem − e +, e o resultado aparece ao vivo ("Estoque: 04 un + 56 un = 60 un"), com "Meta Ideal Atingida", "Acima do mínimo" ou "Ainda abaixo do mínimo".
-- **3. Custos & Precificação:** o custo unitário e o preço sugerido começam com os preços reais do produto. O custo do lote é unitário × quantidade, e a margem bruta é (preço − custo) ÷ preço. O preço sugerido serve só para a margem: o painel não muda o produto e não grava esse preço. Lote e validade (mês/ano) são opcionais.
+- **3. Custos & Precificação:** o bloco `PricingFields`, o mesmo do cadastro de produto, começa com o custo, o preço no cartão (o preço base) e o desconto do Pix do produto escolhido. Na **Compra** ele é editável: o custo unitário passa a ser o custo do produto, e a pessoa pode reprecificar informando o preço no cartão ou o markup (um calcula o outro), e ligar ou desligar o desconto do Pix, com o preço Pix, o markup e o lucro no Pix calculados na hora. O custo, o preço e o desconto novos vão junto com a entrada, e só o que mudou entra no corpo do `POST /api/v1/stock/movements` (`basePrice` e `pixDiscountPercent`, gravados na mesma transação da entrada). Nas outras operações o preço e o desconto só são mostrados, e o custo digitado serve só para o custo da movimentação. O custo do lote é unitário × quantidade. Lote e validade (mês/ano) são opcionais.
 - **Rodapé:** "Cancelar" e o botão de confirmar. Gravar uma movimentação não imprime etiquetas; elas saem pela tela de Produtos & Preços.
 - **Teclado e acessibilidade:** F6 e Enter confirmam, L e F2 levam ao código, e Esc, "ESC ×", "Cancelar" e o clique fora fecham, perguntando antes se há dados preenchidos. O foco fica preso no painel e volta para o botão que o abriu; aberto pela tecla F6 ou com a linha fora da tela depois de gravar (filtro "Críticos"), vai para o `fallbackFocusRef`, o título da página. Sem produto escolhido, o foco já começa no código, pronto para o leitor. No celular (abaixo de 768px), o painel ocupa a tela toda, com o rodapé fixo e alvos de 44px.
 
-| Prop | Para quê |
-| --- | --- |
-| `open` | Mostra o painel. Cada abertura começa do zero e busca os produtos de novo |
-| `initialOperation` | Tipo de Operação ao abrir; `"purchase"` (Compra) por padrão. |
-| `initialProductId` | Produto já escolhido ("Repor", "Movimentar") |
-| `initialQuantity` | Quantidade já preenchida; no "Repor", `getQuantityToIdeal` (`domain/stock/stockRules.ts`), o "+56 un" da Pilha AA |
-| `stock` | O `useStock()` da página. Com ele, a linha e os cards mudam na hora em que o painel grava. Sem ele, o painel carrega o estoque sozinho e a página atualiza o dela no `onSaved` |
-| `onClose` | Fechar, gravando ou não |
-| `onSaved` | Recebe `{ item, movement, message }` antes de fechar: o estoque atualizado do produto, o que foi gravado e o aviso que a página mostra no `StatusToast` ("Entrada registrada", "Ajuste registrado") |
-| `fallbackFocusRef` | Recebe o foco ao fechar quando não há botão para onde voltar (opcional; na tela de Estoque, o título) |
+| Prop               | Para quê                                                                                                                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`             | Mostra o painel. Cada abertura começa do zero e busca os produtos de novo                                                                                                                           |
+| `initialOperation` | Tipo de Operação ao abrir; `"purchase"` (Compra) por padrão.                                                                                                                                        |
+| `initialProductId` | Produto já escolhido ("Repor", "Movimentar")                                                                                                                                                        |
+| `initialQuantity`  | Quantidade já preenchida; no "Repor", `getQuantityToIdeal` (`domain/stock/stockRules.ts`), o "+56 un" da Pilha AA                                                                                   |
+| `stock`            | O `useStock()` da página. Com ele, a linha e os cards mudam na hora em que o painel grava. Sem ele, o painel carrega o estoque sozinho e a página atualiza o dela no `onSaved`                      |
+| `onClose`          | Fechar, gravando ou não                                                                                                                                                                             |
+| `onSaved`          | Recebe `{ item, movement, message }` antes de fechar: o estoque atualizado do produto, o que foi gravado e o aviso que a página mostra no `StatusToast` ("Entrada registrada", "Ajuste registrado") |
+| `fallbackFocusRef` | Recebe o foco ao fechar quando não há botão para onde voltar (opcional; na tela de Estoque, o título)                                                                                               |
 
 Na tela de Estoque: F6 e "Nova Entrada / Ajuste" abrem sem produto; "Repor" passa o produto e a quantidade até o ideal; "Movimentar" passa o produto. Com o painel aberto, os atalhos da página ficam quietos (ele é um diálogo modal), o F6 de dentro dele confirma e o L leva ao código do painel, e não à busca da página.
 
@@ -243,13 +244,13 @@ Para o login funcionar, o cookie de refresh (`SameSite=Strict`, `Secure` em prod
 
 ## Rotas e validação
 
-| Caminho | Página |
-| --- | --- |
-| `/login` | Login do ERP, fora da moldura; todas as outras rotas exigem a sessão |
-| `/` | Abre `/produtos`: o ERP não tem painel inicial |
-| `/produtos` | Listagem, cadastro, edição e exclusão de produtos |
-| `/estoque` | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão, planilha e o painel Nova Entrada & Movimentação |
-| `/caixa-pdv`, `/historico-de-vendas` e `/fechamento-de-caixa` | Telas de caixa que saíram do ERP (o caixa é o app PDV): o link antigo abre `/produtos` |
+| Caminho                                                       | Página                                                                                                                         |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `/login`                                                      | Login do ERP, fora da moldura; todas as outras rotas exigem a sessão                                                           |
+| `/`                                                           | Abre `/produtos`: o ERP não tem painel inicial                                                                                 |
+| `/produtos`                                                   | Listagem, cadastro, edição e exclusão de produtos                                                                              |
+| `/estoque`                                                    | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão, planilha e o painel Nova Entrada & Movimentação |
+| `/caixa-pdv`, `/historico-de-vendas` e `/fechamento-de-caixa` | Telas de caixa que saíram do ERP (o caixa é o app PDV): o link antigo abre `/produtos`                                         |
 
 Configurações (dados das lojas, usuários do ERP com perfil e permissões, impressora de etiquetas e leitor de código de barras) não aparece no menu até ter tela; depende do cadastro de usuários e de lojas no backend. Quando ela entrar, a rota vai em `src/routes.tsx` e o item, em `NAV_ITEMS` do `Sidebar`. O endereço antigo `/configuracoes` cai na página 404.
 

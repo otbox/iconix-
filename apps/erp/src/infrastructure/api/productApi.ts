@@ -16,8 +16,9 @@ export async function createProduct(
   const form = new FormData();
   form.append('name', payload.name);
   form.append('category', payload.category);
-  form.append('cashPrice', String(payload.cashPrice));
-  form.append('cardPrice', String(payload.cardPrice));
+  form.append('basePrice', String(payload.basePrice));
+  if (payload.pixDiscountPercent !== undefined)
+    form.append('pixDiscountPercent', String(payload.pixDiscountPercent));
   if (payload.costPrice !== undefined)
     form.append('costPrice', String(payload.costPrice));
   if (payload.stockQuantity)
@@ -41,10 +42,10 @@ export async function updateProduct(
   const form = new FormData();
   if (payload.name !== undefined) form.append('name', payload.name);
   if (payload.category !== undefined) form.append('category', payload.category);
-  if (payload.cashPrice !== undefined)
-    form.append('cashPrice', String(payload.cashPrice));
-  if (payload.cardPrice !== undefined)
-    form.append('cardPrice', String(payload.cardPrice));
+  if (payload.basePrice !== undefined)
+    form.append('basePrice', String(payload.basePrice));
+  if (payload.pixDiscountPercent !== undefined)
+    form.append('pixDiscountPercent', String(payload.pixDiscountPercent));
   if (payload.costPrice !== undefined)
     form.append('costPrice', String(payload.costPrice));
   if (payload.minStock !== undefined)

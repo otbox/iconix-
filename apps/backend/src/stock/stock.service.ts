@@ -6,6 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Product } from '../products/entities/product.entity.js';
+import { assertPayablePixPrice } from '../products/pricing.util.js';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
 import { FindMovementsQueryDto } from './dto/find-movements-query.dto.js';
 import { UpdateStockDto } from './dto/update-stock.dto.js';
@@ -122,10 +123,27 @@ export class StockService {
       const resultingStock =
         previousStock + getMovementDelta(previousStock, dto.type, dto.quantity);
       // O custo da compra vira o custo do produto: o cadastro e a entrada não
-      // podem mostrar custos diferentes. Preço de venda só muda no cadastro.
+      // podem mostrar custos diferentes. A compra também pode reprecificar o
+      // produto (preço base e desconto do Pix), na mesma transação; os outros
+      // tipos só mexem no estoque.
       const changes: Partial<Product> = { stockQuantity: resultingStock };
       if (dto.type === 'purchase' && dto.unitCost != null) {
         changes.costPrice = dto.unitCost;
+      }
+      const repricing =
+        dto.basePrice !== undefined || dto.pixDiscountPercent !== undefined;
+      if (repricing) {
+        if (dto.type !== 'purchase') {
+          throw new BadRequestException(
+            'basePrice e pixDiscountPercent só valem na compra.',
+          );
+        }
+        const basePrice = dto.basePrice ?? product.basePrice;
+        const pixDiscountPercent =
+          dto.pixDiscountPercent ?? product.pixDiscountPercent;
+        assertPayablePixPrice(basePrice, pixDiscountPercent);
+        changes.basePrice = basePrice;
+        changes.pixDiscountPercent = pixDiscountPercent;
       }
       await manager.update(Product, { id: product.id }, changes);
       await manager.insert(StockMovement, {
