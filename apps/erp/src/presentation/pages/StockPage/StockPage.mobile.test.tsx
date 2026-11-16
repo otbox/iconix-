@@ -70,9 +70,7 @@ describe('Estoque no celular', () => {
     const panel = await screen.findByRole('dialog', {
       name: 'Nova Entrada & Movimentação',
     });
-    expect(
-      within(panel).getByRole('radio', { name: 'Compra com NF-e' }),
-    ).toBeChecked();
+    expect(within(panel).getByRole('radio', { name: 'Compra' })).toBeChecked();
     // No celular o foco vai para o painel, e não para o código, para o
     // teclado não cobrir a tela ao abrir.
     expect(panel).toHaveFocus();

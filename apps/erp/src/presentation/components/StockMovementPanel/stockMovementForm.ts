@@ -25,7 +25,7 @@ export const OPERATIONS: readonly StockMovementType[] = [
 ];
 
 export const OPERATION_LABELS: Record<StockMovementType, string> = {
-  purchase: 'Compra com NF-e',
+  purchase: 'Compra',
   return: 'Devolução',
   adjustment: 'Ajuste / Quebra',
   inventory: 'Inventário Geral',
@@ -250,8 +250,8 @@ function validateUnitCost(text: string): string | undefined {
 }
 
 /**
- * Confere o que o painel vai gravar: o produto, a quantidade e, na compra,
- * a NF. Fornecedor (texto livre, #258), lote e custo são opcionais; lote e
+ * Confere o que o painel vai gravar: o produto e a quantidade. Fornecedor
+ * (texto livre, #258), NF-e, lote e custo são opcionais; NF-e, validade e
  * custo, se vierem, precisam estar no formato.
  */
 export function validateMovementForm(
@@ -262,12 +262,15 @@ export function validateMovementForm(
     errors.product =
       'Escolha o produto pelo código de barras, código interno ou nome.';
   }
-  if (values.operation === 'purchase') {
-    if (!values.invoiceNumber.trim()) {
-      errors.invoiceNumber = 'Informe o número da NF-e.';
-    } else if (!INVOICE_NUMBER.test(values.invoiceNumber.trim())) {
-      errors.invoiceNumber = 'Use só os números da NF-e, até 9 dígitos.';
-    }
+  // A NF-e é opcional (quem compra costuma não ter nota); se vier, precisa
+  // estar no formato.
+  const invoiceNumber = values.invoiceNumber.trim();
+  if (
+    values.operation === 'purchase' &&
+    invoiceNumber &&
+    !INVOICE_NUMBER.test(invoiceNumber)
+  ) {
+    errors.invoiceNumber = 'Use só os números da NF-e, até 9 dígitos.';
   }
   if (!values.date) {
     errors.date = 'Informe a data.';

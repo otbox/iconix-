@@ -32,7 +32,6 @@ import { hasModifierKey, isTypingTarget } from '../../hooks/keyboardContext.js';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { Badge, type BadgeVariant } from '../Badge/Badge.js';
 import { Kbd } from '../Kbd/Kbd.js';
-import type { ProductLabel } from '../LabelSheet/LabelSheet.js';
 import { DiscardConfirmDialog } from '../ProductModal/DiscardConfirmDialog.js';
 import { keepTabInside } from '../ProductModal/keepTabInside.js';
 import {
@@ -85,8 +84,8 @@ export interface StockMovementDialogProps {
   initialProductId: string | null;
   initialQuantity: number | null;
   onClose: () => void;
-  /** Depois de gravar, com as etiquetas a imprimir (null sem a caixa). */
-  onSaved: (saved: StockMovementSaved, labels: ProductLabel[] | null) => void;
+  /** Depois de gravar e antes de fechar. */
+  onSaved: (saved: StockMovementSaved) => void;
   /** Recebe o foco ao fechar quando quem abriu não está mais na tela. */
   fallbackFocusRef?: RefObject<HTMLElement | null>;
 }
@@ -217,18 +216,8 @@ function ResultSummary({
   );
 }
 
-function toProductLabel({ product }: PanelProduct): ProductLabel {
-  return {
-    id: product.id,
-    name: product.name,
-    cashPrice: product.cashPrice,
-    code: product.code,
-    barcode: product.barcode,
-  };
-}
-
 // Painel lateral "Nova Entrada & Movimentação" do Figma (frame Html → Body):
-// registra a chegada de mercadoria por NF ou corrige o estoque. Fica montado
+// registra a chegada de mercadoria ou corrige o estoque. Fica montado
 // só enquanto está aberto, então cada abertura começa do zero e busca os
 // produtos de novo (um preço trocado em Produtos já aparece aqui).
 export function StockMovementDialog({
@@ -288,11 +277,6 @@ export function StockMovementDialog({
   const [unitCostText, setUnitCostText] = useState<string | null>(null);
   const [lot, setLot] = useState('');
   const [expiryText, setExpiryText] = useState('');
-  // Marcada quando entra mercadoria, como no Figma; no ajuste e no inventário
-  // não há etiqueta nova.
-  const [printLabels, setPrintLabels] = useState(
-    initialOperation === 'purchase' || initialOperation === 'return',
-  );
   const [fieldErrors, setFieldErrors] = useState<MovementFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
@@ -344,7 +328,7 @@ export function StockMovementDialog({
   const cardMargin = marginOf(selected?.product.cardPrice);
 
   // Algo se perde ao fechar: um campo diferente de como o painel abriu. A
-  // troca de aba sozinha não conta, nem a caixa das etiquetas.
+  // troca de aba sozinha não conta.
   const hasUnsavedData =
     selectedId !== initialProductId ||
     Boolean(codeQuery?.trim()) ||
@@ -548,7 +532,7 @@ export function StockMovementDialog({
       quantity,
       date,
       supplierName: isPurchase ? supplierName || null : null,
-      invoiceNumber: isPurchase ? invoiceNumber.trim() : null,
+      invoiceNumber: isPurchase ? invoiceNumber.trim() || null : null,
       unitCost: unitCostCents ?? null,
       lot: lot.trim() || null,
       expiresAt: parseExpiry(expiryText) ?? null,
@@ -559,10 +543,11 @@ export function StockMovementDialog({
       setFormError(result.message);
       return;
     }
-    onSaved(
-      { item: result.item, movement, message: SAVED_MESSAGES[operation] },
-      printLabels ? [toProductLabel(selected)] : null,
-    );
+    onSaved({
+      item: result.item,
+      movement,
+      message: SAVED_MESSAGES[operation],
+    });
     onClose();
   }
 
@@ -620,7 +605,8 @@ export function StockMovementDialog({
             </button>
           </div>
           <p id="stock-movement-subtitle" className={styles.subtitle}>
-            Registre entrada por NF-e ou realize ajuste manual de inventário.
+            Registre a compra de mercadoria ou faça um ajuste manual de
+            inventário.
           </p>
         </header>
 
@@ -766,7 +752,7 @@ export function StockMovementDialog({
                 {isPurchase ? (
                   <fieldset className={styles.field}>
                     <legend className={`${styles.label} ${styles.legend}`}>
-                      NF-e / Fornecedor
+                      Fornecedor e NF-e (opcionais)
                     </legend>
                     <div
                       className={`${styles.invoiceBox}${
@@ -788,8 +774,8 @@ export function StockMovementDialog({
                             '--digits': invoiceNumber.length,
                           } as CSSProperties
                         }
-                        placeholder="004812"
-                        aria-label="Número da NF-e"
+                        placeholder="NF-e"
+                        aria-label="Número da NF-e (opcional)"
                         value={invoiceNumber}
                         onChange={(e) => {
                           setInvoiceNumber(e.target.value.replace(/\D/g, ''));
@@ -1134,14 +1120,6 @@ export function StockMovementDialog({
           </div>
 
           <footer className={styles.footer}>
-            <label className={styles.printOption}>
-              <input
-                type="checkbox"
-                checked={printLabels}
-                onChange={(e) => setPrintLabels(e.target.checked)}
-              />
-              Imprimir etiquetas térmicas de gôndola/balcão após salvar
-            </label>
             <div className={styles.footerActions}>
               <button
                 type="button"

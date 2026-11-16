@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -191,9 +191,7 @@ describe('StockMovementPanel — Repor e custos', () => {
       initialQuantity: 56,
     });
 
-    expect(
-      within(dialog).getByRole('radio', { name: 'Compra com NF-e' }),
-    ).toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: 'Compra' })).toBeChecked();
     expect(
       within(dialog).getByRole('combobox', {
         name: 'Código de Barras (EAN) ou Código Interno',
@@ -278,7 +276,10 @@ describe('StockMovementPanel — gravação', () => {
       within(dialog).getByLabelText('Fornecedor (opcional)'),
     ).toHaveDisplayValue('Distrib. Elétrica');
 
-    await user.type(within(dialog).getByLabelText('Número da NF-e'), '004812');
+    await user.type(
+      within(dialog).getByLabelText('Número da NF-e (opcional)'),
+      '004812',
+    );
     await user.keyboard('{F6}');
 
     await waitFor(() =>
@@ -324,22 +325,32 @@ describe('StockMovementPanel — gravação', () => {
     );
   });
 
-  it('não grava sem a NF na compra e leva o foco ao campo', async () => {
+  it('grava a compra sem NF: a NF-e é opcional', async () => {
     backendWithStock();
-    const { user, dialog } = await openPanel({
-      initialProductId: 'pilha',
-      initialQuantity: 56,
-    });
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialProductId: 'pilha', initialQuantity: 56 },
+      { onSaved },
+    );
 
     await user.click(
       within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
     );
 
-    const invoice = within(dialog).getByLabelText('Número da NF-e');
-    expect(invoice).toHaveFocus();
-    expect(invoice).toHaveAccessibleDescription('Informe o número da NF-e.');
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(localStorage.length).toBe(0);
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('Entrada registrada')).toBeInTheDocument();
+    expect(onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({
+        movement: expect.objectContaining({
+          type: 'purchase',
+          quantity: 56,
+          invoiceNumber: null,
+        }),
+        item: expect.objectContaining({ currentStock: 60 }),
+      }),
+    );
   });
 
   it('pede o produto e a quantidade antes de gravar', async () => {
@@ -419,8 +430,6 @@ describe('StockMovementPanel — ajuste e inventário', () => {
         }),
       }),
     );
-    // No ajuste a caixa das etiquetas vem desmarcada.
-    expect(window.print).not.toHaveBeenCalled();
   });
 
   it('abre com 1 un. quando o "Repor" não tem nada a repor', async () => {
@@ -596,7 +605,7 @@ describe('StockMovementPanel — fechar e descartar', () => {
       { initialProductId: 'pilha' },
       { onClose },
     );
-    const invoice = within(dialog).getByLabelText('Número da NF-e');
+    const invoice = within(dialog).getByLabelText('Número da NF-e (opcional)');
     await user.type(invoice, '4812');
 
     await user.keyboard('{Escape}');
@@ -652,54 +661,16 @@ describe('StockMovementPanel — fechar e descartar', () => {
 });
 
 describe('StockMovementPanel — etiquetas e celular', () => {
-  it('manda imprimir a etiqueta do produto depois de gravar, com a caixa marcada', async () => {
+  it('não oferece nem imprime etiquetas ao gravar', async () => {
     backendWithStock();
     const { user, dialog } = await openPanel({
       initialProductId: 'pilha',
       initialQuantity: 56,
     });
     expect(
-      within(dialog).getByRole('checkbox', {
-        name: 'Imprimir etiquetas térmicas de gôndola/balcão após salvar',
-      }),
-    ).toBeChecked();
-
-    await user.type(within(dialog).getByLabelText('Número da NF-e'), '4812');
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
-    );
-
-    await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
-    // A folha é a LabelSheet de Produtos & Preços, a mesma etiqueta das duas
-    // telas.
-    const sheet = screen.getByRole('region', {
-      name: 'Etiquetas para impressão',
-    });
-    const label = within(sheet).getByRole('article', {
-      name: 'Pilha AA Alcalina 4un',
-    });
-    expect(label).toHaveTextContent('R$ 15,90');
-    expect(label).toHaveTextContent('#EL-012');
-    expect(label).toHaveTextContent('EAN 7891033481023');
-
-    // Fechada a janela de impressão, a folha sai da página.
-    act(() => {
-      window.dispatchEvent(new Event('afterprint'));
-    });
-    expect(
-      screen.queryByRole('region', { name: 'Etiquetas para impressão' }),
+      within(dialog).queryByRole('checkbox', { name: /etiquetas/i }),
     ).not.toBeInTheDocument();
-  });
 
-  it('não imprime com a caixa desmarcada', async () => {
-    backendWithStock();
-    const { user, dialog } = await openPanel({
-      initialProductId: 'pilha',
-      initialQuantity: 56,
-    });
-
-    await user.click(within(dialog).getByRole('checkbox'));
-    await user.type(within(dialog).getByLabelText('Número da NF-e'), '4812');
     await user.click(
       within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
     );
@@ -708,6 +679,9 @@ describe('StockMovementPanel — etiquetas e celular', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
     expect(window.print).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('region', { name: 'Etiquetas para impressão' }),
+    ).not.toBeInTheDocument();
   });
 
   it('no celular, abre com o foco no painel e o rodapé com os botões', async () => {

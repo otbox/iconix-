@@ -51,7 +51,7 @@ export function IconCash() {
   );
 }
 
-/** Compra com NF-e. */
+/** Compra. */
 export function IconTruck() {
   return (
     <Icon>

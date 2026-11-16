@@ -778,23 +778,6 @@
   background: var(--color-surface-container-low);
 }
 
-.printOption {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
-  cursor: pointer;
-}
-
-.printOption input {
-  width: 1.125rem;
-  height: 1.125rem;
-  margin: 0;
-  flex-shrink: 0;
-  accent-color: var(--color-primary);
-}
-
 .footerActions {
   display: flex;
   gap: var(--space-sm);
@@ -938,9 +921,5 @@
   .footer {
     padding: var(--space-sm) var(--gutter-mobile)
       max(var(--space-sm), env(safe-area-inset-bottom));
-  }
-
-  .printOption {
-    min-height: var(--touch-target-min);
   }
 }

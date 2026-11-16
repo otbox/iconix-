@@ -33,7 +33,7 @@ export type StockLevels = Pick<
 
 /**
  * Tipos de operação do painel Nova Entrada & Movimentação:
- * - purchase: Compra com NF-e (soma)
+ * - purchase: Compra, com ou sem NF-e (soma)
  * - return: Devolução (soma)
  * - adjustment: Ajuste / Quebra (tira)
  * - inventory: Inventário Geral (a quantidade contada vira o estoque)

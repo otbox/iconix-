@@ -109,7 +109,10 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     // Nada entrou hoje, e sem medição de acurácia o card não aparece.
     expect(within(entries).getByText('+0 unidades')).toBeInTheDocument();
     expect(within(entries).getByText('Hoje')).toBeInTheDocument();
-    expect(within(entries).getByText('0 NFs')).toBeInTheDocument();
+    expect(
+      within(entries).getByText('Nenhuma entrada hoje'),
+    ).toBeInTheDocument();
+    expect(within(entries).queryByText('0 NFs')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: 'Acurácia de inventário' }),
     ).not.toBeInTheDocument();

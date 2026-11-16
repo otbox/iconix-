@@ -106,7 +106,7 @@ describe('validateMovementForm', () => {
     expect(validateMovementForm(valid)).toEqual({});
   });
 
-  it('pede o produto, a quantidade e, na compra, a NF; o fornecedor é opcional (#258)', () => {
+  it('pede o produto e a quantidade; a NF-e e o fornecedor são opcionais (#258)', () => {
     expect(
       validateMovementForm({
         ...valid,
@@ -117,12 +117,11 @@ describe('validateMovementForm', () => {
     ).toEqual({
       product:
         'Escolha o produto pelo código de barras, código interno ou nome.',
-      invoiceNumber: 'Informe o número da NF-e.',
       quantity: 'Informe uma quantidade inteira maior que zero.',
     });
   });
 
-  it('não pede NF fora da compra e aceita zero contado no inventário', () => {
+  it('não pede NF-e em nenhuma operação e aceita zero contado no inventário', () => {
     expect(
       validateMovementForm({
         ...valid,
@@ -149,6 +148,10 @@ describe('validateMovementForm', () => {
       unitCost: 'Informe um custo válido, como 8,20.',
       expiry: 'Informe a validade como mês/ano, por exemplo 12/2026.',
     });
+  });
+
+  it('aceita a compra sem NF-e', () => {
+    expect(validateMovementForm({ ...valid, invoiceNumber: '' })).toEqual({});
   });
 
   it('aceita só números na NF-e', () => {

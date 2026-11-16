@@ -68,7 +68,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     await user.click(button);
 
     const panel = await findPanel();
-    expectOpenedOn(panel, 'Compra com NF-e');
+    expectOpenedOn(panel, 'Compra');
     expect(getCodeField(panel)).toHaveValue('');
     expect(getCodeField(panel)).toHaveFocus();
 
@@ -77,8 +77,8 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     expect(button).toHaveFocus();
   });
 
-  it('"Repor" abre a entrada da Pilha AA com +56 un.; ao gravar, a linha sai do crítico e a etiqueta vai para a impressão', async () => {
-    vi.spyOn(window, 'print').mockImplementation(() => {});
+  it('"Repor" abre a entrada da Pilha AA com +56 un.; ao gravar, a linha sai do crítico', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {});
     const { user } = await renderStockPage();
 
     await user.click(
@@ -86,7 +86,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     );
 
     const panel = await findPanel();
-    expectOpenedOn(panel, 'Compra com NF-e');
+    expectOpenedOn(panel, 'Compra');
     expect(getCodeField(panel)).toHaveValue(
       `${PILHA_EAN} - Pilha AA Alcalina 4un`,
     );
@@ -94,7 +94,10 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
       '56',
     );
 
-    await user.type(within(panel).getByLabelText('Número da NF-e'), '4812');
+    await user.type(
+      within(panel).getByLabelText('Número da NF-e (opcional)'),
+      '4812',
+    );
     await user.click(
       within(panel).getByRole('button', { name: 'Confirmar Entrada' }),
     );
@@ -115,11 +118,8 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
         name: 'Movimentar Pilha AA Alcalina 4un',
       }),
     ).toHaveFocus();
-    // A etiqueta é a mesma folha de Produtos & Preços.
-    expect(window.print).toHaveBeenCalledTimes(1);
-    expect(
-      screen.getByRole('region', { name: 'Etiquetas para impressão' }),
-    ).toHaveTextContent('Pilha AA Alcalina 4un');
+    // Gravar uma entrada não abre a impressão de etiquetas.
+    expect(print).not.toHaveBeenCalled();
   });
 
   it('"Movimentar" abre o painel com o produto, e o ajuste é um clique no Tipo de Operação', async () => {
@@ -136,7 +136,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
 
     await user.click(move);
     const panel = await findPanel();
-    expectOpenedOn(panel, 'Compra com NF-e');
+    expectOpenedOn(panel, 'Compra');
     expect(getCodeField(panel)).toHaveValue(
       '7898877112040 - Café Especial Moído 500g',
     );
@@ -170,7 +170,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
 
     await user.keyboard('{F6}');
     let panel = await findPanel();
-    expectOpenedOn(panel, 'Compra com NF-e');
+    expectOpenedOn(panel, 'Compra');
     expect(getCodeField(panel)).toHaveValue('');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -224,7 +224,7 @@ describe('movimentações', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Movimentações' });
     const item = await within(dialog).findByRole('listitem');
-    expect(within(item).getByText('Compra com NF-e')).toBeInTheDocument();
+    expect(within(item).getByText('Compra')).toBeInTheDocument();
     expect(within(item).getByText('+56 un')).toBeInTheDocument();
     expect(within(item).getByText('Pilha AA Alcalina 4un')).toBeInTheDocument();
     expect(within(item).getByText('Hoje, 10:30')).toBeInTheDocument();
@@ -642,7 +642,7 @@ describe('barra de atalhos (#259)', () => {
 
     await user.click(getChip('F6 Nova Entrada'));
     let panel = await findPanel();
-    expectOpenedOn(panel, 'Compra com NF-e');
+    expectOpenedOn(panel, 'Compra');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 

@@ -33,7 +33,7 @@ export const SITUATION_TONES: Record<StockSituation, StockQuantityTone> = {
 
 /** Os nomes do painel Nova Entrada & Movimentação, mais a baixa da venda. */
 export const MOVEMENT_TYPE_LABELS: Record<StockMovementRecordType, string> = {
-  purchase: 'Compra com NF-e',
+  purchase: 'Compra',
   return: 'Devolução',
   adjustment: 'Ajuste / Quebra',
   inventory: 'Inventário Geral',
@@ -144,11 +144,17 @@ export function formatEntrySource(entry: StockEntry): string {
   return entry.supplierName ?? invoice ?? '—';
 }
 
-/** "Recebido: NF-e #4412 • #4409". */
+/**
+ * "Recebido: NF-e #4412 • #4409". A NF é opcional na entrada: sem NF, o card
+ * diz se entrou mercadoria sem nota ou se nada entrou.
+ */
 export function formatReceivedInvoices(
   invoiceNumbers: readonly string[],
+  units: number,
 ): string {
-  if (invoiceNumbers.length === 0) return 'Nenhuma NF recebida hoje';
+  if (invoiceNumbers.length === 0) {
+    return units > 0 ? 'Sem NF-e informada' : 'Nenhuma entrada hoje';
+  }
   return `Recebido: NF-e ${invoiceNumbers.map((number) => `#${number}`).join(' • ')}`;
 }
 
