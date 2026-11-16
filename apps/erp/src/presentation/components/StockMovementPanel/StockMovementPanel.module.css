@@ -200,11 +200,6 @@
   color: var(--color-error);
 }
 
-.fieldHint {
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-}
-
 /* Campos cinza sem borda, como no Figma. A borda aparece no foco (amarela
    no código e na quantidade, como desenhado) e no erro. */
 .input,
@@ -701,17 +696,6 @@
   background: var(--color-surface-container-high);
 }
 
-.divider {
-  width: 100%;
-  margin: 0;
-  border: none;
-  border-top: 1px solid var(--color-surface-container);
-}
-
-.fieldHint .negative {
-  color: var(--color-error);
-}
-
 /* "Rastreabilidade: Lote: L-2024A • Val: 12/2026" numa faixa cinza. */
 .traceability {
   display: flex;
@@ -890,10 +874,6 @@
 
   .row {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .margin {
-    margin-top: 0;
   }
 
   .productCard {

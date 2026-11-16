@@ -31,8 +31,10 @@ function product(
     id: `id-${name}`,
     name,
     category: 'Alimentos',
-    cashPrice: 1990,
-    cardPrice: 2190,
+    basePrice: 2190,
+    pixDiscountPercent: 9.13,
+    pixDiscountAmount: 200,
+    pixPrice: 1990,
     costPrice: 0,
     minStock: 0,
     description: null,
@@ -94,15 +96,15 @@ describe('ProductsPage — edição', () => {
       }),
     );
 
-    const cashPrice = screen.getByLabelText(/Preço Pix\/dinheiro/);
-    await user.clear(cashPrice);
-    await user.type(cashPrice, '24,90');
+    const basePrice = screen.getByLabelText(/Preço no cartão/);
+    await user.clear(basePrice);
+    await user.type(basePrice, '24,90');
     await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
 
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
-    expect(updateProduct).toHaveBeenCalledWith(CAFE.id, { cashPrice: 2490 });
+    expect(updateProduct).toHaveBeenCalledWith(CAFE.id, { basePrice: 2490 });
     expect(screen.getByRole('status')).toHaveTextContent('Produto atualizado');
     // Enquanto a lista é buscada de novo, a linha continua na tela, e o foco
     // volta para o botão que abriu a edição.
@@ -111,7 +113,16 @@ describe('ProductsPage — edição', () => {
     ).not.toBeInTheDocument();
     expect(edit).toHaveFocus();
 
-    await act(async () => finishReload([{ ...CAFE, cashPrice: 2490 }]));
+    await act(async () =>
+      finishReload([
+        {
+          ...CAFE,
+          basePrice: 2490,
+          pixDiscountAmount: 227,
+          pixPrice: 2263,
+        },
+      ]),
+    );
 
     expect(within(getRow('Café')).getByText('24,90')).toBeVisible();
     expect(edit).toHaveFocus();
@@ -174,12 +185,12 @@ describe('ProductsPage — edição', () => {
     await openEdit(user, 'Produto 1');
     // O backend não garante a ordem: na nova busca, ela vem diferente.
     vi.mocked(fetchProducts).mockResolvedValue([
-      { ...products[0], cashPrice: 990 },
+      { ...products[0], basePrice: 990, pixDiscountAmount: 90, pixPrice: 900 },
       ...products.slice(1),
     ]);
-    const cashPrice = screen.getByLabelText(/Preço Pix\/dinheiro/);
-    await user.clear(cashPrice);
-    await user.type(cashPrice, '9,90');
+    const basePrice = screen.getByLabelText(/Preço no cartão/);
+    await user.clear(basePrice);
+    await user.type(basePrice, '9,90');
     await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
 
     expect(
@@ -213,8 +224,10 @@ describe('ProductsPage — edição', () => {
 
   it('abrir outro produto com a edição aberta não aproveita os campos do anterior', async () => {
     const PAO = product('Pão', '2026-10-02T10:00:00.000Z', {
-      cashPrice: 890,
-      cardPrice: 990,
+      basePrice: 990,
+      pixDiscountPercent: 10.1,
+      pixDiscountAmount: 100,
+      pixPrice: 890,
     });
     vi.mocked(fetchProducts).mockResolvedValue([PAO, CAFE]);
     const user = userEvent.setup();
@@ -233,7 +246,7 @@ describe('ProductsPage — edição', () => {
 
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(screen.getByLabelText(/Nome/)).toHaveValue('Pão');
-    expect(screen.getByLabelText(/Preço Pix\/dinheiro/)).toHaveValue('8,90');
+    expect(screen.getByLabelText(/Preço no cartão/)).toHaveValue('9,90');
 
     // Nada mudou no pão: salvar só fecha, sem gravar nele os dados do café.
     await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
@@ -342,9 +355,9 @@ describe('ProductsPage — edição', () => {
     // Outra pessoa excluiu o café: a próxima busca já vem sem ele.
     vi.mocked(fetchProducts).mockResolvedValue([PAO]);
 
-    const cashPrice = screen.getByLabelText(/Preço Pix\/dinheiro/);
-    await user.clear(cashPrice);
-    await user.type(cashPrice, '24,90');
+    const basePrice = screen.getByLabelText(/Preço no cartão/);
+    await user.clear(basePrice);
+    await user.type(basePrice, '24,90');
     await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(

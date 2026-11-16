@@ -8,8 +8,10 @@ function makeProduct(overrides: Partial<Product>): Product {
     id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
     name: 'Produto',
     category: 'Outros',
-    cashPrice: 1000,
-    cardPrice: 1100,
+    basePrice: 1100,
+    pixDiscountPercent: 9.09,
+    pixDiscountAmount: 100,
+    pixPrice: 1000,
     costPrice: 500,
     minStock: 0,
     description: null,
@@ -28,7 +30,7 @@ const PILHA = makeProduct({
   id: 'pilha',
   name: 'Pilha AA Alcalina 4un',
   category: 'Eletrônicos',
-  cashPrice: 1590,
+  pixPrice: 1590,
   costPrice: 820,
   minStock: 0,
 });
@@ -50,7 +52,7 @@ describe('campos extras provisórios', () => {
   ])(
     '"%s", nome de um exemplo do Figma, não herda marca, promoção nem Mais Vendido (#280)',
     (name) => {
-      expect(getProductExtras(makeProduct({ name, cashPrice: 9990 }))).toEqual(
+      expect(getProductExtras(makeProduct({ name, pixPrice: 9990 }))).toEqual(
         NO_EXTRAS,
       );
     },
@@ -64,20 +66,20 @@ describe('campos extras provisórios', () => {
 
   it('o preço "de" do backend acima do preço à vista é promoção', () => {
     const caixinha = {
-      ...makeProduct({ name: 'Caixinha de Som BT Portátil', cashPrice: 9990 }),
+      ...makeProduct({ name: 'Caixinha de Som BT Portátil', pixPrice: 9990 }),
       originalPrice: 11990,
     } as Product;
     const extras = getProductExtras(caixinha);
 
     expect(extras.originalPrice).toBe(11990);
-    expect(getDiscountPercent(extras.originalPrice, caixinha.cashPrice)).toBe(
+    expect(getDiscountPercent(extras.originalPrice, caixinha.pixPrice)).toBe(
       17,
     );
   });
 
   it('não vira promoção se o preço à vista passou do preço "de"', () => {
     const caixinha = {
-      ...makeProduct({ name: 'Caixinha de Som BT', cashPrice: 12990 }),
+      ...makeProduct({ name: 'Caixinha de Som BT', pixPrice: 12990 }),
       originalPrice: 11990,
     } as Product;
 

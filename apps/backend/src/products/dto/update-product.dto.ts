@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsInt,
+  IsNumber,
   IsOptional,
   IsPositive,
   IsString,
@@ -12,6 +13,7 @@ import {
 } from 'class-validator';
 import { INT4_MAX } from '../../common/constants/int4.constant.js';
 import { IsGtin } from '../gtin.util.js';
+import { MAX_PIX_DISCOUNT_PERCENT } from '../pricing.util.js';
 
 export class UpdateProductDto {
   @ApiPropertyOptional({ maxLength: 150 })
@@ -28,24 +30,28 @@ export class UpdateProductDto {
 
   @ApiPropertyOptional({
     description:
-      'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
-    example: 1990,
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @IsPositive()
-  cashPrice?: number;
-
-  @ApiPropertyOptional({
-    description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+      'Preço base (sem desconto, o do cartão) em centavos (ex: 2090 = R$20,90)',
     example: 2090,
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @IsPositive()
-  cardPrice?: number;
+  basePrice?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Desconto do Pix sobre o preço base, em % com até 2 casas (ex: 5 = 5%). Zero tira o desconto.',
+    example: 5,
+    minimum: 0,
+    maximum: MAX_PIX_DISCOUNT_PERCENT,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(MAX_PIX_DISCOUNT_PERCENT)
+  pixDiscountPercent?: number;
 
   @ApiPropertyOptional({
     description: 'Preço de custo em centavos (ex: 990 = R$9,90)',

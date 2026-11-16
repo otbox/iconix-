@@ -103,12 +103,12 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
             {/* Só o preço real do produto: o parcelamento do Figma ("em até
                 2× de R$ 32,50") não tem regra no backend e saiu (#279). */}
             <p className={styles.price}>
-              {formatPriceInCents(product.cashPrice)}
+              {formatPriceInCents(product.pixPrice)}
             </p>
             {/* Preço do cartão sempre visível, com menos destaque que o
                 Pix/dinheiro. */}
             <p className={styles.cardPrice}>
-              {formatPriceInCents(product.cardPrice)} no cartão
+              {formatPriceInCents(product.basePrice)} no cartão
             </p>
           </div>
 
@@ -158,7 +158,7 @@ function OnSaleProductLayout({
   extras,
   originalPriceInCents,
 }: OnSaleProductLayoutProps) {
-  const savingsInCents = originalPriceInCents - product.cashPrice;
+  const savingsInCents = originalPriceInCents - product.pixPrice;
 
   return (
     <div className={styles.onSaleLayout}>
@@ -191,7 +191,7 @@ function OnSaleProductLayout({
                 </s>
                 <span className="visually-hidden"> por </span>
                 <span className={styles.price}>
-                  {formatPriceInCents(product.cashPrice)}
+                  {formatPriceInCents(product.pixPrice)}
                 </span>
               </p>
               {/* Sem as formas de pagamento do Figma ("Pagamento via Pix ou
@@ -202,7 +202,7 @@ function OnSaleProductLayout({
               {/* Preço do cartão sempre visível, com menos destaque que o
                   Pix/dinheiro. */}
               <p className={styles.cardPrice}>
-                {formatPriceInCents(product.cardPrice)} no cartão
+                {formatPriceInCents(product.basePrice)} no cartão
               </p>
             </div>
           </div>

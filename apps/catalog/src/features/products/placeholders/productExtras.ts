@@ -1,6 +1,6 @@
 // PROVISÓRIO: dados do produto que o Figma mostra, mas que o backend ainda
 // não manda (GET /api/v1/catalog/products só tem id, code, name, category,
-// cashPrice, cardPrice, description, imageUrl e isAvailable). Sem o dado
+// pixPrice, basePrice, description, imageUrl e isAvailable). Sem o dado
 // real, cada campo fica vazio e a tela simplesmente não mostra a parte dele:
 // nada de promoção, coleção ou destaques inventados.
 //
@@ -22,7 +22,7 @@ export type ProductExtras = {
   /** Unidades em estoque; null quando não se sabe. Campo `stockQuantity`. */
   stockQuantity: number | null;
   /**
-   * Preço "de" em centavos, só quando é maior que o cashPrice (produto em
+   * Preço "de" em centavos, só quando é maior que o pixPrice (produto em
    * promoção); senão null. Campo `originalPrice`.
    */
   originalPriceInCents: number | null;

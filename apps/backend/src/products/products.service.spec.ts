@@ -136,8 +136,7 @@ describe('ProductsService', () => {
   const dto: CreateProductDto = {
     name: 'Refrigerante 2L',
     category: 'Bebidas',
-    cashPrice: 999,
-    cardPrice: 1090,
+    basePrice: 1090,
     description: 'Refrigerante de cola',
   };
 
@@ -180,6 +179,26 @@ describe('ProductsService', () => {
     ]);
   });
 
+  it('grava o desconto do Pix informado, e 0 quando não vem', async () => {
+    await service.create({ ...dto, pixDiscountPercent: 5 }, buildFile());
+    expect(rows.get('generated-id')?.pixDiscountPercent).toBe(5);
+
+    rows.clear();
+    await service.create(dto, buildFile());
+    expect(rows.get('generated-id')?.pixDiscountPercent).toBe(0);
+  });
+
+  it('rejeita desconto que zera o preço Pix, antes de subir a imagem', async () => {
+    await expect(
+      service.create(
+        { ...dto, basePrice: 1, pixDiscountPercent: 99.99 },
+        buildFile(),
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(storageService.uploadFile).not.toHaveBeenCalled();
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
   it('cria o produto com a imagem enviada pro storage', async () => {
     const file = buildFile();
 
@@ -191,8 +210,7 @@ describe('ProductsService', () => {
       id: 'generated-id',
       name: 'Refrigerante 2L',
       category: 'Bebidas',
-      cashPrice: 999,
-      cardPrice: 1090,
+      basePrice: 1090,
       costPrice: 0,
       imageUrl: expect.stringContaining(
         'http://localhost:9000/iconix-product-images/',
@@ -337,8 +355,8 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L',
         category: 'Bebidas',
-        cashPrice: 999,
-        cardPrice: 1090,
+        basePrice: 1090,
+        pixDiscountPercent: 0,
         costPrice: 400,
         stockQuantity: 5,
         minStock: 0,
@@ -367,8 +385,7 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L Zero',
         category: 'Bebidas',
-        cashPrice: 999,
-        cardPrice: 1090,
+        basePrice: 1090,
         costPrice: 400,
         stockQuantity: 5,
         minStock: 0,
@@ -392,6 +409,30 @@ describe('ProductsService', () => {
       );
 
       expect(result.costPrice).toBe(600);
+    });
+
+    it('atualiza o preço base e o desconto do Pix quando enviados', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { basePrice: 2090, pixDiscountPercent: 5 },
+        undefined,
+      );
+
+      expect(result).toMatchObject({ basePrice: 2090, pixDiscountPercent: 5 });
+    });
+
+    it('confere o preço base novo com o desconto que já estava gravado', async () => {
+      repository.findOneBy.mockResolvedValueOnce({
+        ...buildExistingProduct(),
+        pixDiscountPercent: 99.99,
+      });
+
+      await expect(
+        service.update('existing-id', { basePrice: 1 }, undefined),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repository.save).not.toHaveBeenCalled();
     });
 
     it('atualiza minStock sem mexer no saldo', async () => {

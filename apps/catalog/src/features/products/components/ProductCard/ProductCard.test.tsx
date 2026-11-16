@@ -15,8 +15,8 @@ const watch: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Relógio Simples',
   category: 'Outros',
-  cashPrice: 6500,
-  cardPrice: 7150,
+  pixPrice: 6500,
+  basePrice: 7150,
   description: 'Relógio de pulso analógico.',
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
@@ -29,8 +29,8 @@ const charger: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Carregador Rápido',
   category: 'Eletrônicos',
-  cashPrice: 3990,
-  cardPrice: 4389,
+  pixPrice: 3990,
+  basePrice: 4389,
   description: null,
   imageUrl: 'https://cdn.test/carregador.jpg',
 };

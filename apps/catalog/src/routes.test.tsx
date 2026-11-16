@@ -14,8 +14,8 @@ const coat: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Casaco de Lã',
   category: 'Vestuário',
-  cashPrice: 8990,
-  cardPrice: 9889,
+  pixPrice: 8990,
+  basePrice: 9889,
   description: null,
   imageUrl: null,
 };
@@ -26,8 +26,8 @@ const speaker: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
-  cashPrice: 9990,
-  cardPrice: 10989,
+  pixPrice: 9990,
+  basePrice: 10989,
   description: null,
   imageUrl: null,
 };
@@ -192,8 +192,8 @@ describe('routes', () => {
       code: 'Y5ZQC',
       name: 'Casaco de Lã',
       category: 'Vestuário',
-      cashPrice: 8990,
-      cardPrice: 9889,
+      pixPrice: 8990,
+      basePrice: 9889,
       description: null,
       imageUrl: null,
     };

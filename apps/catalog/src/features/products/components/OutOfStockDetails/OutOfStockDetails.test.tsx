@@ -23,8 +23,8 @@ const coat: CatalogProduct = {
   code: 'LJ-4491',
   name: 'Casaco de Lã',
   category: 'Vestuário',
-  cashPrice: 8990,
-  cardPrice: 9889,
+  pixPrice: 8990,
+  basePrice: 9889,
   description: 'Casaco de lã batida, forrado.',
   imageUrl: 'https://cdn.test/casaco.jpg',
 };
@@ -40,8 +40,8 @@ function createProduct(
     code: 'Y5ZQC',
     name,
     category,
-    cashPrice: 10900,
-    cardPrice: 11990,
+    pixPrice: 10900,
+    basePrice: 11990,
     description: null,
     imageUrl: null,
   };

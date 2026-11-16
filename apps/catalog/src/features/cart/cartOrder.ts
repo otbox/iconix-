@@ -25,7 +25,7 @@ export function buildCartOrder(summary: CartSummary): CartOrder {
             productId: line.product.id,
             name: line.product.name,
             quantity: line.quantity,
-            unitPriceInCents: line.product.cashPrice,
+            unitPriceInCents: line.product.pixPrice,
           },
         ]
       : [],

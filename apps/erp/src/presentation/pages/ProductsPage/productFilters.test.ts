@@ -15,8 +15,10 @@ function product(id: string, changes: Partial<Product> = {}): Product {
     id,
     name: id,
     category: 'Eletrônicos',
-    cashPrice: 1590,
-    cardPrice: 1749,
+    basePrice: 1749,
+    pixDiscountPercent: 9.09,
+    pixDiscountAmount: 159,
+    pixPrice: 1590,
     costPrice: 820,
     minStock: 0,
     description: null,
@@ -67,8 +69,10 @@ const PILHA = product('pilha', {
 const CAIXINHA = product('caixinha', {
   name: 'Caixinha de Som BT Portátil',
   code: 'EL-890',
-  cashPrice: 9990,
-  cardPrice: 10989,
+  basePrice: 10989,
+  pixDiscountPercent: 9.09,
+  pixDiscountAmount: 999,
+  pixPrice: 9990,
 });
 const CAFE = product('cafe', {
   name: 'Café Especial',

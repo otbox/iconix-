@@ -10,6 +10,10 @@ const DOT_DECIMAL_PRICE = /^\d+\.\d{1,2}$/;
 // é conferido no formulário (R$ 21.474.836,47).
 export const MAX_PRICE_CENTS = 2_147_483_647;
 
+export const MAX_PRICE_MESSAGE = `O preço máximo é R$ ${(
+  MAX_PRICE_CENTS / 100
+).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+
 // Fora dígitos, ponto, vírgula, "-" (preço negativo, que a validação recusa
 // com mensagem própria) e "R$" (prefixo que parsePriceToCents aceita), tudo é
 // descartado ao digitar — sobretudo letras, que nunca compõem um preço.
@@ -47,5 +51,23 @@ export function formatCentsForInput(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
+  });
+}
+
+// "10", "7,5", "7.5" ou "10%": até duas casas, com vírgula ou ponto.
+const PERCENT_PATTERN = /^\d{1,4}(?:[.,]\d{1,2})?$/;
+
+/** A porcentagem digitada; null quando não é um número válido. */
+export function parsePercent(text: string): number | null {
+  const normalized = text.trim().replace(/\s*%$/, '');
+  if (!PERCENT_PATTERN.test(normalized)) return null;
+  return Number(normalized.replace(',', '.'));
+}
+
+/** A porcentagem no formato que o campo aceita de volta: "7,5", sem milhar. */
+export function formatPercentForInput(percent: number): string {
+  return percent.toLocaleString('pt-BR', {
+    maximumFractionDigits: 2,
+    useGrouping: false,
   });
 }

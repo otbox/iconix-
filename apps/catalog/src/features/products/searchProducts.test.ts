@@ -9,8 +9,8 @@ function createProduct(id: string, name: string): CatalogProduct {
     code: 'Y5ZQC',
     name,
     category: 'Outros',
-    cashPrice: 1000,
-    cardPrice: 1100,
+    pixPrice: 1000,
+    basePrice: 1100,
     description: null,
     imageUrl: null,
   };

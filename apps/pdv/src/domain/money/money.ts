@@ -1,4 +1,4 @@
-// Os valores do PDV são inteiros em centavos, como o cashPrice do backend,
+// Os valores do PDV são inteiros em centavos, como o pixPrice do backend,
 // para as somas e o troco não acumularem erro de arredondamento.
 export const CENTS_PER_REAL = 100;
 

@@ -82,7 +82,7 @@ function toLabel({ product }: ProductListItem): ProductLabel {
   return {
     id: product.id,
     name: product.name,
-    cashPrice: product.cashPrice,
+    pixPrice: product.pixPrice,
     code: product.code,
     barcode: product.barcode,
   };
@@ -92,7 +92,8 @@ function toBulkPriceProduct({ product }: ProductListItem): BulkPriceProduct {
   return {
     id: product.id,
     name: product.name,
-    cashPrice: product.cashPrice,
+    basePrice: product.basePrice,
+    pixDiscountPercent: product.pixDiscountPercent,
   };
 }
 

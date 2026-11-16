@@ -40,7 +40,7 @@ export function getProductExtras(product: Product): ProductExtras {
     // O preço à vista é sempre o real. Um preço "de" menor ou igual a ele
     // não é promoção.
     originalPrice:
-      originalPrice !== null && originalPrice > product.cashPrice
+      originalPrice !== null && originalPrice > product.pixPrice
         ? originalPrice
         : null,
     isBestSeller: sent.isBestSeller ?? provisional.isBestSeller,
