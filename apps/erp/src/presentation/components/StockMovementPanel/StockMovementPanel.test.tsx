@@ -19,8 +19,10 @@ function makeProduct(
 ): Product {
   return {
     category: 'Eletrônicos',
-    cashPrice: 1990,
-    cardPrice: 2190,
+    basePrice: 2190,
+    pixDiscountPercent: 9.13,
+    pixDiscountAmount: 200,
+    pixPrice: 1990,
     costPrice: 1000,
     minStock: 0,
     description: null,
@@ -42,8 +44,10 @@ const PILHA = makeProduct({
   name: 'Pilha AA Alcalina 4un',
   code: 'EL-012',
   barcode: '7891033481023',
-  cashPrice: 1590,
-  cardPrice: 1749,
+  basePrice: 1749,
+  pixDiscountPercent: 9.09,
+  pixDiscountAmount: 159,
+  pixPrice: 1590,
   costPrice: 820,
   minStock: 0,
 });
@@ -52,8 +56,10 @@ const CAIXINHA = makeProduct({
   name: 'Caixinha de Som BT',
   code: 'EL-890',
   barcode: '7893322119011',
-  cashPrice: 9990,
-  cardPrice: 10989,
+  basePrice: 10989,
+  pixDiscountPercent: 9.09,
+  pixDiscountAmount: 999,
+  pixPrice: 9990,
   costPrice: 5500,
   minStock: 0,
 });
@@ -143,6 +149,11 @@ function StockPageStub({
   );
 }
 
+// O valor de um item do resumo de preços ("Preço no Pix", "Lucro no Pix"...).
+function summaryOf(dialog: HTMLElement, term: string) {
+  return within(dialog).getByText(term).nextElementSibling as HTMLElement;
+}
+
 async function openPanel(
   options: PanelOptions = {},
   callbacks: {
@@ -211,7 +222,7 @@ describe('StockMovementPanel — Repor e custos', () => {
     ).toBeInTheDocument();
   });
 
-  it('mostra o lote de R$ 459,20 e as margens com os preços do produto, só para leitura', async () => {
+  it('mostra o lote de R$ 459,20 e a precificação do produto: cartão, markup e Pix', async () => {
     backendWithStock();
     const { dialog } = await openPanel({
       initialProductId: 'pilha',
@@ -222,20 +233,25 @@ describe('StockMovementPanel — Repor e custos', () => {
     expect(within(dialog).getByLabelText('Custo Total do Lote')).toHaveValue(
       '459,20',
     );
-    const cash = within(dialog).getByLabelText('Preço Pix/dinheiro');
-    const card = within(dialog).getByLabelText('Preço no cartão');
-    expect(cash).toHaveValue('15,90');
-    expect(card).toHaveValue('17,49');
-    expect(cash).toHaveAttribute('readonly');
-    expect(card).toHaveAttribute('readonly');
-    expect(within(dialog).getByText('48,4%')).toBeInTheDocument();
-    expect(within(dialog).getByText('53,1%')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Preço no cartão/)).toHaveValue(
+      '17,49',
+    );
+    // Markup = lucro sobre o custo: (17,49 − 8,20) ÷ 8,20.
+    expect(within(dialog).getByLabelText('Markup')).toHaveValue('113,29');
+    // O produto tem desconto no Pix: o preço Pix e o lucro saem dele.
     expect(
-      within(dialog).queryByLabelText('Preço de Venda Sugerido'),
+      within(dialog).getByLabelText('Aplicar desconto no Pix'),
+    ).toBeChecked();
+    expect(within(dialog).getByLabelText(/Desconto \(%\)/)).toHaveValue('9,09');
+    expect(summaryOf(dialog, 'Preço no Pix')).toHaveTextContent(/R\$.15,90/);
+    expect(summaryOf(dialog, 'Desconto')).toHaveTextContent(/R\$.1,59/);
+    expect(summaryOf(dialog, 'Lucro no Pix')).toHaveTextContent(/R\$.7,70/);
+    expect(
+      within(dialog).queryByText(/Preços de venda mudam em Produtos/),
     ).not.toBeInTheDocument();
   });
 
-  it('refaz o lote e as margens ao mudar a quantidade e o custo', async () => {
+  it('refaz o lote e o markup ao mudar a quantidade e o custo, sem mexer no preço', async () => {
     backendWithStock();
     const { user, dialog } = await openPanel({
       initialProductId: 'pilha',
@@ -251,12 +267,143 @@ describe('StockMovementPanel — Repor e custos', () => {
     const cost = within(dialog).getByLabelText('Custo Unitário');
     await user.clear(cost);
     await user.type(cost, '7,95');
-    expect(within(dialog).getByText('50,0%')).toBeInTheDocument();
-    expect(within(dialog).getByText('54,5%')).toBeInTheDocument();
-    // O preço de venda não acompanha o custo digitado.
-    expect(within(dialog).getByLabelText('Preço Pix/dinheiro')).toHaveValue(
-      '15,90',
+    // O preço manda: com o custo menor, o markup sobe e o preço fica.
+    expect(within(dialog).getByLabelText('Markup')).toHaveValue('120');
+    expect(within(dialog).getByLabelText(/Preço no cartão/)).toHaveValue(
+      '17,49',
     );
+    expect(summaryOf(dialog, 'Lucro no Pix')).toHaveTextContent(/R\$.7,95/);
+  });
+
+  it('informando o markup, a compra calcula o preço no cartão e o Pix', async () => {
+    backendWithStock();
+    const { user, dialog } = await openPanel({
+      initialProductId: 'pilha',
+      initialQuantity: 56,
+    });
+
+    const markup = within(dialog).getByLabelText('Markup');
+    await user.clear(markup);
+    await user.type(markup, '100');
+
+    // 8,20 com 100% de markup: 16,40 no cartão; com 9,09%, o Pix é 14,91.
+    expect(within(dialog).getByLabelText(/Preço no cartão/)).toHaveValue(
+      '16,40',
+    );
+    expect(summaryOf(dialog, 'Preço no Pix')).toHaveTextContent(/R\$.14,91/);
+  });
+
+  it('fora da compra, mostra a precificação do produto sem deixar mudá-la', async () => {
+    backendWithStock();
+    const { dialog } = await openPanel({
+      initialOperation: 'adjustment',
+      initialProductId: 'pilha',
+    });
+
+    expect(within(dialog).getByLabelText(/Preço no cartão/)).toHaveAttribute(
+      'readonly',
+    );
+    expect(within(dialog).getByLabelText('Markup')).toHaveAttribute('readonly');
+    expect(
+      within(dialog).getByLabelText('Aplicar desconto no Pix'),
+    ).toBeDisabled();
+    expect(summaryOf(dialog, 'Preço no Pix')).toHaveTextContent(/R\$.15,90/);
+    // O custo da movimentação segue editável.
+    expect(within(dialog).getByLabelText('Custo Unitário')).toHaveValue('8,20');
+  });
+});
+
+describe('StockMovementPanel — precificar na compra', () => {
+  it('grava o preço base e o desconto novos junto com a entrada', async () => {
+    backendWithStock();
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialProductId: 'pilha', initialQuantity: 56 },
+      { onSaved },
+    );
+
+    const cost = within(dialog).getByLabelText('Custo Unitário');
+    await user.clear(cost);
+    await user.type(cost, '9,90');
+    const price = within(dialog).getByLabelText(/Preço no cartão/);
+    await user.clear(price);
+    await user.type(price, '20,90');
+    const discount = within(dialog).getByLabelText(/Desconto \(%\)/);
+    await user.clear(discount);
+    await user.type(discount, '5');
+    await user.type(within(dialog).getByLabelText('Número da NF-e'), '4812');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
+    );
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(onSaved.mock.calls[0][0].movement).toMatchObject({
+      type: 'purchase',
+      unitCost: 990,
+      basePrice: 2090,
+      pixDiscountPercent: 5,
+    });
+  });
+
+  it('só manda o que mudou: sem mexer no preço, a entrada não reprecifica', async () => {
+    backendWithStock();
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialProductId: 'pilha', initialQuantity: 56 },
+      { onSaved },
+    );
+
+    await user.type(within(dialog).getByLabelText('Número da NF-e'), '4812');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
+    );
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const { movement } = onSaved.mock.calls[0][0];
+    expect(movement).not.toHaveProperty('basePrice');
+    expect(movement).not.toHaveProperty('pixDiscountPercent');
+  });
+
+  it('desligar o desconto no Pix manda desconto zero', async () => {
+    backendWithStock();
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialProductId: 'pilha', initialQuantity: 56 },
+      { onSaved },
+    );
+
+    await user.click(within(dialog).getByLabelText('Aplicar desconto no Pix'));
+    await user.type(within(dialog).getByLabelText('Número da NF-e'), '4812');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
+    );
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(onSaved.mock.calls[0][0].movement).toMatchObject({
+      pixDiscountPercent: 0,
+    });
+  });
+
+  it('não grava com desconto ligado e vazio, e leva o foco ao campo', async () => {
+    backendWithStock();
+    const { user, dialog } = await openPanel({
+      initialProductId: 'pilha',
+      initialQuantity: 56,
+    });
+
+    await user.clear(within(dialog).getByLabelText(/Desconto \(%\)/));
+    await user.type(within(dialog).getByLabelText('Número da NF-e'), '4812');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
+    );
+
+    const discount = within(dialog).getByLabelText(/Desconto \(%\)/);
+    expect(discount).toHaveFocus();
+    expect(discount).toHaveAccessibleDescription(
+      'Informe o desconto do Pix em porcentagem, como 5 ou 7,5',
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(localStorage.length).toBe(0);
   });
 });
 
@@ -698,7 +845,9 @@ describe('StockMovementPanel — etiquetas e celular', () => {
       initialQuantity: 56,
     });
 
-    await user.click(within(dialog).getByRole('checkbox'));
+    await user.click(
+      within(dialog).getByRole('checkbox', { name: /Imprimir etiquetas/ }),
+    );
     await user.type(within(dialog).getByLabelText('Número da NF-e'), '4812');
     await user.click(
       within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),

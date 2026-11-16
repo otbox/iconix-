@@ -63,7 +63,6 @@ async function fillOtherRequiredFields(
   container: HTMLElement,
 ) {
   await user.type(screen.getByLabelText(/Nome \*/), 'Tênis de corrida');
-  await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '199,90');
   await user.type(screen.getByLabelText(/Preço no cartão/), '219,90');
   await user.upload(
     container.querySelector<HTMLInputElement>(

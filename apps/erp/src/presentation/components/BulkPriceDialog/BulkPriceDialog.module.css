@@ -185,3 +185,10 @@
     font-size: 1rem;
   }
 }
+
+.previewLabel {
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
+}

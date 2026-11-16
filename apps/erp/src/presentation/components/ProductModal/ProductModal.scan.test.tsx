@@ -36,8 +36,10 @@ const PRODUCT_A: Product = {
   id: 'produto-a',
   name: 'Pilha AA Alcalina 4un',
   category: 'Eletro',
-  cashPrice: 1290,
-  cardPrice: 1390,
+  basePrice: 1390,
+  pixDiscountPercent: 7.19,
+  pixDiscountAmount: 100,
+  pixPrice: 1290,
   costPrice: 700,
   minStock: 0,
   description: null,
@@ -110,7 +112,6 @@ async function fillForm(
 ) {
   await user.type(screen.getByLabelText(/Nome/), 'Café');
   await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
-  await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
   await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
   await user.upload(
     container.querySelector<HTMLInputElement>(
@@ -127,15 +128,15 @@ describe('ProductModal — leitura do código de barras', () => {
   it('com o foco no Nome, o código novo vai para o campo de código e nome e preço não mudam', async () => {
     const { user } = await renderModal();
     const name = screen.getByLabelText(/Nome/);
-    const cashPrice = screen.getByLabelText(/Preço Pix\/dinheiro/);
-    await user.type(cashPrice, '19,90');
+    const basePrice = screen.getByLabelText(/Preço no cartão/);
+    await user.type(basePrice, '19,90');
     await user.type(name, 'Café');
 
     scan(NEW_CODE);
 
     expect(getBarcode()).toHaveValue(NEW_CODE);
     expect(name).toHaveValue('Café');
-    expect(cashPrice).toHaveValue('19,90');
+    expect(basePrice).toHaveValue('19,90');
     expect(name).toHaveFocus();
     // O leitor de tela ouve a leitura mesmo com o foco no Nome.
     expect(screen.getByText(`Código ${NEW_CODE} lido.`)).toHaveAttribute(
@@ -326,7 +327,7 @@ describe('ProductModal — falhas ao salvar com código de barras', () => {
     );
     expect(getBarcode()).toHaveValue(NEW_CODE);
     expect(screen.getByLabelText(/Nome/)).toHaveValue('Café');
-    expect(screen.getByLabelText(/Preço Pix\/dinheiro/)).toHaveValue('19,90');
+    expect(screen.getByLabelText(/Preço no cartão/)).toHaveValue('21,90');
     expect(onSuccess).not.toHaveBeenCalled();
     // Sem o erro geral repetindo o aviso do campo.
     expect(screen.queryByRole('alert')).toBeNull();

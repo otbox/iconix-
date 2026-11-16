@@ -13,6 +13,7 @@ import {
 import { flushSync } from 'react-dom';
 import { useProducts } from '../../../application/product/useProducts.js';
 import type { useStock } from '../../../application/stock/useStock.js';
+import type { Product } from '../../../domain/product/product.types.js';
 import { formatCode } from '../../../domain/product/productCodes.js';
 import type {
   StockItem,
@@ -20,7 +21,6 @@ import type {
   StockMovementType,
 } from '../../../domain/stock/stock.types.js';
 import {
-  getGrossMarginPercent,
   getLotTotalCost,
   getMovementOutcome,
   getStockSituation,
@@ -35,10 +35,15 @@ import { Kbd } from '../Kbd/Kbd.js';
 import type { ProductLabel } from '../LabelSheet/LabelSheet.js';
 import { DiscardConfirmDialog } from '../ProductModal/DiscardConfirmDialog.js';
 import { keepTabInside } from '../ProductModal/keepTabInside.js';
+import { PricingFields } from '../PricingFields/PricingFields.js';
 import {
-  formatCentsForInput,
-  parsePriceToCents,
-} from '../ProductModal/priceInput.js';
+  getPricingFieldIds,
+  PRICING_FIELDS,
+  toPricingValues,
+  validatePricing,
+  type PricingState,
+} from '../PricingFields/pricingForm.js';
+import { usePricing } from '../PricingFields/usePricing.js';
 import {
   IconArchive,
   IconBreakage,
@@ -57,7 +62,6 @@ import {
   CONFIRM_LABELS,
   DATE_LABELS,
   formatMoney,
-  formatPercent,
   formatUnits,
   getProductCodeLabel,
   getTodayKey,
@@ -91,13 +95,16 @@ export interface StockMovementDialogProps {
   fallbackFocusRef?: RefObject<HTMLElement | null>;
 }
 
+// Ids dos campos de custo e preço, que o bloco de precificação desenha.
+const PRICING_FIELD_IDS = getPricingFieldIds('stock-movement');
+
 // Elemento que recebe o foco quando o campo tem erro.
 const FIELD_IDS: Record<MovementFormField, string> = {
   product: 'stock-movement-code',
   invoiceNumber: 'stock-movement-invoice',
   date: 'stock-movement-date',
   quantity: 'stock-movement-quantity',
-  unitCost: 'stock-movement-unit-cost',
+  ...PRICING_FIELD_IDS,
   expiry: 'stock-movement-expiry',
 };
 
@@ -221,9 +228,27 @@ function toProductLabel({ product }: PanelProduct): ProductLabel {
   return {
     id: product.id,
     name: product.name,
-    cashPrice: product.cashPrice,
+    pixPrice: product.pixPrice,
     code: product.code,
     barcode: product.barcode,
+  };
+}
+
+// O preço base e o desconto do Pix que a compra muda no produto; o que ficou
+// igual não vai no corpo.
+function changedPrices(
+  product: Product,
+  state: PricingState,
+): Pick<StockMovementInput, 'basePrice' | 'pixDiscountPercent'> {
+  const prices = toPricingValues(state);
+  if (!prices) return {};
+  return {
+    ...(prices.basePrice !== product.basePrice
+      ? { basePrice: prices.basePrice }
+      : {}),
+    ...(prices.pixDiscountPercent !== product.pixDiscountPercent
+      ? { pixDiscountPercent: prices.pixDiscountPercent }
+      : {}),
   };
 }
 
@@ -284,8 +309,6 @@ export function StockMovementDialog({
   const [supplierText, setSupplierText] = useState<string | null>(null);
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
-  // Null segue o custo do produto, que muda com ele.
-  const [unitCostText, setUnitCostText] = useState<string | null>(null);
   const [lot, setLot] = useState('');
   const [expiryText, setExpiryText] = useState('');
   // Marcada quando entra mercadoria, como no Figma; no ajuste e no inventário
@@ -320,10 +343,22 @@ export function StockMovementDialog({
     supplierText ?? selectedStock?.lastEntry?.supplierName ?? '';
   const supplierName = supplierValue.trim();
 
-  const unitCostValue =
-    unitCostText ??
-    (selected ? formatCentsForInput(selected.product.costPrice) : '');
-  const unitCostCents = parsePriceToCents(unitCostValue);
+  // Custo, preço e desconto do Pix recomeçam do produto escolhido. Só a compra
+  // grava o preço e o desconto; nas outras operações o bloco só mostra o que o
+  // produto tem, e o custo serve para o custo total da movimentação.
+  const pricingSource = selected
+    ? {
+        costPrice: selected.product.costPrice,
+        basePrice: selected.product.basePrice,
+        pixDiscountPercent: selected.product.pixDiscountPercent,
+      }
+    : undefined;
+  const pricing = usePricing({
+    source: pricingSource,
+    sourceKey: selected?.product.id ?? '',
+    onChange: clearPricingErrors,
+  });
+  const unitCostCents = pricing.resolved.costCents;
   // Unidades que mudam de lugar: no inventário, a diferença para o contado.
   const movedUnits = outcome
     ? Math.abs(outcome.delta)
@@ -334,14 +369,6 @@ export function StockMovementDialog({
     unitCostCents !== undefined && movedUnits !== null
       ? getLotTotalCost(unitCostCents, movedUnits)
       : null;
-  // Os preços de venda são só leitura aqui: quem os muda é o cadastro. A
-  // margem usa o custo digitado, que a compra grava como custo do produto.
-  const marginOf = (price: number | undefined): number | null =>
-    price !== undefined && unitCostCents !== undefined
-      ? getGrossMarginPercent(price, unitCostCents)
-      : null;
-  const cashMargin = marginOf(selected?.product.cashPrice);
-  const cardMargin = marginOf(selected?.product.cardPrice);
 
   // Algo se perde ao fechar: um campo diferente de como o painel abriu. A
   // troca de aba sozinha não conta, nem a caixa das etiquetas.
@@ -353,7 +380,7 @@ export function StockMovementDialog({
     supplierText !== null ||
     date !== today ||
     Boolean(reason.trim()) ||
-    unitCostText !== null ||
+    pricing.edited ||
     Boolean(lot.trim()) ||
     Boolean(expiryText.trim());
 
@@ -457,9 +484,16 @@ export function StockMovementDialog({
       : {};
   }
 
-  // Os preços e o fornecedor seguem o produto novo.
+  // Depois de um envio recusado, a mensagem de custo, preço ou desconto some
+  // assim que o bloco passa a valer.
+  function clearPricingErrors(next: PricingState) {
+    const remaining = validatePricing(next);
+    clearErrors(...PRICING_FIELDS.filter((field) => !remaining[field]));
+  }
+
+  // O fornecedor segue o produto novo; o custo e o preço seguem pela
+  // origem do bloco de precificação.
   function resetProductDefaults() {
-    setUnitCostText(null);
     setSupplierText(null);
   }
 
@@ -527,7 +561,7 @@ export function StockMovementDialog({
       date,
       today,
       quantityText,
-      unitCostText: unitCostValue,
+      pricing: pricing.state,
       expiryText,
     });
     // O campo já precisa estar marcado como inválido quando o foco chegar.
@@ -549,7 +583,10 @@ export function StockMovementDialog({
       date,
       supplierName: isPurchase ? supplierName || null : null,
       invoiceNumber: isPurchase ? invoiceNumber.trim() : null,
-      unitCost: unitCostCents ?? null,
+      // Sem custo digitado, a movimentação fica sem custo e o do produto não muda.
+      unitCost: pricing.state.costText.trim() ? (unitCostCents ?? null) : null,
+      // A compra reprecifica o produto, mas só manda o que mudou.
+      ...(isPurchase ? changedPrices(selected.product, pricing.state) : {}),
       lot: lot.trim() || null,
       expiresAt: parseExpiry(expiryText) ?? null,
       reason: isPurchase ? null : reason.trim() || null,
@@ -968,115 +1005,70 @@ export function StockMovementDialog({
                 </h3>
               </div>
 
-              <div className={styles.row}>
+              {isPurchase ? (
+                <PricingFields
+                  pricing={pricing}
+                  errors={fieldErrors}
+                  idPrefix="stock-movement"
+                  costLabel="Custo Unitário"
+                  costHint="Passa a ser o custo do produto."
+                />
+              ) : (
                 <div className={styles.field}>
-                  <label className={styles.label} htmlFor={FIELD_IDS.unitCost}>
+                  <label className={styles.label} htmlFor={FIELD_IDS.costPrice}>
                     Custo Unitário
                   </label>
                   <div
                     className={`${styles.moneyBox}${
-                      fieldErrors.unitCost ? ` ${styles.invalid}` : ''
+                      fieldErrors.costPrice ? ` ${styles.invalid}` : ''
                     }`}
                   >
                     <span className={styles.moneyPrefix}>R$</span>
                     <input
-                      id={FIELD_IDS.unitCost}
+                      id={FIELD_IDS.costPrice}
                       type="text"
                       inputMode="decimal"
                       autoComplete="off"
                       className={styles.moneyInput}
                       placeholder="0,00"
-                      value={unitCostValue}
-                      onChange={(e) => {
-                        setUnitCostText(e.target.value);
-                        clearErrors('unitCost');
-                      }}
-                      {...errorAttributes('unitCost')}
+                      value={pricing.state.costText}
+                      onChange={(e) => pricing.setCost(e.target.value)}
+                      {...errorAttributes('costPrice')}
                     />
                   </div>
-                  <FieldError field="unitCost" errors={fieldErrors} />
-                  {operation === 'purchase' && (
-                    <p className={styles.fieldHint}>
-                      Passa a ser o custo do produto.
-                    </p>
-                  )}
+                  <FieldError field="costPrice" errors={fieldErrors} />
                 </div>
-                <div className={styles.field}>
-                  <label
-                    className={styles.label}
-                    htmlFor="stock-movement-total-cost"
-                  >
-                    {TOTAL_COST_LABELS[operation]}
-                  </label>
-                  <div className={`${styles.moneyBox} ${styles.readOnlyBox}`}>
-                    <span className={styles.moneyPrefix}>R$</span>
-                    <input
-                      id="stock-movement-total-cost"
-                      type="text"
-                      readOnly
-                      className={styles.moneyInput}
-                      value={totalCost !== null ? formatMoney(totalCost) : '—'}
-                    />
-                  </div>
+              )}
+
+              <div className={styles.field}>
+                <label
+                  className={styles.label}
+                  htmlFor="stock-movement-total-cost"
+                >
+                  {TOTAL_COST_LABELS[operation]}
+                </label>
+                <div className={`${styles.moneyBox} ${styles.readOnlyBox}`}>
+                  <span className={styles.moneyPrefix}>R$</span>
+                  <input
+                    id="stock-movement-total-cost"
+                    type="text"
+                    readOnly
+                    className={styles.moneyInput}
+                    value={totalCost !== null ? formatMoney(totalCost) : '—'}
+                  />
                 </div>
               </div>
 
-              <hr className={styles.divider} />
-
-              <div className={styles.row}>
-                {(
-                  [
-                    [
-                      'cash',
-                      'Preço Pix/dinheiro',
-                      selected?.product.cashPrice,
-                      cashMargin,
-                    ],
-                    [
-                      'card',
-                      'Preço no cartão',
-                      selected?.product.cardPrice,
-                      cardMargin,
-                    ],
-                  ] as const
-                ).map(([key, label, price, margin]) => (
-                  <div key={key} className={styles.field}>
-                    <label
-                      className={styles.label}
-                      htmlFor={`stock-movement-${key}-price`}
-                    >
-                      {label}
-                    </label>
-                    <div className={`${styles.moneyBox} ${styles.readOnlyBox}`}>
-                      <span className={styles.moneyPrefix}>R$</span>
-                      <input
-                        id={`stock-movement-${key}-price`}
-                        type="text"
-                        readOnly
-                        className={styles.moneyInput}
-                        aria-describedby={`stock-movement-${key}-margin`}
-                        value={price !== undefined ? formatMoney(price) : '—'}
-                      />
-                    </div>
-                    <p
-                      id={`stock-movement-${key}-margin`}
-                      className={styles.fieldHint}
-                    >
-                      Margem bruta:{' '}
-                      <strong
-                        className={
-                          margin !== null && margin < 0 ? styles.negative : ''
-                        }
-                      >
-                        {margin !== null ? formatPercent(margin) : '—'}
-                      </strong>
-                    </p>
-                  </div>
-                ))}
-              </div>
-              <p className={styles.fieldHint}>
-                Preços de venda mudam em Produtos, não na entrada.
-              </p>
+              {/* Fora da compra, o preço e o desconto do Pix são só do produto:
+                  o bloco os mostra, sem editar. */}
+              {!isPurchase && (
+                <PricingFields
+                  pricing={pricing}
+                  idPrefix="stock-movement"
+                  showCost={false}
+                  readOnly
+                />
+              )}
 
               <fieldset className={styles.traceability}>
                 <legend className={styles.traceabilityLegend}>

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   getDistanceToIdeal,
   getDistanceToMinimum,
-  getGrossMarginPercent,
   getLotTotalCost,
   getMovementDelta,
   getMovementOutcome,
@@ -143,13 +142,5 @@ describe('movimentações', () => {
 describe('custos', () => {
   it('o lote de 56 un. a R$ 8,20 custa R$ 459,20', () => {
     expect(getLotTotalCost(820, 56)).toBe(45920);
-  });
-
-  it('vender a R$ 15,90 o que custa R$ 8,20 dá 48,4% de margem bruta', () => {
-    expect(getGrossMarginPercent(1590, 820)).toBeCloseTo(48.4, 1);
-  });
-
-  it('sem preço de venda não há margem', () => {
-    expect(getGrossMarginPercent(0, 820)).toBeNull();
   });
 });

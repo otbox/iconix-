@@ -12,6 +12,7 @@ import {
   type MovementFormValues,
   type PanelProduct,
 } from './stockMovementForm.js';
+import { toPricingState } from '../PricingFields/pricingForm.js';
 
 function makePanelProduct(
   name: string,
@@ -98,7 +99,11 @@ describe('validateMovementForm', () => {
     date: '2026-10-05',
     today: '2026-10-05',
     quantityText: '56',
-    unitCostText: '8,20',
+    pricing: toPricingState({
+      costPrice: 820,
+      basePrice: 1590,
+      pixDiscountPercent: 0,
+    }),
     expiryText: '12/2026',
   };
 
@@ -133,6 +138,33 @@ describe('validateMovementForm', () => {
     ).toEqual({});
   });
 
+  it('na compra, confere o preço e o desconto do Pix', () => {
+    expect(
+      validateMovementForm({
+        ...valid,
+        pricing: {
+          ...valid.pricing,
+          priceText: '',
+          pixEnabled: true,
+          pixDiscountText: '100',
+        },
+      }),
+    ).toEqual({
+      basePrice: 'Informe o preço no cartão (preço base)',
+      pixDiscountPercent: 'O desconto máximo do Pix é 99,99%',
+    });
+  });
+
+  it('fora da compra, o preço e o desconto não são conferidos, só o custo', () => {
+    expect(
+      validateMovementForm({
+        ...valid,
+        operation: 'return',
+        pricing: { ...valid.pricing, priceText: '', costText: 'x' },
+      }),
+    ).toEqual({ costPrice: 'Informe um preço de custo válido, como 12,50' });
+  });
+
   it('recusa ajuste maior que o estoque, data futura e formatos errados', () => {
     expect(
       validateMovementForm({
@@ -140,13 +172,13 @@ describe('validateMovementForm', () => {
         operation: 'adjustment',
         quantityText: '5',
         date: '2026-10-06',
-        unitCostText: 'oito',
+        pricing: { ...valid.pricing, costText: 'oito' },
         expiryText: '2026',
       }),
     ).toEqual({
       quantity: 'O ajuste não pode tirar mais do que o estoque atual (4 un).',
       date: 'A data não pode ser depois de hoje.',
-      unitCost: 'Informe um custo válido, como 8,20.',
+      costPrice: 'Informe um preço de custo válido, como 12,50',
       expiry: 'Informe a validade como mês/ano, por exemplo 12/2026.',
     });
   });

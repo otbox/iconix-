@@ -9,9 +9,9 @@ vi.mock('../../infrastructure/api/productApi.js', () => ({
 }));
 
 const CHANGES: PriceChange[] = [
-  { productId: 'cafe', productName: 'Café', cashPrice: 3575 },
-  { productId: 'pilha', productName: 'Pilha AA', cashPrice: 1749 },
-  { productId: 'cha', productName: 'Chá', cashPrice: 990 },
+  { productId: 'cafe', productName: 'Café', basePrice: 3575 },
+  { productId: 'pilha', productName: 'Pilha AA', basePrice: 1749 },
+  { productId: 'cha', productName: 'Chá', basePrice: 990 },
 ];
 
 beforeEach(() => {
@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 
 describe('useBulkPriceUpdate', () => {
-  it('salva cada preço pelo PATCH do produto, só com o preço de venda', async () => {
+  it('salva cada preço pelo PATCH do produto, só com o preço base', async () => {
     const { result } = renderHook(() => useBulkPriceUpdate());
 
     let outcome: Awaited<ReturnType<typeof result.current.apply>>;
@@ -30,8 +30,8 @@ describe('useBulkPriceUpdate', () => {
     });
 
     expect(updateProduct).toHaveBeenCalledTimes(3);
-    expect(updateProduct).toHaveBeenCalledWith('cafe', { cashPrice: 3575 });
-    expect(updateProduct).toHaveBeenCalledWith('pilha', { cashPrice: 1749 });
+    expect(updateProduct).toHaveBeenCalledWith('cafe', { basePrice: 3575 });
+    expect(updateProduct).toHaveBeenCalledWith('pilha', { basePrice: 1749 });
     expect(outcome!).toEqual({ saved: CHANGES, failed: [] });
     expect(result.current).toMatchObject({ saving: false, done: 3 });
   });

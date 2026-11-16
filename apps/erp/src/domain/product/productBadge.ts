@@ -19,15 +19,15 @@ export type ProductBadge =
  */
 export function getDiscountPercent(
   originalPrice: number | null,
-  cashPrice: number,
+  pixPrice: number,
 ): number | null {
-  if (originalPrice === null || originalPrice <= cashPrice) return null;
-  return Math.round(((originalPrice - cashPrice) / originalPrice) * 100);
+  if (originalPrice === null || originalPrice <= pixPrice) return null;
+  return Math.round(((originalPrice - pixPrice) / originalPrice) * 100);
 }
 
 export interface ProductBadgeInput {
   isActiveInCatalog: boolean;
-  cashPrice: number; // centavos; preço à vista (Pix/dinheiro)
+  pixPrice: number; // centavos; preço à vista (Pix/dinheiro)
   extras: Pick<ProductExtras, 'originalPrice' | 'isBestSeller'>;
   /** Null quando o produto não tem estoque cadastrado. */
   stockSituation: StockSituation | null;
@@ -43,7 +43,7 @@ export function getProductBadge(input: ProductBadgeInput): ProductBadge {
 
   const discountPercent = getDiscountPercent(
     input.extras.originalPrice,
-    input.cashPrice,
+    input.pixPrice,
   );
   if (discountPercent !== null) return { kind: 'promotion', discountPercent };
   if (input.extras.isBestSeller) return { kind: 'bestSeller' };

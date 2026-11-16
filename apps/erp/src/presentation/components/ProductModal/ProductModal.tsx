@@ -14,7 +14,6 @@ import { isTypingTarget } from '../../hooks/keyboardContext.js';
 import { CategoryField } from './CategoryField.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
-import { parsePriceToCents, sanitizePriceInput } from './priceInput.js';
 import { buildProductChanges, toProductFormText } from './productEdit.js';
 import {
   PRODUCT_FORM_FIELDS,
@@ -29,6 +28,16 @@ import {
   ProductImageError,
   UNREADABLE_IMAGE_MESSAGE,
 } from './productImage.js';
+import { PricingFields } from '../PricingFields/PricingFields.js';
+import {
+  getPricingFieldIds,
+  PRICING_FIELDS,
+  toPricingValues,
+  validatePricing,
+  type PricingSource,
+  type PricingState,
+} from '../PricingFields/pricingForm.js';
+import { usePricing } from '../PricingFields/usePricing.js';
 import styles from './ProductModal.module.css';
 
 interface ProductModalProps {
@@ -51,6 +60,12 @@ interface ProductModalProps {
   onOpenProduct?: (product: Product) => void;
 }
 
+// Ids dos campos de preço, que o bloco de precificação desenha.
+const PRICING_FIELD_IDS = getPricingFieldIds('product');
+
+// Os campos de texto simples do formulário; a foto e os preços têm o seu fluxo.
+type TextField = Exclude<keyof ProductFormValues, 'image' | 'pricing'>;
+
 // Elemento que recebe o foco quando o campo tem erro. A imagem não tem campo
 // visível: o foco vai para "Escolher da galeria", que aparece em qualquer
 // tela ("Tirar foto" some no computador).
@@ -58,9 +73,7 @@ const FIELD_FOCUS_IDS: Record<ProductFormField, string> = {
   image: 'product-image-gallery-button',
   name: 'product-name',
   category: 'product-category',
-  cashPrice: 'product-cash-price',
-  cardPrice: 'product-card-price',
-  costPrice: 'product-cost-price',
+  ...PRICING_FIELD_IDS,
   stockQuantity: 'product-stock-quantity',
   minStock: 'product-min-stock',
   barcode: 'product-barcode',
@@ -71,8 +84,7 @@ const FIELD_FOCUS_IDS: Record<ProductFormField, string> = {
 const FIELDS_AFTER_SCAN = [
   'name',
   'category',
-  'cashPrice',
-  'cardPrice',
+  'basePrice',
   'costPrice',
   'description',
 ] as const;
@@ -145,9 +157,6 @@ export function ProductModal({
   });
   const [name, setName] = useState(initial.name);
   const [category, setCategory] = useState(initial.category);
-  const [cashPrice, setCashPrice] = useState(initial.cashPrice);
-  const [cardPrice, setCardPrice] = useState(initial.cardPrice);
-  const [costPrice, setCostPrice] = useState(initial.costPrice);
   // Só no cadastro: o saldo de um produto existente muda pela tela de Estoque.
   const [stockQuantity, setStockQuantity] = useState('');
   const [minStock, setMinStock] = useState(initial.minStock);
@@ -162,6 +171,21 @@ export function ProductModal({
   const [imageStatus, setImageStatus] = useState<ImageStatus>('idle');
   const preparingImage = imageStatus === 'preparing';
   const [fieldErrors, setFieldErrors] = useState<ProductFormErrors>({});
+  // O que o bloco de precificação abre mostrando: o produto, na edição.
+  const [pricingSource] = useState<PricingSource | undefined>(() =>
+    product
+      ? {
+          costPrice: product.costPrice,
+          basePrice: product.basePrice,
+          pixDiscountPercent: product.pixDiscountPercent,
+        }
+      : undefined,
+  );
+  const pricing = usePricing({
+    source: pricingSource,
+    sourceKey: product?.id ?? 'new',
+    onChange: clearPricingErrors,
+  });
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   // O produto do aviso de código repetido que a pessoa pediu para abrir:
   // com ele, "Descartar" abre a edição dele em vez de só fechar.
@@ -182,9 +206,7 @@ export function ProductModal({
     image,
     name,
     category,
-    cashPrice,
-    cardPrice,
-    costPrice,
+    pricing: pricing.state,
     stockQuantity,
     minStock,
     barcode,
@@ -204,9 +226,7 @@ export function ProductModal({
   const hasUnsavedData = Boolean(
     name.trim() !== initial.name.trim() ||
     category !== initial.category ||
-    cashPrice.trim() !== initial.cashPrice ||
-    cardPrice.trim() !== initial.cardPrice ||
-    costPrice.trim() !== initial.costPrice ||
+    pricing.edited ||
     stockQuantity.trim() !== '' ||
     minStock.trim() !== initial.minStock ||
     barcode.trim() !== initial.barcode ||
@@ -349,10 +369,25 @@ export function ProductModal({
     }
   }
 
+  // Depois de um envio recusado, a mensagem de um campo de preço some assim
+  // que o bloco passa a valer, como nos outros campos.
+  function clearPricingErrors(next: PricingState) {
+    const remaining = validatePricing(next);
+    setFieldErrors((prev) => {
+      const fixed = PRICING_FIELDS.filter(
+        (field) => prev[field] && !remaining[field],
+      );
+      if (fixed.length === 0) return prev;
+      const copy = { ...prev };
+      for (const field of fixed) copy[field] = undefined;
+      return copy;
+    });
+  }
+
   // Depois de um envio recusado, a mensagem de um campo some assim que o
   // valor passa a valer. Um valor ainda errado não troca a mensagem a cada
   // tecla: ela só é refeita no próximo envio.
-  function changeField<F extends Exclude<ProductFormField, 'image'>>(
+  function changeField<F extends TextField>(
     field: F,
     value: ProductFormValues[F],
     setValue: (value: ProductFormValues[F]) => void,
@@ -376,10 +411,14 @@ export function ProductModal({
   // Primeiro campo vazio na ordem da tela, depois de uma leitura que deu
   // certo. Com tudo preenchido, o foco fica no código.
   function focusNextEmptyField() {
-    const fieldValues = { ...values, description };
-    const next = FIELDS_AFTER_SCAN.find(
-      (field) => !String(fieldValues[field]).trim(),
-    );
+    const fieldValues = {
+      name,
+      category,
+      basePrice: pricing.resolved.priceText,
+      costPrice: pricing.state.costText,
+      description,
+    };
+    const next = FIELDS_AFTER_SCAN.find((field) => !fieldValues[field].trim());
     const id =
       next === 'description'
         ? DESCRIPTION_ID
@@ -474,21 +513,17 @@ export function ProductModal({
       return;
     }
 
-    const cashCents = parsePriceToCents(cashPrice);
-    const cardCents = parsePriceToCents(cardPrice);
-    const costCents = costPrice.trim()
-      ? parsePriceToCents(costPrice)
-      : undefined;
-    if (!category || cashCents === undefined || cardCents === undefined) return;
+    const prices = toPricingValues(pricing.state);
+    if (!category || !prices) return;
 
     let result: ProductSaveResult;
     if (product) {
       const changes = buildProductChanges(product, {
         name: name.trim(),
         category,
-        cashPrice: cashCents,
-        cardPrice: cardCents,
-        costPrice: costCents ?? 0,
+        basePrice: prices.basePrice,
+        pixDiscountPercent: prices.pixDiscountPercent,
+        costPrice: prices.costPrice,
         minStock: minStock.trim() ? Number(minStock) : 0,
         barcode: barcode.trim(),
         description: description.trim(),
@@ -506,9 +541,9 @@ export function ProductModal({
       result = await creation.create({
         name: name.trim(),
         category,
-        cashPrice: cashCents,
-        cardPrice: cardCents,
-        costPrice: costCents,
+        basePrice: prices.basePrice,
+        pixDiscountPercent: prices.pixDiscountPercent || undefined,
+        costPrice: prices.costPrice || undefined,
         stockQuantity: stockQuantity.trim() ? Number(stockQuantity) : undefined,
         minStock: minStock.trim() ? Number(minStock) : undefined,
         barcode: barcode.trim() || undefined,
@@ -738,99 +773,16 @@ export function ProductModal({
             />
           </div>
 
-          {/* Preços: Pix/dinheiro e cartão aparecem sempre juntos no
-              catálogo, por isso ficam lado a lado aqui também. */}
-          <div className={styles.row}>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-cash-price">
-                Preço Pix/dinheiro <span className={styles.required}>*</span>
-              </label>
-              <div
-                className={`${styles.pricePrefix}${fieldErrors.cashPrice ? ` ${styles.error}` : ''}`}
-              >
-                <span className={styles.pricePrefixLabel}>R$</span>
-                {/* Texto com teclado decimal, e não type="number": no
-                    celular o número aceita mal a vírgula dos centavos. */}
-                <input
-                  id="product-cash-price"
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  className={styles.priceInput}
-                  placeholder="0,00"
-                  value={cashPrice}
-                  onChange={(e) =>
-                    changeField('cashPrice', e.target.value, setCashPrice)
-                  }
-                  {...errorAttributes('cashPrice')}
-                />
-              </div>
-              <FieldError field="cashPrice" message={fieldErrors.cashPrice} />
-            </div>
-
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-card-price">
-                Preço no cartão <span className={styles.required}>*</span>
-              </label>
-              <div
-                className={`${styles.pricePrefix}${fieldErrors.cardPrice ? ` ${styles.error}` : ''}`}
-              >
-                <span className={styles.pricePrefixLabel}>R$</span>
-                <input
-                  id="product-card-price"
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  className={styles.priceInput}
-                  placeholder="0,00"
-                  value={cardPrice}
-                  onChange={(e) =>
-                    changeField('cardPrice', e.target.value, setCardPrice)
-                  }
-                  {...errorAttributes('cardPrice')}
-                />
-              </div>
-              <FieldError field="cardPrice" message={fieldErrors.cardPrice} />
-            </div>
-          </div>
-
-          <div className={styles.row}>
-            <div className={`${styles.field} ${styles.fullWidth}`}>
-              <label className={styles.label} htmlFor="product-cost-price">
-                Preço de custo
-              </label>
-              <div
-                className={`${styles.pricePrefix}${fieldErrors.costPrice ? ` ${styles.error}` : ''}`}
-              >
-                <span className={styles.pricePrefixLabel}>R$</span>
-                <input
-                  id="product-cost-price"
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  className={styles.priceInput}
-                  placeholder="0,00"
-                  value={costPrice}
-                  onChange={(e) =>
-                    changeField(
-                      'costPrice',
-                      sanitizePriceInput(e.target.value),
-                      setCostPrice,
-                    )
-                  }
-                  aria-describedby="product-cost-price-hint"
-                  {...errorAttributes('costPrice')}
-                />
-              </div>
-              {fieldErrors.costPrice ? (
-                <FieldError field="costPrice" message={fieldErrors.costPrice} />
-              ) : (
-                <span id="product-cost-price-hint" className={styles.fieldHint}>
-                  Opcional — não aparece no catálogo
-                </span>
-              )}
-            </div>
-          </div>
+          {/* Preços: o cadastro guarda o custo, o preço base (o do cartão) e o
+              desconto do Pix; o preço Pix, o markup e os lucros são
+              calculados. */}
+          <PricingFields
+            pricing={pricing}
+            errors={fieldErrors}
+            idPrefix="product"
+            costLabel="Preço de custo"
+            costHint="Opcional — não aparece no catálogo"
+          />
 
           <div className={styles.row}>
             {(

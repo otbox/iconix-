@@ -62,13 +62,23 @@ export interface StockMovementInput {
   supplierName?: string | null;
   invoiceNumber?: string | null;
   unitCost?: number | null; // centavos
+  /**
+   * Só na compra: o preço base (o do cartão), em centavos, que o produto passa
+   * a ter. Sem ele, o preço não muda.
+   */
+  basePrice?: number;
+  /** Só na compra: o desconto do Pix, em %, que o produto passa a ter (0 tira). */
+  pixDiscountPercent?: number;
   lot?: string | null;
   expiresAt?: string | null; // "AAAA-MM"
   reason?: string | null;
 }
 
 /** Movimentação registrada (GET /api/v1/stock/movements). */
-export interface StockMovement extends Omit<StockMovementInput, 'type'> {
+export interface StockMovement extends Omit<
+  StockMovementInput,
+  'type' | 'basePrice' | 'pixDiscountPercent'
+> {
   id: string;
   type: StockMovementRecordType;
   createdAt: string; // ISO 8601
