@@ -997,8 +997,12 @@ export function ProductModal({
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
               </svg>
-              Produto criado como <strong>ativo</strong> por padrão. O status
-              pode ser alterado após o cadastro.
+              {/* Um só item no flex, para o <strong> não quebrar a frase. */}
+              <span>
+                Produto criado como <strong>ativo</strong>, ou seja, aparece no
+                catálogo público, por padrão. O status pode ser alterado após o
+                cadastro.
+              </span>
             </div>
           )}
 
