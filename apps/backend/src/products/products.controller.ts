@@ -31,8 +31,8 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
+import { ProductResponseDto } from './dto/product-response.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
-import { Product } from './entities/product.entity.js';
 import { productImageMulterOptions } from './multer-options.js';
 import { ProductsService } from './products.service.js';
 
@@ -51,7 +51,7 @@ export class ProductsController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['name', 'category', 'cashPrice', 'cardPrice', 'image'],
+      required: ['name', 'category', 'basePrice', 'image'],
       properties: {
         name: { type: 'string', maxLength: 150 },
         category: {
@@ -59,16 +59,19 @@ export class ProductsController {
           description:
             'Nome de uma categoria cadastrada (veja GET /api/v1/categories).',
         },
-        cashPrice: {
+        basePrice: {
           type: 'integer',
           description:
-            'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
-          example: 1990,
-        },
-        cardPrice: {
-          type: 'integer',
-          description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+            'Preço base (sem desconto, o do cartão) em centavos (ex: 2090 = R$20,90)',
           example: 2090,
+        },
+        pixDiscountPercent: {
+          type: 'number',
+          description:
+            'Desconto do Pix sobre o preço base, em % com até 2 casas (ex: 5 = 5%).',
+          example: 5,
+          minimum: 0,
+          maximum: 99.99,
         },
         costPrice: {
           type: 'integer',
@@ -86,7 +89,10 @@ export class ProductsController {
       },
     },
   })
-  @ApiCreatedResponse({ description: 'Produto cadastrado com sucesso.' })
+  @ApiCreatedResponse({
+    description: 'Produto cadastrado com sucesso.',
+    type: ProductResponseDto,
+  })
   @ApiBadRequestResponse({ description: 'Payload inválido.' })
   @ApiConflictResponse({
     description: 'Outro produto já tem esse código de barras.',
@@ -100,15 +106,21 @@ export class ProductsController {
   async create(
     @Body() dto: CreateProductDto,
     @UploadedFile() file: Express.Multer.File | undefined,
-  ): Promise<Product> {
-    return this.productsService.create(dto, file);
+  ): Promise<ProductResponseDto> {
+    return ProductResponseDto.fromProduct(
+      await this.productsService.create(dto, file),
+    );
   }
 
   @Get()
   @ApiOperation({ summary: 'Lista os produtos cadastrados no ERP' })
-  @ApiOkResponse({ description: 'Lista de produtos.', type: [Product] })
-  async findAll(): Promise<Product[]> {
-    return this.productsService.findAll();
+  @ApiOkResponse({
+    description: 'Lista de produtos.',
+    type: [ProductResponseDto],
+  })
+  async findAll(): Promise<ProductResponseDto[]> {
+    const products = await this.productsService.findAll();
+    return products.map(ProductResponseDto.fromProduct);
   }
 
   @Delete(':id')
@@ -147,16 +159,19 @@ export class ProductsController {
           description:
             'Nome de uma categoria cadastrada (veja GET /api/v1/categories).',
         },
-        cashPrice: {
+        basePrice: {
           type: 'integer',
           description:
-            'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
-          example: 1990,
-        },
-        cardPrice: {
-          type: 'integer',
-          description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+            'Preço base (sem desconto, o do cartão) em centavos (ex: 2090 = R$20,90)',
           example: 2090,
+        },
+        pixDiscountPercent: {
+          type: 'number',
+          description:
+            'Desconto do Pix sobre o preço base, em % com até 2 casas (ex: 5 = 5%).',
+          example: 5,
+          minimum: 0,
+          maximum: 99.99,
         },
         costPrice: {
           type: 'integer',
@@ -187,7 +202,7 @@ export class ProductsController {
   })
   @ApiOkResponse({
     description: 'Produto atualizado com sucesso.',
-    type: Product,
+    type: ProductResponseDto,
   })
   @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
   @ApiBadRequestResponse({ description: 'Payload inválido.' })
@@ -204,7 +219,9 @@ export class ProductsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateProductDto,
     @UploadedFile() file: Express.Multer.File | undefined,
-  ): Promise<Product> {
-    return this.productsService.update(id, dto, file);
+  ): Promise<ProductResponseDto> {
+    return ProductResponseDto.fromProduct(
+      await this.productsService.update(id, dto, file),
+    );
   }
 }

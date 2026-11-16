@@ -16,6 +16,7 @@ import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { Product } from './entities/product.entity.js';
 import { encodeProductCode } from './product-code.util.js';
+import { assertPayablePixPrice } from './pricing.util.js';
 
 const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -79,6 +80,8 @@ export class ProductsService implements OnApplicationBootstrap {
     if (!category) {
       throw new BadRequestException('category inválida.');
     }
+    const pixDiscountPercent = dto.pixDiscountPercent ?? 0;
+    assertPayablePixPrice(dto.basePrice, pixDiscountPercent);
     // Antes de subir a foto, para um código de barras repetido não deixar
     // uma imagem sem produto no storage.
     await this.ensureBarcodeIsFree(dto.barcode);
@@ -89,8 +92,8 @@ export class ProductsService implements OnApplicationBootstrap {
     const product = this.productsRepository.create({
       name: dto.name,
       category,
-      cashPrice: dto.cashPrice,
-      cardPrice: dto.cardPrice,
+      basePrice: dto.basePrice,
+      pixDiscountPercent,
       costPrice: dto.costPrice ?? 0,
       stockQuantity: initialStock,
       minStock: dto.minStock ?? 0,
@@ -146,8 +149,14 @@ export class ProductsService implements OnApplicationBootstrap {
     }
 
     if (dto.name !== undefined) product.name = dto.name;
-    if (dto.cashPrice !== undefined) product.cashPrice = dto.cashPrice;
-    if (dto.cardPrice !== undefined) product.cardPrice = dto.cardPrice;
+    if (dto.basePrice !== undefined) product.basePrice = dto.basePrice;
+    if (dto.pixDiscountPercent !== undefined) {
+      product.pixDiscountPercent = dto.pixDiscountPercent;
+    }
+    // O PATCH pode mandar só o preço ou só o desconto: confere os dois juntos.
+    if (dto.basePrice !== undefined || dto.pixDiscountPercent !== undefined) {
+      assertPayablePixPrice(product.basePrice, product.pixDiscountPercent);
+    }
     if (dto.costPrice !== undefined) product.costPrice = dto.costPrice;
     if (dto.minStock !== undefined) product.minStock = dto.minStock;
     if (dto.description !== undefined) product.description = dto.description;
