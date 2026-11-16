@@ -17,7 +17,6 @@ import { formatCode } from '../../../domain/product/productCodes.js';
 import type {
   StockItem,
   StockMovementInput,
-  StockMovementType,
 } from '../../../domain/stock/stock.types.js';
 import {
   getGrossMarginPercent,
@@ -39,7 +38,6 @@ import {
   parsePriceToCents,
 } from '../ProductModal/priceInput.js';
 import {
-  IconArchive,
   IconBreakage,
   IconCash,
   IconCheckCircle,
@@ -71,6 +69,7 @@ import {
   validateMovementForm,
   type MovementFormErrors,
   type MovementFormField,
+  type PanelOperation,
   type PanelProduct,
   type StockMovementSaved,
 } from './stockMovementForm.js';
@@ -80,7 +79,7 @@ export type StockState = ReturnType<typeof useStock>;
 
 export interface StockMovementDialogProps {
   stock: StockState;
-  initialOperation: StockMovementType;
+  initialOperation: PanelOperation;
   initialProductId: string | null;
   initialQuantity: number | null;
   onClose: () => void;
@@ -107,19 +106,17 @@ function errorIdOf(field: MovementFormField): string {
   return `${FIELD_IDS[field]}-error`;
 }
 
-const OPERATION_ICONS: Record<StockMovementType, ComponentType> = {
+const OPERATION_ICONS: Record<PanelOperation, ComponentType> = {
   purchase: IconTruck,
   return: IconReturn,
   adjustment: IconBreakage,
-  inventory: IconArchive,
 };
 
 // Motivos comuns, sugeridos no campo; a pessoa pode escrever outro.
-const REASON_SUGGESTIONS: Record<StockMovementType, readonly string[]> = {
+const REASON_SUGGESTIONS: Record<PanelOperation, readonly string[]> = {
   purchase: [],
   return: ['Cliente desistiu da compra', 'Troca', 'Defeito'],
   adjustment: ['Quebra', 'Vencido', 'Furto ou perda', 'Uso interno'],
-  inventory: ['Contagem do balanço', 'Erro de contagem anterior'],
 };
 
 const SITUATION_BADGES: Record<
@@ -154,7 +151,7 @@ function ResultSummary({
   quantity,
 }: {
   stock: StockItem;
-  operation: StockMovementType;
+  operation: PanelOperation;
   outcome: StockMovementOutcome;
   quantity: number;
 }) {
@@ -171,14 +168,7 @@ function ResultSummary({
         ? { variant: 'restock' as const, text: 'Ainda abaixo do mínimo' }
         : { variant: 'inStock' as const, text: 'Acima do mínimo' };
 
-  const sign =
-    operation === 'inventory' ? '→' : operation === 'adjustment' ? '−' : '+';
-  // No inventário a quantidade é a contada: o resultado é ela mesma, e o
-  // que importa é a diferença para o que o sistema tinha.
-  const difference =
-    outcome.delta === 0
-      ? 'sem diferença'
-      : `${outcome.delta < 0 ? '−' : '+'}${Math.abs(outcome.delta)} ${unit}`;
+  const sign = operation === 'adjustment' ? '−' : '+';
 
   return (
     <div className={`${styles.result} ${styles[tone]}`}>
@@ -188,26 +178,15 @@ function ResultSummary({
       <p className={styles.resultText}>
         Estoque: <strong>{formatUnits(outcome.previousStock, unit)}</strong>{' '}
         {sign}{' '}
-        {operation === 'inventory' ? (
-          <>
-            <strong className={styles.resultTotal}>
-              {formatUnits(outcome.resultingStock, unit)}
-            </strong>{' '}
-            <span className={styles.resultDelta}>({difference})</span>
-          </>
-        ) : (
-          <>
-            {/* O que entra ou sai vai sem o zero à esquerda: "04 un − 2 un
-                = 02 un". */}
-            <span className={styles.resultDelta}>
-              {quantity} {unit}
-            </span>{' '}
-            ={' '}
-            <strong className={styles.resultTotal}>
-              {formatUnits(outcome.resultingStock, unit)}
-            </strong>
-          </>
-        )}
+        {/* O que entra ou sai vai sem o zero à esquerda: "04 un − 2 un =
+            02 un". */}
+        <span className={styles.resultDelta}>
+          {quantity} {unit}
+        </span>{' '}
+        ={' '}
+        <strong className={styles.resultTotal}>
+          {formatUnits(outcome.resultingStock, unit)}
+        </strong>
       </p>
       <Badge variant={badge.variant} className={styles.resultBadge}>
         {badge.text}
@@ -259,9 +238,8 @@ export function StockMovementDialog({
   // Null enquanto o campo mostra o produto escolhido; o texto, ao digitar.
   const [codeQuery, setCodeQuery] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
-  // Null segue a quantidade padrão: 1, ou no inventário o estoque que o
-  // sistema tem, que a pessoa corrige com o que contou. Um "Repor" sem nada
-  // a repor (quantidade zero) também abre no padrão.
+  // Null segue a quantidade padrão: 1. Um "Repor" sem nada a repor
+  // (quantidade zero) também abre no padrão.
   const [typedQuantity, setTypedQuantity] = useState<string | null>(
     initialQuantity !== null && initialQuantity > 0
       ? String(initialQuantity)
@@ -290,9 +268,7 @@ export function StockMovementDialog({
   const loadError = productsError ?? stock.error;
   const codeValue =
     codeQuery ?? (selected ? getProductCodeLabel(selected) : '');
-  const quantityText =
-    typedQuantity ??
-    String(operation === 'inventory' ? (selectedStock?.currentStock ?? 0) : 1);
+  const quantityText = typedQuantity ?? '1';
   const quantity = parseQuantity(quantityText);
   const outcome =
     selectedStock && quantity !== null
@@ -308,15 +284,9 @@ export function StockMovementDialog({
     unitCostText ??
     (selected ? formatCentsForInput(selected.product.costPrice) : '');
   const unitCostCents = parsePriceToCents(unitCostValue);
-  // Unidades que mudam de lugar: no inventário, a diferença para o contado.
-  const movedUnits = outcome
-    ? Math.abs(outcome.delta)
-    : operation === 'inventory'
-      ? null
-      : quantity;
   const totalCost =
-    unitCostCents !== undefined && movedUnits !== null
-      ? getLotTotalCost(unitCostCents, movedUnits)
+    unitCostCents !== undefined && quantity !== null
+      ? getLotTotalCost(unitCostCents, quantity)
       : null;
   // Os preços de venda são só leitura aqui: quem os muda é o cadastro. A
   // margem usa o custo digitado, que a compra grava como custo do produto.
@@ -357,7 +327,7 @@ export function StockMovementDialog({
       const focusWasLost =
         !document.activeElement || document.activeElement === document.body;
       if (!focusWasLost) return;
-      // Aberto pelo F6 ou F8, não havia botão em foco; e, depois de gravar,
+      // Aberto pelo F6, não havia botão em foco; e, depois de gravar,
       // a linha pode sair da tela (filtro "Críticos"). Nos dois casos o foco
       // vai para o fallback da página, e não se perde.
       const canReturn =
@@ -469,14 +439,13 @@ export function StockMovementDialog({
     }
   }
 
-  function changeOperation(next: StockMovementType) {
+  function changeOperation(next: PanelOperation) {
     setOperation(next);
     clearErrors('invoiceNumber', 'quantity');
   }
 
   function stepQuantity(step: number) {
-    const smallest = operation === 'inventory' ? 0 : 1;
-    setTypedQuantity(String(Math.max(smallest, (quantity ?? 0) + step)));
+    setTypedQuantity(String(Math.max(1, (quantity ?? 0) + step)));
     clearErrors('quantity');
   }
 
@@ -559,8 +528,7 @@ export function StockMovementDialog({
         .filter(Boolean)
         .join(', ')
     : '';
-  const quantitySign =
-    operation === 'adjustment' ? '−' : operation === 'inventory' ? '' : '+';
+  const quantitySign = operation === 'adjustment' ? '−' : '+';
   const reasonListId = `stock-movement-reasons-${operation}`;
 
   return (
@@ -605,8 +573,7 @@ export function StockMovementDialog({
             </button>
           </div>
           <p id="stock-movement-subtitle" className={styles.subtitle}>
-            Registre a compra de mercadoria ou faça um ajuste manual de
-            inventário.
+            Registre a compra de mercadoria ou faça um ajuste manual do estoque.
           </p>
         </header>
 

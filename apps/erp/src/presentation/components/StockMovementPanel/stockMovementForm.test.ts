@@ -121,15 +121,20 @@ describe('validateMovementForm', () => {
     });
   });
 
-  it('não pede NF-e em nenhuma operação e aceita zero contado no inventário', () => {
+  it('não pede NF-e fora da compra', () => {
     expect(
       validateMovementForm({
         ...valid,
-        operation: 'inventory',
+        operation: 'return',
         invoiceNumber: '',
-        quantityText: '0',
       }),
     ).toEqual({});
+  });
+
+  it('não aceita quantidade zero', () => {
+    expect(validateMovementForm({ ...valid, quantityText: '0' }).quantity).toBe(
+      'Informe uma quantidade inteira maior que zero.',
+    );
   });
 
   it('recusa ajuste maior que o estoque, data futura e formatos errados', () => {

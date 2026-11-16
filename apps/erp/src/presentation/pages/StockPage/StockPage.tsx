@@ -23,7 +23,6 @@ import { useRowSelection } from '../../hooks/useRowSelection.js';
 import { useShortcuts } from '../../hooks/useShortcuts.js';
 import { MinStockDialog } from './MinStockDialog.js';
 import {
-  inventoryRequest,
   productMovementRequest,
   type MovementPanelRequest,
   newMovementRequest,
@@ -32,12 +31,7 @@ import {
 import { StockCardList } from './StockCardList.js';
 import { buildStockCsv, getStockCsvFileName } from './stockCsv.js';
 import { StockFilters } from './StockFilters.js';
-import {
-  IconChecklist,
-  IconChevronRight,
-  IconHistory,
-  IconPlusCircle,
-} from './StockIcons.js';
+import { IconChevronRight, IconHistory, IconPlusCircle } from './StockIcons.js';
 import { StockKpiCards } from './StockKpiCards.js';
 import { formatDayAndTime, pluralize } from './stockLabels.js';
 import { StockMovementsDialog } from './StockMovementsDialog.js';
@@ -162,7 +156,7 @@ export function StockPage() {
 
   // ── Ponto de ligação com o painel Nova Entrada & Movimentação (#134) ──
   // Todos os botões e teclas que registram movimentação (Nova Entrada /
-  // Ajuste e F6, Repor, Movimentar, Balanço e F8) chamam esta função
+  // Ajuste e F6, Repor e Movimentar) chamam esta função
   // com o pedido montado em movementRequest.ts (aba, operação, produto e
   // quantidade). O painel grava pelo `stock.registerMovement` desta página,
   // então a linha e os cards mudam na hora; ele guarda o botão em foco ao
@@ -263,12 +257,6 @@ export function StockPage() {
       onClick: () => setMovementsOf({ productId: null }),
     },
     {
-      key: 'F8',
-      ariaKey: 'F8',
-      label: 'Balanço',
-      onClick: () => openMovementPanel(inventoryRequest()),
-    },
-    {
       key: 'Espaço',
       ariaKey: 'Space',
       label: 'Selecionar',
@@ -295,7 +283,6 @@ export function StockPage() {
   useShortcuts({
     F6: () => openMovementPanel(newMovementRequest()),
     F7: () => setMovementsOf({ productId: null }),
-    F8: () => openMovementPanel(inventoryRequest()),
     Space: toggleFocusedRow,
     l: focusReader,
     L: focusReader,
@@ -392,14 +379,6 @@ export function StockPage() {
             onClick={() => setMovementsOf({ productId: null })}
           >
             Movimentações
-          </Button>
-          <Button
-            variant="outline"
-            icon={<IconChecklist />}
-            shortcut="F8"
-            onClick={() => openMovementPanel(inventoryRequest())}
-          >
-            Balanço
           </Button>
           <Button
             variant="primary"

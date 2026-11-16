@@ -155,21 +155,11 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     expect(move).toHaveFocus();
   });
 
-  it('"Balanço" abre o Inventário Geral, sem produto', async () => {
-    const { user } = await renderStockPage();
-
-    await user.click(screen.getByRole('button', { name: 'Balanço' }));
-
-    const panel = await findPanel();
-    expectOpenedOn(panel, 'Inventário Geral');
-    expect(getCodeField(panel)).toHaveValue('');
-  });
-
-  it('F6 e F8 fazem o mesmo que Nova Entrada e Balanço; sem botão de origem, o foco volta ao título', async () => {
+  it('F6 faz o mesmo que Nova Entrada, o F8 não abre mais nada; sem botão de origem, o foco volta ao título', async () => {
     const { user } = await renderStockPage();
 
     await user.keyboard('{F6}');
-    let panel = await findPanel();
+    const panel = await findPanel();
     expectOpenedOn(panel, 'Compra');
     expect(getCodeField(panel)).toHaveValue('');
     await user.keyboard('{Escape}');
@@ -177,8 +167,7 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     expect(getTitle()).toHaveFocus();
 
     await user.keyboard('{F8}');
-    panel = await findPanel();
-    expectOpenedOn(panel, 'Inventário Geral');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('com o painel aberto, L leva ao código e as teclas da página ficam quietas', async () => {
@@ -613,7 +602,7 @@ describe('barra de atalhos (#259)', () => {
     await renderStockPage();
 
     const chips = within(getShortcutsBar()).getAllByRole('button', {
-      name: /^(F2|F6|F7|F8|Espaço|L) /,
+      name: /^(F2|F6|F7|Espaço|L) /,
     });
     expect(
       chips.map((chip) => [
@@ -624,14 +613,13 @@ describe('barra de atalhos (#259)', () => {
       ['F2 Buscar', 'F2'],
       ['F6 Nova Entrada', 'F6'],
       ['F7 Movimentações', 'F7'],
-      ['F8 Balanço', 'F8'],
       ['Espaço Selecionar', 'Space'],
       ['L Leitor', 'L'],
     ]);
     expect(screen.queryByText('Histórico NF')).not.toBeInTheDocument();
   });
 
-  it('F7, F6 e F8 clicados fazem o mesmo que as teclas', async () => {
+  it('F7 e F6 clicados fazem o mesmo que as teclas', async () => {
     const { user } = await renderStockPage();
 
     await user.click(getChip('F7 Movimentações'));
@@ -641,14 +629,8 @@ describe('barra de atalhos (#259)', () => {
     await user.keyboard('{Escape}');
 
     await user.click(getChip('F6 Nova Entrada'));
-    let panel = await findPanel();
+    const panel = await findPanel();
     expectOpenedOn(panel, 'Compra');
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-
-    await user.click(getChip('F8 Balanço'));
-    panel = await findPanel();
-    expectOpenedOn(panel, 'Inventário Geral');
   });
 
   it('F2 e L levam o foco à busca', async () => {

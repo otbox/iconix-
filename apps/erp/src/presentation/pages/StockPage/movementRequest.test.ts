@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StockItem } from '../../../domain/stock/stock.types.js';
 import {
-  inventoryRequest,
   newMovementRequest,
   productMovementRequest,
   restockRequest,
@@ -36,12 +35,9 @@ describe('pedidos ao painel Nova Entrada & Movimentação', () => {
     });
   });
 
-  it('F6 abre sem produto, e o Balanço abre no Inventário Geral', () => {
-    expect(newMovementRequest()).toMatchObject({
-      productId: null,
-    });
-    expect(inventoryRequest()).toEqual({
-      operation: 'inventory',
+  it('F6 abre sem produto, na compra', () => {
+    expect(newMovementRequest()).toEqual({
+      operation: 'purchase',
       productId: null,
       quantity: null,
     });

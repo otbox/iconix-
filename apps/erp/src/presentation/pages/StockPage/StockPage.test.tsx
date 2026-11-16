@@ -87,9 +87,11 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     expect(screen.getByText(/Última contagem:/)).toHaveTextContent(
       'Última contagem: —',
     );
+    expect(
+      screen.queryByRole('button', { name: 'Balanço' }),
+    ).not.toBeInTheDocument();
     for (const [name, key] of [
       ['Movimentações', 'F7'],
-      ['Balanço', 'F8'],
       ['Nova Entrada / Ajuste', 'F6'],
     ]) {
       expect(screen.getByRole('button', { name })).toHaveAttribute(

@@ -395,7 +395,7 @@ describe('StockMovementPanel — gravação', () => {
   });
 });
 
-describe('StockMovementPanel — ajuste e inventário', () => {
+describe('StockMovementPanel — ajuste', () => {
   it('tira 2 un. da Pilha AA no Ajuste / Quebra e deixa 02 un.', async () => {
     backendWithStock();
     const onSaved = vi.fn();
@@ -465,28 +465,6 @@ describe('StockMovementPanel — ajuste e inventário', () => {
     expect(localStorage.length).toBe(0);
   });
 
-  it('abre o "Balanço" no Inventário Geral, com a quantidade contada', async () => {
-    backendWithStock();
-    const { user, dialog } = await openPanel({
-      initialOperation: 'inventory',
-      initialProductId: 'pilha',
-    });
-
-    expect(
-      within(dialog).getByRole('radio', { name: 'Inventário Geral' }),
-    ).toBeChecked();
-    // A contagem começa no que o sistema tem; a pessoa corrige.
-    const counted = within(dialog).getByLabelText('Quantidade Contada');
-    expect(counted).toHaveValue('4');
-    expect(getResultText()).toBe('Estoque: 04 un → 04 un (sem diferença)');
-    await user.clear(counted);
-    await user.type(counted, '10');
-    expect(getResultText()).toBe('Estoque: 04 un → 10 un (+6 un)');
-    expect(within(dialog).getByLabelText('Custo da Diferença')).toHaveValue(
-      '49,20',
-    );
-  });
-
   it('o Tipo de Operação é o único seletor: sem abas, e troca o botão e os campos', async () => {
     backendWithStock();
     const { user, dialog } = await openPanel({ initialProductId: 'pilha' });
@@ -507,12 +485,10 @@ describe('StockMovementPanel — ajuste e inventário', () => {
       within(dialog).getByLabelText('Quantidade a Remover'),
     ).toBeInTheDocument();
 
-    await user.click(
-      within(dialog).getByRole('radio', { name: 'Inventário Geral' }),
-    );
+    // O inventário não é mais um tipo de operação do painel.
     expect(
-      within(dialog).getByRole('button', { name: 'Confirmar Inventário' }),
-    ).toBeInTheDocument();
+      within(dialog).queryByRole('radio', { name: 'Inventário Geral' }),
+    ).not.toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('radio', { name: 'Devolução' }));
     expect(
