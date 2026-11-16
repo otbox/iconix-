@@ -222,7 +222,7 @@ A página `/estoque` segue o Figma "Gestão & Cadastro de Estoque": o que está 
 | `onSaved` | Recebe `{ item, movement, message }` antes de fechar: o estoque atualizado do produto, o que foi gravado e o aviso que a página mostra no `StatusToast` ("Entrada registrada", "Ajuste registrado") |
 | `fallbackFocusRef` | Recebe o foco ao fechar quando não há botão para onde voltar (opcional; na tela de Estoque, o título) |
 
-Na tela de Estoque: F6 e "Nova Entrada / Ajuste" abrem sem produto; "Repor" passa o produto e a quantidade até o ideal; "Movimentar" passa o produto; Com o painel aberto, os atalhos da página ficam quietos (ele é um diálogo modal), o F6 de dentro dele confirma e o L leva ao código do painel, e não à busca da página.
+Na tela de Estoque: F6 e "Nova Entrada / Ajuste" abrem sem produto; "Repor" passa o produto e a quantidade até o ideal; "Movimentar" passa o produto. Com o painel aberto, os atalhos da página ficam quietos (ele é um diálogo modal), o F6 de dentro dele confirma e o L leva ao código do painel, e não à busca da página.
 
 ## Backend hospedado futuramente
 
