@@ -100,6 +100,11 @@ export class ProductsController {
           example: '7891033481026',
         },
         image: { type: 'string', format: 'binary' },
+        isFeatured: {
+          type: 'boolean',
+          description:
+            'Se o produto aparece em "Destaques da Semana" no catálogo (envie "true" ou "false").',
+        },
       },
     },
   })
@@ -220,6 +225,11 @@ export class ProductsController {
           type: 'boolean',
           description:
             'Se o produto deve aparecer no catálogo público (envie "true" ou "false").',
+        },
+        isFeatured: {
+          type: 'boolean',
+          description:
+            'Se o produto aparece em "Destaques da Semana" no catálogo (envie "true" ou "false").',
         },
       },
     },

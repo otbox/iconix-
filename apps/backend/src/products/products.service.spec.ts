@@ -307,6 +307,18 @@ describe('ProductsService', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
+  it('grava o destaque na vitrine enviado, e false quando não vem', async () => {
+    const featured = await service.create(
+      { ...dto, isFeatured: true },
+      buildFile(),
+    );
+    expect(featured.isFeatured).toBe(true);
+
+    rows.clear();
+    const notFeatured = await service.create(dto, buildFile());
+    expect(notFeatured.isFeatured).toBe(false);
+  });
+
   describe('findAll', () => {
     it('retorna os produtos cadastrados', async () => {
       const products = [{ id: '1', name: 'Refrigerante 2L' }];
@@ -388,6 +400,7 @@ describe('ProductsService', () => {
         imageUrl: 'http://localhost:9000/iconix-product-images/old.jpg',
         imageKey: 'products/old.jpg',
         isActiveInCatalog: true,
+        isFeatured: false,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -534,6 +547,44 @@ describe('ProductsService', () => {
       );
 
       expect(result.isActiveInCatalog).toBe(true);
+    });
+
+    it('liga e desliga o destaque na vitrine quando enviado', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+      const featured = await service.update(
+        'existing-id',
+        { isFeatured: true },
+        undefined,
+      );
+      expect(featured.isFeatured).toBe(true);
+
+      repository.findOneBy.mockResolvedValueOnce({
+        ...buildExistingProduct(),
+        isFeatured: true,
+      });
+      const unfeatured = await service.update(
+        'existing-id',
+        { isFeatured: false },
+        undefined,
+      );
+      expect(unfeatured.isFeatured).toBe(false);
+    });
+
+    it('mantém o destaque quando não enviado, e não mexe no catálogo', async () => {
+      repository.findOneBy.mockResolvedValueOnce({
+        ...buildExistingProduct(),
+        isActiveInCatalog: false,
+        isFeatured: true,
+      });
+
+      const result = await service.update(
+        'existing-id',
+        { name: 'Refrigerante 2L Zero' },
+        undefined,
+      );
+
+      expect(result.isFeatured).toBe(true);
+      expect(result.isActiveInCatalog).toBe(false);
     });
 
     it('atualiza a marca e o detalhe quando enviados', async () => {

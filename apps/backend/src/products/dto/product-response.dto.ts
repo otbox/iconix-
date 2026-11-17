@@ -115,6 +115,11 @@ export class ProductResponseDto {
   })
   isActiveInCatalog!: boolean;
 
+  @ApiProperty({
+    description: 'Se o produto aparece em "Destaques da Semana" no catálogo.',
+  })
+  isFeatured!: boolean;
+
   @ApiProperty()
   createdAt!: Date;
 
@@ -148,6 +153,7 @@ export class ProductResponseDto {
     dto.imageUrl = product.imageUrl;
     dto.imageKey = product.imageKey;
     dto.isActiveInCatalog = product.isActiveInCatalog;
+    dto.isFeatured = product.isFeatured;
     dto.createdAt = product.createdAt;
     dto.updatedAt = product.updatedAt;
     return dto;

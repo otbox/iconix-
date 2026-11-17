@@ -103,6 +103,7 @@ export class ProductsService implements OnApplicationBootstrap {
       barcode: dto.barcode ?? null,
       imageUrl: url,
       imageKey: key,
+      isFeatured: dto.isFeatured ?? false,
     });
 
     // O codeNumber só existe depois do INSERT (volta no RETURNING); o code
@@ -172,6 +173,7 @@ export class ProductsService implements OnApplicationBootstrap {
     if (dto.isActiveInCatalog !== undefined) {
       product.isActiveInCatalog = dto.isActiveInCatalog;
     }
+    if (dto.isFeatured !== undefined) product.isFeatured = dto.isFeatured;
 
     if (dto.category !== undefined) {
       const category = await this.categoriesService.resolveName(dto.category);
