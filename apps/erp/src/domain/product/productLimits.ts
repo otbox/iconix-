@@ -5,3 +5,10 @@
 /** Marca e detalhe (variação), em caracteres. */
 export const BRAND_MAX_LENGTH = 60;
 export const VARIANT_MAX_LENGTH = 60;
+
+/** Coleção (texto livre), em caracteres. */
+export const COLLECTION_MAX_LENGTH = 60;
+
+/** Características: até 6 textos de até 80 caracteres cada. */
+export const HIGHLIGHTS_MAX_ITEMS = 6;
+export const HIGHLIGHT_MAX_LENGTH = 80;

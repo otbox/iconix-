@@ -8,3 +8,20 @@ export function emptyTextToNull({ value }: TransformFnParams): unknown {
   const text = value.trim();
   return text === '' ? null : text;
 }
+
+// O multipart só manda texto: a lista chega como JSON ('["Bateria 8h"]').
+// Um JSON que não é lista de textos segue como veio, e o @IsArray/@IsString
+// recusa com 400. Os textos perdem os espaços das pontas, e os vazios saem.
+export function jsonTextList({ value }: TransformFnParams): unknown {
+  let parsed: unknown = value;
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }
+  if (!Array.isArray(parsed)) return parsed;
+  if (!parsed.every((item) => typeof item === 'string')) return parsed;
+  return parsed.map((item) => item.trim()).filter((item) => item !== '');
+}

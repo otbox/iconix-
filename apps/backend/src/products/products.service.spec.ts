@@ -275,6 +275,26 @@ describe('ProductsService', () => {
     expect(withoutBrand.variant).toBeNull();
   });
 
+  it('grava a coleção e as características, ou null e [] sem elas', async () => {
+    const withCollection = await service.create(
+      {
+        ...dto,
+        collection: 'Linha Verão',
+        highlights: ['Sem açúcar', 'Garrafa retornável'],
+      },
+      buildFile(),
+    );
+    expect(withCollection).toMatchObject({
+      collection: 'Linha Verão',
+      highlights: ['Sem açúcar', 'Garrafa retornável'],
+    });
+
+    rows.clear();
+    const without = await service.create(dto, buildFile());
+    expect(without.collection).toBeNull();
+    expect(without.highlights).toEqual([]);
+  });
+
   it('recusa um código de barras de outro produto antes de subir a foto', async () => {
     repository.findOneBy.mockResolvedValueOnce({ id: 'other-id' });
 
@@ -373,6 +393,8 @@ describe('ProductsService', () => {
         category: 'Bebidas',
         brand: 'Cola Sul',
         variant: 'Garrafa PET',
+        collection: 'Linha Verão',
+        highlights: ['Sem açúcar'],
         basePrice: 1090,
         pixDiscountPercent: 0,
         costPrice: 400,
@@ -576,6 +598,34 @@ describe('ProductsService', () => {
       expect(result).toMatchObject({
         brand: 'Cola Sul',
         variant: 'Garrafa PET',
+      });
+    });
+
+    it('troca a coleção e as características quando enviadas', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { collection: null, highlights: ['Gelada', 'Sem açúcar'] },
+        undefined,
+      );
+
+      expect(result.collection).toBeNull();
+      expect(result.highlights).toEqual(['Gelada', 'Sem açúcar']);
+    });
+
+    it('mantém a coleção e as características quando não enviadas', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { name: 'X' },
+        undefined,
+      );
+
+      expect(result).toMatchObject({
+        collection: 'Linha Verão',
+        highlights: ['Sem açúcar'],
       });
     });
 

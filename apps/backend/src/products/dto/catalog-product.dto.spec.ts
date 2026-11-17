@@ -47,6 +47,25 @@ describe('CatalogProductDto.fromProduct', () => {
     }
   });
 
+  it('expõe a coleção e as características, com null e [] sem dados', () => {
+    expect(
+      CatalogProductDto.fromProduct(
+        Object.assign(buildProduct(12), {
+          collection: 'Coleção Essencial',
+          highlights: ['Torra média'],
+        }),
+      ),
+    ).toMatchObject({
+      collection: 'Coleção Essencial',
+      highlights: ['Torra média'],
+    });
+    expect(
+      CatalogProductDto.fromProduct(
+        Object.assign(buildProduct(12), { collection: null, highlights: [] }),
+      ),
+    ).toMatchObject({ collection: null, highlights: [] });
+  });
+
   it('não expõe a quantidade em estoque', () => {
     expect(CatalogProductDto.fromProduct(buildProduct(12))).not.toHaveProperty(
       'stockQuantity',

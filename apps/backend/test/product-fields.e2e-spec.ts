@@ -23,7 +23,7 @@ const VALID_PNG = Buffer.from(
 );
 
 // Campos do produto que entraram depois do cadastro básico: marca e detalhe
-// (#158).
+// (#158), coleção e características (#164).
 describe('Campos novos do produto (e2e)', () => {
   let app: INestApplication<App>;
   let moduleFixture: TestingModule;
@@ -141,6 +141,68 @@ describe('Campos novos do produto (e2e)', () => {
         variant: 'D'.repeat(61),
       }).expect(400);
       expect(JSON.stringify(response.body.message)).toContain('variant');
+    });
+  });
+
+  describe('coleção e características', () => {
+    it('cadastra com coleção e características, que o GET e o catálogo devolvem (201)', async () => {
+      const created = await postProduct({
+        collection: 'Coleção Essencial',
+        highlights: JSON.stringify(['Bateria 8h', 'Bluetooth 5.0']),
+      }).expect(201);
+      createdProductIds.push(created.body.id);
+
+      const expected = {
+        collection: 'Coleção Essencial',
+        highlights: ['Bateria 8h', 'Bluetooth 5.0'],
+      };
+      expect(created.body).toMatchObject(expected);
+      expect(await listedProduct(created.body.id)).toMatchObject(expected);
+      const catalog = await request(app.getHttpServer())
+        .get('/api/v1/catalog/products')
+        .expect(200);
+      expect(
+        catalog.body.find(
+          (item: { id: string }) => item.id === created.body.id,
+        ),
+      ).toMatchObject(expected);
+    });
+
+    it('sem coleção nem características, devolve null e [] (201)', async () => {
+      const created = await postProduct().expect(201);
+      createdProductIds.push(created.body.id);
+
+      expect(created.body.collection).toBeNull();
+      expect(created.body.highlights).toEqual([]);
+    });
+
+    it('apaga a coleção e as características no PATCH (200)', async () => {
+      const created = await postProduct({
+        collection: 'Coleção Essencial',
+        highlights: JSON.stringify(['Bateria 8h']),
+      }).expect(201);
+      createdProductIds.push(created.body.id);
+
+      const updated = await patchProduct(created.body.id, {
+        collection: '',
+        highlights: '[]',
+      }).expect(200);
+
+      expect(updated.body).toMatchObject({ collection: null, highlights: [] });
+    });
+
+    it('recusa mais de 6 características (400)', async () => {
+      const response = await postProduct({
+        highlights: JSON.stringify(Array(7).fill('ok')),
+      }).expect(400);
+      expect(JSON.stringify(response.body.message)).toContain('highlights');
+    });
+
+    it('recusa coleção com mais de 60 caracteres (400)', async () => {
+      const response = await postProduct({
+        collection: 'C'.repeat(61),
+      }).expect(400);
+      expect(JSON.stringify(response.body.message)).toContain('collection');
     });
   });
 });

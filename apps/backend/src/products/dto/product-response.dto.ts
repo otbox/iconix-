@@ -3,6 +3,7 @@ import { Product } from '../entities/product.entity.js';
 import { calculatePixPricing } from '../pricing.util.js';
 import {
   PRODUCT_BRAND_MAX_LENGTH,
+  PRODUCT_COLLECTION_MAX_LENGTH,
   PRODUCT_VARIANT_MAX_LENGTH,
 } from '../product-limits.js';
 
@@ -48,6 +49,22 @@ export class ProductResponseDto {
     maxLength: PRODUCT_VARIANT_MAX_LENGTH,
   })
   variant!: string | null;
+
+  @ApiProperty({
+    description: 'Coleção do produto. Null quando não tem.',
+    example: 'Coleção Essencial',
+    nullable: true,
+    maxLength: PRODUCT_COLLECTION_MAX_LENGTH,
+  })
+  collection!: string | null;
+
+  @ApiProperty({
+    description:
+      'Características do produto, na ordem de exibição. Vazia quando não tem.',
+    example: ['Bateria com até 8 horas de uso'],
+    type: [String],
+  })
+  highlights!: string[];
 
   @ApiProperty({
     description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
@@ -134,6 +151,8 @@ export class ProductResponseDto {
     dto.category = product.category;
     dto.brand = product.brand;
     dto.variant = product.variant;
+    dto.collection = product.collection;
+    dto.highlights = product.highlights ?? [];
     dto.costPrice = product.costPrice;
     dto.basePrice = product.basePrice;
     dto.pixDiscountPercent = product.pixDiscountPercent;

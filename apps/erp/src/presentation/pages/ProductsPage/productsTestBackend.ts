@@ -49,6 +49,8 @@ function product(
     isActiveInCatalog: true,
     brand: null,
     variant: null,
+    collection: null,
+    highlights: [],
     createdAt: date.toISOString(),
     updatedAt: date.toISOString(),
   });

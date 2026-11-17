@@ -13,6 +13,8 @@ const PILHA: Product = {
   category: 'Eletrônicos',
   brand: 'PowerMax',
   variant: null,
+  collection: null,
+  highlights: [],
   basePrice: 1749,
   pixDiscountPercent: 0,
   pixPrice: 1749,
@@ -34,6 +36,8 @@ function edited(changes: Partial<Parameters<typeof buildProductChanges>[1]>) {
     category: PILHA.category,
     brand: 'PowerMax',
     variant: '',
+    collection: '',
+    highlights: [],
     basePrice: PILHA.basePrice,
     pixDiscountPercent: 0,
     costPrice: PILHA.costPrice,
@@ -83,6 +87,8 @@ describe('marca e detalhe no formulário (#216)', () => {
         category: 'x',
         brand: 'M'.repeat(61),
         variant: '',
+        collection: '',
+        highlights: [],
         pricing: {} as never,
         stockQuantity: '',
         minStock: '',
@@ -110,5 +116,33 @@ describe('marca e detalhe no formulário (#216)', () => {
     expect(
       findRejectedFields(new BackendRequestError(500, '/api/v1/products')),
     ).toBeNull();
+  });
+
+  it('recusa no formulário característica acima de 80 caracteres', () => {
+    expect(
+      validateProductField('highlights', {
+        image: null,
+        name: 'x',
+        category: 'x',
+        brand: '',
+        variant: '',
+        collection: '',
+        highlights: ['ok', 'H'.repeat(81), ''],
+        pricing: {} as never,
+        stockQuantity: '',
+        minStock: '',
+        barcode: '',
+      }),
+    ).toBe('Cada característica tem até 80 caracteres');
+  });
+
+  it('as características mudam de ordem: o PATCH leva a lista nova', () => {
+    const product = { ...PILHA, highlights: ['a', 'b'] };
+    expect(
+      buildProductChanges(product, edited({ highlights: ['b', 'a'] })),
+    ).toEqual({ highlights: ['b', 'a'] });
+    expect(
+      buildProductChanges(product, edited({ highlights: ['a', 'b'] })),
+    ).toEqual({});
   });
 });

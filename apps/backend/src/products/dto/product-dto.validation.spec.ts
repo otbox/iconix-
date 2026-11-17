@@ -10,10 +10,13 @@ async function rejectedFields(
   type: typeof CreateProductDto | typeof UpdateProductDto,
   body: Record<string, unknown>,
 ): Promise<string[]> {
-  const errors = await validate(plainToInstance(type, body), {
-    whitelist: true,
-    forbidNonWhitelisted: true,
-  });
+  const errors = await validate(
+    plainToInstance(type as new () => object, body),
+    {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    },
+  );
   return errors.map((error) => error.property);
 }
 
@@ -62,6 +65,53 @@ describe('validação dos DTOs de produto', () => {
       expect(
         await rejectedFields(UpdateProductDto, { variant: tooLong }),
       ).toEqual(['variant']);
+    });
+  });
+
+  describe('coleção e características', () => {
+    it('lê as características do JSON, sem espaços e sem linhas vazias', () => {
+      const dto = plainToInstance(UpdateProductDto, {
+        collection: ' Coleção Essencial ',
+        highlights: '[" Bateria 8h ", "", "Bluetooth 5.0"]',
+      });
+      expect(dto.collection).toBe('Coleção Essencial');
+      expect(dto.highlights).toEqual(['Bateria 8h', 'Bluetooth 5.0']);
+    });
+
+    it('aceita 6 características de 80 caracteres e a lista vazia', async () => {
+      expect(
+        await rejectedFields(CreateProductDto, {
+          ...createBody,
+          collection: 'C'.repeat(60),
+          highlights: JSON.stringify(Array(6).fill('H'.repeat(80))),
+        }),
+      ).toEqual([]);
+      const cleared = plainToInstance(UpdateProductDto, { highlights: '[]' });
+      expect(cleared.highlights).toEqual([]);
+    });
+
+    it('coleção vazia vira null', () => {
+      expect(
+        plainToInstance(UpdateProductDto, { collection: '' }).collection,
+      ).toBeNull();
+    });
+
+    it.each([
+      ['coleção acima de 60', { collection: 'C'.repeat(61) }, 'collection'],
+      [
+        '7 características',
+        { highlights: JSON.stringify(Array(7).fill('ok')) },
+        'highlights',
+      ],
+      [
+        'característica acima de 80',
+        { highlights: JSON.stringify(['H'.repeat(81)]) },
+        'highlights',
+      ],
+      ['JSON inválido', { highlights: 'não é json' }, 'highlights'],
+      ['lista com número', { highlights: '[1, 2]' }, 'highlights'],
+    ])('recusa %s (400 no campo)', async (_, body, field) => {
+      expect(await rejectedFields(UpdateProductDto, body)).toEqual([field]);
     });
   });
 });

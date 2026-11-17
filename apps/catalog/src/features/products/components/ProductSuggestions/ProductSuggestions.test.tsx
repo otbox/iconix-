@@ -14,6 +14,8 @@ const watch: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Relógio Esportivo Classic',
   category: 'Outros',
+  collection: null,
+  highlights: [],
   pixPrice: 14990,
   basePrice: 16489,
   description: null,

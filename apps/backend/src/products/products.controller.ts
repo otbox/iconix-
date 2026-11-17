@@ -36,6 +36,9 @@ import { UpdateProductDto } from './dto/update-product.dto.js';
 import { productImageMulterOptions } from './multer-options.js';
 import {
   PRODUCT_BRAND_MAX_LENGTH,
+  PRODUCT_COLLECTION_MAX_LENGTH,
+  PRODUCT_HIGHLIGHT_MAX_LENGTH,
+  PRODUCT_HIGHLIGHTS_MAX_ITEMS,
   PRODUCT_VARIANT_MAX_LENGTH,
 } from './product-limits.js';
 import { ProductsService } from './products.service.js';
@@ -72,6 +75,18 @@ export class ProductsController {
           type: 'string',
           maxLength: PRODUCT_VARIANT_MAX_LENGTH,
           description: 'Detalhe ou variação, opcional.',
+        },
+        collection: {
+          type: 'string',
+          maxLength: PRODUCT_COLLECTION_MAX_LENGTH,
+          description: 'Coleção, opcional.',
+        },
+        highlights: {
+          type: 'string',
+          description:
+            'Características: JSON de uma lista de até ' +
+            `${PRODUCT_HIGHLIGHTS_MAX_ITEMS} textos de até ${PRODUCT_HIGHLIGHT_MAX_LENGTH} caracteres.`,
+          example: '["Bateria com até 8 horas de uso"]',
         },
         basePrice: {
           type: 'integer',
@@ -182,6 +197,18 @@ export class ProductsController {
           type: 'string',
           maxLength: PRODUCT_VARIANT_MAX_LENGTH,
           description: 'Detalhe ou variação. Envie vazio para apagar.',
+        },
+        collection: {
+          type: 'string',
+          maxLength: PRODUCT_COLLECTION_MAX_LENGTH,
+          description: 'Coleção. Envie vazio para apagar.',
+        },
+        highlights: {
+          type: 'string',
+          description:
+            'Características: JSON de uma lista de até ' +
+            `${PRODUCT_HIGHLIGHTS_MAX_ITEMS} textos de até ${PRODUCT_HIGHLIGHT_MAX_LENGTH} caracteres ("[]" apaga).`,
+          example: '["Bateria com até 8 horas de uso"]',
         },
         basePrice: {
           type: 'integer',

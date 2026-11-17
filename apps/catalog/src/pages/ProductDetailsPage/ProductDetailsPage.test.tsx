@@ -23,14 +23,17 @@ const watch: CatalogProduct = {
   code: 'RL-065',
   name: 'Relógio Simples',
   category: 'Outros',
+  collection: null,
+  highlights: [],
   pixPrice: 6500,
   basePrice: 7150,
   description: 'Relógio de pulso analógico, resistente e confortável.',
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
 
-// O backend ainda não manda promoção, destaques nem galeria: os testes da
-// promoção simulam esses dados (mockSaleExtras). A Caixinha sai de R$ 119,90,
+// O backend ainda não manda promoção nem galeria: os testes da promoção
+// simulam esses dados (mockSaleExtras); a coleção e as características já
+// vêm no produto. A Caixinha sai de R$ 119,90,
 // com 3 destaques e 3 fotos; o Carregador sai de R$ 49,90, sem destaques e
 // com uma foto só.
 const speaker: CatalogProduct = {
@@ -39,6 +42,12 @@ const speaker: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
+  collection: 'Coleção Essencial',
+  highlights: [
+    'Conexão Bluetooth 5.0 estável',
+    'Bateria durável com até 8 horas de uso',
+    "Resistente a respingos d'água",
+  ],
   pixPrice: 9990,
   basePrice: 10989,
   description: 'Caixinha de som sem fio com conexão rápida.',
@@ -51,6 +60,8 @@ const charger: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Carregador Rápido',
   category: 'Eletrônicos',
+  collection: null,
+  highlights: [],
   pixPrice: 3990,
   basePrice: 4389,
   description: null,
@@ -63,6 +74,8 @@ const ring: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Anel Dourado',
   category: 'Outros',
+  collection: null,
+  highlights: [],
   pixPrice: 2990,
   basePrice: 3289,
   description: null,
@@ -73,11 +86,6 @@ function mockSaleExtras() {
   mockProductExtras({
     [speaker.id]: {
       originalPriceInCents: 11990,
-      highlights: [
-        'Conexão Bluetooth 5.0 estável',
-        'Bateria durável com até 8 horas de uso',
-        "Resistente a respingos d'água",
-      ],
       gallery: Array.from({ length: 3 }, () => speaker.imageUrl ?? ''),
     },
     [charger.id]: { originalPriceInCents: 4990 },
@@ -105,6 +113,33 @@ function renderDetailsPage(productId: string) {
 }
 
 describe('ProductDetailsPage', () => {
+  it('shows "Categoria • Coleção" and the real highlights of a regular product', async () => {
+    mockCatalogResponse([speaker]);
+
+    renderDetailsPage(speaker.id);
+
+    expect(
+      await screen.findByText('Eletrônicos • Coleção Essencial'),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('list', { name: 'Destaques do produto' }),
+      ).getAllByRole('listitem'),
+    ).toHaveLength(3);
+  });
+
+  it('shows only the category and no highlights block without them', async () => {
+    mockCatalogResponse([watch]);
+
+    renderDetailsPage(watch.id);
+
+    expect(await screen.findByText('Outros')).toBeInTheDocument();
+    expect(screen.queryByText(/Outros •/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('list', { name: 'Destaques do produto' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows the photo, name, price and description of the product', async () => {
     mockCatalogResponse([watch, ring]);
 
@@ -422,6 +457,8 @@ describe('ProductDetailsPage', () => {
       code: 'Y5ZQC',
       name: 'Casaco de Lã',
       category: 'Vestuário',
+      collection: null,
+      highlights: [],
       pixPrice: 8990,
       basePrice: 9889,
       description: 'Casaco de lã batida, forrado.',

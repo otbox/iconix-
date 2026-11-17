@@ -9,6 +9,8 @@ function createProduct(overrides: Partial<CatalogProduct>): CatalogProduct {
     code: 'Y5ZQC',
     name: 'Mouse Simples com Fio',
     category: 'Eletrônicos',
+    collection: null,
+    highlights: [],
     pixPrice: 3500,
     basePrice: 3850,
     description: null,
@@ -18,15 +20,13 @@ function createProduct(overrides: Partial<CatalogProduct>): CatalogProduct {
 }
 
 describe('getProductExtras', () => {
-  it('gives a product no collection, in stock and without promotion', () => {
+  it('gives a product in stock and without promotion', () => {
     const product = createProduct({});
 
     expect(getProductExtras(product)).toEqual({
-      collection: null,
       stockStatus: 'in_stock',
       stockQuantity: null,
       originalPriceInCents: null,
-      highlights: [],
       gallery: ['https://cdn.test/produto.jpg'],
     });
   });

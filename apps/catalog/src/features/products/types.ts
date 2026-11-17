@@ -7,6 +7,10 @@ export type CatalogProduct = {
   code: string;
   name: string;
   category: string;
+  /** Coleção cadastrada no ERP ("Coleção Essencial"); null quando não há. */
+  collection: string | null;
+  /** Características da página do produto, na ordem do ERP; vazia quando não há. */
+  highlights: string[];
   /** Preço no Pix/dinheiro em centavos, com o desconto já aplicado (ex.: 4990 = R$ 49,90). */
   pixPrice: number;
   /** Preço base (sem desconto, o do cartão) em centavos, exibido com menos destaque. */

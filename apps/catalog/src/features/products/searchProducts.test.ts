@@ -9,6 +9,8 @@ function createProduct(id: string, name: string): CatalogProduct {
     code: 'Y5ZQC',
     name,
     category: 'Outros',
+    collection: null,
+    highlights: [],
     pixPrice: 1000,
     basePrice: 1100,
     description: null,

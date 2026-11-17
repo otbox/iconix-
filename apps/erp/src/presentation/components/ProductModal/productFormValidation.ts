@@ -1,6 +1,9 @@
 import { hasGtinFormat, isValidGtin } from '../../../domain/product/gtin.js';
 import {
   BRAND_MAX_LENGTH,
+  COLLECTION_MAX_LENGTH,
+  HIGHLIGHT_MAX_LENGTH,
+  HIGHLIGHTS_MAX_ITEMS,
   VARIANT_MAX_LENGTH,
 } from '../../../domain/product/productLimits.js';
 import {
@@ -18,6 +21,9 @@ export interface ProductFormValues {
   /** Opcional; o campo já corta no limite, mas um texto colado pode passar. */
   brand: string;
   variant: string;
+  collection: string;
+  /** Uma linha por característica; as vazias não contam. */
+  highlights: string[];
   /** Custo, markup, preço base e desconto do Pix: têm a validação própria. */
   pricing: PricingState;
   /** Só no cadastro; na edição fica vazio. */
@@ -42,6 +48,8 @@ export const PRODUCT_FORM_FIELDS = [
   'stockQuantity',
   'minStock',
   'barcode',
+  'collection',
+  'highlights',
 ] as const;
 
 export type ProductFormField = (typeof PRODUCT_FORM_FIELDS)[number];
@@ -79,6 +87,17 @@ function validateMaxLength(
     : undefined;
 }
 
+// O formulário já corta cada linha no limite e não deixa passar de 6, mas
+// um texto colado pode passar do limite.
+function validateHighlights(rows: readonly string[]): string | undefined {
+  const filled = rows.map((row) => row.trim()).filter(Boolean);
+  if (filled.length > HIGHLIGHTS_MAX_ITEMS)
+    return `Use até ${HIGHLIGHTS_MAX_ITEMS} características`;
+  if (filled.some((row) => row.length > HIGHLIGHT_MAX_LENGTH))
+    return `Cada característica tem até ${HIGHLIGHT_MAX_LENGTH} caracteres`;
+  return undefined;
+}
+
 /** Mensagem de erro de um campo, ou undefined quando o valor vale. */
 export function validateProductField(
   field: ProductFormField,
@@ -95,6 +114,10 @@ export function validateProductField(
       return validateMaxLength(values.brand, BRAND_MAX_LENGTH);
     case 'variant':
       return validateMaxLength(values.variant, VARIANT_MAX_LENGTH);
+    case 'collection':
+      return validateMaxLength(values.collection, COLLECTION_MAX_LENGTH);
+    case 'highlights':
+      return validateHighlights(values.highlights);
     case 'costPrice':
     case 'markup':
     case 'basePrice':

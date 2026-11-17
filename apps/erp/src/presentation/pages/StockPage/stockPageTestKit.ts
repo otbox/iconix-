@@ -50,6 +50,8 @@ function makeProduct(
     isActiveInCatalog: true,
     brand: null,
     variant: null,
+    collection: null,
+    highlights: [],
     createdAt,
     updatedAt: createdAt,
   });

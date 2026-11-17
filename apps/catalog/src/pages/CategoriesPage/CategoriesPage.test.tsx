@@ -23,6 +23,8 @@ function createProduct(
     code: 'Y5ZQC',
     name,
     category,
+    collection: null,
+    highlights: [],
     pixPrice: 1000,
     basePrice: 1100,
     description: null,

@@ -12,15 +12,25 @@ import { isValidGtin } from '../../../domain/product/gtin.js';
 import { formatCode } from '../../../domain/product/productCodes.js';
 import {
   BRAND_MAX_LENGTH,
+  COLLECTION_MAX_LENGTH,
+  HIGHLIGHT_MAX_LENGTH,
+  HIGHLIGHTS_MAX_ITEMS,
   VARIANT_MAX_LENGTH,
 } from '../../../domain/product/productLimits.js';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import { isTypingTarget } from '../../hooks/keyboardContext.js';
 import { CategoryField } from './CategoryField.js';
 import { CountedTextField } from './CountedTextField.js';
+import { HighlightsField } from './HighlightsField.js';
+import { highlightInputId } from './highlightInputId.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
-import { buildProductChanges, toProductFormText } from './productEdit.js';
+import {
+  buildProductChanges,
+  cleanHighlights,
+  sameHighlights,
+  toProductFormText,
+} from './productEdit.js';
 import {
   PRODUCT_FORM_FIELDS,
   validateProductField,
@@ -70,7 +80,10 @@ interface ProductModalProps {
 const PRICING_FIELD_IDS = getPricingFieldIds('product');
 
 // Os campos de texto simples do formulário; a foto e os preços têm o seu fluxo.
-type TextField = Exclude<keyof ProductFormValues, 'image' | 'pricing'>;
+type TextField = Exclude<
+  keyof ProductFormValues,
+  'image' | 'pricing' | 'highlights'
+>;
 
 // Elemento que recebe o foco quando o campo tem erro. A imagem não tem campo
 // visível: o foco vai para "Escolher da galeria", que aparece em qualquer
@@ -85,6 +98,8 @@ const FIELD_FOCUS_IDS: Record<ProductFormField, string> = {
   stockQuantity: 'product-stock-quantity',
   minStock: 'product-min-stock',
   barcode: 'product-barcode',
+  collection: 'product-collection',
+  highlights: highlightInputId(0),
 };
 
 // Ordem em que o foco procura o próximo campo vazio depois de uma leitura.
@@ -109,6 +124,8 @@ const BARCODE_OWNER_ID = 'product-barcode-owner';
 const REJECTED_FIELD_MESSAGES: Record<RejectableField, string> = {
   brand: `O servidor não aceitou a marca. Use até ${BRAND_MAX_LENGTH} caracteres.`,
   variant: `O servidor não aceitou o detalhe. Use até ${VARIANT_MAX_LENGTH} caracteres.`,
+  collection: `O servidor não aceitou a coleção. Use até ${COLLECTION_MAX_LENGTH} caracteres.`,
+  highlights: `O servidor não aceitou as características. Use até ${HIGHLIGHTS_MAX_ITEMS}, com até ${HIGHLIGHT_MAX_LENGTH} caracteres cada.`,
 };
 
 // Id da mensagem de erro de cada campo, que o campo cita no
@@ -174,6 +191,8 @@ export function ProductModal({
   const [category, setCategory] = useState(initial.category);
   const [brand, setBrand] = useState(initial.brand);
   const [variant, setVariant] = useState(initial.variant);
+  const [collection, setCollection] = useState(initial.collection);
+  const [highlights, setHighlights] = useState(initial.highlights);
   // Só no cadastro: o saldo de um produto existente muda pela tela de Estoque.
   const [stockQuantity, setStockQuantity] = useState('');
   const [minStock, setMinStock] = useState(initial.minStock);
@@ -225,6 +244,8 @@ export function ProductModal({
     category,
     brand,
     variant,
+    collection,
+    highlights,
     pricing: pricing.state,
     stockQuantity,
     minStock,
@@ -247,6 +268,11 @@ export function ProductModal({
     category !== initial.category ||
     brand.trim() !== initial.brand.trim() ||
     variant.trim() !== initial.variant.trim() ||
+    collection.trim() !== initial.collection.trim() ||
+    !sameHighlights(
+      cleanHighlights(highlights),
+      cleanHighlights(initial.highlights),
+    ) ||
     pricing.edited ||
     stockQuantity.trim() !== '' ||
     minStock.trim() !== initial.minStock ||
@@ -544,6 +570,8 @@ export function ProductModal({
         category,
         brand: brand.trim(),
         variant: variant.trim(),
+        collection: collection.trim(),
+        highlights: cleanHighlights(highlights),
         basePrice: prices.basePrice,
         pixDiscountPercent: prices.pixDiscountPercent,
         costPrice: prices.costPrice,
@@ -566,6 +594,10 @@ export function ProductModal({
         category,
         brand: brand.trim() || undefined,
         variant: variant.trim() || undefined,
+        collection: collection.trim() || undefined,
+        highlights: cleanHighlights(highlights).length
+          ? cleanHighlights(highlights)
+          : undefined,
         basePrice: prices.basePrice,
         pixDiscountPercent: prices.pixDiscountPercent || undefined,
         costPrice: prices.costPrice || undefined,
@@ -592,8 +624,8 @@ export function ProductModal({
       document.getElementById(FIELD_FOCUS_IDS.barcode)?.focus();
       return;
     }
-    // Marca ou detalhe recusados pelo servidor: o aviso fica em cada campo,
-    // e o foco vai para o primeiro.
+    // Marca, detalhe, coleção ou características recusados pelo servidor: o
+    // aviso fica em cada campo, e o foco vai para o primeiro.
     if (typeof result === 'object') {
       const { rejectedFields } = result;
       flushSync(() =>
@@ -1016,6 +1048,40 @@ export function ProductModal({
               escolha, como tamanho, sabor ou material.
             </span>
           </div>
+
+          {/* Coleção e características: o catálogo mostra a coleção ao lado
+              da categoria e as características na página do produto. */}
+          <CountedTextField
+            id={FIELD_FOCUS_IDS.collection}
+            label="Coleção"
+            value={collection}
+            onChange={(value) =>
+              changeField('collection', value, setCollection)
+            }
+            maxLength={COLLECTION_MAX_LENGTH}
+            placeholder="Ex: Coleção Essencial"
+            hint="Opcional — o catálogo mostra ao lado da categoria"
+            error={fieldErrors.collection}
+            errorId={errorIdOf('collection')}
+          />
+
+          <HighlightsField
+            rows={highlights}
+            onChange={(rows) => {
+              setHighlights(rows);
+              if (
+                fieldErrors.highlights &&
+                !validateProductField('highlights', {
+                  ...values,
+                  highlights: rows,
+                })
+              ) {
+                setFieldErrors((prev) => ({ ...prev, highlights: undefined }));
+              }
+            }}
+            error={fieldErrors.highlights}
+            errorId={errorIdOf('highlights')}
+          />
 
           {isEditing ? (
             // A linha toda é o rótulo: tocar em qualquer parte dela liga ou

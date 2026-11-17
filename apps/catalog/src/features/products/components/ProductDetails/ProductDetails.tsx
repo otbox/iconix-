@@ -6,6 +6,7 @@ import {
   getProductExtras,
   type ProductExtras,
 } from '../../placeholders/productExtras.js';
+import { describeCategory } from '../../describeCategory.js';
 import type { CatalogProduct } from '../../types.js';
 import { BackToShowcaseLink } from '../BackToShowcaseLink/BackToShowcaseLink.js';
 import { AddToCartButton } from './AddToCartButton.js';
@@ -26,8 +27,9 @@ type ProductDetailsProps = {
 export function ProductDetails({ product }: ProductDetailsProps) {
   // Também é o título compartilhado, igual ao que a barra do celular usa.
   const pageTitle = `${product.name} | Loja ES`;
-  // Dado provisório: referência, coleção, estoque, preço "de", destaques e
-  // galeria vêm de placeholders/ até o backend mandar esses campos.
+  // Dado provisório: estoque, preço "de" e galeria vêm de placeholders/ até
+  // o backend mandar esses campos. A coleção e as características já são do
+  // produto.
   const extras = getProductExtras(product);
   const { originalPriceInCents } = extras;
   const isOnSale = originalPriceInCents !== null;
@@ -98,7 +100,7 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
 
         <div className={styles.info}>
           <div className={styles.summary}>
-            <ProductHeading product={product} extras={extras} />
+            <ProductHeading product={product} />
 
             {/* Só o preço real do produto: o parcelamento do Figma ("em até
                 2× de R$ 32,50") não tem regra no backend e saiu (#279). */}
@@ -122,8 +124,9 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
             </p>
           )}
 
-          {extras.highlights.length > 0 && (
-            <ProductHighlights highlights={extras.highlights} />
+          {/* Sem características cadastradas, o bloco não aparece. */}
+          {product.highlights.length > 0 && (
+            <ProductHighlights highlights={product.highlights} />
           )}
 
           <StoreBenefitTiles />
@@ -178,7 +181,7 @@ function OnSaleProductLayout({
       <div className={styles.onSaleColumn}>
         <div className={`${styles.card} ${styles.info} ${styles.onSaleInfo}`}>
           <div className={styles.summary}>
-            <ProductHeading product={product} extras={extras} />
+            <ProductHeading product={product} />
 
             <div className={styles.onSalePrice}>
               {/* Nem todo leitor de tela avisa que um texto está riscado: o
@@ -213,8 +216,9 @@ function OnSaleProductLayout({
             <p className={styles.description}>{product.description}</p>
           )}
 
-          {extras.highlights.length > 0 && (
-            <ProductHighlights highlights={extras.highlights} />
+          {/* Sem características cadastradas, o bloco não aparece. */}
+          {product.highlights.length > 0 && (
+            <ProductHighlights highlights={product.highlights} />
           )}
         </div>
 
@@ -245,17 +249,11 @@ function getInquiryProduct(product: CatalogProduct) {
 }
 
 // Categoria (e coleção) com a referência à direita, e o nome embaixo.
-function ProductHeading({ product, extras }: ProductLayoutProps) {
-  const { collection } = extras;
-
+function ProductHeading({ product }: { product: CatalogProduct }) {
   return (
     <div className={styles.heading}>
       <div className={styles.overline}>
-        <p className={styles.category}>
-          {collection
-            ? `${product.category} • ${collection}`
-            : product.category}
-        </p>
+        <p className={styles.category}>{describeCategory(product)}</p>
         <p className={styles.reference}>Ref: #{product.code}</p>
       </div>
       <h1 className={styles.name}>{product.name}</h1>

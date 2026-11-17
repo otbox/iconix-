@@ -18,6 +18,10 @@ export async function createProduct(
   form.append('category', payload.category);
   if (payload.brand) form.append('brand', payload.brand);
   if (payload.variant) form.append('variant', payload.variant);
+  if (payload.collection) form.append('collection', payload.collection);
+  // O multipart só leva texto: a lista vai como JSON.
+  if (payload.highlights?.length)
+    form.append('highlights', JSON.stringify(payload.highlights));
   form.append('basePrice', String(payload.basePrice));
   if (payload.pixDiscountPercent !== undefined)
     form.append('pixDiscountPercent', String(payload.pixDiscountPercent));
@@ -46,6 +50,10 @@ export async function updateProduct(
   if (payload.category !== undefined) form.append('category', payload.category);
   if (payload.brand !== undefined) form.append('brand', payload.brand);
   if (payload.variant !== undefined) form.append('variant', payload.variant);
+  if (payload.collection !== undefined)
+    form.append('collection', payload.collection);
+  if (payload.highlights !== undefined)
+    form.append('highlights', JSON.stringify(payload.highlights));
   if (payload.basePrice !== undefined)
     form.append('basePrice', String(payload.basePrice));
   if (payload.pixDiscountPercent !== undefined)

@@ -18,6 +18,8 @@ function createProduct(index: number, category: string): CatalogProduct {
     code: 'Y5ZQC',
     name: `Produto ${index}`,
     category,
+    collection: null,
+    highlights: [],
     pixPrice: 1000,
     basePrice: 1100,
     description: null,

@@ -9,6 +9,8 @@ import {
 import { ApiProperty } from '@nestjs/swagger';
 import {
   PRODUCT_BRAND_MAX_LENGTH,
+  PRODUCT_COLLECTION_MAX_LENGTH,
+  PRODUCT_HIGHLIGHTS_MAX_ITEMS,
   PRODUCT_VARIANT_MAX_LENGTH,
 } from '../product-limits.js';
 
@@ -77,6 +79,32 @@ export class Product {
     nullable: true,
   })
   variant!: string | null;
+
+  // Coleção (texto livre, ex.: "Coleção Essencial"), que o catálogo mostra
+  // ao lado da categoria. Null quando o produto não tem.
+  @ApiProperty({
+    description: 'Coleção do produto. Null quando não tem.',
+    example: 'Coleção Essencial',
+    nullable: true,
+    maxLength: PRODUCT_COLLECTION_MAX_LENGTH,
+  })
+  @Column({
+    type: 'varchar',
+    length: PRODUCT_COLLECTION_MAX_LENGTH,
+    nullable: true,
+  })
+  collection!: string | null;
+
+  // Características da página do produto no catálogo, na ordem do ERP.
+  // Lista vazia quando o produto não tem.
+  @ApiProperty({
+    description: 'Características do produto, na ordem de exibição.',
+    example: ['Bateria com até 8 horas de uso'],
+    type: [String],
+    maxItems: PRODUCT_HIGHLIGHTS_MAX_ITEMS,
+  })
+  @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
+  highlights!: string[];
 
   // Armazenado em centavos (ex: 2090 = R$20,90) pra evitar imprecisão de ponto flutuante.
   // É o preço antes de qualquer desconto, o mesmo que o cliente paga no cartão.

@@ -12,7 +12,12 @@ export const BARCODE_TAKEN_MESSAGE =
  * do backend cita só eles (o limite de caracteres mudou no servidor, por
  * exemplo).
  */
-export const FIELD_REJECTABLE = ['brand', 'variant'] as const;
+export const FIELD_REJECTABLE = [
+  'brand',
+  'variant',
+  'collection',
+  'highlights',
+] as const;
 export type RejectableField = (typeof FIELD_REJECTABLE)[number];
 
 /** O 400 citou só campos que o formulário avisa no próprio campo. */
@@ -55,6 +60,8 @@ const FIELD_LABELS = {
   isActiveInCatalog: 'Aparece no catálogo',
   brand: 'Marca',
   variant: 'Detalhe',
+  collection: 'Coleção',
+  highlights: 'Características',
 } as const;
 
 type ProductField = keyof typeof FIELD_LABELS;

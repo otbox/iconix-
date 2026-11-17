@@ -1,6 +1,8 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsInt,
   IsNumber,
@@ -16,9 +18,12 @@ import { IsGtin } from '../gtin.util.js';
 import { MAX_PIX_DISCOUNT_PERCENT } from '../pricing.util.js';
 import {
   PRODUCT_BRAND_MAX_LENGTH,
+  PRODUCT_COLLECTION_MAX_LENGTH,
+  PRODUCT_HIGHLIGHT_MAX_LENGTH,
+  PRODUCT_HIGHLIGHTS_MAX_ITEMS,
   PRODUCT_VARIANT_MAX_LENGTH,
 } from '../product-limits.js';
-import { emptyTextToNull } from './optional-text.transform.js';
+import { emptyTextToNull, jsonTextList } from './optional-text.transform.js';
 
 export class UpdateProductDto {
   @ApiPropertyOptional({ maxLength: 150 })
@@ -56,6 +61,32 @@ export class UpdateProductDto {
   @IsString()
   @MaxLength(PRODUCT_VARIANT_MAX_LENGTH)
   variant?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Coleção do produto. Vazio apaga a coleção.',
+    example: 'Coleção Essencial',
+    maxLength: PRODUCT_COLLECTION_MAX_LENGTH,
+    nullable: true,
+  })
+  @IsOptional()
+  @Transform(emptyTextToNull)
+  @IsString()
+  @MaxLength(PRODUCT_COLLECTION_MAX_LENGTH)
+  collection?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Características, como JSON de uma lista de textos (ex.: ["Bateria 8h"]). Lista vazia é sem características.',
+    type: [String],
+    maxItems: PRODUCT_HIGHLIGHTS_MAX_ITEMS,
+  })
+  @IsOptional()
+  @Transform(jsonTextList)
+  @IsArray()
+  @ArrayMaxSize(PRODUCT_HIGHLIGHTS_MAX_ITEMS)
+  @IsString({ each: true })
+  @MaxLength(PRODUCT_HIGHLIGHT_MAX_LENGTH, { each: true })
+  highlights?: string[];
 
   @ApiPropertyOptional({
     description:

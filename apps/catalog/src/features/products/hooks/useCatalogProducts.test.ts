@@ -10,6 +10,8 @@ const products: CatalogProduct[] = [
     code: 'Y5ZQC',
     name: 'Casaco de Lã',
     category: 'Vestuário',
+    collection: null,
+    highlights: [],
     pixPrice: 8990,
     basePrice: 9889,
     description: null,

@@ -94,6 +94,8 @@ export class ProductsService implements OnApplicationBootstrap {
       category,
       brand: dto.brand ?? null,
       variant: dto.variant ?? null,
+      collection: dto.collection ?? null,
+      highlights: dto.highlights ?? [],
       basePrice: dto.basePrice,
       pixDiscountPercent,
       costPrice: dto.costPrice ?? 0,
@@ -154,6 +156,8 @@ export class ProductsService implements OnApplicationBootstrap {
     // Vazio chega como null (emptyTextToNull) e apaga o valor gravado.
     if (dto.brand !== undefined) product.brand = dto.brand;
     if (dto.variant !== undefined) product.variant = dto.variant;
+    if (dto.collection !== undefined) product.collection = dto.collection;
+    if (dto.highlights !== undefined) product.highlights = dto.highlights;
     if (dto.basePrice !== undefined) product.basePrice = dto.basePrice;
     if (dto.pixDiscountPercent !== undefined) {
       product.pixDiscountPercent = dto.pixDiscountPercent;

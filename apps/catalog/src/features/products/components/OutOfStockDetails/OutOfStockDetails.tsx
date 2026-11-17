@@ -7,7 +7,7 @@ import { STORE_INFO } from '../../../store/storeInfo.js';
 import { formatPriceInCents } from '../../formatPrice.js';
 import { useBackToShowcase } from '../../hooks/useBackToShowcase.js';
 import { getShowcaseCategoryPath } from '../../hooks/useCatalogFilters.js';
-import { getProductExtras } from '../../placeholders/productExtras.js';
+import { describeCategory } from '../../describeCategory.js';
 import type { CatalogProduct } from '../../types.js';
 import { BackToShowcaseLink } from '../BackToShowcaseLink/BackToShowcaseLink.js';
 import { ProductImage } from '../ProductImage/ProductImage.js';
@@ -32,9 +32,6 @@ export function OutOfStockDetails({
   const backToShowcase = useBackToShowcase();
   // Também é o título compartilhado, igual ao da página normal.
   const pageTitle = `${product.name} | Loja ES`;
-  // Dado provisório: a coleção vem de placeholders/ até o backend mandar o
-  // collection.
-  const { collection } = getProductExtras(product);
   const suggestions = getAvailableSuggestions(product, catalogProducts);
 
   return (
@@ -82,10 +79,8 @@ export function OutOfStockDetails({
 
         <div className={styles.info}>
           <div className={styles.meta}>
-            {/* Sem coleção cadastrada, a linha mostra a categoria. */}
-            <p className={styles.collection}>
-              {collection ?? product.category}
-            </p>
+            {/* "Categoria • Coleção"; sem coleção, só a categoria. */}
+            <p className={styles.collection}>{describeCategory(product)}</p>
             <p>Cód: #{product.code}</p>
           </div>
           <h1 className={styles.name}>{product.name}</h1>

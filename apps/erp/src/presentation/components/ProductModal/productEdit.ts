@@ -9,6 +9,9 @@ export interface ProductFormText {
   category: string;
   brand: string;
   variant: string;
+  collection: string;
+  /** Uma linha por característica; a lista pode ter linhas vazias. */
+  highlights: string[];
   minStock: string;
   barcode: string;
   description: string;
@@ -26,6 +29,8 @@ export function toProductFormText(product?: Product): ProductFormText {
       category: '',
       brand: '',
       variant: '',
+      collection: '',
+      highlights: [],
       minStock: '',
       barcode: '',
       description: '',
@@ -37,6 +42,8 @@ export function toProductFormText(product?: Product): ProductFormText {
     category: product.category,
     brand: product.brand ?? '',
     variant: product.variant ?? '',
+    collection: product.collection ?? '',
+    highlights: [...product.highlights],
     // Diferente do custo, o zero aparece: é o mínimo de verdade do produto.
     minStock: String(product.minStock),
     barcode: product.barcode ?? '',
@@ -51,6 +58,8 @@ export interface EditedProduct {
   category: string;
   brand: string; // vazio é sem marca
   variant: string; // vazio é sem detalhe
+  collection: string; // vazio é sem coleção
+  highlights: string[]; // já sem as linhas vazias (cleanHighlights)
   basePrice: number; // centavos; preço base (o do cartão), sem desconto
   pixDiscountPercent: number; // %; sem desconto no Pix é zero
   costPrice: number; // centavos; vazio no formulário é zero
@@ -78,6 +87,11 @@ export function buildProductChanges(
   if (edited.brand !== (product.brand ?? '')) changes.brand = edited.brand;
   if (edited.variant !== (product.variant ?? ''))
     changes.variant = edited.variant;
+  if (edited.collection !== (product.collection ?? ''))
+    changes.collection = edited.collection;
+  // A lista vai inteira quando muda algo nela, inclusive a ordem.
+  if (!sameHighlights(edited.highlights, product.highlights))
+    changes.highlights = edited.highlights;
   if (edited.basePrice !== product.basePrice)
     changes.basePrice = edited.basePrice;
   if (edited.pixDiscountPercent !== product.pixDiscountPercent)
@@ -95,4 +109,18 @@ export function buildProductChanges(
     changes.isActiveInCatalog = edited.isActiveInCatalog;
   if (edited.image) changes.image = edited.image;
   return changes;
+}
+
+/** As características que vão para o backend: sem espaços nas pontas e sem
+ *  as linhas vazias. */
+export function cleanHighlights(rows: readonly string[]): string[] {
+  return rows.map((row) => row.trim()).filter((row) => row !== '');
+}
+
+/** Mesmas características, na mesma ordem. */
+export function sameHighlights(
+  a: readonly string[],
+  b: readonly string[],
+): boolean {
+  return a.length === b.length && a.every((item, index) => item === b[index]);
 }

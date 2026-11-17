@@ -21,6 +21,8 @@ function product(id: string, createdAt: string): Product {
     isActiveInCatalog: true,
     brand: null,
     variant: null,
+    collection: null,
+    highlights: [],
     createdAt,
     updatedAt: createdAt,
   };
