@@ -142,10 +142,10 @@ describe('painel Nova Entrada & Movimentação (#134)', () => {
     );
 
     await user.click(
-      within(panel).getByRole('radio', { name: 'Ajuste / Quebra' }),
+      within(panel).getByRole('radio', { name: 'Ajuste manual' }),
     );
     expect(
-      within(panel).getByRole('radio', { name: 'Ajuste / Quebra' }),
+      within(panel).getByRole('radio', { name: 'Ajuste manual' }),
     ).toBeChecked();
     expect(getCodeField(panel)).toHaveValue(
       '7898877112040 - Café Especial Moído 500g',
@@ -212,14 +212,13 @@ describe('movimentações', () => {
     await user.click(button);
 
     const dialog = screen.getByRole('dialog', { name: 'Movimentações' });
-    const item = await within(dialog).findByRole('listitem');
-    expect(within(item).getByText('Compra')).toBeInTheDocument();
-    expect(within(item).getByText('+56 un')).toBeInTheDocument();
-    expect(within(item).getByText('Pilha AA Alcalina 4un')).toBeInTheDocument();
-    expect(within(item).getByText('Hoje, 10:30')).toBeInTheDocument();
-    expect(within(item).getByText('Estoque: 4 → 60 un')).toBeInTheDocument();
+    const row = await within(dialog).findByRole('row', { name: /Compra/ });
+    expect(within(row).getByText('+56 un')).toBeInTheDocument();
+    expect(within(row).getByText('Pilha AA Alcalina 4un')).toBeInTheDocument();
+    expect(within(row).getByText('05/10/2026 10:30')).toBeInTheDocument();
+    expect(within(row).getByText('Entrada')).toBeInTheDocument();
     expect(
-      within(item).getByText('Distrib. Elétrica (NF #004812)'),
+      within(row).getByText('Distrib. Elétrica (NF #004812)'),
     ).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
@@ -234,7 +233,7 @@ describe('movimentações', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Movimentações' });
     expect(
-      await within(dialog).findByText(/Nenhuma movimentação registrada ainda/),
+      await within(dialog).findByText('Nenhuma movimentação no período'),
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
     expect(getTitle()).toHaveFocus();

@@ -3,6 +3,7 @@
 // conferirem cada caso sem montar a tela.
 import type {
   StockEntry,
+  StockMovement,
   StockMovementRecordType,
 } from '../../../domain/stock/stock.types.js';
 import type {
@@ -31,17 +32,58 @@ export const SITUATION_TONES: Record<StockSituation, StockQuantityTone> = {
   normal: 'normal',
 };
 
-/** Os nomes do painel Nova Entrada & Movimentação, mais a baixa da venda. */
+/**
+ * Os nomes da "Lista de Movimentações" (#180, protótipo da #176), na ordem
+ * do filtro "Tipo".
+ */
 export const MOVEMENT_TYPE_LABELS: Record<StockMovementRecordType, string> = {
   purchase: 'Compra',
-  return: 'Devolução',
-  adjustment: 'Ajuste / Quebra',
-  inventory: 'Inventário Geral',
-  sale: 'Venda',
-  initial: 'Estoque inicial',
-  breakage: 'Quebra / Avaria',
+  return: 'Devolução de cliente',
   supplier_return: 'Devolução para fornecedor',
+  sale: 'Venda PDV',
+  adjustment: 'Ajuste manual',
+  breakage: 'Quebra / Avaria',
+  inventory: 'Inventário',
+  initial: 'Estoque inicial',
 };
+
+/**
+ * Entrada ou saída da movimentação gravada: "+50 un", "-2 un" e, no
+ * inventário, a contagem com a diferença: "= 34 un (ajuste de -3 un)".
+ */
+export function formatRecordedQuantity(
+  movement: Pick<
+    StockMovement,
+    'type' | 'previousStock' | 'resultingStock' | 'quantity'
+  >,
+  unit: string,
+): string {
+  const delta = movement.resultingStock - movement.previousStock;
+  const signed = `${delta > 0 ? '+' : ''}${delta} ${unit}`;
+  if (movement.type === 'inventory') {
+    return delta === 0
+      ? `= ${movement.resultingStock} ${unit} (sem diferença)`
+      : `= ${movement.resultingStock} ${unit} (ajuste de ${signed})`;
+  }
+  return signed;
+}
+
+const moneyFormatter = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+});
+
+/** Centavos em reais: 1640 vira "R$ 16,40". */
+export function formatCurrency(cents: number): string {
+  // O Intl separa "R$" do número com espaço fixo; a tela usa o espaço comum.
+  return moneyFormatter.format(cents / 100).replace(/ /g, ' ');
+}
+
+/** "24/10/2026" de um dia "AAAA-MM-DD", sem passar por fuso. */
+export function formatDateKey(dateKey: string): string {
+  const [year, month, day] = dateKey.split('-');
+  return day && month && year ? `${day}/${month}/${year}` : dateKey;
+}
 
 /** Pílula de estoque com dois dígitos, como no Figma: "04 un", "18 un". */
 export function formatStockQuantity(quantity: number, unit: string): string {
@@ -170,28 +212,4 @@ export function formatPercent(value: number): string {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   })}%`;
-}
-
-/**
- * Quantidade da movimentação: "+56 un" na entrada, "-2 un" no ajuste e na
- * venda e a quantidade contada no inventário.
- */
-export function formatMovementQuantity(
-  type: StockMovementRecordType,
-  quantity: number,
-  unit: string,
-): string {
-  switch (type) {
-    case 'purchase':
-    case 'return':
-    case 'initial':
-      return `+${quantity} ${unit}`;
-    case 'adjustment':
-    case 'sale':
-    case 'breakage':
-    case 'supplier_return':
-      return `-${quantity} ${unit}`;
-    case 'inventory':
-      return `Contagem: ${quantity} ${unit}`;
-  }
 }
