@@ -3,14 +3,15 @@ export const ROUTE_PATHS = {
   home: '/',
   products: '/produtos',
   stock: '/estoque',
+  salesHistory: '/historico-de-vendas',
   // Fora da moldura e do menu lateral.
   login: '/login',
 } as const;
 
 // Telas de caixa que vieram da moldura do Figma e saíram do ERP (o caixa é o
 // app PDV). Um link antigo para elas cai em Produtos & Preços.
+// O Histórico de Vendas voltou como tela de gestão (US-13).
 export const REMOVED_CASHIER_PATHS = [
   '/caixa-pdv',
-  '/historico-de-vendas',
   '/fechamento-de-caixa',
 ] as const;

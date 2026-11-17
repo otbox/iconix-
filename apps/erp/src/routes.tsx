@@ -5,6 +5,7 @@ import { RequireAuth } from './presentation/layouts/RequireAuth/RequireAuth.js';
 import { LoginPage } from './presentation/pages/LoginPage/LoginPage.js';
 import { NotFoundPage } from './presentation/pages/NotFoundPage/NotFoundPage.js';
 import { ProductsPage } from './presentation/pages/ProductsPage/ProductsPage.js';
+import { SalesHistoryPage } from './presentation/pages/SalesHistoryPage/SalesHistoryPage.js';
 import { StockPage } from './presentation/pages/StockPage/StockPage.js';
 import { REMOVED_CASHIER_PATHS, ROUTE_PATHS } from './routePaths.js';
 
@@ -33,6 +34,7 @@ export const routes: RouteObject[] = [
           },
           { path: ROUTE_PATHS.products, element: <ProductsPage /> },
           { path: ROUTE_PATHS.stock, element: <StockPage /> },
+          { path: ROUTE_PATHS.salesHistory, element: <SalesHistoryPage /> },
           ...REMOVED_CASHIER_PATHS.map((path) => ({
             path,
             element: <Navigate to={ROUTE_PATHS.products} replace />,
