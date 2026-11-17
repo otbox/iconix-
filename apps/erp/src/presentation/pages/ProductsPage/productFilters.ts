@@ -128,7 +128,7 @@ export function matchesProductFilters(
   filters: ProductFilters,
 ): boolean {
   return (
-    matchesProductSearch(item.product, filters.search, item.extras) &&
+    matchesProductSearch(item.product, filters.search) &&
     (!filters.category || item.product.category === filters.category) &&
     matchesStatus(item, filters.status) &&
     matchesStock(item, filters.stock)

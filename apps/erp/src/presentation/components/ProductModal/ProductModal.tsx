@@ -3,15 +3,21 @@ import { flushSync } from 'react-dom';
 import {
   BARCODE_TAKEN_MESSAGE,
   type ProductSaveResult,
+  type RejectableField,
 } from '../../../application/product/productSaveError.js';
 import { useCreateProduct } from '../../../application/product/useCreateProduct.js';
 import { useUpdateProduct } from '../../../application/product/useUpdateProduct.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { isValidGtin } from '../../../domain/product/gtin.js';
 import { formatCode } from '../../../domain/product/productCodes.js';
+import {
+  BRAND_MAX_LENGTH,
+  VARIANT_MAX_LENGTH,
+} from '../../../domain/product/productLimits.js';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import { isTypingTarget } from '../../hooks/keyboardContext.js';
 import { CategoryField } from './CategoryField.js';
+import { CountedTextField } from './CountedTextField.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
 import { buildProductChanges, toProductFormText } from './productEdit.js';
@@ -73,6 +79,8 @@ const FIELD_FOCUS_IDS: Record<ProductFormField, string> = {
   image: 'product-image-gallery-button',
   name: 'product-name',
   category: 'product-category',
+  brand: 'product-brand',
+  variant: 'product-variant',
   ...PRICING_FIELD_IDS,
   stockQuantity: 'product-stock-quantity',
   minStock: 'product-min-stock',
@@ -95,6 +103,13 @@ export const SCAN_UNRECOGNIZED_MESSAGE =
 
 // Id do aviso de código repetido, que o campo cita no aria-describedby.
 const BARCODE_OWNER_ID = 'product-barcode-owner';
+
+// Aviso no campo quando o servidor recusa a marca ou o detalhe (o limite dele
+// mudou, por exemplo): o 400 cita o campo pelo nome da API.
+const REJECTED_FIELD_MESSAGES: Record<RejectableField, string> = {
+  brand: `O servidor não aceitou a marca. Use até ${BRAND_MAX_LENGTH} caracteres.`,
+  variant: `O servidor não aceitou o detalhe. Use até ${VARIANT_MAX_LENGTH} caracteres.`,
+};
 
 // Id da mensagem de erro de cada campo, que o campo cita no
 // aria-describedby para o leitor de tela ler o erro junto com ele.
@@ -157,6 +172,8 @@ export function ProductModal({
   });
   const [name, setName] = useState(initial.name);
   const [category, setCategory] = useState(initial.category);
+  const [brand, setBrand] = useState(initial.brand);
+  const [variant, setVariant] = useState(initial.variant);
   // Só no cadastro: o saldo de um produto existente muda pela tela de Estoque.
   const [stockQuantity, setStockQuantity] = useState('');
   const [minStock, setMinStock] = useState(initial.minStock);
@@ -206,6 +223,8 @@ export function ProductModal({
     image,
     name,
     category,
+    brand,
+    variant,
     pricing: pricing.state,
     stockQuantity,
     minStock,
@@ -226,6 +245,8 @@ export function ProductModal({
   const hasUnsavedData = Boolean(
     name.trim() !== initial.name.trim() ||
     category !== initial.category ||
+    brand.trim() !== initial.brand.trim() ||
+    variant.trim() !== initial.variant.trim() ||
     pricing.edited ||
     stockQuantity.trim() !== '' ||
     minStock.trim() !== initial.minStock ||
@@ -521,6 +542,8 @@ export function ProductModal({
       const changes = buildProductChanges(product, {
         name: name.trim(),
         category,
+        brand: brand.trim(),
+        variant: variant.trim(),
         basePrice: prices.basePrice,
         pixDiscountPercent: prices.pixDiscountPercent,
         costPrice: prices.costPrice,
@@ -541,6 +564,8 @@ export function ProductModal({
       result = await creation.create({
         name: name.trim(),
         category,
+        brand: brand.trim() || undefined,
+        variant: variant.trim() || undefined,
         basePrice: prices.basePrice,
         pixDiscountPercent: prices.pixDiscountPercent || undefined,
         costPrice: prices.costPrice || undefined,
@@ -565,6 +590,22 @@ export function ProductModal({
         setFieldErrors((prev) => ({ ...prev, barcode: BARCODE_TAKEN_MESSAGE })),
       );
       document.getElementById(FIELD_FOCUS_IDS.barcode)?.focus();
+      return;
+    }
+    // Marca ou detalhe recusados pelo servidor: o aviso fica em cada campo,
+    // e o foco vai para o primeiro.
+    if (typeof result === 'object') {
+      const { rejectedFields } = result;
+      flushSync(() =>
+        setFieldErrors((prev) => {
+          const next = { ...prev };
+          for (const field of rejectedFields) {
+            next[field] = REJECTED_FIELD_MESSAGES[field];
+          }
+          return next;
+        }),
+      );
+      document.getElementById(FIELD_FOCUS_IDS[rejectedFields[0]])?.focus();
     }
   }
 
@@ -770,6 +811,33 @@ export function ProductModal({
               onChange={(value) => changeField('category', value, setCategory)}
               error={fieldErrors.category}
               errorId={errorIdOf('category')}
+            />
+          </div>
+
+          {/* Marca e detalhe: opcionais, aparecem embaixo do nome na lista
+              de Produtos & Preços. */}
+          <div className={styles.row}>
+            <CountedTextField
+              id={FIELD_FOCUS_IDS.brand}
+              label="Marca"
+              value={brand}
+              onChange={(value) => changeField('brand', value, setBrand)}
+              maxLength={BRAND_MAX_LENGTH}
+              placeholder="Ex: PowerMax"
+              hint="Opcional"
+              error={fieldErrors.brand}
+              errorId={errorIdOf('brand')}
+            />
+            <CountedTextField
+              id={FIELD_FOCUS_IDS.variant}
+              label="Detalhe"
+              value={variant}
+              onChange={(value) => changeField('variant', value, setVariant)}
+              maxLength={VARIANT_MAX_LENGTH}
+              placeholder="Ex: Longa Duração"
+              hint="Opcional — variação, tamanho ou modelo"
+              error={fieldErrors.variant}
+              errorId={errorIdOf('variant')}
             />
           </div>
 

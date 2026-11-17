@@ -1,5 +1,9 @@
 import { hasGtinFormat, isValidGtin } from '../../../domain/product/gtin.js';
 import {
+  BRAND_MAX_LENGTH,
+  VARIANT_MAX_LENGTH,
+} from '../../../domain/product/productLimits.js';
+import {
   validatePricing,
   type PricingState,
 } from '../PricingFields/pricingForm.js';
@@ -11,6 +15,9 @@ export interface ProductFormValues {
   image: File | null;
   name: string;
   category: string; // vazio enquanto nenhuma foi escolhida
+  /** Opcional; o campo já corta no limite, mas um texto colado pode passar. */
+  brand: string;
+  variant: string;
   /** Custo, markup, preço base e desconto do Pix: têm a validação própria. */
   pricing: PricingState;
   /** Só no cadastro; na edição fica vazio. */
@@ -26,6 +33,8 @@ export const PRODUCT_FORM_FIELDS = [
   'image',
   'name',
   'category',
+  'brand',
+  'variant',
   'costPrice',
   'markup',
   'basePrice',
@@ -60,6 +69,16 @@ function validateBarcode(value: string): string | undefined {
   return undefined;
 }
 
+// Opcional: vazio vale (o produto fica sem o texto).
+function validateMaxLength(
+  value: string,
+  maxLength: number,
+): string | undefined {
+  return value.trim().length > maxLength
+    ? `Use até ${maxLength} caracteres`
+    : undefined;
+}
+
 /** Mensagem de erro de um campo, ou undefined quando o valor vale. */
 export function validateProductField(
   field: ProductFormField,
@@ -72,6 +91,10 @@ export function validateProductField(
       return values.name.trim() ? undefined : 'Informe o nome';
     case 'category':
       return values.category ? undefined : 'Escolha a categoria';
+    case 'brand':
+      return validateMaxLength(values.brand, BRAND_MAX_LENGTH);
+    case 'variant':
+      return validateMaxLength(values.variant, VARIANT_MAX_LENGTH);
     case 'costPrice':
     case 'markup':
     case 'basePrice':

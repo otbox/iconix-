@@ -7,6 +7,10 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
+import {
+  PRODUCT_BRAND_MAX_LENGTH,
+  PRODUCT_VARIANT_MAX_LENGTH,
+} from '../product-limits.js';
 
 @Entity('products')
 export class Product {
@@ -49,6 +53,30 @@ export class Product {
   @ApiProperty({ maxLength: 100 })
   @Column({ type: 'varchar', length: 100 })
   category!: string;
+
+  // Marca e detalhe (variação, ex.: "Longa Duração"), que o ERP mostra
+  // embaixo do nome. Opcionais: null quando o produto não tem.
+  @ApiProperty({
+    description: 'Marca do produto. Null quando não tem.',
+    example: 'PowerMax',
+    nullable: true,
+    maxLength: PRODUCT_BRAND_MAX_LENGTH,
+  })
+  @Column({ type: 'varchar', length: PRODUCT_BRAND_MAX_LENGTH, nullable: true })
+  brand!: string | null;
+
+  @ApiProperty({
+    description: 'Detalhe ou variação do produto. Null quando não tem.',
+    example: 'Longa Duração',
+    nullable: true,
+    maxLength: PRODUCT_VARIANT_MAX_LENGTH,
+  })
+  @Column({
+    type: 'varchar',
+    length: PRODUCT_VARIANT_MAX_LENGTH,
+    nullable: true,
+  })
+  variant!: string | null;
 
   // Armazenado em centavos (ex: 2090 = R$20,90) pra evitar imprecisão de ponto flutuante.
   // É o preço antes de qualquer desconto, o mesmo que o cliente paga no cartão.

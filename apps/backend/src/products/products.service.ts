@@ -92,6 +92,8 @@ export class ProductsService implements OnApplicationBootstrap {
     const product = this.productsRepository.create({
       name: dto.name,
       category,
+      brand: dto.brand ?? null,
+      variant: dto.variant ?? null,
       basePrice: dto.basePrice,
       pixDiscountPercent,
       costPrice: dto.costPrice ?? 0,
@@ -149,6 +151,9 @@ export class ProductsService implements OnApplicationBootstrap {
     }
 
     if (dto.name !== undefined) product.name = dto.name;
+    // Vazio chega como null (emptyTextToNull) e apaga o valor gravado.
+    if (dto.brand !== undefined) product.brand = dto.brand;
+    if (dto.variant !== undefined) product.variant = dto.variant;
     if (dto.basePrice !== undefined) product.basePrice = dto.basePrice;
     if (dto.pixDiscountPercent !== undefined) {
       product.pixDiscountPercent = dto.pixDiscountPercent;

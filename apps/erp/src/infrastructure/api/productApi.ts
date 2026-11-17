@@ -16,6 +16,8 @@ export async function createProduct(
   const form = new FormData();
   form.append('name', payload.name);
   form.append('category', payload.category);
+  if (payload.brand) form.append('brand', payload.brand);
+  if (payload.variant) form.append('variant', payload.variant);
   form.append('basePrice', String(payload.basePrice));
   if (payload.pixDiscountPercent !== undefined)
     form.append('pixDiscountPercent', String(payload.pixDiscountPercent));
@@ -42,6 +44,8 @@ export async function updateProduct(
   const form = new FormData();
   if (payload.name !== undefined) form.append('name', payload.name);
   if (payload.category !== undefined) form.append('category', payload.category);
+  if (payload.brand !== undefined) form.append('brand', payload.brand);
+  if (payload.variant !== undefined) form.append('variant', payload.variant);
   if (payload.basePrice !== undefined)
     form.append('basePrice', String(payload.basePrice));
   if (payload.pixDiscountPercent !== undefined)

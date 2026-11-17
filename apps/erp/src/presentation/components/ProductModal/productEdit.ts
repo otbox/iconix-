@@ -7,6 +7,8 @@ import type {
 export interface ProductFormText {
   name: string;
   category: string;
+  brand: string;
+  variant: string;
   minStock: string;
   barcode: string;
   description: string;
@@ -22,6 +24,8 @@ export function toProductFormText(product?: Product): ProductFormText {
     return {
       name: '',
       category: '',
+      brand: '',
+      variant: '',
       minStock: '',
       barcode: '',
       description: '',
@@ -31,6 +35,8 @@ export function toProductFormText(product?: Product): ProductFormText {
   return {
     name: product.name,
     category: product.category,
+    brand: product.brand ?? '',
+    variant: product.variant ?? '',
     // Diferente do custo, o zero aparece: é o mínimo de verdade do produto.
     minStock: String(product.minStock),
     barcode: product.barcode ?? '',
@@ -43,6 +49,8 @@ export function toProductFormText(product?: Product): ProductFormText {
 export interface EditedProduct {
   name: string;
   category: string;
+  brand: string; // vazio é sem marca
+  variant: string; // vazio é sem detalhe
   basePrice: number; // centavos; preço base (o do cartão), sem desconto
   pixDiscountPercent: number; // %; sem desconto no Pix é zero
   costPrice: number; // centavos; vazio no formulário é zero
@@ -66,6 +74,10 @@ export function buildProductChanges(
   const changes: UpdateProductPayload = {};
   if (edited.name !== product.name) changes.name = edited.name;
   if (edited.category !== product.category) changes.category = edited.category;
+  // Marca e detalhe apagados vão como texto vazio, e o backend grava null.
+  if (edited.brand !== (product.brand ?? '')) changes.brand = edited.brand;
+  if (edited.variant !== (product.variant ?? ''))
+    changes.variant = edited.variant;
   if (edited.basePrice !== product.basePrice)
     changes.basePrice = edited.basePrice;
   if (edited.pixDiscountPercent !== product.pixDiscountPercent)

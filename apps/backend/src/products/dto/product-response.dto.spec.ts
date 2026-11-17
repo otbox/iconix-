@@ -8,6 +8,8 @@ function buildProduct(overrides: Partial<Product> = {}): Product {
     code: 'Y5ZQC',
     name: 'Café Torrado 500g',
     category: 'Alimentos',
+    brand: 'Fazenda Caparaó',
+    variant: null,
     barcode: null,
     costPrice: 990,
     basePrice: 2090,
@@ -42,6 +44,13 @@ describe('ProductResponseDto.fromProduct', () => {
     expect(
       ProductResponseDto.fromProduct(buildProduct({ pixDiscountPercent: 0 })),
     ).toMatchObject({ pixPrice: 2090, pixDiscountAmount: 0 });
+  });
+
+  it('devolve a marca e o detalhe, com null quando não há', () => {
+    expect(ProductResponseDto.fromProduct(buildProduct())).toMatchObject({
+      brand: 'Fazenda Caparaó',
+      variant: null,
+    });
   });
 
   it('não devolve os nomes antigos de preço', () => {

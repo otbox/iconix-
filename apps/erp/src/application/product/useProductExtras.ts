@@ -4,7 +4,7 @@ import type { ProductExtras } from '../../domain/product/productExtras.types.js'
 import { getProductExtras } from '../../infrastructure/api/productExtrasApi.js';
 
 interface UseProductExtrasResult {
-  /** Marca, detalhe, promoção e Mais Vendido de cada produto, pelo id. */
+  /** Promoção e Mais Vendido de cada produto, pelo id. */
   extrasById: ReadonlyMap<string, ProductExtras>;
 }
 

@@ -34,6 +34,10 @@ import { CreateProductDto } from './dto/create-product.dto.js';
 import { ProductResponseDto } from './dto/product-response.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { productImageMulterOptions } from './multer-options.js';
+import {
+  PRODUCT_BRAND_MAX_LENGTH,
+  PRODUCT_VARIANT_MAX_LENGTH,
+} from './product-limits.js';
 import { ProductsService } from './products.service.js';
 
 @ApiTags('products')
@@ -58,6 +62,16 @@ export class ProductsController {
           type: 'string',
           description:
             'Nome de uma categoria cadastrada (veja GET /api/v1/categories).',
+        },
+        brand: {
+          type: 'string',
+          maxLength: PRODUCT_BRAND_MAX_LENGTH,
+          description: 'Marca, opcional.',
+        },
+        variant: {
+          type: 'string',
+          maxLength: PRODUCT_VARIANT_MAX_LENGTH,
+          description: 'Detalhe ou variação, opcional.',
         },
         basePrice: {
           type: 'integer',
@@ -158,6 +172,16 @@ export class ProductsController {
           type: 'string',
           description:
             'Nome de uma categoria cadastrada (veja GET /api/v1/categories).',
+        },
+        brand: {
+          type: 'string',
+          maxLength: PRODUCT_BRAND_MAX_LENGTH,
+          description: 'Marca. Envie vazio para apagar.',
+        },
+        variant: {
+          type: 'string',
+          maxLength: PRODUCT_VARIANT_MAX_LENGTH,
+          description: 'Detalhe ou variação. Envie vazio para apagar.',
         },
         basePrice: {
           type: 'integer',

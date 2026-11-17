@@ -48,6 +48,8 @@ function makeProduct(
     ...(FIGMA_CODES[id] ?? { code: 'K7P2Q', barcode: null }),
     imageKey: `products/${id}.jpg`,
     isActiveInCatalog: true,
+    brand: null,
+    variant: null,
     createdAt,
     updatedAt: createdAt,
   });

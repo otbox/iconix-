@@ -1,6 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Product } from '../entities/product.entity.js';
 import { calculatePixPricing } from '../pricing.util.js';
+import {
+  PRODUCT_BRAND_MAX_LENGTH,
+  PRODUCT_VARIANT_MAX_LENGTH,
+} from '../product-limits.js';
 
 // Produto como o ERP o recebe. No lugar da entidade, para o preço Pix e o
 // valor do desconto, que não existem no banco, saírem junto com o resto.
@@ -28,6 +32,22 @@ export class ProductResponseDto {
 
   @ApiProperty({ maxLength: 100 })
   category!: string;
+
+  @ApiProperty({
+    description: 'Marca do produto. Null quando não tem.',
+    example: 'PowerMax',
+    nullable: true,
+    maxLength: PRODUCT_BRAND_MAX_LENGTH,
+  })
+  brand!: string | null;
+
+  @ApiProperty({
+    description: 'Detalhe ou variação do produto. Null quando não tem.',
+    example: 'Longa Duração',
+    nullable: true,
+    maxLength: PRODUCT_VARIANT_MAX_LENGTH,
+  })
+  variant!: string | null;
 
   @ApiProperty({
     description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
@@ -112,6 +132,8 @@ export class ProductResponseDto {
     dto.name = product.name;
     dto.barcode = product.barcode;
     dto.category = product.category;
+    dto.brand = product.brand;
+    dto.variant = product.variant;
     dto.costPrice = product.costPrice;
     dto.basePrice = product.basePrice;
     dto.pixDiscountPercent = product.pixDiscountPercent;

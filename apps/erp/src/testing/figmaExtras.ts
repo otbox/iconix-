@@ -5,8 +5,11 @@
 import type { Product } from '../domain/product/product.types.js';
 import type { ProductExtras } from '../domain/product/productExtras.types.js';
 
-/** Marca, detalhe, promoção e Mais Vendido do Figma, como o produto vai mandar. */
-export const FIGMA_EXTRAS: Record<string, ProductExtras> = {
+/** Marca, detalhe, promoção e Mais Vendido do Figma, como o produto manda. */
+export const FIGMA_EXTRAS: Record<
+  string,
+  ProductExtras & Pick<Product, 'brand' | 'variant'>
+> = {
   pilha: {
     brand: 'PowerMax',
     variant: 'Longa Duração',

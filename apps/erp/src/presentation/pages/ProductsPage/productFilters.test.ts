@@ -27,6 +27,8 @@ function product(id: string, changes: Partial<Product> = {}): Product {
     barcode: null,
     imageKey: '',
     isActiveInCatalog: true,
+    brand: null,
+    variant: null,
     createdAt: '2026-10-01T12:00:00.000Z',
     updatedAt: '2026-10-01T12:00:00.000Z',
     ...changes,
@@ -35,8 +37,6 @@ function product(id: string, changes: Partial<Product> = {}): Product {
 
 function extras(changes: Partial<ProductExtras> = {}): ProductExtras {
   return {
-    brand: null,
-    variant: null,
     originalPrice: null,
     isBestSeller: false,
     ...changes,
@@ -63,6 +63,8 @@ function stock(
 
 const PILHA = product('pilha', {
   name: 'Pilha AA Alcalina 4un',
+  brand: 'PowerMax',
+  variant: 'Longa Duração',
   code: 'EL-012',
   barcode: '7891033481023',
 });
@@ -86,13 +88,7 @@ const NOVO = product('novo', { name: 'Produto novo' });
 const items = buildProductListItems(
   [PILHA, CAIXINHA, CAFE, VELA, ZERADO, NOVO],
   new Map([
-    [
-      'pilha',
-      extras({
-        brand: 'PowerMax',
-        variant: 'Longa Duração',
-      }),
-    ],
+    ['pilha', extras()],
     ['caixinha', extras({ originalPrice: 11990 })],
     ['cafe', extras({ isBestSeller: true })],
     ['vela', extras()],

@@ -7,6 +7,7 @@ import {
 import { updateProduct } from '../../infrastructure/api/productApi.js';
 import {
   describeProductSaveError,
+  findRejectedFields,
   isBarcodeTaken,
   type ProductSaveResult,
 } from './productSaveError.js';
@@ -41,6 +42,9 @@ export function useUpdateProduct(): UseUpdateProductResult {
     } catch (err) {
       // O código de barras repetido é avisado no próprio campo.
       if (isBarcodeTaken(err)) return 'barcode-taken';
+      // Um campo de texto livre recusado (FIELD_REJECTABLE) também.
+      const rejectedFields = findRejectedFields(err);
+      if (rejectedFields) return { rejectedFields };
       // O produto pode ter sido excluído enquanto o formulário estava
       // aberto, em outra aba ou por outra pessoa.
       if (hasBackendStatus(err, HTTP_STATUS.NOT_FOUND)) {

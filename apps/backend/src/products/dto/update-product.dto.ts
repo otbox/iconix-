@@ -14,6 +14,11 @@ import {
 import { INT4_MAX } from '../../common/constants/int4.constant.js';
 import { IsGtin } from '../gtin.util.js';
 import { MAX_PIX_DISCOUNT_PERCENT } from '../pricing.util.js';
+import {
+  PRODUCT_BRAND_MAX_LENGTH,
+  PRODUCT_VARIANT_MAX_LENGTH,
+} from '../product-limits.js';
+import { emptyTextToNull } from './optional-text.transform.js';
 
 export class UpdateProductDto {
   @ApiPropertyOptional({ maxLength: 150 })
@@ -27,6 +32,30 @@ export class UpdateProductDto {
   @IsString()
   @MaxLength(100)
   category?: string;
+
+  @ApiPropertyOptional({
+    description: 'Marca do produto. Vazio apaga a marca.',
+    example: 'PowerMax',
+    maxLength: PRODUCT_BRAND_MAX_LENGTH,
+    nullable: true,
+  })
+  @IsOptional()
+  @Transform(emptyTextToNull)
+  @IsString()
+  @MaxLength(PRODUCT_BRAND_MAX_LENGTH)
+  brand?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Detalhe ou variação do produto. Vazio apaga o detalhe.',
+    example: 'Longa Duração',
+    maxLength: PRODUCT_VARIANT_MAX_LENGTH,
+    nullable: true,
+  })
+  @IsOptional()
+  @Transform(emptyTextToNull)
+  @IsString()
+  @MaxLength(PRODUCT_VARIANT_MAX_LENGTH)
+  variant?: string | null;
 
   @ApiPropertyOptional({
     description:

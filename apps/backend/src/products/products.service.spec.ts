@@ -259,6 +259,22 @@ describe('ProductsService', () => {
     expect(withoutBarcode.barcode).toBeNull();
   });
 
+  it('grava a marca e o detalhe enviados, ou null sem eles', async () => {
+    const withBrand = await service.create(
+      { ...dto, brand: 'Cola Sul', variant: 'Garrafa PET' },
+      buildFile(),
+    );
+    expect(withBrand).toMatchObject({
+      brand: 'Cola Sul',
+      variant: 'Garrafa PET',
+    });
+
+    rows.clear();
+    const withoutBrand = await service.create(dto, buildFile());
+    expect(withoutBrand.brand).toBeNull();
+    expect(withoutBrand.variant).toBeNull();
+  });
+
   it('recusa um código de barras de outro produto antes de subir a foto', async () => {
     repository.findOneBy.mockResolvedValueOnce({ id: 'other-id' });
 
@@ -355,6 +371,8 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L',
         category: 'Bebidas',
+        brand: 'Cola Sul',
+        variant: 'Garrafa PET',
         basePrice: 1090,
         pixDiscountPercent: 0,
         costPrice: 400,
@@ -516,6 +534,49 @@ describe('ProductsService', () => {
       );
 
       expect(result.isActiveInCatalog).toBe(true);
+    });
+
+    it('atualiza a marca e o detalhe quando enviados', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { brand: 'Fazenda Caparaó', variant: '100% Arábica' },
+        undefined,
+      );
+
+      expect(result).toMatchObject({
+        brand: 'Fazenda Caparaó',
+        variant: '100% Arábica',
+      });
+    });
+
+    it('apaga a marca e o detalhe quando vêm null (texto vazio)', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { brand: null, variant: null },
+        undefined,
+      );
+
+      expect(result.brand).toBeNull();
+      expect(result.variant).toBeNull();
+    });
+
+    it('mantém a marca e o detalhe quando não enviados', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { name: 'Refrigerante 2L Zero' },
+        undefined,
+      );
+
+      expect(result).toMatchObject({
+        brand: 'Cola Sul',
+        variant: 'Garrafa PET',
+      });
     });
 
     it('mantém o código de barras quando não enviado', async () => {

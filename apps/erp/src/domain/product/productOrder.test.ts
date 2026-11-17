@@ -19,6 +19,8 @@ function product(id: string, createdAt: string): Product {
     barcode: null,
     imageKey: '',
     isActiveInCatalog: true,
+    brand: null,
+    variant: null,
     createdAt,
     updatedAt: createdAt,
   };

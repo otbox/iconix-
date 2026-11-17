@@ -39,8 +39,8 @@ export function buildProductCsvRows(
     HEADER,
     ...items.map(({ product, extras, stock, badge }): CsvRow => [
       product.name,
-      extras.brand,
-      extras.variant,
+      product.brand,
+      product.variant,
       formatCode(product.code),
       product.barcode,
       product.category,

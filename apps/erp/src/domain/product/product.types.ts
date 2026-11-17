@@ -4,6 +4,10 @@ export interface Product {
   code: string;
   name: string;
   category: string; // nome da categoria
+  /** Marca, ex.: "PowerMax". Null quando o produto não tem. */
+  brand: string | null;
+  /** Detalhe ou variação, ex.: "Longa Duração". Null quando não tem. */
+  variant: string | null;
   /** Centavos; preço base, sem desconto: o que o cliente paga no cartão. */
   basePrice: number;
   /** Desconto do Pix sobre o preço base, em % (0 = sem desconto). */
@@ -28,6 +32,8 @@ export interface Product {
 export interface CreateProductPayload {
   name: string;
   category: string; // nome da categoria
+  brand?: string; // sem ela, o produto fica sem marca
+  variant?: string; // sem ele, o produto fica sem detalhe
   basePrice: number; // centavos; preço base (o do cartão), sem desconto
   pixDiscountPercent?: number; // % de desconto no Pix; o backend grava 0 sem ele
   costPrice?: number; // centavos
@@ -43,6 +49,8 @@ export interface CreateProductPayload {
 export interface UpdateProductPayload {
   name?: string;
   category?: string; // nome da categoria
+  brand?: string; // texto vazio apaga a marca
+  variant?: string; // texto vazio apaga o detalhe
   basePrice?: number; // centavos; preço base (o do cartão), sem desconto
   pixDiscountPercent?: number; // % de desconto no Pix; 0 tira o desconto
   costPrice?: number; // centavos

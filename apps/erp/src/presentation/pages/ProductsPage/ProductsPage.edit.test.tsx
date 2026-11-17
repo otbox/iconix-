@@ -43,6 +43,8 @@ function product(
     barcode: null,
     imageKey: `products/${name}.jpg`,
     isActiveInCatalog: true,
+    brand: null,
+    variant: null,
     createdAt,
     updatedAt: createdAt,
     ...changes,

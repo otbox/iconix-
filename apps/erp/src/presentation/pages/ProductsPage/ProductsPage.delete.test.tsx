@@ -23,6 +23,8 @@ function makeProduct(id: string, name: string): Product {
     barcode: null,
     imageKey: '',
     isActiveInCatalog: true,
+    brand: null,
+    variant: null,
     createdAt: '2026-10-01T12:00:00.000Z',
     updatedAt: '2026-10-01T12:00:00.000Z',
   };
