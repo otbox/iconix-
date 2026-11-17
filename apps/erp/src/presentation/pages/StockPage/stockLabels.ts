@@ -39,6 +39,8 @@ export const MOVEMENT_TYPE_LABELS: Record<StockMovementRecordType, string> = {
   inventory: 'Inventário Geral',
   sale: 'Venda',
   initial: 'Estoque inicial',
+  breakage: 'Quebra / Avaria',
+  supplier_return: 'Devolução para fornecedor',
 };
 
 /** Pílula de estoque com dois dígitos, como no Figma: "04 un", "18 un". */
@@ -186,6 +188,8 @@ export function formatMovementQuantity(
       return `+${quantity} ${unit}`;
     case 'adjustment':
     case 'sale':
+    case 'breakage':
+    case 'supplier_return':
       return `-${quantity} ${unit}`;
     case 'inventory':
       return `Contagem: ${quantity} ${unit}`;

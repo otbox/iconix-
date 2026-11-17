@@ -45,7 +45,14 @@ export type StockMovementType =
  * No histórico, além das do painel, entram a baixa que cada venda grava
  * (`sale`) e o saldo informado no cadastro do produto (`initial`).
  */
-export type StockMovementRecordType = StockMovementType | 'sale' | 'initial';
+export type StockMovementRecordType =
+  | StockMovementType
+  | 'sale'
+  | 'initial'
+  // Quebra / avaria e devolução para o fornecedor (#180): o backend já
+  // aceita; o painel ainda não registra (pendente da #180).
+  | 'breakage'
+  | 'supplier_return';
 
 /** Corpo do POST /api/v1/stock/movements. */
 export interface StockMovementInput {

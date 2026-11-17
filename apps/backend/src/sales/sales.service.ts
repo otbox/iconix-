@@ -113,6 +113,11 @@ export class SalesService {
         });
         const nameById = new Map(products.map((p) => [p.id, p.name]));
         const stockById = new Map(products.map((p) => [p.id, p.stockQuantity]));
+        // O custo do produto na hora da venda: a baixa entra no balanço ao
+        // custo (#180). Custo 0 é "não cadastrado".
+        const costById = new Map(
+          products.map((p) => [p.id, p.costPrice > 0 ? p.costPrice : null]),
+        );
         const missing = productIds.filter((id) => !nameById.has(id));
         if (missing.length > 0) {
           throw new NotFoundException(
@@ -153,6 +158,7 @@ export class SalesService {
               previousStock,
               resultingStock: previousStock - quantity,
               date: storeDateKey(sale.soldAt),
+              unitCost: costById.get(productId) ?? null,
               reason: `Venda ${dto.id}`,
             };
           },

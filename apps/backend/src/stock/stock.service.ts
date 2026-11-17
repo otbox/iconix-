@@ -4,21 +4,53 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import {
+  Between,
+  DataSource,
+  type FindOptionsWhere,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  Repository,
+} from 'typeorm';
 import { Product } from '../products/entities/product.entity.js';
 import { assertPayablePixPrice } from '../products/pricing.util.js';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
-import { FindMovementsQueryDto } from './dto/find-movements-query.dto.js';
+import {
+  FindMovementsQueryDto,
+  MovementsPeriodQueryDto,
+} from './dto/find-movements-query.dto.js';
 import { UpdateStockDto } from './dto/update-stock.dto.js';
 import { StockMovement } from './entities/stock-movement.entity.js';
-import { getMovementDelta, validateStockMovement } from './stock.rules.js';
+import {
+  getMovementDelta,
+  toBalanceImpact,
+  validateStockMovement,
+} from './stock.rules.js';
 import { storeDateKey } from './store-date.util.js';
 import type {
+  StockBalanceImpact,
   StockEntry,
   StockItem,
   StockLocation,
+  StockMovementDirection,
+  StockMovementType,
   StockSummary,
 } from './stock.types.js';
+
+/** O período precisa começar antes de terminar. */
+function assertPeriod({ from, to }: MovementsPeriodQueryDto): void {
+  if (from && to && from > to) {
+    throw new BadRequestException('from não pode ser depois de to.');
+  }
+}
+
+// Os dias são "AAAA-MM-DD": a ordem do texto é a ordem do calendário.
+function periodCondition({ from, to }: MovementsPeriodQueryDto) {
+  if (from && to) return Between(from, to);
+  if (from) return MoreThanOrEqual(from);
+  if (to) return LessThanOrEqual(to);
+  return undefined;
+}
 
 function toStockItem(
   product: Product,
@@ -101,15 +133,19 @@ export class StockService {
       });
       if (!product) throw new NotFoundException('Produto não encontrado.');
 
+      if (dto.direction !== undefined && dto.type !== 'adjustment') {
+        throw new BadRequestException('direction só vale no ajuste.');
+      }
       const previousStock = product.stockQuantity;
       const problem = validateStockMovement(
         previousStock,
         dto.type,
         dto.quantity,
+        dto.direction,
       );
       if (problem === 'exceedsStock') {
         throw new BadRequestException(
-          `O ajuste não pode tirar mais do que o estoque atual (${previousStock}).`,
+          `A saída não pode tirar mais do que o estoque atual (${previousStock}).`,
         );
       }
       if (problem) {
@@ -121,7 +157,8 @@ export class StockService {
       }
 
       const resultingStock =
-        previousStock + getMovementDelta(previousStock, dto.type, dto.quantity);
+        previousStock +
+        getMovementDelta(previousStock, dto.type, dto.quantity, dto.direction);
       // O custo da compra vira o custo do produto: o cadastro e a entrada não
       // podem mostrar custos diferentes. A compra também pode reprecificar o
       // produto (preço base e desconto do Pix), na mesma transação; os outros
@@ -155,7 +192,11 @@ export class StockService {
         date: dto.date,
         supplierName: dto.supplierName ?? null,
         invoiceNumber: dto.invoiceNumber ?? null,
-        unitCost: dto.unitCost ?? null,
+        // Sem custo informado, guarda o custo atual do produto: o valor da
+        // movimentação no balanço não muda se o custo mudar depois. Custo 0 é
+        // "não cadastrado" (default do produto), e fica sem custo.
+        unitCost:
+          dto.unitCost ?? (product.costPrice > 0 ? product.costPrice : null),
         lot: dto.lot ?? null,
         expiresAt: dto.expiresAt ?? null,
         reason: dto.reason ?? null,
@@ -166,14 +207,70 @@ export class StockService {
 
   /**
    * Histórico de movimentações, da mais nova para a mais antiga. `productId`
-   * limita a um produto e `limit` às N mais novas.
+   * limita a um produto, `type` a um tipo, `from`/`to` ao período (dia da
+   * movimentação, com as duas pontas) e `limit` às N mais novas.
    */
-  findMovements(query: FindMovementsQueryDto = {}): Promise<StockMovement[]> {
+  async findMovements(
+    query: FindMovementsQueryDto = {},
+  ): Promise<StockMovement[]> {
+    assertPeriod(query);
+    const where: FindOptionsWhere<StockMovement> = {};
+    if (query.productId) where.productId = query.productId;
+    if (query.type) where.type = query.type;
+    const date = periodCondition(query);
+    if (date) where.date = date;
     return this.movements.find({
-      where: query.productId ? { productId: query.productId } : {},
+      where,
       order: { createdAt: 'DESC' },
       ...(query.limit ? { take: query.limit } : {}),
     });
+  }
+
+  /**
+   * "Impacto no Balanço" do período: entradas, perdas, vendas e devoluções
+   * ao fornecedor, ao custo. O valor de cada movimentação é a diferença que
+   * ela fez no estoque (no inventário, contado menos o que havia) vezes o
+   * custo guardado nela ou, nas antigas sem custo, o atual do produto.
+   */
+  async getBalanceImpact(
+    period: MovementsPeriodQueryDto = {},
+  ): Promise<StockBalanceImpact> {
+    assertPeriod(period);
+    const delta = '(m.resultingStock - m.previousStock)';
+    const cost = 'COALESCE(m.unitCost, NULLIF(p.costPrice, 0))';
+    const query = this.movements
+      .createQueryBuilder('m')
+      .leftJoin(Product, 'p', 'p.id = m.productId')
+      .select('m.type', 'type')
+      .addSelect(`CASE WHEN ${delta} > 0 THEN 'in' ELSE 'out' END`, 'direction')
+      .addSelect('COUNT(*)', 'count')
+      .addSelect(`COALESCE(SUM(ABS(${delta})), 0)`, 'units')
+      .addSelect(`COALESCE(SUM(ABS(${delta}) * ${cost}), 0)`, 'value')
+      .addSelect(`COUNT(*) FILTER (WHERE ${cost} IS NULL)`, 'withoutCost')
+      .where(`${delta} <> 0`)
+      .groupBy('m.type')
+      .addGroupBy('direction');
+    if (period.from) query.andWhere('m.date >= :from', { from: period.from });
+    if (period.to) query.andWhere('m.date <= :to', { to: period.to });
+    const rows = await query.getRawMany<{
+      type: StockMovementType;
+      direction: StockMovementDirection;
+      count: string;
+      units: string;
+      value: string;
+      withoutCost: string;
+    }>();
+    return toBalanceImpact(
+      rows.map((row) => ({
+        type: row.type,
+        direction: row.direction,
+        count: Number(row.count),
+        units: Number(row.units),
+        value: Number(row.value),
+        withoutCost: Number(row.withoutCost),
+      })),
+      { from: period.from ?? null, to: period.to ?? null },
+    );
   }
 
   /** Grava mínimo, ideal e endereço do produto. Só o que vier no corpo muda. */
