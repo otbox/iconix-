@@ -60,6 +60,7 @@ function product(name: string, day: number): Product {
     barcode: null,
     imageKey: `products/${day}.jpg`,
     isActiveInCatalog: true,
+    isFeatured: false,
     brand: null,
     variant: null,
     createdAt,

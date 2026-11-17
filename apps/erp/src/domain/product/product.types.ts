@@ -25,6 +25,8 @@ export interface Product {
   imageUrl: string;
   imageKey: string;
   isActiveInCatalog: boolean;
+  /** Em "Destaques da Semana" na vitrine do catálogo (só se estiver nele). */
+  isFeatured: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -43,6 +45,7 @@ export interface CreateProductPayload {
   minStock?: number;
   description?: string;
   barcode?: string;
+  isFeatured?: boolean; // sem ele, o produto nasce fora do destaque
   image: File;
 }
 
@@ -58,5 +61,6 @@ export interface UpdateProductPayload {
   description?: string;
   barcode?: string; // texto vazio apaga o código de barras
   isActiveInCatalog?: boolean; // só disponível em update
+  isFeatured?: boolean;
   image?: File;
 }

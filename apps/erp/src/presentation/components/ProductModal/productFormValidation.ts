@@ -42,6 +42,7 @@ export const PRODUCT_FORM_FIELDS = [
   'stockQuantity',
   'minStock',
   'barcode',
+  'isFeatured',
 ] as const;
 
 export type ProductFormField = (typeof PRODUCT_FORM_FIELDS)[number];
@@ -112,6 +113,9 @@ export function validateProductField(
       );
     case 'barcode':
       return validateBarcode(values.barcode);
+    // Chave: ligada ou desligada, sempre vale. Só o servidor a recusa.
+    case 'isFeatured':
+      return undefined;
   }
 }
 

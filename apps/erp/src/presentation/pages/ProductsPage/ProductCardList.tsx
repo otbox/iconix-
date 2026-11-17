@@ -3,6 +3,7 @@ import type { Product } from '../../../domain/product/product.types.js';
 import { formatCode } from '../../../domain/product/productCodes.js';
 import styles from './ProductCardList.module.css';
 import type { ProductListItem } from './productListItem.js';
+import { ProductFeaturedBadge } from './ProductFeaturedBadge.js';
 import { ProductStockPill } from './ProductStockPill.js';
 
 const priceFormatter = new Intl.NumberFormat('pt-BR', {
@@ -113,6 +114,7 @@ function ProductCard({ item, onEdit, onDelete }: ProductCardProps) {
           <span className={styles.code}>{formatCode(product.code)}</span>
           <span className={styles.category}>{product.category}</span>
           <ProductStockPill item={item} />
+          {product.isFeatured && <ProductFeaturedBadge />}
         </div>
         <div className={styles.priceRow}>
           {extras.originalPrice !== null && (

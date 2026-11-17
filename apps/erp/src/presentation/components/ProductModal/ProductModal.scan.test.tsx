@@ -48,6 +48,7 @@ const PRODUCT_A: Product = {
   barcode: '7891033481026',
   imageKey: 'products/pilha.jpg',
   isActiveInCatalog: true,
+  isFeatured: false,
   brand: null,
   variant: null,
   createdAt: '2026-10-01T10:00:00.000Z',

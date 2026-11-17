@@ -377,6 +377,17 @@
   outline-offset: 2px;
 }
 
+/* Destaque com "Aparece no catálogo" desligado: aviso no tom de atenção,
+   como o do código de barras repetido. */
+.featuredWarning {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-warning-container);
+  font: var(--font-body-sm);
+  color: var(--color-on-warning-container);
+}
+
 /* ── Nota informativa ── */
 .infoNote {
   display: flex;

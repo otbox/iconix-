@@ -8,11 +8,11 @@ export const BARCODE_TAKEN_MESSAGE =
   'Já existe outro produto com este código de barras. Confira os números ou edite o outro produto.';
 
 /**
- * Campos de texto livre que o formulário avisa no próprio campo quando o 400
- * do backend cita só eles (o limite de caracteres mudou no servidor, por
- * exemplo).
+ * Campos que o formulário avisa no próprio campo quando o 400 do backend cita
+ * só eles: os de texto livre (o limite de caracteres mudou no servidor, por
+ * exemplo) e a chave do destaque.
  */
-export const FIELD_REJECTABLE = ['brand', 'variant'] as const;
+export const FIELD_REJECTABLE = ['brand', 'variant', 'isFeatured'] as const;
 export type RejectableField = (typeof FIELD_REJECTABLE)[number];
 
 /** O 400 citou só campos que o formulário avisa no próprio campo. */
@@ -55,6 +55,7 @@ const FIELD_LABELS = {
   isActiveInCatalog: 'Aparece no catálogo',
   brand: 'Marca',
   variant: 'Detalhe',
+  isFeatured: 'Destaque na vitrine',
 } as const;
 
 type ProductField = keyof typeof FIELD_LABELS;

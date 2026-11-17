@@ -28,6 +28,7 @@ export async function createProduct(
   if (payload.minStock) form.append('minStock', String(payload.minStock));
   if (payload.description) form.append('description', payload.description);
   if (payload.barcode) form.append('barcode', payload.barcode);
+  if (payload.isFeatured) form.append('isFeatured', 'true');
   form.append('image', payload.image);
 
   const res = await requestBackend('/api/v1/products', {
@@ -59,6 +60,8 @@ export async function updateProduct(
   if (payload.barcode !== undefined) form.append('barcode', payload.barcode);
   if (payload.isActiveInCatalog !== undefined)
     form.append('isActiveInCatalog', String(payload.isActiveInCatalog));
+  if (payload.isFeatured !== undefined)
+    form.append('isFeatured', String(payload.isFeatured));
   if (payload.image) form.append('image', payload.image);
 
   const res = await requestBackend(`/api/v1/products/${id}`, {

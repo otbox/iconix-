@@ -12,6 +12,7 @@ import {
 } from './productFormat.js';
 import type { ProductListItem } from './productListItem.js';
 import styles from './ProductRow.module.css';
+import { ProductFeaturedBadge } from './ProductFeaturedBadge.js';
 import { ProductStatusBadge } from './ProductStatusBadge.js';
 import { ProductStockPill } from './ProductStockPill.js';
 
@@ -168,7 +169,15 @@ export function ProductRow({
         <div className={styles.productCell}>
           <ProductThumb key={product.imageUrl} imageUrl={product.imageUrl} />
           <div className={styles.productText}>
-            <div className={styles.productName}>{product.name}</div>
+            <div className={styles.productName}>
+              {product.name}
+              {product.isFeatured && (
+                <>
+                  {' '}
+                  <ProductFeaturedBadge />
+                </>
+              )}
+            </div>
             {brand && <div className={styles.productBrand}>{brand}</div>}
           </div>
         </div>

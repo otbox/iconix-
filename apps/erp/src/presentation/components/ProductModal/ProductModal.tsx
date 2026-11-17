@@ -85,6 +85,7 @@ const FIELD_FOCUS_IDS: Record<ProductFormField, string> = {
   stockQuantity: 'product-stock-quantity',
   minStock: 'product-min-stock',
   barcode: 'product-barcode',
+  isFeatured: 'product-featured',
 };
 
 // Ordem em que o foco procura o próximo campo vazio depois de uma leitura.
@@ -97,6 +98,9 @@ const FIELDS_AFTER_SCAN = [
   'description',
 ] as const;
 const DESCRIPTION_ID = 'product-description';
+// Id do aviso de destaque fora do catálogo, que a chave cita no
+// aria-describedby.
+const FEATURED_WARNING_ID = 'product-featured-warning';
 
 export const SCAN_UNRECOGNIZED_MESSAGE =
   'Código não reconhecido. Leia de novo ou digite';
@@ -109,6 +113,8 @@ const BARCODE_OWNER_ID = 'product-barcode-owner';
 const REJECTED_FIELD_MESSAGES: Record<RejectableField, string> = {
   brand: `O servidor não aceitou a marca. Use até ${BRAND_MAX_LENGTH} caracteres.`,
   variant: `O servidor não aceitou o detalhe. Use até ${VARIANT_MAX_LENGTH} caracteres.`,
+  isFeatured:
+    'O servidor não aceitou o destaque na vitrine. Ligue ou desligue a chave e salve de novo.',
 };
 
 // Id da mensagem de erro de cada campo, que o campo cita no
@@ -182,6 +188,7 @@ export function ProductModal({
   const [isActiveInCatalog, setIsActiveInCatalog] = useState(
     initial.isActiveInCatalog,
   );
+  const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
   // Só a foto escolhida agora. Na edição, sem foto nova, fica a atual.
   const [image, setImage] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
@@ -239,6 +246,8 @@ export function ProductModal({
       )
     : undefined;
 
+  const featuredHiddenFromCatalog = isFeatured && !isActiveInCatalog;
+
   // Algo se perde ao fechar: um campo diferente de como abriu (preenchido,
   // no cadastro; alterado, na edição) ou uma foto, mesmo que ainda em
   // preparo.
@@ -253,6 +262,7 @@ export function ProductModal({
     barcode.trim() !== initial.barcode ||
     description.trim() !== initial.description.trim() ||
     isActiveInCatalog !== initial.isActiveInCatalog ||
+    isFeatured !== initial.isFeatured ||
     image ||
     preparingImage,
   );
@@ -551,6 +561,7 @@ export function ProductModal({
         barcode: barcode.trim(),
         description: description.trim(),
         isActiveInCatalog,
+        isFeatured,
         image,
       });
       // Sem nada alterado, salvar é o mesmo que fechar.
@@ -573,6 +584,7 @@ export function ProductModal({
         minStock: minStock.trim() ? Number(minStock) : undefined,
         barcode: barcode.trim() || undefined,
         description: description.trim() || undefined,
+        isFeatured: isFeatured || undefined,
         image,
       });
     }
@@ -592,8 +604,8 @@ export function ProductModal({
       document.getElementById(FIELD_FOCUS_IDS.barcode)?.focus();
       return;
     }
-    // Marca ou detalhe recusados pelo servidor: o aviso fica em cada campo,
-    // e o foco vai para o primeiro.
+    // Marca, detalhe ou destaque recusados pelo servidor: o aviso fica em
+    // cada campo, e o foco vai para o primeiro.
     if (typeof result === 'object') {
       const { rejectedFields } = result;
       flushSync(() =>
@@ -1073,6 +1085,51 @@ export function ProductModal({
               </span>
             </div>
           )}
+
+          {/* Destaque manual, sem prazo: fica até alguém desligar. */}
+          <label className={styles.toggleRow}>
+            <span className={styles.toggleLabel}>
+              <span id="product-featured-label" className={styles.toggleTitle}>
+                Destaque na vitrine
+              </span>
+              <span id="product-featured-hint" className={styles.toggleDesc}>
+                Ligado, o produto aparece em "Destaques da Semana" no catálogo.
+              </span>
+            </span>
+            <span className={styles.toggle}>
+              <input
+                id={FIELD_FOCUS_IDS.isFeatured}
+                type="checkbox"
+                role="switch"
+                checked={isFeatured}
+                onChange={(e) => {
+                  setIsFeatured(e.target.checked);
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    isFeatured: undefined,
+                  }));
+                }}
+                aria-labelledby="product-featured-label"
+                aria-describedby={[
+                  'product-featured-hint',
+                  featuredHiddenFromCatalog ? FEATURED_WARNING_ID : '',
+                  fieldErrors.isFeatured ? errorIdOf('isFeatured') : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                aria-invalid={fieldErrors.isFeatured ? true : undefined}
+              />
+              <span className={styles.toggleSlider} aria-hidden="true" />
+            </span>
+          </label>
+          {/* Em destaque mas fora do catálogo: o cliente não vê o produto. */}
+          {featuredHiddenFromCatalog && (
+            <p id={FEATURED_WARNING_ID} className={styles.featuredWarning}>
+              O produto está em destaque, mas não aparece no catálogo. Ligue
+              "Aparece no catálogo" para ele entrar em "Destaques da Semana".
+            </p>
+          )}
+          <FieldError field="isFeatured" message={fieldErrors.isFeatured} />
 
           {/* Erro global */}
           {error && (

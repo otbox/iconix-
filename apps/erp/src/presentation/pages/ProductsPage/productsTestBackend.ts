@@ -47,6 +47,7 @@ function product(
     ...(FIGMA_CODES[id] ?? { code: 'K7P2Q', barcode: null }),
     imageKey: '',
     isActiveInCatalog: true,
+    isFeatured: false,
     brand: null,
     variant: null,
     createdAt: date.toISOString(),

@@ -32,6 +32,7 @@ function product(
     barcode,
     imageKey: '',
     isActiveInCatalog: true,
+    isFeatured: false,
     brand: null,
     variant: null,
     createdAt: '2026-10-01T12:00:00.000Z',

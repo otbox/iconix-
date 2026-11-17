@@ -24,6 +24,7 @@ const PILHA: Product = {
   imageUrl: '',
   imageKey: '',
   isActiveInCatalog: true,
+  isFeatured: false,
   createdAt: '2026-10-01T12:00:00.000Z',
   updatedAt: '2026-10-01T12:00:00.000Z',
 };
@@ -41,6 +42,7 @@ function edited(changes: Partial<Parameters<typeof buildProductChanges>[1]>) {
     barcode: '',
     description: '',
     isActiveInCatalog: true,
+    isFeatured: false,
     image: null,
     ...changes,
   };
