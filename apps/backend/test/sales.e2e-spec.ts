@@ -4,17 +4,19 @@ import { INestApplication } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../src/app.config.js';
 import { AppModule } from '../src/app.module.js';
 import { Product } from '../src/products/entities/product.entity.js';
 import { Sale } from '../src/sales/entities/sale.entity.js';
+import { StockMovement } from '../src/stock/entities/stock-movement.entity.js';
 
 describe('SalesController (e2e)', () => {
   let app: INestApplication<App>;
   let productsRepository: Repository<Product>;
   let salesRepository: Repository<Sale>;
+  let movementsRepository: Repository<StockMovement>;
   const createdProductIds: string[] = [];
   const createdSaleIds: string[] = [];
 
@@ -29,6 +31,7 @@ describe('SalesController (e2e)', () => {
 
     productsRepository = moduleFixture.get(getRepositoryToken(Product));
     salesRepository = moduleFixture.get(getRepositoryToken(Sale));
+    movementsRepository = moduleFixture.get(getRepositoryToken(StockMovement));
   });
 
   afterEach(async () => {
@@ -38,6 +41,8 @@ describe('SalesController (e2e)', () => {
       createdSaleIds.length = 0;
     }
     if (createdProductIds.length > 0) {
+      // O histórico não tem FK para o produto, então sai à parte.
+      await movementsRepository.delete({ productId: In(createdProductIds) });
       await productsRepository.delete(createdProductIds);
       createdProductIds.length = 0;
     }
@@ -52,8 +57,7 @@ describe('SalesController (e2e)', () => {
       productsRepository.create({
         name: 'Pilha AA 2un',
         category: 'Eletrônicos',
-        cashPrice: 500,
-        cardPrice: 550,
+        basePrice: 550,
         description: null,
         imageUrl: 'http://localhost:9000/iconix-product-images/fake.png',
         imageKey: 'products/fake.png',
@@ -119,6 +123,32 @@ describe('SalesController (e2e)', () => {
         { productId: product.id, name: 'Pilha AA 2un', stockQuantity: -1 },
       ]);
       await expect(stockOf(product)).resolves.toBe(-1);
+    });
+
+    it('a venda aparece no histórico do estoque como baixa (201)', async () => {
+      const product = await createProduct(5);
+      const sale = buildSale(product, 2);
+
+      await request(app.getHttpServer())
+        .post('/api/v1/sales')
+        .send(sale)
+        .expect(201);
+      // O reenvio do mesmo id não grava a baixa de novo.
+      await request(app.getHttpServer())
+        .post('/api/v1/sales')
+        .send(sale)
+        .expect(200);
+
+      const movements = await movementsRepository.find({
+        where: { productId: product.id },
+      });
+      expect(movements).toHaveLength(1);
+      expect(movements[0]).toMatchObject({
+        type: 'sale',
+        quantity: 2,
+        previousStock: 5,
+        resultingStock: 3,
+      });
     });
 
     it('com o produto em -1, outra venda deixa -2 sem erro (201)', async () => {

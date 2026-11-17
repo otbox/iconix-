@@ -31,7 +31,9 @@ afterEach(() => {
 });
 
 function getSearch() {
-  return screen.getByRole('searchbox', { name: 'Buscar por SKU, EAN ou nome' });
+  return screen.getByRole('searchbox', {
+    name: 'Buscar por código, EAN ou nome',
+  });
 }
 
 function getCriticalChip() {
@@ -76,17 +78,20 @@ describe('tela Gestão & Movimentação de Estoque', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByText('v2.4')).toBeInTheDocument();
+    expect(screen.queryByText('v2.4')).not.toBeInTheDocument();
     expect(screen.getByText('20 monitorados')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: '1 crítico, mostrar só eles' }),
     ).toBeInTheDocument();
+    // Sem contagem registrada, a última contagem fica em travessão.
+    expect(screen.getByText(/Última contagem:/)).toHaveTextContent(
+      'Última contagem: —',
+    );
     expect(
-      screen.getByText('Última contagem: Hoje, 08:30'),
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Balanço' }),
+    ).not.toBeInTheDocument();
     for (const [name, key] of [
       ['Movimentações', 'F7'],
-      ['Balanço', 'F8'],
       ['Nova Entrada / Ajuste', 'F6'],
     ]) {
       expect(screen.getByRole('button', { name })).toHaveAttribute(
@@ -103,24 +108,21 @@ describe('tela Gestão & Movimentação de Estoque', () => {
       within(critical).getByText('Pilha AA Alcalina 4un'),
     ).toBeInTheDocument();
     const entries = screen.getByRole('region', { name: 'Entradas do dia' });
-    expect(within(entries).getByText('+84 unidades')).toBeInTheDocument();
+    // Nada entrou hoje, e sem medição de acurácia o card não aparece.
+    expect(within(entries).getByText('+0 unidades')).toBeInTheDocument();
     expect(within(entries).getByText('Hoje')).toBeInTheDocument();
     expect(
-      within(entries).getByText('Recebido: NF-e #4412 • #4409'),
+      within(entries).getByText('Nenhuma entrada hoje'),
     ).toBeInTheDocument();
-    expect(within(entries).getByText('2 NFs')).toBeInTheDocument();
-    const accuracy = screen.getByRole('region', {
-      name: 'Acurácia de inventário',
-    });
-    expect(within(accuracy).getByText('98,4% Conferido')).toBeInTheDocument();
+    expect(within(entries).queryByText('0 NFs')).not.toBeInTheDocument();
     expect(
-      within(accuracy).getByText('Último balanço físico há 3 dias'),
-    ).toBeInTheDocument();
+      screen.queryByRole('region', { name: 'Acurácia de inventário' }),
+    ).not.toBeInTheDocument();
 
     // Os filtros.
     expect(getSearch()).toHaveAttribute(
       'placeholder',
-      'Buscar por SKU, EAN ou Nome... [F2]',
+      'Buscar por Código, EAN ou Nome... [F2]',
     );
     expect(screen.getByRole('combobox', { name: 'Categoria:' })).toHaveValue(
       '',
@@ -128,6 +130,7 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     expect(screen.getByRole('combobox', { name: 'Situação:' })).toHaveValue(
       'all',
     );
+    // Os locais vêm de GET /api/v1/stock/locations (#258: nenhum inventado).
     expect(screen.getByRole('combobox', { name: 'Local:' })).toHaveValue('');
     expect(getCriticalChip()).toHaveAccessibleName('Críticos (1)');
     expect(
@@ -139,7 +142,7 @@ describe('tela Gestão & Movimentação de Estoque', () => {
       screen.getAllByRole('columnheader').map((cell) => cell.textContent),
     ).toEqual([
       '',
-      'Produto & SKU',
+      'Produto & Código',
       'Localização',
       'Estoque atual',
       'Mínimo',
@@ -196,7 +199,7 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     expect(within(caixinha).getByText('+2 un p/ mín')).toBeInTheDocument();
     expect(
       within(caixinha).getByRole('button', {
-        name: 'Entrada de Caixinha de Som BT',
+        name: 'Movimentar Caixinha de Som BT',
       }),
     ).toBeInTheDocument();
 
@@ -278,6 +281,7 @@ describe('filtros', () => {
   });
 
   it('Categoria, Situação e Local filtram e voltam para a página 1', async () => {
+    mockBackend();
     const { user } = await renderStockPage();
 
     await user.click(screen.getByRole('button', { name: 'Página 2' }));
@@ -310,12 +314,9 @@ describe('filtros', () => {
     );
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Local:' }),
-      'vitrines',
+      'Vitrine Tech 02',
     );
-    expect(productNames()).toEqual([
-      'Caixinha de Som BT',
-      'Relógio Minimalista Couro',
-    ]);
+    expect(productNames()).toEqual(['Caixinha de Som BT']);
   });
 
   it('avisa quando nenhum produto passa pelos filtros', async () => {
@@ -398,7 +399,7 @@ describe('exportar', () => {
     const [fileName, rows] = vi.mocked(downloadCsv).mock.calls[0];
     expect(fileName).toBe('estoque-2026-10-05.csv');
     expect(rows[0]).toEqual([
-      'SKU',
+      'Código',
       'EAN',
       'Produto',
       'Categoria',

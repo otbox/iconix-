@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,11 +11,16 @@ function makeProduct(id: string, name: string): Product {
     id,
     name,
     category: 'Alimentos',
-    cashPrice: 1990,
-    cardPrice: 2190,
+    basePrice: 2190,
+    pixDiscountPercent: 9.13,
+    pixDiscountAmount: 200,
+    pixPrice: 1990,
     costPrice: 1000,
+    minStock: 0,
     description: null,
     imageUrl: '',
+    code: 'K7P2Q',
+    barcode: null,
     imageKey: '',
     isActiveInCatalog: true,
     createdAt: '2026-10-01T12:00:00.000Z',
@@ -68,7 +74,11 @@ function deleteCalls(fetchSpy: ReturnType<typeof mockBackend>) {
 // quando a confirmação é cancelada.
 async function openDeleteDialog(productName: string) {
   const user = userEvent.setup();
-  render(<ProductsPage />);
+  render(
+    <MemoryRouter>
+      <ProductsPage />
+    </MemoryRouter>,
+  );
   const row = (await screen.findByText(productName)).closest('tr')!;
   const moreButton = within(row).getByRole('button', {
     name: `Mais ações para ${productName}`,

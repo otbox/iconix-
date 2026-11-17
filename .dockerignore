@@ -1,0 +1,27 @@
+# Dependencias e artefatos: reinstalados/rebuildados dentro da imagem.
+**/node_modules
+**/dist
+**/build
+**/.turbo
+.pnpm-store
+
+# Tauri (PDV desktop) - nao entra em nenhuma imagem de servidor.
+apps/pdv/src-tauri/target
+
+# Git e metadados
+.git
+.gitignore
+.githooks
+
+# Ambiente e segredos locais
+**/.env
+**/.env.*
+!**/.env.example
+
+# Editores / SO
+.vscode
+.idea
+**/.DS_Store
+
+# Logs
+**/*.log

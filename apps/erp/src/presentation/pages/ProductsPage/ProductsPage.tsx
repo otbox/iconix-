@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useProductExtras } from '../../../application/product/useProductExtras.js';
 import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
+import { isValidGtin } from '../../../domain/product/gtin.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
+import { Button } from '../../components/Button/Button.js';
 import { BulkPriceDialog } from '../../components/BulkPriceDialog/BulkPriceDialog.js';
 import type { BulkPriceProduct } from '../../components/BulkPriceDialog/bulkPriceForm.js';
 import { CategoriesDialog } from '../../components/CategoriesDialog/CategoriesDialog.js';
@@ -15,7 +18,6 @@ import {
 import { useLabelPrinting } from '../../components/LabelSheet/useLabelPrinting.js';
 import { focusPageSearch } from '../../components/Navbar/pageSearch.js';
 import { Pagination } from '../../components/Pagination/Pagination.js';
-import { PriceHistoryDialog } from '../../components/PriceHistoryDialog/PriceHistoryDialog.js';
 import { ProductModal } from '../../components/ProductModal/ProductModal.js';
 import {
   StatusToast,
@@ -25,6 +27,7 @@ import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { useRowSelection } from '../../hooks/useRowSelection.js';
 import { useShortcuts } from '../../hooks/useShortcuts.js';
+import { ROUTE_PATHS } from '../../../routePaths.js';
 import { ProductCardList } from './ProductCardList.js';
 import { buildProductCsvRows } from './productCsv.js';
 import {
@@ -32,6 +35,7 @@ import {
   hasActiveFilters,
   isInPromotion,
   isLowStock,
+  needsRestock,
   matchesProductFilters,
   type ProductFilters,
 } from './productFilters.js';
@@ -51,7 +55,7 @@ import { ProductsSummaryCards } from './ProductsSummaryCards.js';
 import { useProductDeletion } from './useProductDeletion.js';
 
 const PAGE_SIZE = 6;
-// Linhas da tabela: caixa, produto, SKU/EAN, categoria, estoque, custo,
+// Linhas da tabela: caixa, produto, código/EAN, categoria, estoque, custo,
 // Pix/dinheiro, cartão, status e ações.
 const COLUMN_COUNT = 10;
 // Um EAN tem de 8 a 14 dígitos: só uma busca assim destaca o produto.
@@ -74,13 +78,13 @@ function IconBox() {
   );
 }
 
-function toLabel({ product, extras }: ProductListItem): ProductLabel {
+function toLabel({ product }: ProductListItem): ProductLabel {
   return {
     id: product.id,
     name: product.name,
-    cashPrice: product.cashPrice,
-    sku: extras.sku,
-    barcode: extras.barcode,
+    pixPrice: product.pixPrice,
+    code: product.code,
+    barcode: product.barcode,
   };
 }
 
@@ -88,7 +92,8 @@ function toBulkPriceProduct({ product }: ProductListItem): BulkPriceProduct {
   return {
     id: product.id,
     name: product.name,
-    cashPrice: product.cashPrice,
+    basePrice: product.basePrice,
+    pixDiscountPercent: product.pixDiscountPercent,
   };
 }
 
@@ -104,14 +109,19 @@ function countProducts(count: number) {
 
 export function ProductsPage() {
   const { products, loading, error, refetch } = useProducts();
-  // Marca, SKU, EAN, promoção e estoque ainda vêm dos dados provisórios
-  // (#131), sempre pelos hooks; nome, foto, categoria, preços e status são
-  // os do backend.
+  // Marca, promoção e estoque ainda vêm dos dados provisórios (#131),
+  // sempre pelos hooks; nome, foto, categoria, preços, código, EAN e status
+  // são os do backend.
   const { extrasById } = useProductExtras(products);
   const stock = useStock();
+  const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
+  // Código que o cadastro abre já preenchido ("Cadastrar com este código").
+  const [newProductBarcode, setNewProductBarcode] = useState<string>();
+  // O último código lido que não é de nenhum produto: o aviso com
+  // "Cadastrar com este código" fica enquanto a busca for ele.
+  const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
   const [showCategories, setShowCategories] = useState(false);
   const [bulkPrice, setBulkPrice] = useState<{
     scope: 'selected' | 'filtered';
@@ -189,6 +199,15 @@ export function ProductsPage() {
     [products, filters.category],
   );
 
+  // Some ao mudar a busca ou quando o código passa a ser de um produto (o
+  // que acabou de ser cadastrado com ele).
+  const pendingCode =
+    unknownCode &&
+    filters.search === unknownCode &&
+    !items.some((item) => item.product.barcode === unknownCode)
+      ? unknownCode
+      : null;
+
   const filtered = useMemo(
     () => items.filter((item) => matchesProductFilters(item, filters)),
     [items, filters],
@@ -222,11 +241,12 @@ export function ProductsPage() {
 
   const promotionItems = items.filter(isInPromotion);
   const lowStockItems = items.filter(isLowStock);
+  const restockItems = items.filter(needsRestock);
 
   // O produto do EAN buscado (lido pelo leitor ou digitado) fica destacado.
   const searchedCode = filters.search.trim();
   const highlightedId = BARCODE_SEARCH.test(searchedCode)
-    ? (filtered.find((item) => item.extras.barcode === searchedCode)?.product
+    ? (filtered.find((item) => item.product.barcode === searchedCode)?.product
         .id ?? null)
     : null;
 
@@ -267,9 +287,27 @@ export function ProductsPage() {
 
   // O F6 leva o foco ao botão antes de abrir: ao fechar, o formulário
   // devolve o foco para ele, e não para onde a pessoa estava na página.
-  function openNewProduct() {
+  // Com um código, o cadastro abre com ele no campo de código de barras.
+  function openNewProduct(barcode?: string) {
     newProductRef.current?.focus();
+    setNewProductBarcode(barcode);
     setShowModal(true);
+  }
+
+  // O F6, com o aviso de código não cadastrado na tela, cadastra com ele,
+  // como no Figma ("Cadastrar produto no ERP [F6]").
+  function openNewProductFromShortcut() {
+    openNewProduct(pendingCode ?? undefined);
+  }
+
+  // "Abrir produto" do aviso de código repetido no formulário: fecha o
+  // formulário aberto e abre a edição do produto dono do código. O foco vai
+  // antes para o título, para onde volta quando a edição fechar: o botão
+  // que abriu o primeiro formulário pode nem estar na página.
+  function openProductFromForm(target: Product) {
+    titleRef.current?.focus();
+    setShowModal(false);
+    setEditingProduct(target);
   }
 
   function printSelectedLabels() {
@@ -307,14 +345,19 @@ export function ProductsPage() {
 
   // O leitor "digita" o EAN e um Enter: a busca passa a ser o código, os
   // outros filtros saem (o produto pode estar escondido por eles) e a linha
-  // dele recebe o foco.
+  // dele recebe o foco. Um código válido que não é de nenhum produto ganha o
+  // aviso com "Cadastrar com este código"; uma leitura falha só pede outra.
   function handleScan(code: string) {
     showOnly({ search: code });
-    const match = items.find((item) => item.extras.barcode === code);
+    const match = items.find((item) => item.product.barcode === code);
     if (match) {
+      setUnknownCode(null);
       rowToFocusRef.current = match.product.id;
+    } else if (isValidGtin(code)) {
+      setUnknownCode(code);
     } else {
-      notify(`Nenhum produto com o EAN ${code}.`, 'info');
+      setUnknownCode(null);
+      notify(`Código ${code} não reconhecido. Leia de novo.`, 'info');
     }
   }
 
@@ -347,7 +390,12 @@ export function ProductsPage() {
 
   const shortcuts: ShortcutAction[] = [
     { key: 'F2', ariaKey: 'F2', label: 'Busca', onClick: focusPageSearch },
-    { key: 'F6', ariaKey: 'F6', label: 'Novo Item', onClick: openNewProduct },
+    {
+      key: 'F6',
+      ariaKey: 'F6',
+      label: 'Novo Item',
+      onClick: openNewProductFromShortcut,
+    },
     {
       key: 'F7',
       ariaKey: 'F7',
@@ -373,7 +421,7 @@ export function ProductsPage() {
   // data-page-search. O Espaço só é da página com uma linha em foco: fora
   // dela, ele continua rolando a tela.
   useShortcuts({
-    F6: openNewProduct,
+    F6: openNewProductFromShortcut,
     F7: exportSpreadsheet,
     F8: printSelectedLabels,
     ...(focusedRowId ? { Space: () => toggleRow(focusedRowId) } : {}),
@@ -394,14 +442,16 @@ export function ProductsPage() {
         onExport={exportSpreadsheet}
         onNewCategory={() => setShowCategories(true)}
         newProductRef={newProductRef}
-        onNewProduct={openNewProduct}
+        onNewProduct={() => openNewProduct()}
       />
 
       <ProductsSummaryCards
         promotionNames={promotionItems.map((item) => item.product.name)}
-        lowStockNames={lowStockItems.map((item) => item.product.name)}
+        lowStockNames={restockItems.map((item) => item.product.name)}
         onShowPromotions={() => showOnly({ status: 'promocao' })}
-        onShowLowStock={() => showOnly({ stock: 'baixo' })}
+        onShowLowStock={() =>
+          navigate(ROUTE_PATHS.stock, { state: { situation: 'critical' } })
+        }
       />
 
       <ProductsFilters
@@ -412,6 +462,34 @@ export function ProductsPage() {
         onClear={clearFilters}
         canClear={filtering}
       />
+
+      {/* Aviso não bloqueante do Figma ("Código ... não cadastrado no
+          sistema"): a lista continua usável, e o cadastro abre já com o
+          código. O alerta anuncia a leitura ao leitor de tela. */}
+      {pendingCode && (
+        <div className={styles.unknownCode} role="alert">
+          <p className={styles.unknownCodeText}>
+            Código <strong>{pendingCode}</strong> não cadastrado.
+          </p>
+          <div className={styles.unknownCodeActions}>
+            <Button
+              variant="primary"
+              shortcut="F6"
+              onClick={() => openNewProduct(pendingCode)}
+            >
+              Cadastrar com este código
+            </Button>
+            <button
+              type="button"
+              className={styles.unknownCodeDismiss}
+              aria-label="Fechar aviso"
+              onClick={() => setUnknownCode(null)}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className={styles.tableWrapper}>
         {showCards && (
@@ -441,7 +519,7 @@ export function ProductsPage() {
                 />
               </th>
               <th>Produto &amp; Marca</th>
-              <th>SKU / EAN</th>
+              <th>Código / EAN</th>
               <th>Categoria</th>
               <th className={styles.center}>Estoque</th>
               <th className={styles.end}>P. Custo</th>
@@ -498,7 +576,6 @@ export function ProductsPage() {
                     onToggleSelected={toggleRow}
                     onRowFocusChange={handleRowFocusChange}
                     onPrintLabel={(row) => labelPrinting.print([toLabel(row)])}
-                    onShowHistory={setHistoryProduct}
                     onEdit={setEditingProduct}
                     onDelete={deletion.open}
                   />
@@ -531,8 +608,11 @@ export function ProductsPage() {
 
       {showModal && (
         <ProductModal
+          initialBarcode={newProductBarcode}
+          existingProducts={products}
           onClose={() => setShowModal(false)}
           onSuccess={handleProductCreated}
+          onOpenProduct={openProductFromForm}
         />
       )}
       {/* A key remonta o formulário quando outro produto é aberto: os campos
@@ -542,8 +622,15 @@ export function ProductsPage() {
           key={editingProduct.id}
           product={editingProduct}
           onClose={() => setEditingProduct(null)}
-          onSuccess={() => handleProductChanged('Produto atualizado')}
+          onSuccess={() => {
+            // O estoque mínimo muda na edição, e o filtro e o selo de estoque
+            // dependem dele.
+            stock.reload();
+            handleProductChanged('Produto atualizado');
+          }}
           onProductGone={handleEditedProductGone}
+          existingProducts={products}
+          onOpenProduct={openProductFromForm}
         />
       )}
 
@@ -552,13 +639,6 @@ export function ProductsPage() {
           product={deletion.productToDelete}
           onCancel={deletion.cancel}
           onDeleted={deletion.finish}
-        />
-      )}
-
-      {historyProduct && (
-        <PriceHistoryDialog
-          product={historyProduct}
-          onClose={() => setHistoryProduct(null)}
         />
       )}
 

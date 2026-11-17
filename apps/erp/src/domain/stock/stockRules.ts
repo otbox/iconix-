@@ -1,9 +1,4 @@
-import type {
-  StockLevels,
-  StockMovementDirection,
-  StockMovementRecordType,
-  StockMovementType,
-} from './stock.types.js';
+import type { StockLevels, StockMovementType } from './stock.types.js';
 
 /** Selo da tela de estoque: CRÍTICO, ATENÇÃO ou NORMAL. */
 export type StockSituation = 'critical' | 'warning' | 'normal';
@@ -66,41 +61,22 @@ export function getQuantityToIdeal(levels: StockLevels): number {
   return Math.max(0, levels.idealStock - levels.currentStock);
 }
 
-/**
- * Sentido da movimentação: "in" soma, "out" tira e null no inventário, em
- * que a contagem decide. Na devolução e no ajuste, sem direction vale o de
- * antes do campo existir (devolução soma, ajuste tira).
- */
-export function getMovementDirection(
-  type: StockMovementRecordType,
-  direction?: StockMovementDirection | null,
-): StockMovementDirection | null {
-  switch (type) {
-    case 'purchase':
-      return 'in';
-    case 'return':
-      return direction ?? 'in';
-    case 'adjustment':
-      return direction ?? 'out';
-    case 'breakage':
-    case 'sale':
-      return 'out';
-    case 'inventory':
-      return null;
-  }
-}
-
 /** Quanto o estoque muda com a movimentação (negativo quando tira). */
 export function getMovementDelta(
   currentStock: number,
-  type: StockMovementRecordType,
+  type: StockMovementType,
   quantity: number,
-  direction?: StockMovementDirection | null,
 ): number {
-  const sense = getMovementDirection(type, direction);
-  // No inventário a quantidade é a contada: ela substitui o estoque.
-  if (sense === null) return quantity - currentStock;
-  return sense === 'in' ? quantity : -quantity;
+  switch (type) {
+    case 'purchase':
+    case 'return':
+      return quantity;
+    case 'adjustment':
+      return -quantity;
+    case 'inventory':
+      // No inventário a quantidade é a contada: ela substitui o estoque.
+      return quantity - currentStock;
+  }
 }
 
 /**
@@ -114,22 +90,19 @@ export function isValidMinStock(value: number): boolean {
 export type StockMovementProblem =
   // Quantidade vazia, quebrada, negativa ou zero (no inventário, zero vale).
   | 'invalidQuantity'
-  // Uma saída (ajuste, quebra, devolução ao fornecedor) tiraria mais do
-  // que existe.
+  // O ajuste tiraria mais do que existe.
   | 'exceedsStock';
 
 export function validateStockMovement(
   currentStock: number,
   type: StockMovementType,
   quantity: number,
-  direction?: StockMovementDirection | null,
 ): StockMovementProblem | null {
   const smallest = type === 'inventory' ? 0 : 1;
   if (!Number.isInteger(quantity) || quantity < smallest) {
     return 'invalidQuantity';
   }
-  const leaves = getMovementDirection(type, direction) === 'out';
-  if (leaves && quantity > currentStock) return 'exceedsStock';
+  if (type === 'adjustment' && quantity > currentStock) return 'exceedsStock';
   return null;
 }
 
@@ -152,14 +125,8 @@ export function getMovementOutcome(
   levels: StockLevels,
   type: StockMovementType,
   quantity: number,
-  direction?: StockMovementDirection | null,
 ): StockMovementOutcome {
-  const delta = getMovementDelta(
-    levels.currentStock,
-    type,
-    quantity,
-    direction,
-  );
+  const delta = getMovementDelta(levels.currentStock, type, quantity);
   const resultingStock = levels.currentStock + delta;
   return {
     previousStock: levels.currentStock,
@@ -173,16 +140,4 @@ export function getMovementOutcome(
 /** "Custo Total do Lote", em centavos: R$ 8,20 × 56 = R$ 459,20. */
 export function getLotTotalCost(unitCost: number, quantity: number): number {
   return unitCost * quantity;
-}
-
-/**
- * "Margem Bruta" em porcentagem, de 0 a 100: (15,90 − 8,20) / 15,90 = 48,4%.
- * Null sem preço à vista, porque a conta dividiria por zero.
- */
-export function getGrossMarginPercent(
-  cashPrice: number,
-  unitCost: number,
-): number | null {
-  if (cashPrice <= 0) return null;
-  return ((cashPrice - unitCost) / cashPrice) * 100;
 }

@@ -1,8 +1,10 @@
 // Textos da tela de Estoque, no formato do Figma ("04 un", "-16 un p/ mín",
 // "Hoje, 07:45", "98,4%"). Ficam fora dos componentes para os testes
 // conferirem cada caso sem montar a tela.
-import type { StockEntry } from '../../../domain/stock/stock.types.js';
-import type { MovementCategory } from '../../../domain/stock/stockBalance.js';
+import type {
+  StockEntry,
+  StockMovementRecordType,
+} from '../../../domain/stock/stock.types.js';
 import type {
   StockLevel,
   StockSituation,
@@ -29,15 +31,14 @@ export const SITUATION_TONES: Record<StockSituation, StockQuantityTone> = {
   normal: 'normal',
 };
 
-/** Os tipos na lista de movimentações, como no v2 do Figma. */
-export const MOVEMENT_CATEGORY_LABELS: Record<MovementCategory, string> = {
-  purchase: 'Compra com NF-e',
-  customerReturn: 'Devolução de cliente',
-  supplierReturn: 'Devolução para fornecedor',
-  adjustment: 'Ajuste manual',
-  breakage: 'Quebra / Avaria',
-  inventory: 'Inventário',
-  sale: 'Venda PDV',
+/** Os nomes do painel Nova Entrada & Movimentação, mais a baixa da venda. */
+export const MOVEMENT_TYPE_LABELS: Record<StockMovementRecordType, string> = {
+  purchase: 'Compra',
+  return: 'Devolução',
+  adjustment: 'Ajuste / Quebra',
+  inventory: 'Inventário Geral',
+  sale: 'Venda',
+  initial: 'Estoque inicial',
 };
 
 /** Pílula de estoque com dois dígitos, como no Figma: "04 un", "18 un". */
@@ -132,18 +133,28 @@ export function formatDaysAgo(iso: string, now: Date): string {
   return `há ${days} dias`;
 }
 
-/** "Distrib. Elétrica (NF #4110)"; sem NF, só o fornecedor. */
+/**
+ * "Distrib. Elétrica (NF #4110)"; sem NF, só o fornecedor; sem fornecedor
+ * (é opcional, #258), só "NF #4110".
+ */
 export function formatEntrySource(entry: StockEntry): string {
-  return entry.invoiceNumber
-    ? `${entry.supplierName} (NF #${entry.invoiceNumber})`
-    : entry.supplierName;
+  const invoice = entry.invoiceNumber ? `NF #${entry.invoiceNumber}` : null;
+  if (entry.supplierName && invoice)
+    return `${entry.supplierName} (${invoice})`;
+  return entry.supplierName ?? invoice ?? '—';
 }
 
-/** "Recebido: NF-e #4412 • #4409". */
+/**
+ * "Recebido: NF-e #4412 • #4409". A NF é opcional na entrada: sem NF, o card
+ * diz se entrou mercadoria sem nota ou se nada entrou.
+ */
 export function formatReceivedInvoices(
   invoiceNumbers: readonly string[],
+  units: number,
 ): string {
-  if (invoiceNumbers.length === 0) return 'Nenhuma NF recebida hoje';
+  if (invoiceNumbers.length === 0) {
+    return units > 0 ? 'Sem NF-e informada' : 'Nenhuma entrada hoje';
+  }
   return `Recebido: NF-e ${invoiceNumbers.map((number) => `#${number}`).join(' • ')}`;
 }
 
@@ -160,32 +171,23 @@ export function formatPercent(value: number): string {
 }
 
 /**
- * Unidades que a movimentação pôs ou tirou: "+56 un" na entrada, "-2 un" na
- * saída e "0 un" no inventário que bateu com o sistema.
+ * Quantidade da movimentação: "+56 un" na entrada, "-2 un" no ajuste e na
+ * venda e a quantidade contada no inventário.
  */
-export function formatMovementQuantity(units: number, unit: string): string {
-  return `${formatSigned(units)} ${unit}`;
-}
-
-/** "= 34 un": no inventário, a quantidade contada vira o estoque. */
-export function formatInventoryCount(counted: number, unit: string): string {
-  return `= ${counted} ${unit}`;
-}
-
-function formatAmount(cents: number): string {
-  return (cents / 100).toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
-/** "R$ 14.820,50", sem sinal, como nos cards do impacto no balanço. */
-export function formatCost(cents: number): string {
-  return `R$ ${formatAmount(Math.abs(cents))}`;
-}
-
-/** Valor ao custo com o sentido: "+R$ 82,00" na entrada, "-R$ 16,40" na saída. */
-export function formatSignedCost(cents: number): string {
-  if (cents === 0) return formatCost(0);
-  return `${cents > 0 ? '+' : '-'}${formatCost(cents)}`;
+export function formatMovementQuantity(
+  type: StockMovementRecordType,
+  quantity: number,
+  unit: string,
+): string {
+  switch (type) {
+    case 'purchase':
+    case 'return':
+    case 'initial':
+      return `+${quantity} ${unit}`;
+    case 'adjustment':
+    case 'sale':
+      return `-${quantity} ${unit}`;
+    case 'inventory':
+      return `Contagem: ${quantity} ${unit}`;
+  }
 }

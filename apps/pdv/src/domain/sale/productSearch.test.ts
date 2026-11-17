@@ -1,31 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import { EXAMPLE_PRODUCTS } from '../../infrastructure/api/provisional/exampleProducts.js';
-import { findProductByCode, searchProducts } from './productSearch.js';
+import {
+  findProductByCode,
+  looksLikeBarcode,
+  searchProducts,
+} from './productSearch.js';
 
-const skus = (products: { sku: string }[]) => products.map(({ sku }) => sku);
+const codes = (products: { code: string }[]) =>
+  products.map(({ code }) => code);
 
 describe('searchProducts', () => {
   it('acha pelo nome, sem diferenciar acentos e maiúsculas', () => {
-    expect(skus(searchProducts(EXAMPLE_PRODUCTS, 'pilha'))).toEqual(['EL-012']);
-    expect(skus(searchProducts(EXAMPLE_PRODUCTS, 'CAFE'))).toEqual(['AL-402']);
-    expect(skus(searchProducts(EXAMPLE_PRODUCTS, 'trico'))).toEqual(['TR-108']);
+    expect(codes(searchProducts(EXAMPLE_PRODUCTS, 'pilha'))).toEqual([
+      'EL-012',
+    ]);
+    expect(codes(searchProducts(EXAMPLE_PRODUCTS, 'CAFE'))).toEqual(['AL-402']);
+    expect(codes(searchProducts(EXAMPLE_PRODUCTS, 'trico'))).toEqual([
+      'TR-108',
+    ]);
   });
 
   it('aceita as palavras em qualquer ordem', () => {
-    expect(skus(searchProducts(EXAMPLE_PRODUCTS, 'bt som'))).toEqual([
+    expect(codes(searchProducts(EXAMPLE_PRODUCTS, 'bt som'))).toEqual([
       'EL-890',
     ]);
   });
 
-  it('acha pelo SKU, com ou sem "#", e por parte do EAN', () => {
-    expect(skus(searchProducts(EXAMPLE_PRODUCTS, '#EL-012'))).toEqual([
+  it('acha pelo código, com ou sem "#", e por parte do EAN', () => {
+    expect(codes(searchProducts(EXAMPLE_PRODUCTS, '#EL-012'))).toEqual([
       'EL-012',
     ]);
-    expect(skus(searchProducts(EXAMPLE_PRODUCTS, 'el-'))).toEqual([
+    expect(codes(searchProducts(EXAMPLE_PRODUCTS, 'el-'))).toEqual([
       'EL-890',
       'EL-012',
     ]);
-    expect(skus(searchProducts(EXAMPLE_PRODUCTS, '78910334'))).toEqual([
+    expect(codes(searchProducts(EXAMPLE_PRODUCTS, '78910334'))).toEqual([
       'EL-012',
     ]);
   });
@@ -37,17 +46,32 @@ describe('searchProducts', () => {
 
 describe('findProductByCode', () => {
   it('acha o produto pelo EAN completo, como o leitor manda', () => {
-    expect(findProductByCode(EXAMPLE_PRODUCTS, '7891033481023')?.sku).toBe(
+    expect(findProductByCode(EXAMPLE_PRODUCTS, '7891033481023')?.code).toBe(
       'EL-012',
     );
   });
 
-  it('acha pelo SKU completo', () => {
-    expect(findProductByCode(EXAMPLE_PRODUCTS, '#ac-304')?.sku).toBe('AC-304');
+  it('acha pelo código completo', () => {
+    expect(findProductByCode(EXAMPLE_PRODUCTS, '#ac-304')?.code).toBe('AC-304');
   });
 
   it('não acha com parte do código', () => {
     expect(findProductByCode(EXAMPLE_PRODUCTS, '7891033')).toBeUndefined();
     expect(findProductByCode(EXAMPLE_PRODUCTS, '')).toBeUndefined();
+  });
+});
+
+describe('looksLikeBarcode', () => {
+  it('reconhece de EAN-8 a GTIN-14, só com dígitos', () => {
+    expect(looksLikeBarcode('78910334')).toBe(true);
+    expect(looksLikeBarcode(' 7891033481023 ')).toBe(true);
+    expect(looksLikeBarcode('17891033481020')).toBe(true);
+  });
+
+  it('não confunde com nome, código interno ou número curto', () => {
+    expect(looksLikeBarcode('7891033')).toBe(false);
+    expect(looksLikeBarcode('178910334810201')).toBe(false);
+    expect(looksLikeBarcode('EL-012')).toBe(false);
+    expect(looksLikeBarcode('pilha 4un')).toBe(false);
   });
 });

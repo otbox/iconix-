@@ -2,32 +2,28 @@ import type {
   Product,
   UpdateProductPayload,
 } from '../../../domain/product/product.types.js';
-import { formatCentsForInput } from './priceInput.js';
 
 // O que os campos do formulário mostram ao abrir.
 export interface ProductFormText {
   name: string;
   category: string;
-  cashPrice: string;
-  cardPrice: string;
-  costPrice: string;
+  minStock: string;
+  barcode: string;
   description: string;
   isActiveInCatalog: boolean;
 }
 
 /**
- * Campos vazios no cadastro; na edição, os dados atuais do produto. O custo
- * zero, que o backend grava quando o cadastro não informa o custo, abre
- * vazio, como ficou no cadastro.
+ * Campos vazios no cadastro; na edição, os dados atuais do produto. Os preços
+ * ficam no bloco de precificação (PricingFields), que abre do próprio produto.
  */
 export function toProductFormText(product?: Product): ProductFormText {
   if (!product) {
     return {
       name: '',
       category: '',
-      cashPrice: '',
-      cardPrice: '',
-      costPrice: '',
+      minStock: '',
+      barcode: '',
       description: '',
       isActiveInCatalog: true,
     };
@@ -35,9 +31,9 @@ export function toProductFormText(product?: Product): ProductFormText {
   return {
     name: product.name,
     category: product.category,
-    cashPrice: formatCentsForInput(product.cashPrice),
-    cardPrice: formatCentsForInput(product.cardPrice),
-    costPrice: product.costPrice ? formatCentsForInput(product.costPrice) : '',
+    // Diferente do custo, o zero aparece: é o mínimo de verdade do produto.
+    minStock: String(product.minStock),
+    barcode: product.barcode ?? '',
     description: product.description ?? '',
     isActiveInCatalog: product.isActiveInCatalog,
   };
@@ -47,9 +43,11 @@ export function toProductFormText(product?: Product): ProductFormText {
 export interface EditedProduct {
   name: string;
   category: string;
-  cashPrice: number; // centavos; preço à vista (Pix/dinheiro)
-  cardPrice: number; // centavos; preço no cartão
+  basePrice: number; // centavos; preço base (o do cartão), sem desconto
+  pixDiscountPercent: number; // %; sem desconto no Pix é zero
   costPrice: number; // centavos; vazio no formulário é zero
+  minStock: number; // vazio no formulário é zero
+  barcode: string; // vazio é sem código de barras
   description: string;
   isActiveInCatalog: boolean;
   image: File | null; // só a foto nova
@@ -68,15 +66,19 @@ export function buildProductChanges(
   const changes: UpdateProductPayload = {};
   if (edited.name !== product.name) changes.name = edited.name;
   if (edited.category !== product.category) changes.category = edited.category;
-  if (edited.cashPrice !== product.cashPrice)
-    changes.cashPrice = edited.cashPrice;
-  if (edited.cardPrice !== product.cardPrice)
-    changes.cardPrice = edited.cardPrice;
+  if (edited.basePrice !== product.basePrice)
+    changes.basePrice = edited.basePrice;
+  if (edited.pixDiscountPercent !== product.pixDiscountPercent)
+    changes.pixDiscountPercent = edited.pixDiscountPercent;
   if (edited.costPrice !== product.costPrice)
     changes.costPrice = edited.costPrice;
+  if (edited.minStock !== product.minStock) changes.minStock = edited.minStock;
   // Descrição apagada vai como texto vazio, para o backend apagá-la também.
   if (edited.description !== (product.description ?? ''))
     changes.description = edited.description;
+  // Código de barras apagado vai como texto vazio, e o backend grava null.
+  if (edited.barcode !== (product.barcode ?? ''))
+    changes.barcode = edited.barcode;
   if (edited.isActiveInCatalog !== product.isActiveInCatalog)
     changes.isActiveInCatalog = edited.isActiveInCatalog;
   if (edited.image) changes.image = edited.image;

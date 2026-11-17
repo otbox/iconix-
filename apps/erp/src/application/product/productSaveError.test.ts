@@ -26,12 +26,12 @@ describe('describeProductSaveError', () => {
 
   it('cita, em português, o campo recusado no 400', () => {
     const message = describeProductSaveError(
-      backendError(400, 'cashPrice must be a positive number'),
+      backendError(400, 'basePrice must be a positive number'),
       FALLBACK,
     );
 
     expect(message).toBe(
-      'O servidor não aceitou o campo Preço Pix/dinheiro. Confira o valor e tente novamente.',
+      'O servidor não aceitou o campo Preço no cartão. Confira o valor e tente novamente.',
     );
   });
 
@@ -83,5 +83,23 @@ describe('describeProductSaveError', () => {
     expect(describeProductSaveError(backendError(500), FALLBACK)).toBe(
       FALLBACK,
     );
+  });
+
+  it('diz que o código de barras já é de outro produto no 409', () => {
+    expect(
+      describeProductSaveError(
+        backendError(409, 'barcode já cadastrado em outro produto.'),
+        FALLBACK,
+      ),
+    ).toMatch(/^Já existe outro produto com este código de barras\./);
+  });
+
+  it('cita o código de barras recusado no 400', () => {
+    expect(
+      describeProductSaveError(
+        backendError(400, 'barcode must be a valid EAN/GTIN barcode'),
+        FALLBACK,
+      ),
+    ).toContain('o campo Código de barras (EAN)');
   });
 });

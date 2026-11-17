@@ -1,6 +1,6 @@
 import { Button } from '../../components/Button/Button.js';
 import { RowActionsMenu } from './RowActionsMenu.js';
-import { IconPlus, IconPlusCircle } from './StockIcons.js';
+import { IconPlusCircle } from './StockIcons.js';
 import type { StockRow, StockRowActions } from './stockRows.js';
 
 type StockActionButtonsProps = {
@@ -10,10 +10,12 @@ type StockActionButtonsProps = {
   buttonClassName?: string;
 };
 
-// "Repor" amarelo na linha crítica e "+ Entrada" nas outras, "Ajuste" e o
-// "⋮". O nome do produto entra no nome acessível (escondido da tela): numa
-// lista de linhas, "Ajuste" sozinho não diz de qual produto. O espaço fica
-// fora do texto escondido para o nome não sair grudado ("ReporPilha").
+// "Repor" amarelo na linha crítica e "Movimentar" nas outras, mais o "⋮".
+// Os dois abrem o mesmo painel com o produto já escolhido; é nele que se
+// troca entre compra, devolução, ajuste e inventário. O nome do produto entra
+// no nome acessível (escondido da tela): numa lista de linhas, "Movimentar"
+// sozinho não diz de qual produto. O espaço fica fora do texto escondido para
+// o nome não sair grudado ("ReporPilha").
 export function StockActionButtons({
   row,
   actions,
@@ -35,20 +37,12 @@ export function StockActionButtons({
       ) : (
         <Button
           variant="outline"
-          icon={<IconPlus />}
           className={buttonClassName}
-          onClick={() => actions.onEntry(row)}
+          onClick={() => actions.onMove(row)}
         >
-          Entrada <span className="visually-hidden">{`de ${name}`}</span>
+          Movimentar <span className="visually-hidden">{name}</span>
         </Button>
       )}
-      <Button
-        variant="tonal"
-        className={buttonClassName}
-        onClick={() => actions.onAdjust(row)}
-      >
-        Ajuste <span className="visually-hidden">{`de ${name}`}</span>
-      </Button>
       <RowActionsMenu
         productName={name}
         onEdit={() => actions.onEdit(row)}

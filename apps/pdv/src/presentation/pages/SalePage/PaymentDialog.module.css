@@ -151,3 +151,13 @@
   padding: var(--space-md) var(--space-lg);
   border-top: 1px solid var(--color-surface-container);
 }
+
+/* Leitura do leitor com o pagamento aberto (Figma "Bip não processado"). */
+.scanNotice {
+  padding: var(--space-xs) var(--space-sm);
+  border-left: 4px solid var(--color-error);
+  border-radius: var(--radius-xs);
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+  font: var(--font-body-sm);
+}

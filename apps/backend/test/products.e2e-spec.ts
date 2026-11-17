@@ -3,11 +3,12 @@ import { INestApplication } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../src/app.config.js';
 import { AppModule } from '../src/app.module.js';
 import { Product } from '../src/products/entities/product.entity.js';
+import { StockMovement } from '../src/stock/entities/stock-movement.entity.js';
 import {
   createTestUser,
   deleteTestUser,
@@ -21,6 +22,18 @@ const VALID_PNG = Buffer.from(
   'base64',
 );
 
+// EAN-13 com verificador certo e sorteado, para não esbarrar no código de
+// barras de um produto que já esteja no banco de desenvolvimento.
+function randomEan13(): string {
+  const digits = Array.from({ length: 12 }, () =>
+    Math.floor(Math.random() * 10),
+  );
+  const sum = digits
+    .reverse()
+    .reduce((total, digit, i) => total + digit * (i % 2 === 0 ? 3 : 1), 0);
+  return `${digits.reverse().join('')}${(10 - (sum % 10)) % 10}`;
+}
+
 describe('ProductsController (e2e)', () => {
   let app: INestApplication<App>;
   let moduleFixture: TestingModule;
@@ -28,6 +41,7 @@ describe('ProductsController (e2e)', () => {
   // Rotas de escrita exigem login (veja test/auth.e2e-spec.ts).
   let authorization: string;
   let productsRepository: Repository<Product>;
+  let movementsRepository: Repository<StockMovement>;
   const createdProductIds: string[] = [];
 
   beforeAll(async () => {
@@ -43,10 +57,13 @@ describe('ProductsController (e2e)', () => {
     authorization = await loginAs(app, testUser);
 
     productsRepository = moduleFixture.get(getRepositoryToken(Product));
+    movementsRepository = moduleFixture.get(getRepositoryToken(StockMovement));
   });
 
   afterEach(async () => {
     if (createdProductIds.length > 0) {
+      // O histórico não tem FK para o produto, então sai à parte.
+      await movementsRepository.delete({ productId: In(createdProductIds) });
       await productsRepository.delete(createdProductIds);
       createdProductIds.length = 0;
     }
@@ -63,8 +80,7 @@ describe('ProductsController (e2e)', () => {
       .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('cashPrice', '999')
-      .field('cardPrice', '1090')
+      .field('basePrice', '1090')
       .field('costPrice', '400')
       .field('description', 'Refrigerante de cola')
       .attach('image', VALID_PNG, {
@@ -76,8 +92,7 @@ describe('ProductsController (e2e)', () => {
     expect(response.body).toMatchObject({
       name: 'Refrigerante 2L',
       category: 'Bebidas',
-      cashPrice: 999,
-      cardPrice: 1090,
+      basePrice: 1090,
       costPrice: 400,
     });
     expect(response.body.id).toBeDefined();
@@ -86,14 +101,124 @@ describe('ProductsController (e2e)', () => {
     createdProductIds.push(response.body.id);
   });
 
+  it('cadastra com quantidade inicial e registra a movimentação initial (201)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('basePrice', '1090')
+      .field('costPrice', '400')
+      .field('stockQuantity', '12')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+    createdProductIds.push(response.body.id);
+
+    expect(response.body.stockQuantity).toBe(12);
+    expect(response.body.code).toBeTruthy();
+    const movements = await movementsRepository.find({
+      where: { productId: response.body.id },
+    });
+    expect(movements).toHaveLength(1);
+    expect(movements[0]).toMatchObject({
+      type: 'initial',
+      quantity: 12,
+      previousStock: 0,
+      resultingStock: 12,
+      unitCost: 400,
+    });
+  });
+
+  it('cadastra com estoque mínimo, que a rota de estoque devolve (201)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('basePrice', '1090')
+      .field('minStock', '5')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+    createdProductIds.push(response.body.id);
+
+    const stock = await request(app.getHttpServer())
+      .get('/api/v1/stock')
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(stock.body).toContainEqual(
+      expect.objectContaining({ productId: response.body.id, minStock: 5 }),
+    );
+  });
+
+  it.each(['-1', '1.5'])(
+    'rejeita minStock inválido "%s" no cadastro (400)',
+    async (minStock) => {
+      await request(app.getHttpServer())
+        .post('/api/v1/products')
+        .set('Authorization', authorization)
+        .field('name', 'Refrigerante 2L')
+        .field('category', 'Bebidas')
+        .field('basePrice', '1090')
+        .field('minStock', minStock)
+        .attach('image', VALID_PNG, {
+          filename: 'photo.png',
+          contentType: 'image/png',
+        })
+        .expect(400);
+    },
+  );
+
+  it('sem quantidade inicial, o estoque nasce 0 e sem movimentação (201)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('basePrice', '1090')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+    createdProductIds.push(response.body.id);
+
+    expect(response.body.stockQuantity).toBe(0);
+    await expect(
+      movementsRepository.countBy({ productId: response.body.id }),
+    ).resolves.toBe(0);
+  });
+
+  it.each(['-1', '1.5', 'abc'])(
+    'rejeita stockQuantity inválido "%s" no cadastro (400)',
+    async (stockQuantity) => {
+      await request(app.getHttpServer())
+        .post('/api/v1/products')
+        .set('Authorization', authorization)
+        .field('name', 'Refrigerante 2L')
+        .field('category', 'Bebidas')
+        .field('basePrice', '1090')
+        .field('stockQuantity', stockQuantity)
+        .attach('image', VALID_PNG, {
+          filename: 'photo.png',
+          contentType: 'image/png',
+        })
+        .expect(400);
+    },
+  );
+
   it('usa costPrice 0 quando não informado (201)', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/products')
       .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('cashPrice', '999')
-      .field('cardPrice', '1090')
+      .field('basePrice', '1090')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -110,7 +235,7 @@ describe('ProductsController (e2e)', () => {
       .post('/api/v1/products')
       .set('Authorization', authorization)
       .field('category', 'Bebidas')
-      .field('cashPrice', '999')
+      .field('basePrice', '1090')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -118,14 +243,13 @@ describe('ProductsController (e2e)', () => {
       .expect(400);
   });
 
-  it('rejeita preço de venda menor ou igual a zero (400)', async () => {
+  it('rejeita preço base menor ou igual a zero (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('cashPrice', '0')
-      .field('cardPrice', '1090')
+      .field('basePrice', '0')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -133,14 +257,13 @@ describe('ProductsController (e2e)', () => {
       .expect(400);
   });
 
-  it('rejeita preço de venda não inteiro (400)', async () => {
+  it('rejeita preço base não inteiro (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('cashPrice', '9.99')
-      .field('cardPrice', '1090')
+      .field('basePrice', '10.9')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -148,14 +271,12 @@ describe('ProductsController (e2e)', () => {
       .expect(400);
   });
 
-  it('rejeita preço de cartão menor ou igual a zero (400)', async () => {
+  it('rejeita quando o preço base não é enviado (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('cashPrice', '999')
-      .field('cardPrice', '0')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -163,19 +284,90 @@ describe('ProductsController (e2e)', () => {
       .expect(400);
   });
 
-  it('rejeita quando o preço de cartão não é enviado (400)', async () => {
+  it('cadastra com desconto do Pix e devolve o preço Pix e o desconto calculados (201)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('basePrice', '2090')
+      .field('pixDiscountPercent', '5')
+      .field('costPrice', '990')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+    createdProductIds.push(response.body.id);
+
+    expect(response.body).toMatchObject({
+      costPrice: 990,
+      basePrice: 2090,
+      pixDiscountPercent: 5,
+      pixDiscountAmount: 104,
+      pixPrice: 1986,
+    });
+    // O preço Pix e o desconto não existem no banco: só saem na resposta.
+    expect(response.body).not.toHaveProperty('cashPrice');
+    expect(response.body).not.toHaveProperty('cardPrice');
+    const saved = await productsRepository.findOneByOrFail({
+      id: response.body.id,
+    });
+    expect(saved).not.toHaveProperty('pixPrice');
+    expect(saved.pixDiscountPercent).toBe(5);
+  });
+
+  it.each([
+    ['negativo', '-1'],
+    ['acima de 99,99', '100'],
+    ['com mais de 2 casas', '5.555'],
+  ])('rejeita desconto do Pix %s (400)', async (_, discount) => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
       .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('cashPrice', '999')
+      .field('basePrice', '1090')
+      .field('pixDiscountPercent', discount)
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
       })
       .expect(400);
   });
+
+  it('rejeita desconto que deixa o preço Pix abaixo de 1 centavo (400)', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('basePrice', '1')
+      .field('pixDiscountPercent', '99.99')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(400);
+  });
+
+  it.each(['cashPrice', 'cardPrice', 'pixPrice', 'pixDiscountAmount'])(
+    'não aceita %s: o preço Pix e o desconto são calculados (400)',
+    async (field) => {
+      await request(app.getHttpServer())
+        .post('/api/v1/products')
+        .set('Authorization', authorization)
+        .field('name', 'Refrigerante 2L')
+        .field('category', 'Bebidas')
+        .field('basePrice', '1090')
+        .field(field, '999')
+        .attach('image', VALID_PNG, {
+          filename: 'photo.png',
+          contentType: 'image/png',
+        })
+        .expect(400);
+    },
+  );
 
   it('rejeita preço de custo negativo (400)', async () => {
     await request(app.getHttpServer())
@@ -183,8 +375,7 @@ describe('ProductsController (e2e)', () => {
       .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('cashPrice', '999')
-      .field('cardPrice', '1090')
+      .field('basePrice', '1090')
       .field('costPrice', '-1')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
@@ -199,8 +390,7 @@ describe('ProductsController (e2e)', () => {
       .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Categoria Inexistente')
-      .field('cashPrice', '999')
-      .field('cardPrice', '1090')
+      .field('basePrice', '1090')
       .attach('image', VALID_PNG, {
         filename: 'photo.png',
         contentType: 'image/png',
@@ -214,8 +404,7 @@ describe('ProductsController (e2e)', () => {
       .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('cashPrice', '999')
-      .field('cardPrice', '1090')
+      .field('basePrice', '1090')
       .attach('image', Buffer.from('not-an-image'), {
         filename: 'file.txt',
         contentType: 'text/plain',
@@ -231,13 +420,126 @@ describe('ProductsController (e2e)', () => {
       .set('Authorization', authorization)
       .field('name', 'Refrigerante 2L')
       .field('category', 'Bebidas')
-      .field('cashPrice', '999')
-      .field('cardPrice', '1090')
+      .field('basePrice', '1090')
       .attach('image', oversizedImage, {
         filename: 'photo.png',
         contentType: 'image/png',
       })
       .expect(413);
+  });
+
+  function postProduct(fields: Record<string, string> = {}) {
+    const req = request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('basePrice', '1090');
+    for (const [name, value] of Object.entries(fields)) req.field(name, value);
+    return req.attach('image', VALID_PNG, {
+      filename: 'photo.png',
+      contentType: 'image/png',
+    });
+  }
+
+  describe('código interno e código de barras', () => {
+    it('gera um code para cada produto, sem expor a sequência (201)', async () => {
+      const first = await postProduct().expect(201);
+      createdProductIds.push(first.body.id);
+      const second = await postProduct().expect(201);
+      createdProductIds.push(second.body.id);
+
+      expect(first.body.code).toMatch(/^[A-HJKMNP-Z2-9]{5,}$/);
+      expect(second.body.code).toMatch(/^[A-HJKMNP-Z2-9]{5,}$/);
+      expect(second.body.code).not.toBe(first.body.code);
+      expect(first.body).not.toHaveProperty('codeNumber');
+
+      const list = await request(app.getHttpServer())
+        .get('/api/v1/products')
+        .expect(200);
+      const listed = list.body.find(
+        (item: { id: string }) => item.id === first.body.id,
+      );
+      expect(listed.code).toBe(first.body.code);
+      expect(listed).not.toHaveProperty('codeNumber');
+    });
+
+    it('cadastra sem código de barras, que fica null (201)', async () => {
+      const response = await postProduct().expect(201);
+      createdProductIds.push(response.body.id);
+
+      expect(response.body.barcode).toBeNull();
+    });
+
+    it('cadastra com código de barras (201)', async () => {
+      const barcode = randomEan13();
+      const response = await postProduct({ barcode }).expect(201);
+      createdProductIds.push(response.body.id);
+
+      expect(response.body.barcode).toBe(barcode);
+    });
+
+    it('rejeita código de barras com verificador errado ou letras (400)', async () => {
+      const valid = randomEan13();
+      const wrongCheckDigit = `${valid.slice(0, -1)}${(Number(valid.slice(-1)) + 1) % 10}`;
+
+      await postProduct({ barcode: wrongCheckDigit }).expect(400);
+      await postProduct({ barcode: '78910334810AB' }).expect(400);
+    });
+
+    it('rejeita código de barras de outro produto (409)', async () => {
+      const barcode = randomEan13();
+      const first = await postProduct({ barcode }).expect(201);
+      createdProductIds.push(first.body.id);
+
+      await postProduct({ barcode }).expect(409);
+    });
+
+    it('não aceita mudar o code pelo PATCH (400)', async () => {
+      const created = await postProduct().expect(201);
+      createdProductIds.push(created.body.id);
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${created.body.id}`)
+        .set('Authorization', authorization)
+        .field('code', 'AAAAA')
+        .expect(400);
+    });
+
+    it('troca e apaga o código de barras pelo PATCH (200)', async () => {
+      const created = await postProduct({ barcode: randomEan13() }).expect(201);
+      createdProductIds.push(created.body.id);
+      const newBarcode = randomEan13();
+
+      const changed = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${created.body.id}`)
+        .set('Authorization', authorization)
+        .field('barcode', newBarcode)
+        .expect(200);
+      expect(changed.body.barcode).toBe(newBarcode);
+      expect(changed.body.code).toBe(created.body.code);
+
+      const cleared = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${created.body.id}`)
+        .set('Authorization', authorization)
+        .field('barcode', '')
+        .expect(200);
+      expect(cleared.body.barcode).toBeNull();
+    });
+
+    it('rejeita no PATCH o código de barras de outro produto (409)', async () => {
+      const barcode = randomEan13();
+      const owner = await postProduct({ barcode }).expect(201);
+      createdProductIds.push(owner.body.id);
+      const other = await postProduct().expect(201);
+      createdProductIds.push(other.body.id);
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${other.body.id}`)
+        .set('Authorization', authorization)
+        .field('barcode', barcode)
+        .expect(409);
+    });
   });
 
   describe('GET /api/v1/products', () => {
@@ -246,8 +548,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Refrigerante 2L',
           category: 'Bebidas',
-          cashPrice: 999,
-          cardPrice: 1090,
+          basePrice: 2090,
+          pixDiscountPercent: 5,
           costPrice: 400,
           description: 'Refrigerante de cola',
           imageUrl: 'http://localhost:9000/iconix-product-images/fake.png',
@@ -266,9 +568,11 @@ describe('ProductsController (e2e)', () => {
             id: product.id,
             name: 'Refrigerante 2L',
             category: 'Bebidas',
-            cashPrice: 999,
-            cardPrice: 1090,
             costPrice: 400,
+            basePrice: 2090,
+            pixDiscountPercent: 5,
+            pixDiscountAmount: 104,
+            pixPrice: 1986,
           }),
         ]),
       );
@@ -283,8 +587,7 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Suco de Uva 1L',
           category: 'Bebidas',
-          cashPrice: 799,
-          cardPrice: 879,
+          basePrice: 879,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake2.png',
           imageKey: 'products/fake2.png',
@@ -310,8 +613,7 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Água Mineral 500ml',
           category: 'Bebidas',
-          cashPrice: 350,
-          cardPrice: 390,
+          basePrice: 390,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake3.png',
           imageKey: 'products/fake3.png',
@@ -349,8 +651,7 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Suco de Laranja 1L',
           category: 'Bebidas',
-          cashPrice: 899,
-          cardPrice: 979,
+          basePrice: 979,
           costPrice: 300,
           description: 'Suco natural',
           imageUrl: 'http://localhost:9000/iconix-product-images/fake4.png',
@@ -367,19 +668,52 @@ describe('ProductsController (e2e)', () => {
       const response = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
         .set('Authorization', authorization)
-        .field('cashPrice', '999')
+        .field('basePrice', '999')
         .expect(200);
 
       expect(response.body).toMatchObject({
         id: product.id,
         name: 'Suco de Laranja 1L',
         category: 'Bebidas',
-        cashPrice: 999,
+        basePrice: 999,
+        pixPrice: 999,
         costPrice: 300,
         description: 'Suco natural',
         imageKey: 'products/fake4.png',
       });
     });
+
+    it('altera o estoque mínimo, que a rota de estoque devolve (200)', async () => {
+      const product = await createProduct();
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
+        .field('minStock', '7')
+        .expect(200);
+
+      expect(response.body.minStock).toBe(7);
+      const stock = await request(app.getHttpServer())
+        .get('/api/v1/stock')
+        .set('Authorization', authorization)
+        .expect(200);
+      expect(stock.body).toContainEqual(
+        expect.objectContaining({ productId: product.id, minStock: 7 }),
+      );
+    });
+
+    it.each(['-1', '1.5'])(
+      'rejeita minStock inválido "%s" (400)',
+      async (minStock) => {
+        const product = await createProduct();
+
+        await request(app.getHttpServer())
+          .patch(`/api/v1/products/${product.id}`)
+          .set('Authorization', authorization)
+          .field('minStock', minStock)
+          .expect(400);
+      },
+    );
 
     it('atualiza costPrice (200)', async () => {
       const product = await createProduct();
@@ -391,34 +725,82 @@ describe('ProductsController (e2e)', () => {
         .expect(200);
 
       expect(response.body.costPrice).toBe(350);
-      expect(response.body.cashPrice).toBe(899);
+      expect(response.body.basePrice).toBe(979);
     });
 
-    it('atualiza stockQuantity (200)', async () => {
+    it('atualiza só o desconto do Pix e recalcula o preço Pix sobre o preço base (200)', async () => {
       const product = await createProduct();
-      expect(product.stockQuantity).toBe(0);
 
       const response = await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
         .set('Authorization', authorization)
-        .field('stockQuantity', '12')
+        .field('pixDiscountPercent', '10')
         .expect(200);
 
-      expect(response.body.stockQuantity).toBe(12);
+      // 10% de 979 = 97,9: o Pix fica em 881 e o desconto em 98.
+      expect(response.body).toMatchObject({
+        basePrice: 979,
+        pixDiscountPercent: 10,
+        pixPrice: 881,
+        pixDiscountAmount: 98,
+      });
     });
 
-    it('rejeita stockQuantity negativo ou não inteiro (400)', async () => {
+    it('zerar o desconto devolve o Pix ao preço base (200)', async () => {
+      const product = await createProduct();
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
+        .field('pixDiscountPercent', '10')
+        .expect(200);
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
+        .field('pixDiscountPercent', '0')
+        .expect(200);
+
+      expect(response.body).toMatchObject({
+        pixDiscountPercent: 0,
+        pixPrice: 979,
+        pixDiscountAmount: 0,
+      });
+    });
+
+    it('rejeita preço base que, com o desconto já gravado, zera o Pix (400)', async () => {
+      const product = await createProduct();
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
+        .field('pixDiscountPercent', '99')
+        .expect(200);
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
+        .field('basePrice', '1')
+        .expect(400);
+    });
+
+    it('não aceita cashPrice nem cardPrice (400)', async () => {
+      const product = await createProduct();
+
+      for (const field of ['cashPrice', 'cardPrice']) {
+        await request(app.getHttpServer())
+          .patch(`/api/v1/products/${product.id}`)
+          .set('Authorization', authorization)
+          .field(field, '999')
+          .expect(400);
+      }
+    });
+
+    it('não aceita stockQuantity: o estoque muda só por movimentação (400)', async () => {
       const product = await createProduct();
 
       await request(app.getHttpServer())
         .patch(`/api/v1/products/${product.id}`)
         .set('Authorization', authorization)
-        .field('stockQuantity', '-1')
-        .expect(400);
-      await request(app.getHttpServer())
-        .patch(`/api/v1/products/${product.id}`)
-        .set('Authorization', authorization)
-        .field('stockQuantity', '1.5')
+        .field('stockQuantity', '12')
         .expect(400);
     });
 
@@ -489,8 +871,7 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Café Torrado 500g',
           category: 'Alimentos',
-          cashPrice: 1500,
-          cardPrice: 1650,
+          basePrice: 1650,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake5.png',
           imageKey: 'products/fake5.png',
@@ -502,8 +883,7 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Chá Verde 20un',
           category: 'Alimentos',
-          cashPrice: 800,
-          cardPrice: 880,
+          basePrice: 880,
           description: null,
           imageUrl: 'http://localhost:9000/iconix-product-images/fake6.png',
           imageKey: 'products/fake6.png',
@@ -533,8 +913,8 @@ describe('ProductsController (e2e)', () => {
         productsRepository.create({
           name: 'Achocolatado 400g',
           category: 'Alimentos',
-          cashPrice: 1200,
-          cardPrice: 1320,
+          basePrice: 1320,
+          pixDiscountPercent: 10,
           costPrice: 500,
           description: 'Achocolatado em pó',
           imageUrl: 'http://localhost:9000/iconix-product-images/fake7.png',
@@ -555,17 +935,70 @@ describe('ProductsController (e2e)', () => {
         id: product.id,
         name: 'Achocolatado 400g',
         category: 'Alimentos',
-        cashPrice: 1200,
-        cardPrice: 1320,
+        basePrice: 1320,
+        pixPrice: 1188,
         description: 'Achocolatado em pó',
         imageUrl: expect.stringContaining('http'),
       });
       expect(returned).not.toHaveProperty('costPrice');
+      expect(returned).not.toHaveProperty('pixDiscountPercent');
+      expect(returned).not.toHaveProperty('pixDiscountAmount');
+      expect(returned).not.toHaveProperty('cashPrice');
+      expect(returned).not.toHaveProperty('cardPrice');
       expect(returned).not.toHaveProperty('stockQuantity');
       expect(returned).not.toHaveProperty('imageKey');
+      expect(returned).not.toHaveProperty('barcode');
+      expect(returned).not.toHaveProperty('codeNumber');
       expect(returned).not.toHaveProperty('isActiveInCatalog');
       expect(returned).not.toHaveProperty('createdAt');
       expect(returned).not.toHaveProperty('updatedAt');
     });
+
+    it('expõe o code, que o cliente cita para a loja (200)', async () => {
+      const created = await postProduct({ barcode: randomEan13() }).expect(201);
+      createdProductIds.push(created.body.id);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/catalog/products')
+        .expect(200);
+
+      const returned = response.body.find(
+        (item: { id: string }) => item.id === created.body.id,
+      );
+      expect(returned.code).toBe(created.body.code);
+      expect(returned).not.toHaveProperty('barcode');
+    });
+
+    it.each([
+      ['com saldo', 3, true],
+      ['sem saldo', 0, false],
+      ['com saldo negativo (venda sem estoque)', -2, false],
+    ])(
+      'informa isAvailable de um produto %s, sem expor a quantidade (200)',
+      async (_, stockQuantity, isAvailable) => {
+        const product = await productsRepository.save(
+          productsRepository.create({
+            name: `Produto ${stockQuantity} un`,
+            category: 'Alimentos',
+            basePrice: 1100,
+            description: null,
+            imageUrl: 'http://localhost:9000/iconix-product-images/fake8.png',
+            imageKey: 'products/fake8.png',
+            stockQuantity,
+          }),
+        );
+        createdProductIds.push(product.id);
+
+        const response = await request(app.getHttpServer())
+          .get('/api/v1/catalog/products')
+          .expect(200);
+
+        const returned = response.body.find(
+          (item: { id: string }) => item.id === product.id,
+        );
+        expect(returned.isAvailable).toBe(isAvailable);
+        expect(returned).not.toHaveProperty('stockQuantity');
+      },
+    );
   });
 });

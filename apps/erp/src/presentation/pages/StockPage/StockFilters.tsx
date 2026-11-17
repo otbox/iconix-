@@ -85,8 +85,8 @@ export function StockFilters({
           type="search"
           className={styles.searchInput}
           data-page-search
-          aria-label="Buscar por SKU, EAN ou nome"
-          placeholder="Buscar por SKU, EAN ou Nome... [F2]"
+          aria-label="Buscar por código, EAN ou nome"
+          placeholder="Buscar por Código, EAN ou Nome... [F2]"
           enterKeyHint="search"
           autoComplete="off"
           value={filters.search}
@@ -123,19 +123,23 @@ export function StockFilters({
         <option value="normal">Normal</option>
       </FilterSelect>
 
-      <FilterSelect
-        icon={<IconShelf />}
-        label="Local"
-        value={filters.locationId}
-        onChange={(locationId) => onChange({ locationId })}
-      >
-        <option value="">Todos</option>
-        {locations.map((location) => (
-          <option key={location.id} value={location.id}>
-            {location.name}
-          </option>
-        ))}
-      </FilterSelect>
+      {/* Os locais vêm só de GET /api/v1/stock/locations: sem a rota, não há
+          lista de exemplo e o filtro não aparece (#258). */}
+      {locations.length > 0 && (
+        <FilterSelect
+          icon={<IconShelf />}
+          label="Local"
+          value={filters.locationId}
+          onChange={(locationId) => onChange({ locationId })}
+        >
+          <option value="">Todos</option>
+          {locations.map((location) => (
+            <option key={location.id} value={location.id}>
+              {location.name}
+            </option>
+          ))}
+        </FilterSelect>
+      )}
 
       <div className={styles.buttons}>
         {/* O chip é o mesmo filtro da Situação "Crítico": ligado, o select

@@ -1,10 +1,16 @@
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Test } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { QueryFailedError } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CategoriesService } from '../categories/categories.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { Product } from './entities/product.entity.js';
+import { encodeProductCode } from './product-code.util.js';
 import { ProductsService } from './products.service.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
@@ -34,8 +40,17 @@ describe('ProductsService', () => {
     save: ReturnType<typeof vi.fn>;
     find: ReturnType<typeof vi.fn>;
     findOneBy: ReturnType<typeof vi.fn>;
+    findOneByOrFail: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
+    createQueryBuilder: ReturnType<typeof vi.fn>;
+    manager: { transaction: ReturnType<typeof vi.fn> };
   };
+  let movements: Array<Record<string, unknown>>;
+  // O que o banco guardou: o save numera a linha (codeNumber) e o
+  // findOneByOrFail a devolve sem o codeNumber, que tem select: false.
+  let rows: Map<string, Record<string, unknown>>;
+  let productsWithoutCode: { id: string; codeNumber: number }[];
   let storageService: {
     uploadFile: ReturnType<typeof vi.fn>;
     deleteFile: ReturnType<typeof vi.fn>;
@@ -45,12 +60,53 @@ describe('ProductsService', () => {
   };
 
   beforeEach(async () => {
+    rows = new Map();
+    movements = [];
+    productsWithoutCode = [];
+    // Transação do cadastro com estoque inicial: grava no mesmo "banco".
+    const transactionManager = {
+      save: vi.fn(async (_entity, data) => {
+        const row = { id: 'generated-id', codeNumber: rows.size + 1, ...data };
+        rows.set(row.id, row);
+        return row;
+      }),
+      update: vi.fn(async (_entity, { id }, changes) => {
+        Object.assign(rows.get(id) ?? {}, changes);
+      }),
+      insert: vi.fn(async (_entity, values) => {
+        movements.push(values);
+      }),
+    };
     repository = {
+      manager: {
+        transaction: vi.fn(async (work) => work(transactionManager)),
+      },
       create: vi.fn((data) => data),
-      save: vi.fn(async (data) => ({ id: 'generated-id', ...data })),
+      save: vi.fn(async (data) => {
+        const row = { id: 'generated-id', codeNumber: rows.size + 1, ...data };
+        rows.set(row.id, row);
+        return row;
+      }),
       find: vi.fn(async () => []),
       findOneBy: vi.fn(async () => null),
+      findOneByOrFail: vi.fn(async ({ id }: { id: string }) => {
+        const { codeNumber: _codeNumber, ...row } = rows.get(id) ?? {};
+        return row;
+      }),
+      update: vi.fn(async (id: string, changes: object) => {
+        Object.assign(rows.get(id) ?? {}, changes);
+        return { affected: 1 };
+      }),
       delete: vi.fn(async () => ({ affected: 1 })),
+      createQueryBuilder: vi.fn(() => {
+        const builder = {
+          select: vi.fn(() => builder),
+          addSelect: vi.fn(() => builder),
+          where: vi.fn(() => builder),
+          getMany: vi.fn(async () => productsWithoutCode),
+        };
+        return builder;
+      }),
     };
     storageService = {
       uploadFile: vi.fn(async ({ key }) => ({
@@ -80,10 +136,68 @@ describe('ProductsService', () => {
   const dto: CreateProductDto = {
     name: 'Refrigerante 2L',
     category: 'Bebidas',
-    cashPrice: 999,
-    cardPrice: 1090,
+    basePrice: 1090,
     description: 'Refrigerante de cola',
   };
+
+  it('sem quantidade inicial, o produto nasce com 0 e sem movimentação', async () => {
+    await service.create(dto, buildFile());
+    await service.create({ ...dto, stockQuantity: 0 }, buildFile());
+
+    expect(rows.get('generated-id')?.stockQuantity).toBe(0);
+    expect(movements).toEqual([]);
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+  });
+
+  it('grava o estoque mínimo informado no cadastro, e 0 quando não vem', async () => {
+    await service.create({ ...dto, minStock: 5 }, buildFile());
+    expect(rows.get('generated-id')?.minStock).toBe(5);
+
+    rows.clear();
+    await service.create(dto, buildFile());
+    expect(rows.get('generated-id')?.minStock).toBe(0);
+  });
+
+  it('com quantidade inicial, grava o saldo e a movimentação initial juntos', async () => {
+    const result = await service.create(
+      { ...dto, costPrice: 600, stockQuantity: 12 },
+      buildFile(),
+    );
+
+    expect(result.stockQuantity).toBe(12);
+    expect(result.code).toBeTruthy();
+    expect(repository.manager.transaction).toHaveBeenCalledOnce();
+    expect(movements).toEqual([
+      expect.objectContaining({
+        productId: 'generated-id',
+        type: 'initial',
+        quantity: 12,
+        previousStock: 0,
+        resultingStock: 12,
+        unitCost: 600,
+      }),
+    ]);
+  });
+
+  it('grava o desconto do Pix informado, e 0 quando não vem', async () => {
+    await service.create({ ...dto, pixDiscountPercent: 5 }, buildFile());
+    expect(rows.get('generated-id')?.pixDiscountPercent).toBe(5);
+
+    rows.clear();
+    await service.create(dto, buildFile());
+    expect(rows.get('generated-id')?.pixDiscountPercent).toBe(0);
+  });
+
+  it('rejeita desconto que zera o preço Pix, antes de subir a imagem', async () => {
+    await expect(
+      service.create(
+        { ...dto, basePrice: 1, pixDiscountPercent: 99.99 },
+        buildFile(),
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(storageService.uploadFile).not.toHaveBeenCalled();
+    expect(repository.save).not.toHaveBeenCalled();
+  });
 
   it('cria o produto com a imagem enviada pro storage', async () => {
     const file = buildFile();
@@ -96,8 +210,7 @@ describe('ProductsService', () => {
       id: 'generated-id',
       name: 'Refrigerante 2L',
       category: 'Bebidas',
-      cashPrice: 999,
-      cardPrice: 1090,
+      basePrice: 1090,
       costPrice: 0,
       imageUrl: expect.stringContaining(
         'http://localhost:9000/iconix-product-images/',
@@ -122,6 +235,52 @@ describe('ProductsService', () => {
     );
 
     expect(result.category).toBe('Bebidas');
+  });
+
+  it('gera o code a partir da sequência e não devolve o codeNumber', async () => {
+    const result = await service.create(dto, buildFile());
+
+    expect(repository.update).toHaveBeenCalledWith('generated-id', {
+      code: encodeProductCode(1),
+    });
+    expect(result.code).toBe(encodeProductCode(1));
+    expect(result).not.toHaveProperty('codeNumber');
+  });
+
+  it('grava o código de barras enviado, ou null sem ele', async () => {
+    const withBarcode = await service.create(
+      { ...dto, barcode: '7891033481026' },
+      buildFile(),
+    );
+    expect(withBarcode.barcode).toBe('7891033481026');
+
+    rows.clear();
+    const withoutBarcode = await service.create(dto, buildFile());
+    expect(withoutBarcode.barcode).toBeNull();
+  });
+
+  it('recusa um código de barras de outro produto antes de subir a foto', async () => {
+    repository.findOneBy.mockResolvedValueOnce({ id: 'other-id' });
+
+    await expect(
+      service.create({ ...dto, barcode: '7891033481026' }, buildFile()),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(storageService.uploadFile).not.toHaveBeenCalled();
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('trata a violação de UNIQUE de uma corrida como código de barras repetido', async () => {
+    repository.save.mockRejectedValueOnce(
+      new QueryFailedError(
+        'INSERT',
+        [],
+        Object.assign(new Error('duplicate key'), { code: '23505' }),
+      ),
+    );
+
+    await expect(
+      service.create({ ...dto, barcode: '7891033481026' }, buildFile()),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('rejeita quando a imagem não foi enviada', async () => {
@@ -196,11 +355,18 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L',
         category: 'Bebidas',
-        cashPrice: 999,
-        cardPrice: 1090,
+        basePrice: 1090,
+        pixDiscountPercent: 0,
         costPrice: 400,
         stockQuantity: 5,
+        minStock: 0,
+        idealStock: 0,
+        location: null,
+        sublocation: null,
         description: 'Refrigerante de cola',
+        codeNumber: 7,
+        code: encodeProductCode(7),
+        barcode: '7891033481026',
         imageUrl: 'http://localhost:9000/iconix-product-images/old.jpg',
         imageKey: 'products/old.jpg',
         isActiveInCatalog: true,
@@ -219,10 +385,13 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L Zero',
         category: 'Bebidas',
-        cashPrice: 999,
-        cardPrice: 1090,
+        basePrice: 1090,
         costPrice: 400,
         stockQuantity: 5,
+        minStock: 0,
+        idealStock: 0,
+        location: null,
+        sublocation: null,
         description: 'Refrigerante de cola',
         imageKey: 'products/old.jpg',
       });
@@ -242,16 +411,41 @@ describe('ProductsService', () => {
       expect(result.costPrice).toBe(600);
     });
 
-    it('atualiza stockQuantity quando enviado', async () => {
+    it('atualiza o preço base e o desconto do Pix quando enviados', async () => {
       repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
 
       const result = await service.update(
         'existing-id',
-        { stockQuantity: 0 },
+        { basePrice: 2090, pixDiscountPercent: 5 },
         undefined,
       );
 
-      expect(result.stockQuantity).toBe(0);
+      expect(result).toMatchObject({ basePrice: 2090, pixDiscountPercent: 5 });
+    });
+
+    it('confere o preço base novo com o desconto que já estava gravado', async () => {
+      repository.findOneBy.mockResolvedValueOnce({
+        ...buildExistingProduct(),
+        pixDiscountPercent: 99.99,
+      });
+
+      await expect(
+        service.update('existing-id', { basePrice: 1 }, undefined),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repository.save).not.toHaveBeenCalled();
+    });
+
+    it('atualiza minStock sem mexer no saldo', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { minStock: 8 },
+        undefined,
+      );
+
+      expect(result.minStock).toBe(8);
+      expect(result.stockQuantity).toBe(5);
     });
 
     it('normaliza a categoria enviada antes de persistir', async () => {
@@ -322,6 +516,81 @@ describe('ProductsService', () => {
       );
 
       expect(result.isActiveInCatalog).toBe(true);
+    });
+
+    it('mantém o código de barras quando não enviado', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { name: 'Refrigerante 2L Zero' },
+        undefined,
+      );
+
+      expect(result.barcode).toBe('7891033481026');
+    });
+
+    it('apaga o código de barras quando vem null', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { barcode: null },
+        undefined,
+      );
+
+      expect(result.barcode).toBeNull();
+    });
+
+    it('aceita reenviar o próprio código de barras', async () => {
+      const existing = buildExistingProduct();
+      repository.findOneBy
+        .mockResolvedValueOnce(existing)
+        .mockResolvedValueOnce(existing);
+
+      const result = await service.update(
+        'existing-id',
+        { barcode: '7891033481026' },
+        undefined,
+      );
+
+      expect(result.barcode).toBe('7891033481026');
+    });
+
+    it('recusa o código de barras de outro produto', async () => {
+      repository.findOneBy
+        .mockResolvedValueOnce(buildExistingProduct())
+        .mockResolvedValueOnce({ id: 'other-id' });
+
+      await expect(
+        service.update('existing-id', { barcode: '96385074' }, undefined),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(repository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('fillMissingCodes', () => {
+    it('gera o code só dos produtos que estão sem', async () => {
+      productsWithoutCode = [
+        { id: 'old-1', codeNumber: 1 },
+        { id: 'old-2', codeNumber: 2 },
+      ];
+
+      await service.fillMissingCodes();
+
+      expect(repository.update).toHaveBeenCalledTimes(2);
+      expect(repository.update).toHaveBeenCalledWith('old-1', {
+        code: encodeProductCode(1),
+      });
+      expect(repository.update).toHaveBeenCalledWith('old-2', {
+        code: encodeProductCode(2),
+      });
+    });
+
+    it('não faz nada quando todos já têm code', async () => {
+      await service.fillMissingCodes();
+
+      expect(repository.update).not.toHaveBeenCalled();
     });
   });
 });

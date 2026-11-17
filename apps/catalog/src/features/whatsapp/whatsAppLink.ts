@@ -1,11 +1,36 @@
 // Conversa com a loja pelo WhatsApp: número, link e abertura da conversa.
-// Usado pelo pedido do carrinho, pelo "Falar sobre este produto" e pelo
-// "Avise-me quando chegar" do produto esgotado.
+// Usado pelo pedido do carrinho e pelo "Falar sobre este produto".
 
 // WhatsApp do Sergio, dono da loja, que recebe os pedidos (definido na
-// US-08). Fica no formato internacional, só com dígitos (+55 11 97327-0076),
-// que é o que o wa.me e o WhatsApp Web aceitam.
-export const STORE_WHATSAPP_NUMBER = '5511973270076';
+// US-08). Vale quando VITE_STORE_WHATSAPP_NUMBER não está no .env.
+export const DEFAULT_STORE_WHATSAPP_NUMBER = '5511973270076';
+
+// Número no formato internacional: DDI + DDD + número, de 10 a 15 dígitos
+// (o máximo do padrão E.164).
+const PHONE_NUMBER_PATTERN = /^\d{10,15}$/;
+
+// O wa.me e o WhatsApp Web só aceitam dígitos, então "+55 (11) 97327-0076"
+// no .env vira "5511973270076". Sem a variável, ou com um valor que não é
+// número de telefone, fica o número padrão: um número errado faria todo
+// pedido ir para lugar nenhum.
+export function resolveStoreWhatsAppNumber(
+  configuredNumber: string | undefined,
+): string {
+  if (!configuredNumber?.trim()) return DEFAULT_STORE_WHATSAPP_NUMBER;
+
+  const digits = configuredNumber.replace(/\D/g, '');
+  if (PHONE_NUMBER_PATTERN.test(digits)) return digits;
+
+  console.warn(
+    `VITE_STORE_WHATSAPP_NUMBER inválido ("${configuredNumber}"): usando o número padrão da loja. Use o formato internacional, ex.: +55 11 97327-0076.`,
+  );
+  return DEFAULT_STORE_WHATSAPP_NUMBER;
+}
+
+// Lido na hora do build (o Vite troca import.meta.env pelo valor do .env).
+export const STORE_WHATSAPP_NUMBER = resolveStoreWhatsAppNumber(
+  import.meta.env.VITE_STORE_WHATSAPP_NUMBER,
+);
 
 // No celular, o wa.me abre direto o aplicativo do WhatsApp.
 const WHATSAPP_APP_URL = `https://wa.me/${STORE_WHATSAPP_NUMBER}`;

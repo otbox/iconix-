@@ -7,30 +7,20 @@ import {
   formatPercent,
   formatUnits,
   getProductCodeLabel,
-  getQuantityLabel,
-  getReasonSuggestions,
-  OPERATION_TAB,
   parseExpiry,
   validateMovementForm,
   type MovementFormValues,
   type PanelProduct,
 } from './stockMovementForm.js';
+import { toPricingState } from '../PricingFields/pricingForm.js';
 
 function makePanelProduct(
   name: string,
-  sku: string,
+  code: string,
   barcode: string | null,
 ): PanelProduct {
   return {
-    product: { id: sku, name } as Product,
-    extras: {
-      brand: null,
-      variant: null,
-      sku,
-      barcode,
-      originalPrice: null,
-      isBestSeller: false,
-    },
+    product: { id: code, name, code, barcode } as Product,
     stock: undefined,
   };
 }
@@ -61,7 +51,7 @@ const PILHA_STOCK: StockItem = {
 };
 
 describe('busca do produto pelo código', () => {
-  it('acha pelo EAN, pelo SKU com ou sem "#" e pelo nome sem acento', () => {
+  it('acha pelo EAN, pelo código com ou sem "#" e pelo nome sem acento', () => {
     expect(findProductByExactCode(products, '7891033481023')).toBe(pilha);
     expect(findProductByExactCode(products, '#el-012')).toBe(pilha);
     expect(findProductByExactCode(products, 'AL-402')).toBe(cafe);
@@ -75,7 +65,7 @@ describe('busca do produto pelo código', () => {
     expect(findProductsByCode(products, '   ')).toEqual([]);
   });
 
-  it('mostra o EAN e o nome no campo, ou o SKU sem EAN', () => {
+  it('mostra o EAN e o nome no campo, ou o código sem EAN', () => {
     expect(getProductCodeLabel(pilha)).toBe(
       '7891033481023 - Pilha AA Alcalina 4un',
     );
@@ -101,37 +91,19 @@ describe('formatos do painel', () => {
   });
 });
 
-describe('tipos e sentidos', () => {
-  it('a quebra fica na aba de ajuste, separada do ajuste manual', () => {
-    expect(OPERATION_TAB.breakage).toBe('adjustment');
-    expect(getQuantityLabel('breakage', null)).toBe('Quantidade a Remover');
-    expect(getReasonSuggestions('breakage', null)).toContain(
-      'Embalagem violada',
-    );
-  });
-
-  it('a quantidade segue o sentido do ajuste e da devolução', () => {
-    expect(getQuantityLabel('adjustment', 'out')).toBe('Quantidade a Remover');
-    expect(getQuantityLabel('adjustment', 'in')).toBe('Quantidade a Adicionar');
-    expect(getQuantityLabel('return', 'in')).toBe('Quantidade a Adicionar');
-    expect(getQuantityLabel('return', 'out')).toBe('Quantidade a Remover');
-    expect(getQuantityLabel('inventory', null)).toBe('Quantidade Contada');
-    expect(getReasonSuggestions('return', 'out')).toContain('Pedido errado');
-    expect(getReasonSuggestions('purchase', null)).toEqual([]);
-  });
-});
-
 describe('validateMovementForm', () => {
   const valid: MovementFormValues = {
     operation: 'purchase',
-    direction: null,
     stock: PILHA_STOCK,
     invoiceNumber: '004812',
-    supplierId: 'distrib-eletrica',
     date: '2026-10-05',
     today: '2026-10-05',
     quantityText: '56',
-    unitCostText: '8,20',
+    pricing: toPricingState({
+      costPrice: 820,
+      basePrice: 1590,
+      pixDiscountPercent: 0,
+    }),
     expiryText: '12/2026',
   };
 
@@ -139,33 +111,62 @@ describe('validateMovementForm', () => {
     expect(validateMovementForm(valid)).toEqual({});
   });
 
-  it('pede o produto, a quantidade e, na compra, a NF e o fornecedor', () => {
+  it('pede o produto e a quantidade; a NF-e e o fornecedor são opcionais (#258)', () => {
     expect(
       validateMovementForm({
         ...valid,
         stock: null,
         invoiceNumber: '',
-        supplierId: '',
         quantityText: '0',
       }),
     ).toEqual({
-      product: 'Escolha o produto pelo código de barras, SKU ou nome.',
-      invoiceNumber: 'Informe o número da NF-e.',
-      supplier: 'Escolha o fornecedor.',
+      product:
+        'Escolha o produto pelo código de barras, código interno ou nome.',
       quantity: 'Informe uma quantidade inteira maior que zero.',
     });
   });
 
-  it('não pede NF fora da compra e aceita zero contado no inventário', () => {
+  it('não pede NF-e fora da compra', () => {
     expect(
       validateMovementForm({
         ...valid,
-        operation: 'inventory',
+        operation: 'return',
         invoiceNumber: '',
-        supplierId: '',
-        quantityText: '0',
       }),
     ).toEqual({});
+  });
+
+  it('não aceita quantidade zero', () => {
+    expect(validateMovementForm({ ...valid, quantityText: '0' }).quantity).toBe(
+      'Informe uma quantidade inteira maior que zero.',
+    );
+  });
+
+  it('na compra, confere o preço e o desconto do Pix', () => {
+    expect(
+      validateMovementForm({
+        ...valid,
+        pricing: {
+          ...valid.pricing,
+          priceText: '',
+          pixEnabled: true,
+          pixDiscountText: '100',
+        },
+      }),
+    ).toEqual({
+      basePrice: 'Informe o preço no cartão (preço base)',
+      pixDiscountPercent: 'O desconto máximo do Pix é 99,99%',
+    });
+  });
+
+  it('fora da compra, o preço e o desconto não são conferidos, só o custo', () => {
+    expect(
+      validateMovementForm({
+        ...valid,
+        operation: 'return',
+        pricing: { ...valid.pricing, priceText: '', costText: 'x' },
+      }),
+    ).toEqual({ costPrice: 'Informe um preço de custo válido, como 12,50' });
   });
 
   it('recusa ajuste maior que o estoque, data futura e formatos errados', () => {
@@ -175,36 +176,19 @@ describe('validateMovementForm', () => {
         operation: 'adjustment',
         quantityText: '5',
         date: '2026-10-06',
-        unitCostText: 'oito',
+        pricing: { ...valid.pricing, costText: 'oito' },
         expiryText: '2026',
       }),
     ).toEqual({
       quantity: 'O ajuste não pode tirar mais do que o estoque atual (4 un).',
       date: 'A data não pode ser depois de hoje.',
-      unitCost: 'Informe um custo válido, como 8,20.',
+      costPrice: 'Informe um preço de custo válido, como 12,50',
       expiry: 'Informe a validade como mês/ano, por exemplo 12/2026.',
     });
   });
 
-  it('recusa quebra e devolução ao fornecedor maiores que o estoque, mas não o ajuste que soma', () => {
-    const fiveUnits = { ...valid, quantityText: '5' };
-    expect(
-      validateMovementForm({ ...fiveUnits, operation: 'breakage' }).quantity,
-    ).toBe('A quebra não pode tirar mais do que o estoque atual (4 un).');
-    expect(
-      validateMovementForm({
-        ...fiveUnits,
-        operation: 'return',
-        direction: 'out',
-      }).quantity,
-    ).toBe('A devolução não pode tirar mais do que o estoque atual (4 un).');
-    expect(
-      validateMovementForm({
-        ...fiveUnits,
-        operation: 'adjustment',
-        direction: 'in',
-      }),
-    ).toEqual({});
+  it('aceita a compra sem NF-e', () => {
+    expect(validateMovementForm({ ...valid, invoiceNumber: '' })).toEqual({});
   });
 
   it('aceita só números na NF-e', () => {

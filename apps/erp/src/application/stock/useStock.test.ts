@@ -1,34 +1,47 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Product } from '../../domain/product/product.types.js';
 import { BACKEND_BASE_PATH } from '../../infrastructure/api/backendApi.js';
 import { useStock } from './useStock.js';
 
-const PILHA: Product = {
-  id: 'pilha',
-  name: 'Pilha AA Alcalina 4un',
-  category: 'Eletrônicos',
-  cashPrice: 1590,
-  cardPrice: 1749,
-  costPrice: 820,
-  description: null,
-  imageUrl: 'http://localhost:9000/pilha.jpg',
-  imageKey: 'pilha.jpg',
-  isActiveInCatalog: true,
-  createdAt: '2026-10-01T12:00:00.000Z',
-  updatedAt: '2026-10-01T12:00:00.000Z',
-};
-
-// Backend de hoje: só o cadastro de produtos; o resto responde como o
-// NestJS responde a uma rota que ele não tem.
-function backendWithoutStock() {
+// Backend falso com o estado em memória: a entrada muda o estoque, e os
+// indicadores seguem o estoque, como no servidor.
+function fakeBackend(minStock = 20) {
+  let currentStock = 4;
   return vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input, init) => {
       const path = String(input).replace(BACKEND_BASE_PATH, '');
       const method = init?.method ?? 'GET';
-      if (method === 'GET' && path === '/api/v1/products') {
-        return Response.json([PILHA]);
+      const item = () => ({
+        productId: 'pilha',
+        currentStock,
+        minStock,
+        idealStock: 60,
+        unit: 'un',
+        locationId: 'corredores',
+        location: 'Corredores',
+        sublocation: null,
+        lastEntry: null,
+      });
+      if (method === 'GET' && path === '/api/v1/stock') {
+        return Response.json([item()]);
+      }
+      if (method === 'GET' && path === '/api/v1/stock/locations') {
+        return Response.json([{ id: 'corredores', name: 'Corredores' }]);
+      }
+      if (method === 'GET' && path === '/api/v1/stock/summary') {
+        return Response.json({
+          critical: currentStock < minStock ? 1 : 0,
+          todayEntries: { units: 0, invoiceNumbers: [] },
+          inventoryAccuracy: null,
+          lastCountAt: null,
+          lastInventoryAt: null,
+        });
+      }
+      if (method === 'POST' && path === '/api/v1/stock/movements') {
+        const body = JSON.parse(String(init?.body));
+        currentStock += body.quantity;
+        return Response.json(item(), { status: 201 });
       }
       return Response.json(
         { statusCode: 404, message: `Cannot ${method} ${path}` },
@@ -38,12 +51,12 @@ function backendWithoutStock() {
 }
 
 beforeEach(() => {
-  localStorage.clear();
+  vi.restoreAllMocks();
 });
 
 describe('useStock', () => {
-  it('carrega o estoque, os indicadores, os fornecedores e os locais', async () => {
-    backendWithoutStock();
+  it('carrega o estoque, os locais e os indicadores', async () => {
+    fakeBackend();
 
     const { result } = renderHook(() => useStock());
 
@@ -52,12 +65,11 @@ describe('useStock', () => {
     expect(result.current.error).toBeNull();
     expect(result.current.itemsByProductId.get('pilha')?.currentStock).toBe(4);
     expect(result.current.summary?.critical).toBe(1);
-    expect(result.current.suppliers.length).toBeGreaterThan(0);
     expect(result.current.locations.length).toBeGreaterThan(0);
   });
 
   it('registra a entrada e atualiza a linha e os indicadores', async () => {
-    backendWithoutStock();
+    fakeBackend();
     const { result } = renderHook(() => useStock());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -68,7 +80,7 @@ describe('useStock', () => {
         type: 'purchase',
         quantity: 56,
         date: '2026-10-05',
-        supplierId: 'distrib-eletrica',
+        supplierName: 'Distrib. Elétrica',
         invoiceNumber: '004812',
       });
     });
@@ -82,7 +94,7 @@ describe('useStock', () => {
   });
 
   it('confere a quantidade antes de enviar', async () => {
-    const fetchSpy = backendWithoutStock();
+    const fetchSpy = fakeBackend();
     const { result } = renderHook(() => useStock());
     await waitFor(() => expect(result.current.loading).toBe(false));
     fetchSpy.mockClear();
@@ -115,7 +127,7 @@ describe('useStock', () => {
   });
 
   it('avisa a falta de conexão ao registrar', async () => {
-    const fetchSpy = backendWithoutStock();
+    const fetchSpy = fakeBackend();
     const { result } = renderHook(() => useStock());
     await waitFor(() => expect(result.current.loading).toBe(false));
     fetchSpy.mockRejectedValue(new TypeError('Failed to fetch'));

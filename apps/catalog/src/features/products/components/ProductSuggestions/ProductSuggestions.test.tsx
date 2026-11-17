@@ -1,16 +1,21 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { mockProductExtras } from '../../../../test/mockProductExtras.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductSuggestions } from './ProductSuggestions.js';
 
+vi.mock('../../placeholders/productExtras.js', { spy: true });
+
 const watch: CatalogProduct = {
+  isAvailable: true,
   id: 'f3b1c2d4-0000-4000-8000-000000000065',
+  code: 'Y5ZQC',
   name: 'Relógio Esportivo Classic',
   category: 'Outros',
-  cashPrice: 14990,
-  cardPrice: 16489,
+  pixPrice: 14990,
+  basePrice: 16489,
   description: null,
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
@@ -72,12 +77,16 @@ describe('ProductSuggestions', () => {
   });
 
   it('shows the stock tag instead of the category when asked', () => {
-    // "Suéter Tricô Grafite" é o exemplo provisório com as últimas 2 unidades.
     const sweater: CatalogProduct = {
       ...watch,
       id: 'f3b1c2d4-0000-4000-8000-000000000066',
+      code: 'Y5ZQC',
       name: 'Suéter Tricô Grafite',
     };
+    // Simula o estoque que o backend ainda não manda: as últimas 2 unidades.
+    mockProductExtras({
+      [sweater.id]: { stockStatus: 'low_stock', stockQuantity: 2 },
+    });
     const router = createMemoryRouter(
       [
         {

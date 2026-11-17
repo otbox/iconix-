@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,11 +12,16 @@ function makeProduct(
 ): Product {
   return {
     category: 'Alimentos',
-    cashPrice: 1990,
-    cardPrice: 2190,
+    basePrice: 2190,
+    pixDiscountPercent: 9.13,
+    pixDiscountAmount: 200,
+    pixPrice: 1990,
     costPrice: 1000,
+    minStock: 0,
     description: null,
     imageUrl: '',
+    code: 'K7P2Q',
+    barcode: null,
     imageKey: '',
     isActiveInCatalog: true,
     createdAt: '2026-10-01T12:00:00.000Z',
@@ -33,8 +39,10 @@ const cha = makeProduct({
   id: 'cha-id',
   name: 'Chá Mate',
   category: 'Bebidas',
-  cashPrice: 129990,
-  cardPrice: 142990,
+  basePrice: 142990,
+  pixDiscountPercent: 9.09,
+  pixDiscountAmount: 13000,
+  pixPrice: 129990,
   isActiveInCatalog: false,
 });
 
@@ -71,7 +79,11 @@ async function renderOnPhone() {
   mockPhoneScreen();
   const fetchSpy = mockBackend();
   const user = userEvent.setup();
-  render(<ProductsPage />);
+  render(
+    <MemoryRouter>
+      <ProductsPage />
+    </MemoryRouter>,
+  );
   const list = await screen.findByRole('list', { name: 'Produtos' });
   return { user, list, fetchSpy };
 }
@@ -214,7 +226,11 @@ describe('ProductsPage — listagem no celular', () => {
 
   it('keeps the table on the computer', async () => {
     mockBackend();
-    render(<ProductsPage />);
+    render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
 
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(await screen.findByText('Café Especial')).toBeInTheDocument();

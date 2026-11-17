@@ -25,9 +25,10 @@ import type { TerminalSession } from '../../../domain/terminal/terminalSession.t
 import { Button } from '../../components/Button/Button.js';
 import { IconArrowRight } from '../../components/icons.js';
 import { Kbd } from '../../components/Kbd/Kbd.js';
+import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import type { ShortcutKey } from '../../navigation.js';
 import { PaymentDialog, type PaymentConfirmation } from './PaymentDialog.js';
-import { ProductSearch } from './ProductSearch.js';
+import { ProductSearch, type ProductSearchHandle } from './ProductSearch.js';
 import { CartLines } from './SaleLines.js';
 import { SaleSuccess } from './SaleSuccess.js';
 import styles from './SalePage.module.css';
@@ -73,7 +74,11 @@ export function SalePage({
   session,
   onSaleRegistered,
 }: SalePageProps) {
-  const { products, reload: reloadProducts } = useProducts();
+  const {
+    products,
+    loading: productsLoading,
+    reload: reloadProducts,
+  } = useProducts();
   const cart = useCart();
   const { register, saving, error: saveError, clearError } = useRegisterSale();
   const [stage, setStage] = useState<Stage>({ kind: 'cart' });
@@ -81,6 +86,9 @@ export function SalePage({
   const noticeCount = useRef(0);
 
   const searchRef = useRef<HTMLInputElement>(null);
+  const searchHandleRef = useRef<ProductSearchHandle>(null);
+  // Código lido na venda registrada: entra na busca da venda nova.
+  const pendingCode = useRef<string | null>(null);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
   const receiptRef = useRef<HTMLElement>(null);
   // Para onde o foco vai quando a sacola volta para a tela: a busca (venda
@@ -152,7 +160,29 @@ export function SalePage({
     } else {
       target.focus();
     }
+    const code = pendingCode.current;
+    pendingCode.current = null;
+    if (code) searchHandleRef.current?.readCode(code);
   }, [stage]);
+
+  // O leitor digita onde estiver o foco. Fora da busca (o botão "Reenviar
+  // pendentes", a venda registrada), o Enter dele apertaria o botão em foco
+  // ou só abriria a venda nova, e o código se perderia: a leitura vai para
+  // a busca. Na busca, quem trata a leitura é ela; no pagamento, o diálogo.
+  useBarcodeScanner({
+    enabled: !hidden && stage.kind !== 'payment',
+    onScan: (code, event) => {
+      if (event.target === searchRef.current) return false;
+      if (stage.kind === 'success') {
+        pendingCode.current = code;
+        startNewSale();
+      } else {
+        focusSearch();
+        searchHandleRef.current?.readCode(code);
+      }
+      return true;
+    },
+  });
 
   function addProduct(product: PdvProduct) {
     showStockCheck(product.name, cart.addProduct(product));
@@ -202,7 +232,7 @@ export function SalePage({
     cart.clear();
     setStage({ kind: 'success', sale });
     // A próxima venda já mostra o estoque sem as unidades desta.
-    reloadProducts();
+    void reloadProducts();
     onSaleRegistered();
   }
 
@@ -235,10 +265,6 @@ export function SalePage({
               ? active
               : 'search',
           );
-          return true;
-        }
-        if (key === 'F8') {
-          showNotice('Sangria / Suprimento (F8) ainda está em construção.');
           return true;
         }
         if (key === 'Escape') return cancelItem();
@@ -312,8 +338,11 @@ export function SalePage({
 
           <ProductSearch
             products={products}
+            loading={productsLoading}
+            onReloadProducts={reloadProducts}
             onAddProduct={addProduct}
             inputRef={searchRef}
+            handleRef={searchHandleRef}
           />
 
           <p className={styles.notice} role="status">
@@ -331,7 +360,7 @@ export function SalePage({
             </header>
             {empty ? (
               <p className={styles.empty}>
-                Nenhum item na sacola. Busque pelo nome, SKU ou código (F2), ou
+                Nenhum item na sacola. Busque pelo nome ou pelo código (F2), ou
                 passe o produto no leitor.
               </p>
             ) : (

@@ -1,204 +1,72 @@
 import type { Product } from '../../../domain/product/product.types.js';
-import { formatSku } from '../../../domain/product/productCodes.js';
-import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
-import { describeExceedsStock } from '../../../application/stock/useStock.js';
+import { formatCode } from '../../../domain/product/productCodes.js';
 import type {
   StockItem,
-  StockMovementDirection,
   StockMovementInput,
   StockMovementType,
 } from '../../../domain/stock/stock.types.js';
-import {
-  getMovementDirection,
-  validateStockMovement,
-} from '../../../domain/stock/stockRules.js';
+import { validateStockMovement } from '../../../domain/stock/stockRules.js';
 import { toComparableText } from '../../../domain/text/comparableText.js';
 import {
-  MAX_PRICE_CENTS,
-  parsePriceToCents,
-} from '../ProductModal/priceInput.js';
+  validatePricing,
+  type PricingState,
+} from '../PricingFields/pricingForm.js';
 
 // Regras e textos do painel Nova Entrada & Movimentação que não dependem de
 // React: busca do produto pelo código, formatos da tela e conferência do
 // formulário antes de gravar.
 
-/** As duas abas do painel. */
-export type StockPanelTab = 'entry' | 'adjustment';
-
-// A aba é o grupo da operação: compra e devolução entram pela nota ou pelo
-// balcão ("Entrada por NF/Compra"); ajuste, quebra e inventário corrigem
-// ("Ajuste Manual / Balanço"). Escolher na grade uma operação do outro grupo
-// troca a aba junto.
-export const OPERATION_TAB: Record<StockMovementType, StockPanelTab> = {
-  purchase: 'entry',
-  return: 'entry',
-  adjustment: 'adjustment',
-  breakage: 'adjustment',
-  inventory: 'adjustment',
-};
-
-/** A operação que cada aba marca ao ser aberta. */
-export const TAB_DEFAULT_OPERATION: Record<StockPanelTab, StockMovementType> = {
-  entry: 'purchase',
-  adjustment: 'adjustment',
-};
-
 /**
- * Grade 2×2 da aba de entrada, como no painel do v2 do Figma; também é a
- * ordem das setas. "Ajuste / Quebra" e "Inventário Geral" levam à aba de
- * ajuste.
+ * Os tipos de operação que o painel registra. O inventário (contagem) não
+ * tem mais cartão aqui, embora o histórico ainda possa trazer movimentações
+ * desse tipo.
  */
-export const OPERATIONS: readonly StockMovementType[] = [
+export type PanelOperation = Exclude<StockMovementType, 'inventory'>;
+
+/** Ordem da grade do Figma, que também é a ordem das setas. */
+export const OPERATIONS: readonly PanelOperation[] = [
   'purchase',
   'return',
   'adjustment',
-  'inventory',
 ];
 
-/**
- * "Natureza da Operação / Tipo de Ajuste" da aba de ajuste, como na tela de
- * ajuste do v2 do Figma: a quebra é um tipo próprio, separado do ajuste.
- */
-export const ADJUSTMENT_NATURES: readonly StockMovementType[] = [
-  'adjustment',
-  'breakage',
-  'inventory',
-];
-
-export const OPERATION_LABELS: Record<StockMovementType, string> = {
-  purchase: 'Compra com NF-e',
+export const OPERATION_LABELS: Record<PanelOperation, string> = {
+  purchase: 'Compra',
   return: 'Devolução',
   adjustment: 'Ajuste / Quebra',
-  breakage: 'Quebra / Avaria',
-  inventory: 'Inventário Geral',
 };
 
-export const NATURE_LABELS: Record<StockMovementType, string> = {
-  ...OPERATION_LABELS,
-  adjustment: 'Ajuste manual',
-  inventory: 'Inventário (Balanço)',
+export const QUANTITY_LABELS: Record<PanelOperation, string> = {
+  purchase: 'Quantidade a Adicionar',
+  return: 'Quantidade a Adicionar',
+  adjustment: 'Quantidade a Remover',
 };
 
-/** A regra de cada natureza, embaixo do nome, como no v2 do Figma. */
-export const NATURE_DESCRIPTIONS: Partial<Record<StockMovementType, string>> = {
-  adjustment: 'Adição ou baixa pontual do saldo atual.',
-  breakage: 'Subtração imediata por dano ou validade.',
-  inventory: 'A contagem física substitui o total do sistema.',
-};
-
-/** Tipos que pedem o sentido: a devolução e o ajuste manual. */
-export type DirectedOperation = Extract<
-  StockMovementType,
-  'return' | 'adjustment'
->;
-
-export function isDirectedOperation(
-  operation: StockMovementType,
-): operation is DirectedOperation {
-  return operation === 'return' || operation === 'adjustment';
-}
-
-/** Nome do grupo do sentido e das duas opções, na ordem da tela. */
-export const DIRECTION_CHOICES: Record<
-  DirectedOperation,
-  {
-    legend: string;
-    options: readonly { value: StockMovementDirection; label: string }[];
-  }
-> = {
-  return: {
-    legend: 'Origem da devolução',
-    options: [
-      { value: 'in', label: 'Devolução de cliente' },
-      { value: 'out', label: 'Devolução para fornecedor' },
-    ],
-  },
-  adjustment: {
-    legend: 'Sentido do ajuste',
-    options: [
-      { value: 'out', label: 'Retirar' },
-      { value: 'in', label: 'Adicionar' },
-    ],
-  },
-};
-
-/** "Quantidade a Adicionar", "a Remover" ou "Contada", pelo sentido. */
-export function getQuantityLabel(
-  operation: StockMovementType,
-  direction: StockMovementDirection | null,
-): string {
-  const sense = getMovementDirection(operation, direction);
-  if (sense === null) return 'Quantidade Contada';
-  return sense === 'in' ? 'Quantidade a Adicionar' : 'Quantidade a Remover';
-}
-
-export const DATE_LABELS: Record<StockMovementType, string> = {
+export const DATE_LABELS: Record<PanelOperation, string> = {
   purchase: 'Data de Entrada',
-  return: 'Data da Devolução',
+  return: 'Data de Entrada',
   adjustment: 'Data do Ajuste',
-  breakage: 'Data da Quebra',
-  inventory: 'Data da Contagem',
 };
 
-// No ajuste, o custo é o da mercadoria que entrou ou saiu; na quebra, o da
-// perda; no inventário, o da diferença entre o contado e o que o sistema
-// tinha.
-export const TOTAL_COST_LABELS: Record<StockMovementType, string> = {
+// No ajuste, o custo é o da mercadoria que saiu.
+export const TOTAL_COST_LABELS: Record<PanelOperation, string> = {
   purchase: 'Custo Total do Lote',
   return: 'Custo Total do Lote',
   adjustment: 'Custo do Ajuste',
-  breakage: 'Custo da Perda',
-  inventory: 'Custo da Diferença',
 };
 
-export const CONFIRM_LABELS: Record<StockPanelTab, string> = {
-  entry: 'Confirmar Entrada',
+export const CONFIRM_LABELS: Record<PanelOperation, string> = {
+  purchase: 'Confirmar Entrada',
+  return: 'Confirmar Devolução',
   adjustment: 'Confirmar Ajuste',
 };
 
 /** O aviso que a página mostra depois de gravar. */
-export const SAVED_MESSAGES: Record<StockMovementType, string> = {
+export const SAVED_MESSAGES: Record<PanelOperation, string> = {
   purchase: 'Entrada registrada',
   return: 'Devolução registrada',
   adjustment: 'Ajuste registrado',
-  breakage: 'Quebra registrada',
-  inventory: 'Inventário registrado',
 };
-
-// Motivos comuns, sugeridos no campo; a pessoa pode escrever outro.
-const REASON_SUGGESTIONS = {
-  customerReturn: ['Cliente desistiu da compra', 'Troca', 'Defeito'],
-  supplierReturn: ['Produto com defeito', 'Validade próxima', 'Pedido errado'],
-  adjustment: [
-    'Conferência de prateleira',
-    'Uso interno',
-    'Furto ou perda',
-    'Erro de lançamento',
-  ],
-  breakage: [
-    'Embalagem violada',
-    'Produto vencido',
-    'Avaria no transporte',
-    'Queda no salão',
-  ],
-  inventory: ['Contagem do balanço', 'Erro de contagem anterior'],
-} as const;
-
-export function getReasonSuggestions(
-  operation: StockMovementType,
-  direction: StockMovementDirection | null,
-): readonly string[] {
-  switch (operation) {
-    case 'purchase':
-      return [];
-    case 'return':
-      return direction === 'out'
-        ? REASON_SUGGESTIONS.supplierReturn
-        : REASON_SUGGESTIONS.customerReturn;
-    default:
-      return REASON_SUGGESTIONS[operation];
-  }
-}
 
 /** O que o painel entrega à página depois de gravar. */
 export interface StockMovementSaved {
@@ -209,10 +77,9 @@ export interface StockMovementSaved {
   message: string;
 }
 
-/** Produto como o painel procura e mostra: o cadastro, os extras e o estoque. */
+/** Produto como o painel procura e mostra: o cadastro e o estoque. */
 export interface PanelProduct {
   product: Product;
-  extras: ProductExtras;
   /** Undefined enquanto o estoque carrega ou se o produto não tem estoque. */
   stock: StockItem | undefined;
 }
@@ -221,18 +88,18 @@ const MAX_SUGGESTIONS = 6;
 
 /**
  * O que o campo do código mostra com o produto escolhido, como no Figma:
- * "7891033481023 - Pilha AA Alcalina 4un". Sem EAN, vale o SKU.
+ * "7891033481026 - Pilha AA Alcalina 4un". Sem EAN, vale o código.
  */
-export function getProductCodeLabel({ product, extras }: PanelProduct): string {
-  return `${extras.barcode ?? formatSku(extras.sku)} - ${product.name}`;
+export function getProductCodeLabel({ product }: PanelProduct): string {
+  return `${product.barcode ?? formatCode(product.code)} - ${product.name}`;
 }
 
-// O SKU aparece com "#" na tela; quem digita pode ou não colocar.
+// O código aparece com "#" na tela; quem digita pode ou não colocar.
 function toComparableCode(text: string): string {
   return toComparableText(text.trim().replace(/^#/, ''));
 }
 
-/** O produto cujo EAN ou SKU é exatamente o digitado (ou lido pelo leitor). */
+/** O produto cujo EAN ou código é exatamente o digitado (ou lido pelo leitor). */
 export function findProductByExactCode(
   products: readonly PanelProduct[],
   code: string,
@@ -240,19 +107,16 @@ export function findProductByExactCode(
   const wanted = toComparableCode(code);
   if (!wanted) return undefined;
   return products.find(
-    ({ extras }) =>
-      extras.barcode === wanted || toComparableCode(extras.sku) === wanted,
+    ({ product }) =>
+      product.barcode === wanted || toComparableCode(product.code) === wanted,
   );
 }
 
 // Quanto menor, mais acima na lista: o código exato, depois o começo do
 // código ou do nome, e por último o texto em qualquer parte. -1 fica de fora.
-function getMatchRank(
-  { product, extras }: PanelProduct,
-  query: string,
-): number {
+function getMatchRank({ product }: PanelProduct, query: string): number {
   const name = toComparableText(product.name);
-  const codes = [extras.barcode ?? '', toComparableCode(extras.sku)];
+  const codes = [product.barcode ?? '', toComparableCode(product.code)];
   if (codes.includes(query)) return 0;
   if (codes.some((code) => code.startsWith(query))) return 1;
   if (name.startsWith(query)) return 2;
@@ -262,7 +126,7 @@ function getMatchRank(
   return -1;
 }
 
-/** Sugestões do campo do código, pelo nome, pelo SKU ou pelo EAN. */
+/** Sugestões do campo do código, pelo nome, pelo código interno ou pelo EAN. */
 export function findProductsByCode(
   products: readonly PanelProduct[],
   query: string,
@@ -332,10 +196,12 @@ export function formatMoney(cents: number): string {
 export const MOVEMENT_FORM_FIELDS = [
   'product',
   'invoiceNumber',
-  'supplier',
   'date',
   'quantity',
-  'unitCost',
+  'costPrice',
+  'markup',
+  'basePrice',
+  'pixDiscountPercent',
   'expiry',
 ] as const;
 
@@ -343,17 +209,15 @@ export type MovementFormField = (typeof MOVEMENT_FORM_FIELDS)[number];
 export type MovementFormErrors = Partial<Record<MovementFormField, string>>;
 
 export interface MovementFormValues {
-  operation: StockMovementType;
-  /** Sentido da devolução e do ajuste; null nos outros tipos. */
-  direction: StockMovementDirection | null;
+  operation: PanelOperation;
   /** O estoque do produto escolhido; null sem produto. */
   stock: StockItem | null;
   invoiceNumber: string;
-  supplierId: string;
   date: string;
   today: string;
   quantityText: string;
-  unitCostText: string;
+  /** Custo, markup, preço base e desconto do Pix: têm a validação própria. */
+  pricing: PricingState;
   expiryText: string;
 }
 
@@ -361,53 +225,45 @@ export interface MovementFormValues {
 const INVOICE_NUMBER = /^\d{1,9}$/;
 
 function validateQuantity(values: MovementFormValues): string | undefined {
-  const { operation, direction, stock } = values;
+  const { operation, stock } = values;
   const quantity = parseQuantity(values.quantityText);
   const problem = validateStockMovement(
     stock?.currentStock ?? 0,
     operation,
     quantity ?? Number.NaN,
-    direction,
   );
   if (problem === 'invalidQuantity') {
-    return operation === 'inventory'
-      ? 'Informe a quantidade contada, um número inteiro a partir de zero.'
-      : 'Informe uma quantidade inteira maior que zero.';
+    return 'Informe uma quantidade inteira maior que zero.';
   }
   // Sem produto, o aviso do produto já basta.
   if (problem === 'exceedsStock' && stock) {
-    return describeExceedsStock(operation, stock);
+    return `O ajuste não pode tirar mais do que o estoque atual (${stock.currentStock} ${stock.unit}).`;
   }
-  return undefined;
-}
-
-function validateUnitCost(text: string): string | undefined {
-  if (!text.trim()) return undefined;
-  const cents = parsePriceToCents(text);
-  if (cents === undefined) return 'Informe um custo válido, como 8,20.';
-  if (cents > MAX_PRICE_CENTS) return 'Custo acima do máximo aceito.';
   return undefined;
 }
 
 /**
  * Confere o que o painel vai gravar: o produto, a quantidade e, na compra,
- * a NF e o fornecedor. Lote e custo são opcionais; se vierem, precisam
- * estar no formato.
+ * a NF. Fornecedor (texto livre, #258), lote e custo são opcionais; o custo, o
+ * preço e o desconto do Pix, se vierem, precisam estar no formato.
  */
 export function validateMovementForm(
   values: MovementFormValues,
 ): MovementFormErrors {
   const errors: MovementFormErrors = {};
   if (!values.stock) {
-    errors.product = 'Escolha o produto pelo código de barras, SKU ou nome.';
+    errors.product =
+      'Escolha o produto pelo código de barras, código interno ou nome.';
   }
-  if (values.operation === 'purchase') {
-    if (!values.invoiceNumber.trim()) {
-      errors.invoiceNumber = 'Informe o número da NF-e.';
-    } else if (!INVOICE_NUMBER.test(values.invoiceNumber.trim())) {
-      errors.invoiceNumber = 'Use só os números da NF-e, até 9 dígitos.';
-    }
-    if (!values.supplierId) errors.supplier = 'Escolha o fornecedor.';
+  // A NF-e é opcional (quem compra costuma não ter nota); se vier, precisa
+  // estar no formato.
+  const invoiceNumber = values.invoiceNumber.trim();
+  if (
+    values.operation === 'purchase' &&
+    invoiceNumber &&
+    !INVOICE_NUMBER.test(invoiceNumber)
+  ) {
+    errors.invoiceNumber = 'Use só os números da NF-e, até 9 dígitos.';
   }
   if (!values.date) {
     errors.date = 'Informe a data.';
@@ -415,7 +271,15 @@ export function validateMovementForm(
     errors.date = 'A data não pode ser depois de hoje.';
   }
   errors.quantity = validateQuantity(values);
-  errors.unitCost = validateUnitCost(values.unitCostText);
+  // O custo vale em toda operação; o preço e o desconto do Pix, só na compra,
+  // que é quando o painel reprecifica o produto.
+  const pricingErrors = validatePricing(values.pricing);
+  errors.costPrice = pricingErrors.costPrice;
+  if (values.operation === 'purchase') {
+    errors.markup = pricingErrors.markup;
+    errors.basePrice = pricingErrors.basePrice;
+    errors.pixDiscountPercent = pricingErrors.pixDiscountPercent;
+  }
   if (parseExpiry(values.expiryText) === undefined) {
     errors.expiry = 'Informe a validade como mês/ano, por exemplo 12/2026.';
   }

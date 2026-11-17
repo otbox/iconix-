@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
-import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
 import type { StockItem } from '../../../domain/stock/stock.types.js';
 import {
   buildStockRows,
@@ -10,31 +9,31 @@ import {
   NO_FILTERS,
 } from './stockRows.js';
 
-function product(id: string, name: string, category: string): Product {
+function product(
+  id: string,
+  name: string,
+  category: string,
+  code: string,
+  barcode: string | null,
+): Product {
   return {
     id,
     name,
     category,
-    cashPrice: 1000,
-    cardPrice: 1100,
+    basePrice: 1100,
+    pixDiscountPercent: 9.09,
+    pixDiscountAmount: 100,
+    pixPrice: 1000,
     costPrice: 500,
+    minStock: 0,
     description: null,
     imageUrl: '',
+    code,
+    barcode,
     imageKey: '',
     isActiveInCatalog: true,
     createdAt: '2026-10-01T12:00:00.000Z',
     updatedAt: '2026-10-01T12:00:00.000Z',
-  };
-}
-
-function extras(sku: string, barcode: string | null): ProductExtras {
-  return {
-    brand: null,
-    variant: null,
-    sku,
-    barcode,
-    originalPrice: null,
-    isBestSeller: false,
   };
 }
 
@@ -57,24 +56,31 @@ function stock(
 }
 
 const PRODUCTS = [
-  product('pilha', 'Pilha AA Alcalina 4un', 'Eletrônicos'),
-  product('cafe', 'Café Especial Moído 500g', 'Alimentos'),
-  product('sem-estoque', 'Sacola Retornável', 'Outros'),
+  product(
+    'pilha',
+    'Pilha AA Alcalina 4un',
+    'Eletrônicos',
+    'EL-012',
+    '7891033481023',
+  ),
+  product(
+    'cafe',
+    'Café Especial Moído 500g',
+    'Alimentos',
+    'AL-402',
+    '7898877112040',
+  ),
+  product('sem-estoque', 'Sacola Retornável', 'Outros', 'OU-001', null),
 ];
-const EXTRAS = new Map([
-  ['pilha', extras('EL-012', '7891033481023')],
-  ['cafe', extras('AL-402', '7898877112040')],
-  ['sem-estoque', extras('OU-001', null)],
-]);
 const ITEMS = new Map([
   ['pilha', stock('pilha', 4, 'corredores')],
   ['cafe', stock('cafe', 55, 'prateleiras')],
 ]);
 
-const ROWS = buildStockRows(PRODUCTS, EXTRAS, ITEMS);
+const ROWS = buildStockRows(PRODUCTS, ITEMS);
 
 describe('buildStockRows', () => {
-  it('junta produto, extras e estoque, com a situação calculada', () => {
+  it('junta produto e estoque, com a situação calculada', () => {
     expect(ROWS.map((row) => [row.product.id, row.situation])).toEqual([
       ['pilha', 'critical'],
       ['cafe', 'normal'],
@@ -93,7 +99,6 @@ describe('mínimo alterado (#184)', () => {
   const withMinimum = (minStock: number) =>
     buildStockRows(
       PRODUCTS,
-      EXTRAS,
       new Map([
         ['pilha', { ...stock('pilha', 8, 'corredores'), minStock }],
         ['cafe', stock('cafe', 55, 'prateleiras')],
@@ -125,7 +130,7 @@ describe('matchesStockSearch', () => {
     expect(matchesStockSearch(pilha, 'cafe')).toBe(false);
   });
 
-  it('acha pelo SKU, com ou sem o "#"', () => {
+  it('acha pelo código, com ou sem o "#"', () => {
     expect(matchesStockSearch(pilha, 'el-012')).toBe(true);
     expect(matchesStockSearch(pilha, '#EL-012')).toBe(true);
   });

@@ -54,7 +54,7 @@
   overflow-wrap: anywhere;
 }
 
-/* SKU, categoria e estoque numa linha, quebrando quando não cabem. */
+/* código, categoria e estoque numa linha, quebrando quando não cabem. */
 .tags {
   display: flex;
   flex-wrap: wrap;
@@ -62,7 +62,7 @@
   gap: var(--space-2xs) var(--space-xs);
 }
 
-.sku {
+.code {
   font-family: var(--font-family-mono);
   font-size: 0.8125rem;
   font-weight: 700;
@@ -97,7 +97,7 @@
   white-space: nowrap;
 }
 
-.cardPrice {
+.basePrice {
   font: var(--font-body-sm);
   color: var(--color-on-surface-variant);
   white-space: nowrap;

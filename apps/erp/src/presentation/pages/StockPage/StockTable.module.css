@@ -29,7 +29,7 @@
 }
 
 /* Larguras das colunas como no Figma: as estreitas têm largura fixa e o
-   Produto & SKU fica com o resto, para nome e selo caberem numa linha. Os
+   Produto & Código fica com o resto, para nome e selo caberem numa linha. Os
    textos maiores (endereço, legenda da pílula) quebram como no Figma. */
 .colLocation {
   width: 6rem;
@@ -81,7 +81,7 @@
   outline-offset: -2px;
 }
 
-/* Produto & SKU */
+/* Produto & Código */
 .productCell {
   display: flex;
   align-items: center;
@@ -126,7 +126,7 @@
   overflow-wrap: anywhere;
 }
 
-/* "#EL-012 • EAN: 7891033481023 • Eletro": SKU em oliva e a categoria
+/* "#Y5ZQC • EAN: 7891033481026 • Eletro": código em oliva e a categoria
    num chip cinza. */
 .productMeta {
   display: flex;
@@ -138,7 +138,7 @@
   color: var(--color-on-surface-variant);
 }
 
-.sku {
+.code {
   font-weight: 700;
   color: var(--color-primary);
 }

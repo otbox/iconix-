@@ -1,39 +1,24 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react';
+import { type RefObject } from 'react';
 import { useStock } from '../../../application/stock/useStock.js';
-import type { StockMovementType } from '../../../domain/stock/stock.types.js';
-import { LabelSheet, type ProductLabel } from '../LabelSheet/LabelSheet.js';
 import {
   StockMovementDialog,
   type StockMovementDialogProps,
   type StockState,
 } from './StockMovementDialog.js';
 import {
-  TAB_DEFAULT_OPERATION,
+  type PanelOperation,
   type StockMovementSaved,
-  type StockPanelTab,
 } from './stockMovementForm.js';
 
-export type { StockMovementSaved, StockPanelTab, StockState };
+export type { StockMovementSaved, StockState };
 
 export interface StockMovementPanelProps {
   open: boolean;
   /**
-   * Aba ao abrir: "entry" (Entrada por NF/Compra, com Compra com NF-e) ou
-   * "adjustment" (Ajuste Manual / Balanço, com o Ajuste manual).
+   * Tipo de Operação ao abrir. Sem ele, Compra.
    */
-  initialTab?: StockPanelTab;
-  /**
-   * Operação ao abrir, quando não é a padrão da aba: o "Balanço" e o F8
-   * abrem em "inventory" (Inventário Geral). Quando vem, decide a aba.
-   */
-  initialOperation?: StockMovementType;
-  /** Produto já escolhido ("Repor", "+ Entrada", "Ajuste"). */
+  initialOperation?: PanelOperation;
+  /** Produto já escolhido ("Repor", "Movimentar"). */
   initialProductId?: string | null;
   /** Quantidade já preenchida: o "+56 un" do "Repor". Sem ela, 1. */
   initialQuantity?: number | null;
@@ -62,15 +47,14 @@ function DialogWithOwnStock(props: DialogWithoutStockProps) {
 }
 
 /**
- * Painel "Nova Entrada & Movimentação" (frame Html → Body do Figma): entrada
- * por NF, devolução, ajuste, quebra e inventário de um produto, gravados pelo
- * useStock. A tela de Estoque abre o painel pelos botões "Nova Entrada /
- * Ajuste", "Repor", "+ Entrada", "Ajuste" e "Balanço" e pelas teclas F6 e F8.
+ * Painel "Nova Entrada & Movimentação" (frame Html → Body do Figma): compra,
+ * devolução e ajuste/quebra de um produto, gravados pelo useStock. A tela de
+ * Estoque abre o painel pelos botões "Nova Entrada / Ajuste", "Repor" e
+ * "Movimentar" e pela tecla F6.
  */
 export function StockMovementPanel({
   open,
-  initialTab = 'entry',
-  initialOperation,
+  initialOperation = 'purchase',
   initialProductId = null,
   initialQuantity = null,
   stock,
@@ -78,55 +62,19 @@ export function StockMovementPanel({
   onSaved,
   fallbackFocusRef,
 }: StockMovementPanelProps) {
-  // As etiquetas ficam aqui, fora do diálogo: a impressão acontece depois
-  // que ele fecha. A folha é a mesma de Produtos & Preços (LabelSheet), para
-  // as duas telas imprimirem a mesma etiqueta.
-  const [labels, setLabels] = useState<ProductLabel[] | null>(null);
-  // O StrictMode do `pnpm dev` roda o efeito duas vezes: sem isto, a janela
-  // de impressão abriria de novo.
-  const printedRef = useRef<readonly ProductLabel[] | null>(null);
-
-  // O efeito roda depois que a folha está na página (e o painel já saiu),
-  // então a impressão já a encontra. Ao fechar a janela (afterprint), a
-  // folha sai. Sem impressora térmica ligada ao ERP, quem imprime é o
-  // navegador.
-  useEffect(() => {
-    if (!labels) return;
-    const clearLabels = () => setLabels(null);
-    window.addEventListener('afterprint', clearLabels);
-    if (printedRef.current !== labels) {
-      printedRef.current = labels;
-      window.print();
-    }
-    return () => window.removeEventListener('afterprint', clearLabels);
-  }, [labels]);
-
-  const handleSaved = useCallback(
-    (saved: StockMovementSaved, labelsToPrint: ProductLabel[] | null) => {
-      onSaved(saved);
-      if (labelsToPrint) setLabels(labelsToPrint);
-    },
-    [onSaved],
-  );
-
   const dialogProps: DialogWithoutStockProps = {
-    initialOperation: initialOperation ?? TAB_DEFAULT_OPERATION[initialTab],
+    initialOperation,
     initialProductId,
     initialQuantity,
     onClose,
-    onSaved: handleSaved,
+    onSaved,
     fallbackFocusRef,
   };
 
-  return (
-    <>
-      {open &&
-        (stock ? (
-          <StockMovementDialog {...dialogProps} stock={stock} />
-        ) : (
-          <DialogWithOwnStock {...dialogProps} />
-        ))}
-      {labels && <LabelSheet labels={labels} />}
-    </>
+  if (!open) return null;
+  return stock ? (
+    <StockMovementDialog {...dialogProps} stock={stock} />
+  ) : (
+    <DialogWithOwnStock {...dialogProps} />
   );
 }

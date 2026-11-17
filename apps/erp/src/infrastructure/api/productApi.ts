@@ -16,11 +16,16 @@ export async function createProduct(
   const form = new FormData();
   form.append('name', payload.name);
   form.append('category', payload.category);
-  form.append('cashPrice', String(payload.cashPrice));
-  form.append('cardPrice', String(payload.cardPrice));
+  form.append('basePrice', String(payload.basePrice));
+  if (payload.pixDiscountPercent !== undefined)
+    form.append('pixDiscountPercent', String(payload.pixDiscountPercent));
   if (payload.costPrice !== undefined)
     form.append('costPrice', String(payload.costPrice));
+  if (payload.stockQuantity)
+    form.append('stockQuantity', String(payload.stockQuantity));
+  if (payload.minStock) form.append('minStock', String(payload.minStock));
   if (payload.description) form.append('description', payload.description);
+  if (payload.barcode) form.append('barcode', payload.barcode);
   form.append('image', payload.image);
 
   const res = await requestBackend('/api/v1/products', {
@@ -37,14 +42,17 @@ export async function updateProduct(
   const form = new FormData();
   if (payload.name !== undefined) form.append('name', payload.name);
   if (payload.category !== undefined) form.append('category', payload.category);
-  if (payload.cashPrice !== undefined)
-    form.append('cashPrice', String(payload.cashPrice));
-  if (payload.cardPrice !== undefined)
-    form.append('cardPrice', String(payload.cardPrice));
+  if (payload.basePrice !== undefined)
+    form.append('basePrice', String(payload.basePrice));
+  if (payload.pixDiscountPercent !== undefined)
+    form.append('pixDiscountPercent', String(payload.pixDiscountPercent));
   if (payload.costPrice !== undefined)
     form.append('costPrice', String(payload.costPrice));
+  if (payload.minStock !== undefined)
+    form.append('minStock', String(payload.minStock));
   if (payload.description !== undefined)
     form.append('description', payload.description);
+  if (payload.barcode !== undefined) form.append('barcode', payload.barcode);
   if (payload.isActiveInCatalog !== undefined)
     form.append('isActiveInCatalog', String(payload.isActiveInCatalog));
   if (payload.image) form.append('image', payload.image);

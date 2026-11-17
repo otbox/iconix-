@@ -1,7 +1,6 @@
 .bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
@@ -18,7 +17,7 @@
   color: var(--color-on-surface);
 }
 
-/* Os chips vêm logo depois do rótulo; "Leitor EAN pronto" fica na ponta. */
+/* Os chips vêm logo depois do rótulo. */
 .list {
   display: flex;
   flex: 1;
@@ -56,19 +55,6 @@
 
 .key {
   font: inherit;
-}
-
-.scanner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
-}
-
-.scannerIcon {
-  display: flex;
-  color: var(--color-primary);
 }
 
 @media (max-width: 767px) {

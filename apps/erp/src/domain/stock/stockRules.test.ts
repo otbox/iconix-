@@ -2,10 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   getDistanceToIdeal,
   getDistanceToMinimum,
-  getGrossMarginPercent,
   getLotTotalCost,
   getMovementDelta,
-  getMovementDirection,
   getMovementOutcome,
   getQuantityToIdeal,
   getStockLevel,
@@ -139,54 +137,10 @@ describe('movimentações', () => {
     expect(validateStockMovement(4, 'adjustment', 5)).toBe('exceedsStock');
     expect(validateStockMovement(4, 'adjustment', 4)).toBeNull();
   });
-
-  it('a quebra de 2 un. leva 5 para 3, e não tira mais do que existe', () => {
-    expect(getMovementDelta(5, 'breakage', 2)).toBe(-2);
-    expect(
-      getMovementOutcome({ ...PILHA, currentStock: 5 }, 'breakage', 2),
-    ).toMatchObject({ resultingStock: 3, delta: -2 });
-    expect(validateStockMovement(5, 'breakage', 6)).toBe('exceedsStock');
-  });
-
-  it('o ajuste manual também soma, com o sentido "in"', () => {
-    expect(getMovementDelta(10, 'adjustment', 3, 'in')).toBe(3);
-    expect(getMovementDelta(10, 'adjustment', 3, 'out')).toBe(-3);
-    // Somando, não há o que faltar.
-    expect(validateStockMovement(4, 'adjustment', 50, 'in')).toBeNull();
-  });
-
-  it('a devolução de cliente soma e a devolução para o fornecedor tira', () => {
-    expect(getMovementDelta(10, 'return', 3, 'in')).toBe(3);
-    expect(getMovementDelta(10, 'return', 3, 'out')).toBe(-3);
-    expect(validateStockMovement(2, 'return', 3, 'out')).toBe('exceedsStock');
-    expect(validateStockMovement(2, 'return', 3)).toBeNull();
-  });
-
-  it('a venda do PDV, que só o backend grava, tira', () => {
-    expect(getMovementDirection('sale')).toBe('out');
-    expect(getMovementDelta(10, 'sale', 1)).toBe(-1);
-  });
-
-  it('sem o sentido, vale o de antes do campo: devolução soma e ajuste tira', () => {
-    expect(getMovementDirection('return', null)).toBe('in');
-    expect(getMovementDirection('adjustment', undefined)).toBe('out');
-    expect(getMovementDirection('inventory')).toBeNull();
-    // O sentido não muda a compra nem a quebra.
-    expect(getMovementDirection('purchase', 'out')).toBe('in');
-    expect(getMovementDirection('breakage', 'in')).toBe('out');
-  });
 });
 
 describe('custos', () => {
   it('o lote de 56 un. a R$ 8,20 custa R$ 459,20', () => {
     expect(getLotTotalCost(820, 56)).toBe(45920);
-  });
-
-  it('vender a R$ 15,90 o que custa R$ 8,20 dá 48,4% de margem bruta', () => {
-    expect(getGrossMarginPercent(1590, 820)).toBeCloseTo(48.4, 1);
-  });
-
-  it('sem preço de venda não há margem', () => {
-    expect(getGrossMarginPercent(0, 820)).toBeNull();
   });
 });

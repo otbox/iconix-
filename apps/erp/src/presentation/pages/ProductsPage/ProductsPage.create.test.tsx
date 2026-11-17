@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,11 +48,16 @@ function product(name: string, day: number): Product {
     id: `id-${name}`,
     name,
     category: 'Alimentos',
-    cashPrice: 1990,
-    cardPrice: 2190,
+    basePrice: 2190,
+    pixDiscountPercent: 9.13,
+    pixDiscountAmount: 200,
+    pixPrice: 1990,
     costPrice: 0,
+    minStock: 0,
     description: null,
     imageUrl: `https://fotos.example/${day}.jpg`,
+    code: 'K7P2Q',
+    barcode: null,
     imageKey: `products/${day}.jpg`,
     isActiveInCatalog: true,
     createdAt,
@@ -66,7 +72,6 @@ async function fillAndSave(
 ) {
   await user.type(screen.getByLabelText(/Nome/), name);
   await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
-  await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
   await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
   await user.upload(
     container.querySelector<HTMLInputElement>(
@@ -80,7 +85,11 @@ async function fillAndSave(
 describe('ProductsPage — cadastro', () => {
   it('avisa "Produto cadastrado" quando o formulário fecha depois de salvar', async () => {
     const user = userEvent.setup();
-    const { container } = render(<ProductsPage />);
+    const { container } = render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
     await screen.findByText(/Nenhum produto cadastrado ainda/);
     // A região do aviso já existe, vazia: o leitor de tela só anuncia a
     // mudança de uma região que ele já conhece.
@@ -91,7 +100,6 @@ describe('ProductsPage — cadastro', () => {
     await user.click(newProduct);
     await user.type(screen.getByLabelText(/Nome/), 'Café');
     await user.selectOptions(screen.getByLabelText(/Categoria/), 'Alimentos');
-    await user.type(screen.getByLabelText(/Preço Pix\/dinheiro/), '19,90');
     await user.type(screen.getByLabelText(/Preço no cartão/), '21,90');
     await user.upload(
       container.querySelector<HTMLInputElement>(
@@ -117,7 +125,11 @@ describe('ProductsPage — cadastro', () => {
     );
     vi.mocked(fetchProducts).mockResolvedValue(products);
     const user = userEvent.setup();
-    const { container } = render(<ProductsPage />);
+    const { container } = render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
     await screen.findByText('Produto 7');
     await user.click(screen.getByRole('button', { name: 'Próxima' }));
     expect(screen.getByText(/Exibindo 7 a 7 de 7 produtos/)).toBeVisible();

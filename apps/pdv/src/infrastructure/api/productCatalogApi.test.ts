@@ -11,22 +11,26 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 describe('listProducts', () => {
-  it('usa os produtos do backend, com o SKU e o EAN do Figma pelo nome e o estoque real', async () => {
+  it('usa os produtos do backend, com o código, o EAN e o estoque reais e o detalhe do Figma pelo nome', async () => {
     const fetchMock = vi.fn(async () =>
       jsonResponse([
         {
           id: '0b6c1d2e-0000-4000-8000-000000000001',
+          code: 'Y5ZQC',
+          barcode: '7891033481026',
           name: 'pilha aa alcalina  4un',
           category: 'Eletrônicos',
-          cashPrice: 1690,
+          pixPrice: 1690,
           imageUrl: 'https://cdn/pilha.png',
           stockQuantity: 3,
         },
         {
           id: '0b6c1d2e-0000-4000-8000-000000000002',
+          code: 'EPSTP',
+          barcode: null,
           name: 'Garrafa Térmica',
           category: 'Casa',
-          cashPrice: 5990,
+          pixPrice: 5990,
           imageUrl: 'https://cdn/garrafa.png',
           stockQuantity: 0,
         },
@@ -40,18 +44,19 @@ describe('listProducts', () => {
       '/backend/api/v1/products',
       expect.anything(),
     ]);
-    // O id, o preço e o estoque são os reais; SKU, EAN e detalhe vêm do exemplo.
+    // O id, o código, o EAN, o preço e o estoque são os reais; só o detalhe
+    // vem do exemplo.
     expect(pilha).toEqual({
       id: '0b6c1d2e-0000-4000-8000-000000000001',
       name: 'pilha aa alcalina  4un',
-      sku: 'EL-012',
-      barcode: '7891033481023',
+      code: 'Y5ZQC',
+      barcode: '7891033481026',
       detail: 'Duracell / Loja ES',
       priceInCents: 1690,
       stockQuantity: 3,
     });
     expect(garrafa).toMatchObject({
-      sku: expect.stringMatching(/^CA-\d{3}$/),
+      code: 'EPSTP',
       barcode: null,
       detail: 'Casa',
       priceInCents: 5990,
@@ -64,7 +69,14 @@ describe('listProducts', () => {
       'fetch',
       vi.fn(async () =>
         jsonResponse([
-          { id: 'p1', name: 'Garrafa', category: 'Casa', cashPrice: 100 },
+          {
+            id: 'p1',
+            code: 'QPE54',
+            barcode: null,
+            name: 'Garrafa',
+            category: 'Casa',
+            pixPrice: 100,
+          },
         ]),
       ),
     );

@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsInt,
+  IsNumber,
   IsOptional,
   IsPositive,
   IsString,
@@ -11,6 +12,8 @@ import {
   Min,
 } from 'class-validator';
 import { INT4_MAX } from '../../common/constants/int4.constant.js';
+import { IsGtin } from '../gtin.util.js';
+import { MAX_PIX_DISCOUNT_PERCENT } from '../pricing.util.js';
 
 export class UpdateProductDto {
   @ApiPropertyOptional({ maxLength: 150 })
@@ -27,24 +30,28 @@ export class UpdateProductDto {
 
   @ApiPropertyOptional({
     description:
-      'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
-    example: 1990,
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @IsPositive()
-  cashPrice?: number;
-
-  @ApiPropertyOptional({
-    description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+      'Preço base (sem desconto, o do cartão) em centavos (ex: 2090 = R$20,90)',
     example: 2090,
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @IsPositive()
-  cardPrice?: number;
+  basePrice?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Desconto do Pix sobre o preço base, em % com até 2 casas (ex: 5 = 5%). Zero tira o desconto.',
+    example: 5,
+    minimum: 0,
+    maximum: MAX_PIX_DISCOUNT_PERCENT,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(MAX_PIX_DISCOUNT_PERCENT)
+  pixDiscountPercent?: number;
 
   @ApiPropertyOptional({
     description: 'Preço de custo em centavos (ex: 990 = R$9,90)',
@@ -57,8 +64,9 @@ export class UpdateProductDto {
   costPrice?: number;
 
   @ApiPropertyOptional({
-    description: 'Quantidade em estoque, em unidades (inteiro, 0 ou mais)',
-    example: 12,
+    description:
+      'Estoque mínimo, em unidades: abaixo dele o produto é "estoque baixo". O saldo não muda aqui, só por /stock/movements ou venda.',
+    example: 5,
     minimum: 0,
     maximum: INT4_MAX,
   })
@@ -67,7 +75,7 @@ export class UpdateProductDto {
   @IsInt()
   @Min(0)
   @Max(INT4_MAX)
-  stockQuantity?: number;
+  minStock?: number;
 
   @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
@@ -84,4 +92,19 @@ export class UpdateProductDto {
   )
   @IsBoolean()
   isActiveInCatalog?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Código de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14). Vazio apaga o código.',
+    example: '7891033481026',
+    nullable: true,
+  })
+  @IsOptional()
+  // O multipart não manda null: o texto vazio é o "sem código de barras",
+  // e o null passa pelo @IsOptional sem ser validado.
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? null : value,
+  )
+  @IsGtin()
+  barcode?: string | null;
 }

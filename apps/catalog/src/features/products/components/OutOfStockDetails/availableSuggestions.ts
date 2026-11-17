@@ -6,8 +6,8 @@ const MAX_SUGGESTIONS = 2;
 
 // "Sugestões disponíveis" do produto esgotado: outros produtos da mesma
 // categoria que o cliente consegue comprar agora, na ordem do catálogo.
-// Dado provisório: o estoque vem de placeholders/ até o backend mandar o
-// stockStatus (hoje o backend nem devolve os produtos esgotados).
+// Dado provisório: o stockStatus sai do isAvailable do produto, em
+// placeholders/.
 export function getAvailableSuggestions(
   product: CatalogProduct,
   catalogProducts: CatalogProduct[],

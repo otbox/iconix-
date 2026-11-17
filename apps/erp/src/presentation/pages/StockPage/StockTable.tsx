@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import {
   formatBarcode,
-  formatSku,
+  formatCode,
 } from '../../../domain/product/productCodes.js';
 import { getDistanceToMinimum } from '../../../domain/stock/stockRules.js';
 import { Badge } from '../../components/Badge/Badge.js';
@@ -40,7 +40,7 @@ function StockTableRow({
   actions,
   now,
 }: StockTableRowProps) {
-  const { product, extras, stock, level, situation } = row;
+  const { product, stock, level, situation } = row;
   return (
     // A linha recebe foco para o atalho "Espaço Selecionar" marcá-la (veja
     // useShortcuts); o atributo diz à página qual produto é.
@@ -75,11 +75,11 @@ function StockTableRow({
               </Badge>
             </div>
             <div className={styles.productMeta}>
-              <span className={styles.sku}>{formatSku(extras.sku)}</span>
+              <span className={styles.code}>{formatCode(product.code)}</span>
               <span className={styles.metaSep} aria-hidden="true">
                 •
               </span>
-              <span>EAN: {formatBarcode(extras.barcode)}</span>
+              <span>EAN: {formatBarcode(product.barcode)}</span>
               <span className={styles.metaSep} aria-hidden="true">
                 •
               </span>
@@ -205,7 +205,7 @@ export function StockTable({
               aria-label="Selecionar todos desta página"
             />
           </th>
-          <th className={styles.colProduct}>Produto &amp; SKU</th>
+          <th className={styles.colProduct}>Produto &amp; Código</th>
           <th className={styles.colLocation}>Localização</th>
           <th className={`${styles.center} ${styles.colStock}`}>
             Estoque atual

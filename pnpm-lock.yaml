@@ -166,6 +166,9 @@ importers:
       rxjs:
         specifier: ^7.8.1
         version: 7.8.2
+      sqids:
+        specifier: 0.3.0
+        version: 0.3.0
       typeorm:
         specifier: ^1.1.1
         version: 1.1.1(better-sqlite3@13.0.3)(pg@8.23.0)(supports-color@10.2.2)
@@ -2816,6 +2819,9 @@ packages:
   split2@4.2.0:
     resolution: {integrity: sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==}
     engines: {node: '>= 10.x'}
+
+  sqids@0.3.0:
+    resolution: {integrity: sha512-lOQK1ucVg+W6n3FhRwwSeUijxe93b51Bfz5PMRMihVf1iVkl82ePQG7V5vwrhzB11v0NtsR25PSZRGiSomJaJw==}
 
   sql-highlight@6.1.0:
     resolution: {integrity: sha512-ed7OK4e9ywpE7pgRMkMQmZDPKSVdm0oX5IEtZiKnFucSF0zu6c80GZBe38UqHuVhTWJ9xsKgSMjCG2bml86KvA==}
@@ -5521,6 +5527,8 @@ snapshots:
   source-map@0.7.6: {}
 
   split2@4.2.0: {}
+
+  sqids@0.3.0: {}
 
   sql-highlight@6.1.0: {}
 

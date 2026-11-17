@@ -19,15 +19,18 @@ A vitrine busca os produtos em `GET /api/v1/catalog/products`, então o backend 
 | `/categorias`          | `CategoriesPage`     | um carrossel por categoria     |
 | `/carrinho`            | `CartPage`           | resumo do carrinho com o total |
 | `/produtos/:productId` | `ProductDetailsPage` | produto normal e em promoção   |
+| `/perfil`              | —                    | saiu: redireciona para `/`     |
 | qualquer outro         | `NotFoundPage`       | 404                            |
 
 Os caminhos ficam centralizados em `src/routePaths.ts`. Use `ROUTE_PATHS` em vez de escrever a URL na mão em links e rotas.
+
+As abas da navegação são só as que abrem uma página pronta: "Início", "Categorias" e "Carrinho" (US-16, #188). A aba "Perfil" do Figma saiu, porque não há conta de cliente nem tela de perfil. Um link antigo para uma página que saiu (`REMOVED_PATHS`, em `routePaths.ts`) leva à vitrine com `replace`, sem cair no 404 e sem deixar o endereço antigo no "voltar". Para tirar outra página, apague a rota e ponha o caminho nessa lista.
 
 Os filtros da vitrine ficam na URL (`/?categoria=Eletrônicos&busca=som`), para o botão "voltar" funcionar e para dar para compartilhar o link já filtrado. Quem cuida disso é o hook `useCatalogFilters` (`features/products/hooks`), usado pela vitrine e pela busca do header. A busca é pelo nome do produto e ignora acento e maiúscula ("relogio" encontra "Relógio"). Trocar a categoria ou a busca volta para o topo da vitrine, para o cliente ver o começo dos resultados: no celular, busca e chips ficam grudados no topo e podem ser usados de qualquer ponto da rolagem. O "voltar" do navegador devolve a posição de antes.
 
 Os chips de categoria seguem a ordem do Figma ("Todos", "Roupas", "Eletrônicos", "Bijuterias", "Relógios"), guardada em `features/products/placeholders/categoryOrder.ts`; as categorias fora dessa lista vêm depois, em ordem alfabética. É um dado provisório: quando a API de categorias informar a ordem de exibição (#92), o arquivo sai. O backend ainda não tem "Roupas", "Bijuterias" nem "Relógios", então os chips mostram só as categorias que vierem nos produtos.
 
-Sem filtro e sem busca, a vitrine fica como a tela "Catálogo de Produtos" do Figma: a faixa amarela da loja ("Loja Aberta • Entrega expressa na Grande Vitória" e "Hoje até 19h"), de ponta a ponta e, no celular, colada nos chips; o título "Todos os produtos" com a contagem de itens; e, depois da grade, o card "Garantia Loja ES". Com uma categoria ou uma busca, os três somem. A faixa (`StoreStatusBanner`) e o card (`WarrantyCard`) ficam em `features/store/components` e leem os textos de `storeInfo.ts` (dados provisórios, ver abaixo).
+Sem filtro e sem busca, a vitrine fica como a tela "Catálogo de Produtos" do Figma: a faixa amarela da loja ("Loja Aberta" e "Hoje até 18h"), de ponta a ponta e, no celular, colada nos chips; o título "Todos os produtos" com a contagem de itens; e, depois da grade, o card "Garantia Loja ES". Com uma categoria ou uma busca, os três somem. A faixa (`StoreStatusBanner`) e o card (`WarrantyCard`) ficam em `features/store/components` e leem os textos de `storeInfo.ts` (dados provisórios, ver abaixo).
 
 Com uma categoria ou uma busca, a vitrine fica como a tela "Eletrônicos Filtrados": sem título visível (o `h2` continua para o leitor de tela), só a linha "3 produtos encontrados em [Eletrônicos ×]". O botão de ajustes do Figma ficou de fora, porque não tem ação. Com um número ímpar de produtos, o card "Procurando mais?" (`LookingForMoreCard`) ocupa a célula que sobra na grade, e o "Ver todas" dele tira categoria e busca (`clearFilters` do `useCatalogFilters`). Na grade de 3 colunas do tablet, o card fica escondido quando cairia sozinho numa linha nova (`ProductGrid.module.css`).
 
@@ -61,15 +64,18 @@ O botão de compartilhar (`components/ShareButton`) fica na barra de detalhe do 
 
 ## Página do produto
 
-A página do produto (`features/products/components/ProductDetails`) segue as duas telas do Figma, e quem escolhe a tela é o preço "de" do produto (`getProductExtras`). As duas são montadas com os mesmos blocos, em cards brancos:
+A página do produto (`features/products/components/ProductDetails`) segue as duas telas do Figma, e quem escolhe a tela é o preço "de" do produto (`getProductExtras`). Como o backend ainda não manda o preço "de", hoje todo produto abre na tela sem promoção; a outra fica pronta para quando o campo chegar. As duas são montadas com os mesmos blocos, em cards brancos:
 
-- **Sem promoção** ("Detalhe do Produto: Relógio Simples"): pílula de entrega, selo "Em Estoque" na foto, categoria e coleção com a referência ("Ref: #RL-065"), preço com o parcelamento ao lado, descrição na caixa cinza, cards de garantia e de retirada, o card "Falar sobre este produto" e o rodapé de atendimento.
+- **Sem promoção** ("Detalhe do Produto: Relógio Simples"): pílula de entrega, selo "Em Estoque" na foto, categoria e coleção com a referência ("Ref: #RL-065"), preço, descrição na caixa cinza, cards de garantia e de retirada, o card "Falar sobre este produto" e o rodapé de atendimento.
 - **Em promoção** ("Detalhe: Caixinha de Som BT (Promoção)"): faixa de entrega de ponta a ponta, selo "Oferta Ativa" e botão de ampliar a foto, miniaturas (quando há mais de uma foto), "Promoção" com o preço antigo riscado, a economia, a descrição, os destaques, o card "Atendimento Imediato Loja ES" e, no fim, o card da garantia.
 
 No computador, a foto fica numa coluna e as informações na outra; o card "Falar sobre este produto" fica embaixo da coluna das informações.
 
+- Nas duas telas, logo abaixo do preço, o botão "Adicionar ao carrinho" (`AddToCartButton`, fora do Figma, com o `Button` do design system) usa o mesmo carrinho da vitrine (`useCart`). Com o produto no carrinho, ele vira "Remover do carrinho" e aparece o "Ver carrinho"; a mudança é anunciada ao leitor de tela. Produto esgotado não mostra o botão.
+
 - O parcelamento ("em até 2× de R$ 32,50") usa `getInstallmentPriceInCents` (`formatPrice.ts`): o preço dividido pelo número de parcelas de `storeInfo.ts`, arredondado para cima em centavos, para a soma das parcelas nunca ficar abaixo do preço.
 - O ERP ainda aceita uma foto só por produto. Para mostrar as miniaturas do Figma, o exemplo provisório da Caixinha repete a mesma foto 3 vezes.
+
 - Os ícones dos destaques saem de palavras do texto ("bluetooth", "bateria", "água"); os outros destaques ganham um ✓.
 - A foto ampliada abre em tela cheia (`Dialog`, abaixo) e fecha no X ou no Esc, com o foco de volta no botão de ampliar.
 
@@ -81,7 +87,7 @@ O card de atendimento da página do produto (`ProductInquiryCard`, em `ProductDe
 - "Enviar Mensagem" chama `openWhatsAppChat` (`features/whatsapp/whatsAppLink.ts`), que abre a conversa numa aba nova no próprio toque, como o "Pedir" do carrinho: `wa.me` no celular e WhatsApp Web no computador. A folha continua aberta, com o aviso e o link "Abrir o WhatsApp", para o caso de o navegador bloquear a aba.
 - Os botões de copiar (`components/CopyButton`) copiam a referência com o "#" (ex.: "#RL-065") e trocam o rótulo por "Referência copiada" por 3 segundos, também anunciado ao leitor de tela. Sem área de transferência (fora do HTTPS), mostram "Não foi possível copiar #RL-065".
 - A folha fecha no X, num toque fora dela e no Esc, com o foco de volta no "Falar sobre este produto".
-- Dados provisórios: a referência vem de `getProductExtras` e o horário de atendimento, de `storeInfo.ts`.
+- A referência é o `code` do produto, que o backend gera; dado provisório, só o horário de atendimento, de `storeInfo.ts`.
 
 ## Caixas sobre a página (`Dialog`)
 
@@ -149,37 +155,42 @@ Cada componente fica na própria pasta, junto com o `.module.css`, o teste e os 
 
 ## Carrinho
 
-O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em volta do header e das páginas, então qualquer um deles pode usar o hook `useCart` (`items`, `addItem`, `removeItem`, `changeItemQuantity`).
+O carrinho fica em `features/cart`. O `AppLayout` renderiza o `CartProvider` em volta do header e das páginas, então qualquer um deles pode usar o hook `useCart` (`items`, `addItem`, `removeItem`, `changeItemQuantity`, `clearItems`).
 
 - Cada item guarda só o id do produto e a quantidade. Nome, foto e preço vêm sempre da lista atual do catálogo, para não mostrar um preço antigo.
 - O carrinho é salvo no `localStorage` do navegador, na chave `loja-es:carrinho:v1`, e continua lá depois de recarregar a página.
 - Se o valor salvo estiver inválido, o carrinho começa vazio e o valor inválido é substituído. Se o navegador bloquear o `localStorage` (cookies desativados, por exemplo), o carrinho funciona só em memória e se perde ao recarregar.
 - `changeItemQuantity` aceita só números inteiros a partir de 1 e lança `RangeError` na hora para outros valores. Para tirar um produto, use `removeItem`.
 - Adicionar um produto que já está no carrinho não duplica o item.
+- Na página `/carrinho`, cada item tem a cápsula "− 2 +" (como a do carrinho do Caixa no Figma, já que o catálogo não tem tela de carrinho) para mudar a quantidade, que vai para o subtotal, o total e a mensagem do "Pedir" ("- 2x Produto — R$ ..."). O "−" para em 1 (fica com `aria-disabled`, sem perder o foco); para tirar o produto, use o "Remover". A mudança é anunciada ao leitor de tela ("Quantidade de Casaco de Lã: 2.").
 - A página `/carrinho` junta os itens com a lista atual do catálogo (`buildCartSummary`) e soma o total estimado em centavos. Um produto que saiu do catálogo aparece numa linha à parte, fora do total, com o botão "Remover".
 - O botão "Pedir" monta o pedido (`CartOrder`, em `cartOrder.ts`: produtos que ainda estão no catálogo, com nome, quantidade e preço em centavos, mais o total) e chama `placeOrder`, que abre o WhatsApp da loja numa aba nova com a mensagem já escrita: saudação, uma linha por produto (quantidade, nome e valor) e o total estimado. Falta só o cliente tocar em enviar. No celular abre o aplicativo (`wa.me`); no computador, o WhatsApp Web (`web.whatsapp.com`). A mensagem fica em `whatsAppOrder.ts`; o link, a detecção do aparelho e a abertura da conversa (`openWhatsAppChat`), em `features/whatsapp/whatsAppLink.ts`, que a página do produto também usa.
 - O número da loja (WhatsApp do Sergio, +55 11 97327-0076) é fixo, na constante `STORE_WHATSAPP_NUMBER` de `features/whatsapp/whatsAppLink.ts`, no formato internacional só com dígitos (`5511973270076`). Para trocar o número, mude só ela.
-- Depois de tocar em "Pedir", a página mostra um aviso e o link "Abrir o WhatsApp", para o caso de o navegador não abrir a aba sozinho. O carrinho não é esvaziado, porque o cliente pode voltar sem ter enviado a mensagem; se ele remover um item, o link some até ele tocar em "Pedir" de novo.
+- Depois de tocar em "Pedir", a página mostra um aviso e o link "Abrir o WhatsApp", para o caso de o navegador não abrir a aba sozinho. O carrinho não é esvaziado sozinho, porque o cliente pode voltar sem ter enviado a mensagem; se ele remover um item, o link some até ele tocar em "Pedir" de novo.
+- Junto do link aparece a pergunta "Pedido enviado?", com "Limpar carrinho" e "Manter itens". Só "Limpar carrinho" esvazia o carrinho (`clearItems` do `useCart`), com o foco no título e o aviso "Carrinho limpo." ao leitor de tela. "Manter itens" esconde a pergunta até o próximo "Pedir" e leva o foco ao "Abrir o WhatsApp".
 - Nos testes, use `CartProvider` como `wrapper` do Testing Library. Para começar com itens, chame `saveCartItems` antes de renderizar. O `setupTests.ts` limpa o `localStorage` depois de cada teste.
 
 ## Produto esgotado
 
-Para um produto esgotado, a `ProductDetailsPage` mostra o `OutOfStockDetails` (`features/products/components/OutOfStockDetails`) no lugar da página normal, como na tela "Produto Indisponível: Casaco de Lã" do Figma: faixa "Status: Esgotado" colada no header, foto em cinza com "Item Fora de Estoque", preço riscado como valor de referência, aviso de produto indisponível, "Voltar para a vitrine" (o mesmo voltar do "← Vitrine", com `useBackToShowcase`), o cartão "Avise-me quando chegar" e as "Sugestões disponíveis". A página não tem descrição, carrinho nem "Falar sobre este produto".
+Para um produto esgotado, a `ProductDetailsPage` mostra o `OutOfStockDetails` (`features/products/components/OutOfStockDetails`) no lugar da página normal, como na tela "Produto Indisponível: Casaco de Lã" do Figma: faixa "Status: Esgotado" colada no header, foto em cinza com "Item Fora de Estoque", preço riscado como valor de referência, aviso de produto indisponível, "Voltar para a vitrine" (o mesmo voltar do "← Vitrine", com `useBackToShowcase`) e as "Sugestões disponíveis". A página não tem descrição, carrinho nem "Falar sobre este produto".
 
-- O backend ainda não tem estoque e não devolve os produtos esgotados: quem marca um produto como esgotado é o `getProductExtras` (dado provisório). Para ver a tela, cadastre no ERP um produto chamado "Casaco de Lã".
-- Pendência conhecida: na vitrine, o card do produto esgotado é igual aos outros e o botão do carrinho funciona, então dá para pôr o "Casaco de Lã" no carrinho e pedir pelo "Pedir". O Figma não tem card de produto esgotado; fica para uma task de front no `ProductCard` (desabilitar o botão quando `getProductExtras(product).stockStatus === 'out_of_stock'`), junto com a dependência do back (estoque no `CatalogProductDto`).
-- "Avise-me quando chegar" (`RestockAlert`) aceita um WhatsApp com DDD (10 a 13 dígitos, com ou sem +55, espaços, parênteses, ponto e hífen) ou um e-mail. Com um contato válido, abre o WhatsApp da loja (`openWhatsAppChat`, de `features/whatsapp`) com "Quero ser avisado quando o <produto> (Cód: #<código>) voltar ao estoque. Meu contato: <contato>", com o mesmo aviso e o mesmo link "Abrir o WhatsApp" do "Pedir" do carrinho. É provisório: quando existir o endpoint do pedido de aviso, `requestRestockAlert` (`restockRequest.ts`) passa a chamar o backend.
+- Quem diz que um produto está esgotado é o backend: o `GET /api/v1/catalog/products` manda `isAvailable: false` quando o estoque é zero ou negativo (a quantidade não é exposta). O `getProductExtras` converte isso em `stockStatus: 'out_of_stock'`. Para ver a tela, deixe um produto sem saldo no ERP.
+- Na vitrine, o card do produto esgotado ganha o selo "Esgotado" no lugar do "Promo" e o botão do carrinho fica desabilitado ("Nome esgotado"). Se o produto já estava no carrinho, o botão continua servindo para removê-lo. No carrinho, o item que esgotou depois de entrar aparece sem preço, com "Esgotado: remova este item para fazer o pedido", fica fora do total e do pedido, e o "Pedir" fica desabilitado até o cliente removê-lo.
+- Não há "Avise-me quando chegar": o sistema não avisa o cliente quando o produto volta ao estoque, então a página não promete isso. Para saber da reposição, o cliente fala com a loja pelo WhatsApp.
+
 - As sugestões são até 2 produtos da mesma categoria que não estão esgotados, na ordem do catálogo, no card compacto com o selo de estoque (`ProductSuggestions` com `showStock`: "Em estoque" ou "Últimas N un."). Sem nenhum, a seção não aparece. "Ver todas" abre a vitrine filtrada pela categoria (`getShowcaseCategoryPath`, em `useCatalogFilters.ts`).
 - O preço riscado, o "(Valor de referência)" e o texto de exemplo do campo usam a cor de contorno (#7e775f), mais escura que a do Figma, para dar para ler.
 
 ## Dados provisórios
 
-O Figma mostra dados que o backend ainda não manda (hoje o `GET /api/v1/catalog/products` só tem id, name, category, sellingPrice, description e imageUrl). Para o catálogo já ficar igual ao Figma, esses dados vêm de módulos isolados, feitos para serem apagados:
+O Figma mostra dados que o backend ainda não manda (hoje o `GET /api/v1/catalog/products` só tem id, code, name, category, pixPrice, basePrice, description, imageUrl e isAvailable). Para o catálogo já ficar igual ao Figma, esses dados vêm de módulos isolados, feitos para serem apagados:
 
-- **`features/products/placeholders/`**: `getProductExtras(produto)` devolve código de referência, coleção, estoque, preço original (promoção), destaques e galeria. Os produtos do Figma, cadastrados no ERP com o mesmo nome, recebem os valores das telas (`exampleProducts.ts`): Relógio Simples (#RL-065, Coleção Essencial), Caixinha de Som BT (#EL-099, de R$ 119,90, 3 destaques e galeria), Carregador Rápido (de R$ 49,90), Casaco de Lã (#LJ-4491, esgotado) e Suéter Tricô Grafite (últimas 2 unidades). Os demais ficam em estoque, sem promoção e com uma referência derivada da categoria e do id. A promoção só aparece quando o preço original é maior que o `sellingPrice`, que continua sendo o preço real. `sortCategories` (`categoryOrder.ts`) põe os chips de categoria na ordem do Figma até a API de categorias informar a ordem (#92).
-- **`features/store/storeInfo.ts`**: dados da loja num lugar só (horário de atendimento e de hoje, área de entrega, retirada, garantia, parcelas, formas de pagamento, "Estoque Central" e o aviso de novidades). Os textos seguem o Figma; o PO confirma e troca ali. A faixa da vitrine mostra sempre "Loja Aberta" e "Hoje até 19h", mesmo com a loja fechada, até um endpoint da loja informar o status e o horário do dia.
+- **`features/products/placeholders/`**: `getProductExtras(produto)` devolve coleção, estoque, preço original (promoção), destaques e galeria. Os produtos do Figma, cadastrados no ERP com o mesmo nome, recebem os valores das telas (`exampleProducts.ts`): Relógio Simples (Coleção Essencial), Caixinha de Som BT (de R$ 119,90, 3 destaques e galeria), Carregador Rápido (de R$ 49,90), Casaco de Lã (esgotado) e Suéter Tricô Grafite (últimas 2 unidades). O estoque vem do `isAvailable` do produto; os demais ficam sem promoção. A referência ("Ref: #Y5ZQC" / "Cód: #Y5ZQC") já é real: é o `code` que o backend gera para cada produto. A promoção só aparece quando o preço original é maior que o `sellingPrice`, que continua sendo o preço real. `sortCategories` (`categoryOrder.ts`) põe os chips de categoria na ordem do Figma até a API de categorias informar a ordem (#92).
+- **`features/store/storeInfo.ts`**: dados da loja num lugar só (horário de atendimento e de hoje, área de entrega, retirada, garantia, "Estoque Central" e o aviso de novidades). Os textos seguem o Figma; o PO confirma e troca ali. A faixa da vitrine mostra sempre "Loja Aberta" e "Hoje até 18h", mesmo com a loja fechada, até um endpoint da loja informar o status e o horário do dia.
 
-Cada uso nos componentes leva o comentário `// Dado provisório` (procure com `grep -rn "Dado provisório" src`). Quando o backend mandar um campo, ele entra no `CatalogProduct` (`types.ts`), `getProductExtras` passa a ler o campo e o exemplo sai de `exampleProducts.ts`. Quando todos chegarem, apague a pasta `placeholders/` e troque cada uso pela leitura direta do produto.
+Os blocos com dado provisório foram conferidos com as telas do catálogo no Figma v2 (US-16, #188) e todos continuam lá: a faixa da loja e o card "Garantia Loja ES" da vitrine, o "Procurando mais?", as miniaturas, a coleção, a referência, o parcelamento, os destaques e os cards de garantia e retirada da página do produto e as sugestões do produto esgotado. Por isso nenhum saiu; os textos ainda são os do Figma até o PO confirmar os da loja. Os dados reais chegam pelas tasks de back (#209 a #214).
+
+Cada uso nos componentes leva o comentário `// Dado provisório` (procure com `grep -rn "Dado provisório" src`). Quando o backend mandar um campo, ele entra no `CatalogProduct` (`types.ts`), `getProductExtras` passa a ler o campo. Quando todos chegarem, apague a pasta `placeholders/` e troque cada uso pela leitura direta do produto.
 
 ## Chamando o backend
 

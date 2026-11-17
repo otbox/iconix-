@@ -1,7 +1,7 @@
 import type { PdvProduct } from '../../domain/sale/product.types.js';
 import { requestBackend } from './backendApi.js';
 import { EXAMPLE_PRODUCTS } from './provisional/exampleProducts.js';
-import { getProvisionalCodes } from './provisional/productCodes.js';
+import { getProvisionalDetail } from './provisional/productDetail.js';
 
 // Produto como o GET /api/v1/products devolve (apps/backend, products). O
 // caixa só usa o que a venda precisa: a foto não aparece aqui.
@@ -9,24 +9,23 @@ type BackendProduct = {
   id: string;
   name: string;
   category: string;
-  /** Preço à vista (Pix/dinheiro), em centavos. */
-  cashPrice: number;
+  /** Preço no Pix/dinheiro, com o desconto já aplicado, em centavos. */
+  pixPrice: number;
   stockQuantity?: number;
-  // Ainda não existem no backend; quando vierem, valem no lugar do provisório.
-  sku?: string | null;
-  barcode?: string | null;
+  /** Código interno, gerado pelo backend. */
+  code: string;
+  /** EAN cadastrado no ERP; null quando o produto não tem. */
+  barcode: string | null;
 };
 
 function toPdvProduct(product: BackendProduct): PdvProduct {
-  const provisional = getProvisionalCodes(product);
   return {
     id: product.id,
     name: product.name,
-    sku: product.sku ?? provisional.sku,
-    barcode:
-      product.barcode === undefined ? provisional.barcode : product.barcode,
-    detail: provisional.detail,
-    priceInCents: product.cashPrice,
+    code: product.code,
+    barcode: product.barcode,
+    detail: getProvisionalDetail(product),
+    priceInCents: product.pixPrice,
     stockQuantity:
       typeof product.stockQuantity === 'number' ? product.stockQuantity : null,
   };

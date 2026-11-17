@@ -1,12 +1,11 @@
-// Estoque de um produto, no formato que a tela Gestão & Estoque do Figma
-// mostra e que o módulo de estoque do backend deve devolver em
-// GET /api/v1/stock. Hoje vem do adaptador provisório
-// (infrastructure/api/stockApi.ts).
+// Estoque de um produto, no formato que a tela Gestão & Estoque mostra e que
+// o backend devolve em GET /api/v1/stock (infrastructure/api/stockApi.ts).
+// Espelha apps/backend/src/stock/stock.types.ts: mudou um, mude o outro.
 
 /** Última entrada do produto: a coluna "Última entrada". */
 export interface StockEntry {
   date: string; // ISO 8601, com a hora
-  supplierName: string;
+  supplierName: string | null; // null quando a entrada não informou
   invoiceNumber: string | null; // número da NF, sem "NF #"
 }
 
@@ -34,64 +33,57 @@ export type StockLevels = Pick<
 
 /**
  * Tipos de operação do painel Nova Entrada & Movimentação:
- * - purchase: Compra com NF-e (soma)
- * - return: Devolução; de cliente soma, para o fornecedor tira (direction)
- * - adjustment: Ajuste manual; tira ou, com direction "in", soma
- * - breakage: Quebra / Avaria (tira), separada do ajuste como no v2 do Figma
- * - inventory: Inventário (a quantidade contada vira o estoque)
- * O efeito de cada um segue o v2 do Figma e ainda é confirmado pelo PO com
- * o cliente (task [UX] da US-14).
+ * - purchase: Compra, com ou sem NF-e (soma)
+ * - return: Devolução (soma)
+ * - adjustment: Ajuste / Quebra (tira)
+ * - inventory: Inventário Geral (a quantidade contada vira o estoque)
  */
 export type StockMovementType =
-  'purchase' | 'return' | 'adjustment' | 'breakage' | 'inventory';
+  'purchase' | 'return' | 'adjustment' | 'inventory';
 
 /**
- * Tipos que só o backend grava, e o ERP só lê: a venda do PDV ("Venda PDV"
- * na lista, saída). Entra na lista se o PO confirmar a venda como
- * movimentação (task [Back] de movimentações da US-14).
+ * No histórico, além das do painel, entram a baixa que cada venda grava
+ * (`sale`) e o saldo informado no cadastro do produto (`initial`).
  */
-export type StockMovementRecordType = StockMovementType | 'sale';
-
-/**
- * Sentido da devolução e do ajuste: "in" soma, "out" tira. Sem ele, vale o
- * de antes do campo existir: a devolução soma (de cliente) e o ajuste tira.
- * Os outros tipos não usam o campo.
- */
-export type StockMovementDirection = 'in' | 'out';
+export type StockMovementRecordType = StockMovementType | 'sale' | 'initial';
 
 /** Corpo do POST /api/v1/stock/movements. */
 export interface StockMovementInput {
   productId: string;
   type: StockMovementType;
   /**
-   * Unidades que entram ou saem, sempre positivas; o sentido vem do tipo e
-   * do direction. No inventário, é a quantidade contada.
+   * Unidades que entram (compra e devolução) ou saem (ajuste), sempre
+   * positivas. No inventário, é a quantidade contada.
    */
   quantity: number;
-  /** Só na devolução e no ajuste; ver StockMovementDirection. */
-  direction?: StockMovementDirection | null;
   /** Dia da movimentação, "AAAA-MM-DD" (campo "Data de Entrada"). */
   date: string;
-  supplierId?: string | null;
+  /** Fornecedor digitado (texto livre e opcional, #258). */
+  supplierName?: string | null;
   invoiceNumber?: string | null;
   unitCost?: number | null; // centavos
+  /**
+   * Só na compra: o preço base (o do cartão), em centavos, que o produto passa
+   * a ter. Sem ele, o preço não muda.
+   */
+  basePrice?: number;
+  /** Só na compra: o desconto do Pix, em %, que o produto passa a ter (0 tira). */
+  pixDiscountPercent?: number;
   lot?: string | null;
   expiresAt?: string | null; // "AAAA-MM"
   reason?: string | null;
 }
 
 /** Movimentação registrada (GET /api/v1/stock/movements). */
-export interface StockMovement extends Omit<StockMovementInput, 'type'> {
-  type: StockMovementRecordType;
+export interface StockMovement extends Omit<
+  StockMovementInput,
+  'type' | 'basePrice' | 'pixDiscountPercent'
+> {
   id: string;
+  type: StockMovementRecordType;
   createdAt: string; // ISO 8601
   previousStock: number;
   resultingStock: number;
-}
-
-export interface Supplier {
-  id: string;
-  name: string;
 }
 
 export interface StockLocation {
@@ -105,8 +97,8 @@ export interface StockSummary {
   critical: number;
   /** Card "Entradas do dia": unidades e as NFs recebidas hoje. */
   todayEntries: { units: number; invoiceNumbers: string[] };
-  /** Acurácia do inventário, de 0 a 100 (98,4%). */
-  inventoryAccuracy: number;
+  /** Acurácia do inventário, de 0 a 100 (98,4%). Null sem medição: o card some. */
+  inventoryAccuracy: number | null;
   /** "Última contagem: Hoje, 08:30". */
   lastCountAt: string | null;
   /** "Último balanço físico há 3 dias". */

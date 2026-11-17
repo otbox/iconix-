@@ -14,7 +14,7 @@ const UUID_PATTERN =
 
 // A Pilha como vem do backend: id real (UUID), com os códigos do exemplo.
 const pilha = {
-  ...EXAMPLE_PRODUCTS.find((product) => product.sku === 'EL-012')!,
+  ...EXAMPLE_PRODUCTS.find((product) => product.code === 'EL-012')!,
   id: '8d0c3f5e-6a1b-4c2d-9e3f-0a1b2c3d4e5f',
 };
 

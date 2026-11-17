@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import {
+  BARCODE_TAKEN_MESSAGE,
+  type ProductSaveResult,
+} from '../../../application/product/productSaveError.js';
 import { useCreateProduct } from '../../../application/product/useCreateProduct.js';
 import { useUpdateProduct } from '../../../application/product/useUpdateProduct.js';
 import type { Product } from '../../../domain/product/product.types.js';
+import { isValidGtin } from '../../../domain/product/gtin.js';
+import { formatCode } from '../../../domain/product/productCodes.js';
+import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
+import { isTypingTarget } from '../../hooks/keyboardContext.js';
 import { CategoryField } from './CategoryField.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
-import { parsePriceToCents, sanitizePriceInput } from './priceInput.js';
 import { buildProductChanges, toProductFormText } from './productEdit.js';
 import {
   PRODUCT_FORM_FIELDS,
@@ -21,6 +28,16 @@ import {
   ProductImageError,
   UNREADABLE_IMAGE_MESSAGE,
 } from './productImage.js';
+import { PricingFields } from '../PricingFields/PricingFields.js';
+import {
+  getPricingFieldIds,
+  PRICING_FIELDS,
+  toPricingValues,
+  validatePricing,
+  type PricingSource,
+  type PricingState,
+} from '../PricingFields/pricingForm.js';
+import { usePricing } from '../PricingFields/usePricing.js';
 import styles from './ProductModal.module.css';
 
 interface ProductModalProps {
@@ -32,7 +49,22 @@ interface ProductModalProps {
   // Chamado, antes do onClose, ao fechar a edição de um produto que o
   // servidor diz não existir mais: a página recarrega a lista sem ele.
   onProductGone?: () => void;
+  // Código já lido no cadastro (o "Cadastrar com este código" da lista):
+  // o campo de código de barras abre com ele.
+  initialBarcode?: string;
+  // Produtos já carregados pela página: com eles, o formulário avisa na hora
+  // que o código de barras é de outro produto, sem esperar o 409 do envio.
+  existingProducts?: readonly Product[];
+  // "Abrir produto" do aviso de código repetido. Quem abre é a página, que
+  // fecha este formulário e abre a edição do outro.
+  onOpenProduct?: (product: Product) => void;
 }
+
+// Ids dos campos de preço, que o bloco de precificação desenha.
+const PRICING_FIELD_IDS = getPricingFieldIds('product');
+
+// Os campos de texto simples do formulário; a foto e os preços têm o seu fluxo.
+type TextField = Exclude<keyof ProductFormValues, 'image' | 'pricing'>;
 
 // Elemento que recebe o foco quando o campo tem erro. A imagem não tem campo
 // visível: o foco vai para "Escolher da galeria", que aparece em qualquer
@@ -41,10 +73,28 @@ const FIELD_FOCUS_IDS: Record<ProductFormField, string> = {
   image: 'product-image-gallery-button',
   name: 'product-name',
   category: 'product-category',
-  cashPrice: 'product-cash-price',
-  cardPrice: 'product-card-price',
-  costPrice: 'product-cost-price',
+  ...PRICING_FIELD_IDS,
+  stockQuantity: 'product-stock-quantity',
+  minStock: 'product-min-stock',
+  barcode: 'product-barcode',
 };
+
+// Ordem em que o foco procura o próximo campo vazio depois de uma leitura.
+// A foto fica de fora: ela não é um campo de texto.
+const FIELDS_AFTER_SCAN = [
+  'name',
+  'category',
+  'basePrice',
+  'costPrice',
+  'description',
+] as const;
+const DESCRIPTION_ID = 'product-description';
+
+export const SCAN_UNRECOGNIZED_MESSAGE =
+  'Código não reconhecido. Leia de novo ou digite';
+
+// Id do aviso de código repetido, que o campo cita no aria-describedby.
+const BARCODE_OWNER_ID = 'product-barcode-owner';
 
 // Id da mensagem de erro de cada campo, que o campo cita no
 // aria-describedby para o leitor de tela ler o erro junto com ele.
@@ -81,6 +131,9 @@ export function ProductModal({
   onClose,
   onSuccess,
   onProductGone,
+  initialBarcode,
+  existingProducts,
+  onOpenProduct,
 }: ProductModalProps) {
   const isEditing = product !== undefined;
   const creation = useCreateProduct();
@@ -92,15 +145,22 @@ export function ProductModal({
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const formErrorRef = useRef<HTMLDivElement>(null);
+  const barcodeRef = useRef<HTMLInputElement>(null);
 
   // O que os campos mostram ao abrir: vazios no cadastro, os dados do
   // produto na edição. Também é a referência para saber se algo mudou.
-  const [initial] = useState(() => toProductFormText(product));
+  const [initial] = useState(() => {
+    const text = toProductFormText(product);
+    return !product && initialBarcode
+      ? { ...text, barcode: initialBarcode }
+      : text;
+  });
   const [name, setName] = useState(initial.name);
   const [category, setCategory] = useState(initial.category);
-  const [cashPrice, setCashPrice] = useState(initial.cashPrice);
-  const [cardPrice, setCardPrice] = useState(initial.cardPrice);
-  const [costPrice, setCostPrice] = useState(initial.costPrice);
+  // Só no cadastro: o saldo de um produto existente muda pela tela de Estoque.
+  const [stockQuantity, setStockQuantity] = useState('');
+  const [minStock, setMinStock] = useState(initial.minStock);
+  const [barcode, setBarcode] = useState(initial.barcode);
   const [description, setDescription] = useState(initial.description);
   const [isActiveInCatalog, setIsActiveInCatalog] = useState(
     initial.isActiveInCatalog,
@@ -111,7 +171,28 @@ export function ProductModal({
   const [imageStatus, setImageStatus] = useState<ImageStatus>('idle');
   const preparingImage = imageStatus === 'preparing';
   const [fieldErrors, setFieldErrors] = useState<ProductFormErrors>({});
+  // O que o bloco de precificação abre mostrando: o produto, na edição.
+  const [pricingSource] = useState<PricingSource | undefined>(() =>
+    product
+      ? {
+          costPrice: product.costPrice,
+          basePrice: product.basePrice,
+          pixDiscountPercent: product.pixDiscountPercent,
+        }
+      : undefined,
+  );
+  const pricing = usePricing({
+    source: pricingSource,
+    sourceKey: product?.id ?? 'new',
+    onChange: clearPricingErrors,
+  });
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  // O produto do aviso de código repetido que a pessoa pediu para abrir:
+  // com ele, "Descartar" abre a edição dele em vez de só fechar.
+  const [productToOpen, setProductToOpen] = useState<Product | null>(null);
+  // O que a última leitura do leitor deu, para o leitor de tela: o foco
+  // pode ter ficado em outro campo, longe do código.
+  const [scanStatus, setScanStatus] = useState('');
   // URL da prévia atual, para liberá-la ao trocar de foto ou ao fechar.
   const previewUrlRef = useRef<string | null>(null);
   // Conta as fotos escolhidas: se outra chega enquanto a anterior ainda é
@@ -125,19 +206,30 @@ export function ProductModal({
     image,
     name,
     category,
-    cashPrice,
-    cardPrice,
-    costPrice,
+    pricing: pricing.state,
+    stockQuantity,
+    minStock,
+    barcode,
   };
+  // Outro produto já tem o código de barras do campo (pela lista que a
+  // página carregou). Na edição, o próprio produto não conta.
+  const typedBarcode = barcode.trim();
+  const barcodeOwner = typedBarcode
+    ? existingProducts?.find(
+        (other) => other.barcode === typedBarcode && other.id !== product?.id,
+      )
+    : undefined;
+
   // Algo se perde ao fechar: um campo diferente de como abriu (preenchido,
   // no cadastro; alterado, na edição) ou uma foto, mesmo que ainda em
   // preparo.
   const hasUnsavedData = Boolean(
     name.trim() !== initial.name.trim() ||
     category !== initial.category ||
-    cashPrice.trim() !== initial.cashPrice ||
-    cardPrice.trim() !== initial.cardPrice ||
-    costPrice.trim() !== initial.costPrice ||
+    pricing.edited ||
+    stockQuantity.trim() !== '' ||
+    minStock.trim() !== initial.minStock ||
+    barcode.trim() !== initial.barcode ||
     description.trim() !== initial.description.trim() ||
     isActiveInCatalog !== initial.isActiveInCatalog ||
     image ||
@@ -180,20 +272,34 @@ export function ProductModal({
       onClose();
       return;
     }
+    askToDiscard(null);
+  }, [loading, productGone, hasUnsavedData, onClose, onProductGone]);
+
+  // Abre a pergunta de descarte guardando onde estava o foco. Com um
+  // produto, "Descartar" abre a edição dele; sem, fecha o formulário.
+  function askToDiscard(target: Product | null) {
     const active = document.activeElement;
     focusBeforeDiscardRef.current =
       active instanceof HTMLElement && dialogRef.current?.contains(active)
         ? active
         : dialogRef.current;
+    setProductToOpen(target);
     setConfirmingDiscard(true);
-  }, [loading, productGone, hasUnsavedData, onClose, onProductGone]);
+  }
+
+  function keepEditing() {
+    setConfirmingDiscard(false);
+    setProductToOpen(null);
+  }
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       // Com a pergunta aberta, o Esc fica com a opção que não perde nada.
-      if (confirmingDiscard) setConfirmingDiscard(false);
-      else requestClose();
+      if (confirmingDiscard) {
+        setConfirmingDiscard(false);
+        setProductToOpen(null);
+      } else requestClose();
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
@@ -263,10 +369,25 @@ export function ProductModal({
     }
   }
 
+  // Depois de um envio recusado, a mensagem de um campo de preço some assim
+  // que o bloco passa a valer, como nos outros campos.
+  function clearPricingErrors(next: PricingState) {
+    const remaining = validatePricing(next);
+    setFieldErrors((prev) => {
+      const fixed = PRICING_FIELDS.filter(
+        (field) => prev[field] && !remaining[field],
+      );
+      if (fixed.length === 0) return prev;
+      const copy = { ...prev };
+      for (const field of fixed) copy[field] = undefined;
+      return copy;
+    });
+  }
+
   // Depois de um envio recusado, a mensagem de um campo some assim que o
   // valor passa a valer. Um valor ainda errado não troca a mensagem a cada
   // tecla: ela só é refeita no próximo envio.
-  function changeField<F extends Exclude<ProductFormField, 'image'>>(
+  function changeField<F extends TextField>(
     field: F,
     value: ProductFormValues[F],
     setValue: (value: ProductFormValues[F]) => void,
@@ -287,10 +408,100 @@ export function ProductModal({
       : {};
   }
 
+  // Primeiro campo vazio na ordem da tela, depois de uma leitura que deu
+  // certo. Com tudo preenchido, o foco fica no código.
+  function focusNextEmptyField() {
+    const fieldValues = {
+      name,
+      category,
+      basePrice: pricing.resolved.priceText,
+      costPrice: pricing.state.costText,
+      description,
+    };
+    const next = FIELDS_AFTER_SCAN.find((field) => !fieldValues[field].trim());
+    const id =
+      next === 'description'
+        ? DESCRIPTION_ID
+        : FIELD_FOCUS_IDS[next ?? 'barcode'];
+    document.getElementById(id)?.focus();
+  }
+
+  // A leitura do leitor, com o foco em qualquer ponto do formulário: o
+  // código vai para o campo de código de barras e os outros campos ficam
+  // como estavam (o hook desfaz os dígitos que caíram no campo em foco). Com
+  // o foco em outro campo, ele fica lá: a pessoa estava preenchendo aquele.
+  function handleScan(code: string) {
+    if (loading || productGone) return;
+    const active = document.activeElement;
+    const focusInOtherField =
+      isTypingTarget(active) &&
+      active instanceof HTMLElement &&
+      active.id !== FIELD_FOCUS_IDS.barcode;
+
+    // Leitura falha (riscos, etiqueta amassada): a mesma regra do backend.
+    // O código lido fica no campo, selecionado, para ler de novo ou corrigir.
+    if (!isValidGtin(code)) {
+      flushSync(() => {
+        setBarcode(code);
+        setFieldErrors((prev) => ({
+          ...prev,
+          barcode: SCAN_UNRECOGNIZED_MESSAGE,
+        }));
+      });
+      setScanStatus(SCAN_UNRECOGNIZED_MESSAGE);
+      if (!focusInOtherField) {
+        const field = document.getElementById(FIELD_FOCUS_IDS.barcode);
+        if (field instanceof HTMLInputElement) {
+          field.focus();
+          field.select();
+        }
+      }
+      return;
+    }
+
+    setBarcode(code);
+    setFieldErrors((prev) => ({ ...prev, barcode: undefined }));
+    const owner = existingProducts?.find(
+      (other) => other.barcode === code && other.id !== product?.id,
+    );
+    if (owner) {
+      setScanStatus(`O código ${code} já é do produto ${owner.name}.`);
+      return;
+    }
+    setScanStatus(`Código ${code} lido.`);
+    if (!focusInOtherField) focusNextEmptyField();
+  }
+
+  useBarcodeScanner({
+    onScan: handleScan,
+    scope: dialogRef,
+    codeField: barcodeRef,
+    enabled: !confirmingDiscard,
+  });
+
+  // "Abrir produto": o que foi preenchido aqui se perde, então a pessoa
+  // confirma antes, como ao fechar.
+  function openBarcodeOwner(owner: Product) {
+    if (!onOpenProduct || loading) return;
+    if (hasUnsavedData) askToDiscard(owner);
+    else onOpenProduct(owner);
+  }
+
+  function clearBarcode() {
+    setBarcode('');
+    setFieldErrors((prev) => ({ ...prev, barcode: undefined }));
+    setScanStatus('Código removido.');
+    document.getElementById(FIELD_FOCUS_IDS.barcode)?.focus();
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (preparingImage || productGone) return;
     const errors = validateProductForm(values, { requireImage: !isEditing });
+    // O código de outro produto não segue: o backend recusaria com 409.
+    if (barcodeOwner && !errors.barcode) {
+      errors.barcode = `Este código já é do produto ${barcodeOwner.name}.`;
+    }
     // O campo precisa já estar marcado como inválido, e ligado à mensagem,
     // quando o foco chegar nele; senão o leitor de tela o lê sem o erro.
     flushSync(() => setFieldErrors(errors));
@@ -302,21 +513,19 @@ export function ProductModal({
       return;
     }
 
-    const cashCents = parsePriceToCents(cashPrice);
-    const cardCents = parsePriceToCents(cardPrice);
-    const costCents = costPrice.trim()
-      ? parsePriceToCents(costPrice)
-      : undefined;
-    if (!category || cashCents === undefined || cardCents === undefined) return;
+    const prices = toPricingValues(pricing.state);
+    if (!category || !prices) return;
 
-    let ok: boolean;
+    let result: ProductSaveResult;
     if (product) {
       const changes = buildProductChanges(product, {
         name: name.trim(),
         category,
-        cashPrice: cashCents,
-        cardPrice: cardCents,
-        costPrice: costCents ?? 0,
+        basePrice: prices.basePrice,
+        pixDiscountPercent: prices.pixDiscountPercent,
+        costPrice: prices.costPrice,
+        minStock: minStock.trim() ? Number(minStock) : 0,
+        barcode: barcode.trim(),
         description: description.trim(),
         isActiveInCatalog,
         image,
@@ -326,23 +535,36 @@ export function ProductModal({
         onClose();
         return;
       }
-      ok = await edition.update(product.id, changes);
+      result = await edition.update(product.id, changes);
     } else {
       if (!image) return;
-      ok = await creation.create({
+      result = await creation.create({
         name: name.trim(),
         category,
-        cashPrice: cashCents,
-        cardPrice: cardCents,
-        costPrice: costCents,
+        basePrice: prices.basePrice,
+        pixDiscountPercent: prices.pixDiscountPercent || undefined,
+        costPrice: prices.costPrice || undefined,
+        stockQuantity: stockQuantity.trim() ? Number(stockQuantity) : undefined,
+        minStock: minStock.trim() ? Number(minStock) : undefined,
+        barcode: barcode.trim() || undefined,
         description: description.trim() || undefined,
         image,
       });
     }
 
-    if (ok) {
+    if (result === 'saved') {
       onSuccess();
       onClose();
+      return;
+    }
+    // Outro produto ganhou o código depois que a lista carregou (ou em
+    // outra aba): o aviso fica no campo, e o resto do formulário continua
+    // preenchido para salvar com outro código.
+    if (result === 'barcode-taken') {
+      flushSync(() =>
+        setFieldErrors((prev) => ({ ...prev, barcode: BARCODE_TAKEN_MESSAGE })),
+      );
+      document.getElementById(FIELD_FOCUS_IDS.barcode)?.focus();
     }
   }
 
@@ -365,9 +587,18 @@ export function ProductModal({
       >
         {/* Header */}
         <div className={styles.modalHeader}>
-          <h2 className={styles.modalTitle} id="modal-title">
-            {isEditing ? 'Editar produto' : 'Novo Produto'}
-          </h2>
+          <div className={styles.modalHeading}>
+            <h2 className={styles.modalTitle} id="modal-title">
+              {isEditing ? 'Editar produto' : 'Novo Produto'}
+            </h2>
+            {/* O código é gerado pelo backend no cadastro e não muda: aqui
+                ele só aparece, para conferir com a etiqueta. */}
+            {product && (
+              <span className={styles.modalCode}>
+                Código {formatCode(product.code)}
+              </span>
+            )}
+          </div>
           <button
             className={styles.closeBtn}
             onClick={requestClose}
@@ -542,97 +773,158 @@ export function ProductModal({
             />
           </div>
 
-          {/* Preços: Pix/dinheiro e cartão aparecem sempre juntos no
-              catálogo, por isso ficam lado a lado aqui também. */}
-          <div className={styles.row}>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-cash-price">
-                Preço Pix/dinheiro <span className={styles.required}>*</span>
-              </label>
-              <div
-                className={`${styles.pricePrefix}${fieldErrors.cashPrice ? ` ${styles.error}` : ''}`}
-              >
-                <span className={styles.pricePrefixLabel}>R$</span>
-                {/* Texto com teclado decimal, e não type="number": no
-                    celular o número aceita mal a vírgula dos centavos. */}
-                <input
-                  id="product-cash-price"
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  className={styles.priceInput}
-                  placeholder="0,00"
-                  value={cashPrice}
-                  onChange={(e) =>
-                    changeField('cashPrice', e.target.value, setCashPrice)
-                  }
-                  {...errorAttributes('cashPrice')}
-                />
-              </div>
-              <FieldError field="cashPrice" message={fieldErrors.cashPrice} />
-            </div>
+          {/* Preços: o cadastro guarda o custo, o preço base (o do cartão) e o
+              desconto do Pix; o preço Pix, o markup e os lucros são
+              calculados. */}
+          <PricingFields
+            pricing={pricing}
+            errors={fieldErrors}
+            idPrefix="product"
+            costLabel="Preço de custo"
+            costHint="Opcional — não aparece no catálogo"
+          />
 
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-card-price">
-                Preço no cartão <span className={styles.required}>*</span>
-              </label>
-              <div
-                className={`${styles.pricePrefix}${fieldErrors.cardPrice ? ` ${styles.error}` : ''}`}
-              >
-                <span className={styles.pricePrefixLabel}>R$</span>
-                <input
-                  id="product-card-price"
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  className={styles.priceInput}
-                  placeholder="0,00"
-                  value={cardPrice}
-                  onChange={(e) =>
-                    changeField('cardPrice', e.target.value, setCardPrice)
-                  }
-                  {...errorAttributes('cardPrice')}
-                />
-              </div>
-              <FieldError field="cardPrice" message={fieldErrors.cardPrice} />
-            </div>
+          <div className={styles.row}>
+            {(
+              [
+                {
+                  field: 'stockQuantity',
+                  id: 'product-stock-quantity',
+                  label: 'Quantidade inicial em estoque',
+                  hint: 'Opcional — entra no histórico como estoque inicial',
+                  value: stockQuantity,
+                  setValue: setStockQuantity,
+                },
+                {
+                  field: 'minStock',
+                  id: 'product-min-stock',
+                  label: 'Estoque mínimo',
+                  hint: isEditing
+                    ? 'Abaixo dele o produto fica com estoque baixo'
+                    : 'Opcional — abaixo dele o produto fica com estoque baixo',
+                  value: minStock,
+                  setValue: setMinStock,
+                },
+              ] as const
+            )
+              // O saldo só se define no cadastro; depois, por movimentação.
+              .filter(({ field }) => !(isEditing && field === 'stockQuantity'))
+              .map(({ field, id, label, hint, value, setValue }) => (
+                <div
+                  key={field}
+                  className={`${styles.field}${isEditing ? ` ${styles.fullWidth}` : ''}`}
+                >
+                  <label className={styles.label} htmlFor={id}>
+                    {label}
+                  </label>
+                  <input
+                    id={id}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className={`${styles.input}${fieldErrors[field] ? ` ${styles.error}` : ''}`}
+                    placeholder="0"
+                    value={value}
+                    onChange={(e) =>
+                      changeField(
+                        field,
+                        e.target.value.replace(/\D/g, ''),
+                        setValue,
+                      )
+                    }
+                    aria-describedby={`${id}-hint`}
+                    {...errorAttributes(field)}
+                  />
+                  {fieldErrors[field] ? (
+                    <FieldError field={field} message={fieldErrors[field]} />
+                  ) : (
+                    <span id={`${id}-hint`} className={styles.fieldHint}>
+                      {hint}
+                    </span>
+                  )}
+                </div>
+              ))}
           </div>
 
           <div className={styles.row}>
             <div className={`${styles.field} ${styles.fullWidth}`}>
-              <label className={styles.label} htmlFor="product-cost-price">
-                Preço de custo
+              <label className={styles.label} htmlFor="product-barcode">
+                Código de barras (EAN)
               </label>
-              <div
-                className={`${styles.pricePrefix}${fieldErrors.costPrice ? ` ${styles.error}` : ''}`}
-              >
-                <span className={styles.pricePrefixLabel}>R$</span>
-                <input
-                  id="product-cost-price"
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  className={styles.priceInput}
-                  placeholder="0,00"
-                  value={costPrice}
-                  onChange={(e) =>
-                    changeField(
-                      'costPrice',
-                      sanitizePriceInput(e.target.value),
-                      setCostPrice,
-                    )
-                  }
-                  aria-describedby="product-cost-price-hint"
-                  {...errorAttributes('costPrice')}
-                />
-              </div>
-              {fieldErrors.costPrice ? (
-                <FieldError field="costPrice" message={fieldErrors.costPrice} />
+              {/* Texto com teclado numérico, e não type="number": o número
+                  perderia os zeros à esquerda de um UPC-A. O leitor USB
+                  "digita" os dígitos e um Enter, que aqui não envia o
+                  formulário: a leitura só preenche o campo. */}
+              <input
+                ref={barcodeRef}
+                id="product-barcode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                className={`${styles.input}${fieldErrors.barcode ? ` ${styles.error}` : ''}`}
+                placeholder="Ex: 7891033481026"
+                maxLength={14}
+                value={barcode}
+                onChange={(e) =>
+                  changeField(
+                    'barcode',
+                    e.target.value.replace(/\s/g, ''),
+                    setBarcode,
+                  )
+                }
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.preventDefault();
+                }}
+                aria-describedby="product-barcode-hint"
+                {...errorAttributes('barcode')}
+                {...(barcodeOwner
+                  ? {
+                      'aria-invalid': true,
+                      'aria-describedby': BARCODE_OWNER_ID,
+                    }
+                  : {})}
+              />
+              {barcodeOwner ? (
+                // O código é de outro produto: em vez do erro solto, o aviso
+                // diz de qual e oferece os dois caminhos.
+                <div id={BARCODE_OWNER_ID} className={styles.barcodeOwner}>
+                  <span>
+                    Este código já é do produto{' '}
+                    <strong>{barcodeOwner.name}</strong>.
+                  </span>
+                  <span className={styles.barcodeOwnerActions}>
+                    {onOpenProduct && (
+                      <button
+                        type="button"
+                        className={styles.barcodeOwnerBtn}
+                        onClick={() => openBarcodeOwner(barcodeOwner)}
+                        disabled={loading}
+                      >
+                        Abrir produto
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.barcodeOwnerBtn}
+                      onClick={clearBarcode}
+                      disabled={loading}
+                    >
+                      Limpar código
+                    </button>
+                  </span>
+                </div>
+              ) : fieldErrors.barcode ? (
+                <FieldError field="barcode" message={fieldErrors.barcode} />
               ) : (
-                <span id="product-cost-price-hint" className={styles.fieldHint}>
-                  Opcional — não aparece no catálogo
+                <span id="product-barcode-hint" className={styles.fieldHint}>
+                  Opcional — use o leitor ou digite os números
                 </span>
               )}
+              {/* Sempre na página, só o texto muda: o leitor de tela anuncia
+                  a leitura mesmo com o foco em outro campo. */}
+              <span className="visually-hidden" role="status">
+                {scanStatus}
+              </span>
             </div>
           </div>
 
@@ -643,7 +935,7 @@ export function ProductModal({
               Descrição <span className={styles.labelNote}>(recomendada)</span>
             </label>
             <textarea
-              id="product-description"
+              id={DESCRIPTION_ID}
               className={styles.textarea}
               placeholder="Detalhes adicionais do produto..."
               maxLength={2000}
@@ -705,8 +997,12 @@ export function ProductModal({
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
               </svg>
-              Produto criado como <strong>ativo</strong> por padrão. O status
-              pode ser alterado após o cadastro.
+              {/* Um só item no flex, para o <strong> não quebrar a frase. */}
+              <span>
+                Produto criado como <strong>ativo</strong>, ou seja, aparece no
+                catálogo público, por padrão. O status pode ser alterado após o
+                cadastro.
+              </span>
             </div>
           )}
 
@@ -761,8 +1057,12 @@ export function ProductModal({
         <DiscardConfirmDialog
           editing={isEditing}
           hasPhoto={Boolean(image) || preparingImage}
-          onKeepEditing={() => setConfirmingDiscard(false)}
-          onDiscard={onClose}
+          onKeepEditing={keepEditing}
+          onDiscard={
+            productToOpen && onOpenProduct
+              ? () => onOpenProduct(productToOpen)
+              : onClose
+          }
         />
       )}
     </div>

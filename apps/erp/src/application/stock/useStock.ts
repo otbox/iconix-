@@ -3,9 +3,7 @@ import type {
   StockItem,
   StockLocation,
   StockMovementInput,
-  StockMovementType,
   StockSummary,
-  Supplier,
 } from '../../domain/stock/stock.types.js';
 import {
   isValidMinStock,
@@ -40,7 +38,6 @@ interface UseStockResult {
   items: StockItem[];
   /** O estoque de cada produto, pelo id do produto. */
   itemsByProductId: ReadonlyMap<string, StockItem>;
-  suppliers: Supplier[];
   locations: StockLocation[];
   /** Null até a primeira carga terminar. */
   summary: StockSummary | null;
@@ -59,34 +56,18 @@ interface UseStockResult {
   savingMinStock: boolean;
 }
 
-// Listas vazias fixas: sem elas, cada render antes da carga criaria uma
-// lista nova, e um efeito que dependa delas rodaria de novo à toa.
-const NO_SUPPLIERS: Supplier[] = [];
+// Lista vazia fixa: sem ela, cada render antes da carga criaria uma lista
+// nova, e um efeito que dependa dela rodaria de novo à toa.
 const NO_LOCATIONS: StockLocation[] = [];
-
-// Quem tira do estoque, para o aviso de saída maior que o saldo.
-const OUTFLOW_SUBJECTS: Record<StockMovementType, string> = {
-  purchase: 'A compra',
-  return: 'A devolução',
-  adjustment: 'O ajuste',
-  breakage: 'A quebra',
-  inventory: 'O inventário',
-};
-
-/** "O ajuste não pode tirar mais do que o estoque atual (4 un)." */
-export function describeExceedsStock(
-  type: StockMovementType,
-  item: Pick<StockItem, 'currentStock' | 'unit'>,
-): string {
-  return `${OUTFLOW_SUBJECTS[type]} não pode tirar mais do que o estoque atual (${item.currentStock} ${item.unit}).`;
-}
 
 function describeProblem(
   problem: StockMovementProblem,
   input: StockMovementInput,
   item: StockItem,
 ): string {
-  if (problem === 'exceedsStock') return describeExceedsStock(input.type, item);
+  if (problem === 'exceedsStock') {
+    return `O ajuste não pode tirar mais do que o estoque atual (${item.currentStock} ${item.unit}).`;
+  }
   return input.type === 'inventory'
     ? 'Informe a quantidade contada, um número inteiro a partir de zero.'
     : 'Informe uma quantidade inteira maior que zero.';
@@ -171,12 +152,7 @@ export function useStock(): UseStockResult {
     const item = itemsByProductId.get(input.productId);
     const problem =
       item &&
-      validateStockMovement(
-        item.currentStock,
-        input.type,
-        input.quantity,
-        input.direction,
-      );
+      validateStockMovement(item.currentStock, input.type, input.quantity);
     if (item && problem) {
       return {
         status: 'error',
@@ -220,7 +196,6 @@ export function useStock(): UseStockResult {
   return {
     items,
     itemsByProductId,
-    suppliers: overview?.suppliers ?? NO_SUPPLIERS,
     locations: overview?.locations ?? NO_LOCATIONS,
     summary: overview?.summary ?? null,
     loading,
