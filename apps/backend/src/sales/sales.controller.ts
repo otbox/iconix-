@@ -6,18 +6,28 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
+import {
+  FindSalesQueryDto,
+  TopProductsQueryDto,
+} from './dto/find-sales-query.dto.js';
+import { SaleListDto, TopProductDto } from './dto/sale-list-response.dto.js';
 import { RegisteredSaleDto, SaleDto } from './dto/sale-response.dto.js';
 import { SalesService } from './sales.service.js';
 
@@ -59,6 +69,46 @@ export class SalesController {
       response.status(HttpStatus.OK);
     }
     return sale;
+  }
+
+  // As duas leituras do histórico ficam antes de :id, senão o Nest tentaria
+  // ler "top-products" como o id de uma venda.
+  @Get()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
+  @ApiOperation({
+    summary: 'Histórico de vendas do período, da mais recente',
+    description:
+      'Filtra por soldAt, com from e to (AAAA-MM-DD, inclusivos) no fuso ' +
+      'America/Sao_Paulo; sem datas, vale hoje. Valores em centavos. ' +
+      'Período sem vendas devolve items vazio.',
+  })
+  @ApiOkResponse({ description: 'Página de vendas.', type: SaleListDto })
+  @ApiBadRequestResponse({
+    description: 'Data inválida, from depois de to ou limit acima de 100.',
+  })
+  findAll(@Query() query: FindSalesQueryDto): Promise<SaleListDto> {
+    return this.salesService.findAll(query);
+  }
+
+  @Get('top-products')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
+  @ApiOperation({
+    summary: 'Produtos mais vendidos do período, por unidades',
+    description:
+      'Mesmo período e forma de pagamento da listagem. Valores em centavos.',
+  })
+  @ApiOkResponse({ description: 'Ranking do período.', type: [TopProductDto] })
+  @ApiBadRequestResponse({
+    description: 'Data inválida, from depois de to ou limit acima de 100.',
+  })
+  findTopProducts(
+    @Query() query: TopProductsQueryDto,
+  ): Promise<TopProductDto[]> {
+    return this.salesService.findTopProducts(query);
   }
 
   @Get(':id')

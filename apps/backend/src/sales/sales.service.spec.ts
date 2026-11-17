@@ -2,7 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource, QueryFailedError, type FindOperator } from 'typeorm';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
 import { SaleItem } from './entities/sale-item.entity.js';
 import { Sale } from './entities/sale.entity.js';
@@ -17,6 +17,66 @@ type StoredProduct = { id: string; name: string; stockQuantity: number };
 type FindOptions = {
   where: { id: FindOperator<string[]>; stockQuantity?: unknown };
 };
+
+// Query builder falso das leituras do histórico: guarda cada chamada (para
+// o teste conferir filtros, ordem e página) e devolve o que o teste mandar.
+type FakeQueryBuilder = Record<string, ReturnType<typeof vi.fn>> & {
+  calls: Array<[string, ...unknown[]]>;
+  result: { many: [unknown[], number]; raw: unknown[] };
+};
+
+const CHAINED = [
+  'select',
+  'addSelect',
+  'innerJoin',
+  'where',
+  'andWhere',
+  'orderBy',
+  'addOrderBy',
+  'groupBy',
+  'skip',
+  'take',
+  'limit',
+];
+
+function fakeQueryBuilder(): FakeQueryBuilder {
+  const builder = {
+    calls: [],
+    result: { many: [[], 0], raw: [] },
+  } as unknown as FakeQueryBuilder;
+  for (const method of CHAINED) {
+    builder[method] = vi.fn((...args: unknown[]) => {
+      builder.calls.push([method, ...args]);
+      return builder;
+    });
+  }
+  builder.getManyAndCount = vi.fn(async () => builder.result.many);
+  builder.getRawMany = vi.fn(async () => builder.result.raw);
+  return builder;
+}
+
+/** Os parâmetros de todos os where/andWhere, juntos. */
+function whereParams(builder: FakeQueryBuilder): Record<string, unknown> {
+  return Object.assign(
+    {},
+    ...builder.calls
+      .filter(([method]) => method === 'where' || method === 'andWhere')
+      .map(([, , params]) => params ?? {}),
+  );
+}
+
+function storedSale(id: string, soldAt: string): Sale {
+  return Object.assign(new Sale(), {
+    id,
+    subtotal: 13990,
+    discount: 1000,
+    total: 12990,
+    receivedAmount: 15000,
+    paymentMethod: 'cash',
+    soldAt: new Date(soldAt),
+    createdAt: new Date(soldAt),
+  });
+}
 
 describe('SalesService', () => {
   let service: SalesService;
@@ -33,7 +93,13 @@ describe('SalesService', () => {
     transaction: ReturnType<typeof vi.fn>;
     manager: typeof manager;
   };
-  let salesRepository: { findOne: ReturnType<typeof vi.fn> };
+  let salesRepository: {
+    findOne: ReturnType<typeof vi.fn>;
+    createQueryBuilder: ReturnType<typeof vi.fn>;
+  };
+  let saleItemsRepository: { createQueryBuilder: ReturnType<typeof vi.fn> };
+  let salesBuilder: FakeQueryBuilder;
+  let itemsBuilder: FakeQueryBuilder;
 
   beforeEach(async () => {
     products = new Map([
@@ -72,14 +138,26 @@ describe('SalesService', () => {
       transaction: vi.fn(async (work) => work(manager)),
       manager,
     };
+    salesBuilder = fakeQueryBuilder();
+    // Cada método faz uma consulta só de itens: as unidades de cada venda
+    // da lista ou o ranking dos mais vendidos.
+    itemsBuilder = fakeQueryBuilder();
     salesRepository = {
       findOne: vi.fn(async ({ where }) => sales.get(where.id) ?? null),
+      createQueryBuilder: vi.fn(() => salesBuilder),
+    };
+    saleItemsRepository = {
+      createQueryBuilder: vi.fn(() => itemsBuilder),
     };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         SalesService,
         { provide: getRepositoryToken(Sale), useValue: salesRepository },
+        {
+          provide: getRepositoryToken(SaleItem),
+          useValue: saleItemsRepository,
+        },
         { provide: DataSource, useValue: dataSource },
       ],
     }).compile();
@@ -294,6 +372,150 @@ describe('SalesService', () => {
       await expect(service.findOne(SALE_ID)).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+  });
+
+  describe('findAll', () => {
+    const OTHER_SALE_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('sem datas, lista as vendas de hoje da loja, da mais recente, com as unidades de cada uma', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-11-17T15:00:00Z'));
+      salesBuilder.result.many = [
+        [
+          storedSale(SALE_ID, '2026-11-17T19:42:00Z'),
+          storedSale(OTHER_SALE_ID, '2026-11-17T19:15:00Z'),
+        ],
+        2,
+      ];
+      itemsBuilder.result.raw = [
+        { saleId: SALE_ID, units: '3' },
+        { saleId: OTHER_SALE_ID, units: '1' },
+      ];
+
+      const list = await service.findAll({});
+
+      expect(list).toEqual({
+        items: [
+          {
+            id: SALE_ID,
+            soldAt: new Date('2026-11-17T19:42:00Z'),
+            subtotal: 13990,
+            discount: 1000,
+            total: 12990,
+            paymentMethod: 'cash',
+            itemsCount: 3,
+          },
+          expect.objectContaining({ id: OTHER_SALE_ID, itemsCount: 1 }),
+        ],
+        totalCount: 2,
+        page: 1,
+        limit: 20,
+      });
+      expect(whereParams(salesBuilder)).toEqual({
+        start: new Date('2026-11-17T03:00:00Z'),
+        end: new Date('2026-11-18T03:00:00Z'),
+      });
+      expect(salesBuilder.orderBy).toHaveBeenCalledWith('sale.soldAt', 'DESC');
+      expect(salesBuilder.skip).toHaveBeenCalledWith(0);
+      expect(salesBuilder.take).toHaveBeenCalledWith(20);
+      expect(whereParams(itemsBuilder)).toEqual({
+        saleIds: [SALE_ID, OTHER_SALE_ID],
+      });
+    });
+
+    it('filtra pelo período inclusivo, forma de pagamento e produto, na página pedida', async () => {
+      await service.findAll({
+        from: '2026-11-01',
+        to: '2026-11-02',
+        paymentMethod: 'cash',
+        productId: COFFEE_ID,
+        page: 3,
+        limit: 10,
+      });
+
+      expect(whereParams(salesBuilder)).toEqual({
+        start: new Date('2026-11-01T03:00:00Z'),
+        end: new Date('2026-11-03T03:00:00Z'),
+        paymentMethod: 'cash',
+        productId: COFFEE_ID,
+      });
+      expect(salesBuilder.skip).toHaveBeenCalledWith(20);
+      expect(salesBuilder.take).toHaveBeenCalledWith(10);
+    });
+
+    it('período sem vendas devolve a lista vazia, sem consultar os itens', async () => {
+      const list = await service.findAll({ from: '2026-01-01' });
+
+      expect(list).toEqual({ items: [], totalCount: 0, page: 1, limit: 20 });
+      expect(saleItemsRepository.createQueryBuilder).not.toHaveBeenCalled();
+    });
+
+    it('rejeita from depois de to com 400, sem consultar o banco', async () => {
+      await expect(
+        service.findAll({ from: '2026-11-10', to: '2026-11-01' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(salesBuilder.getManyAndCount).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findTopProducts', () => {
+    it('devolve o ranking do período em números, com 5 produtos por padrão', async () => {
+      itemsBuilder.result.raw = [
+        {
+          productId: COFFEE_ID,
+          name: 'Café 500g',
+          unitsSold: '14',
+          revenue: '21000',
+        },
+        {
+          productId: SUGAR_ID,
+          name: 'Açúcar 1kg',
+          unitsSold: '9',
+          revenue: '4500',
+        },
+      ];
+
+      const top = await service.findTopProducts({
+        from: '2026-11-01',
+        to: '2026-11-17',
+      });
+
+      expect(top).toEqual([
+        { productId: COFFEE_ID, name: 'Café 500g', quantity: 14, total: 21000 },
+        { productId: SUGAR_ID, name: 'Açúcar 1kg', quantity: 9, total: 4500 },
+      ]);
+      expect(whereParams(itemsBuilder)).toEqual({
+        start: new Date('2026-11-01T03:00:00Z'),
+        end: new Date('2026-11-18T03:00:00Z'),
+      });
+      expect(itemsBuilder.orderBy).toHaveBeenCalledWith('"unitsSold"', 'DESC');
+      expect(itemsBuilder.limit).toHaveBeenCalledWith(5);
+    });
+
+    it('respeita o limit e a forma de pagamento pedidos', async () => {
+      await service.findTopProducts({ limit: 10, paymentMethod: 'cash' });
+
+      expect(itemsBuilder.limit).toHaveBeenCalledWith(10);
+      expect(whereParams(itemsBuilder)).toMatchObject({
+        paymentMethod: 'cash',
+      });
+    });
+
+    it('período sem vendas devolve lista vazia', async () => {
+      await expect(
+        service.findTopProducts({ from: '2020-01-01' }),
+      ).resolves.toEqual([]);
+    });
+
+    it('rejeita from depois de to com 400', async () => {
+      await expect(
+        service.findTopProducts({ from: '2026-11-10', to: '2026-11-01' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 });

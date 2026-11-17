@@ -9,12 +9,26 @@ import {
   EntityManager,
   In,
   LessThan,
+  type ObjectLiteral,
   QueryFailedError,
   Repository,
+  type SelectQueryBuilder,
 } from 'typeorm';
 import { INT4_MAX } from '../common/constants/int4.constant.js';
 import { Product } from '../products/entities/product.entity.js';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
+import {
+  DEFAULT_SALES_LIMIT,
+  DEFAULT_TOP_PRODUCTS_LIMIT,
+  FindSalesQueryDto,
+  SalesPeriodQueryDto,
+  TopProductsQueryDto,
+} from './dto/find-sales-query.dto.js';
+import {
+  SaleListDto,
+  SaleListItemDto,
+  TopProductDto,
+} from './dto/sale-list-response.dto.js';
 import {
   RegisteredSaleDto,
   SaleDto,
@@ -24,6 +38,7 @@ import { SaleItem } from './entities/sale-item.entity.js';
 import { Sale } from './entities/sale.entity.js';
 import { StockMovement } from '../stock/entities/stock-movement.entity.js';
 import { storeDateKey } from '../stock/store-date.util.js';
+import { resolveSalesPeriod } from './sales-period.util.js';
 
 // Código do Postgres para violação de chave única/primária.
 const UNIQUE_VIOLATION = '23505';
@@ -57,13 +72,132 @@ async function findStockWarnings(
   }));
 }
 
+/**
+ * Filtros comuns à listagem e aos mais vendidos: o período (por soldAt) e a
+ * forma de pagamento. Os dois respondem ao mesmo período, então mudam juntos.
+ */
+function applyPeriodFilters<T extends ObjectLiteral>(
+  builder: SelectQueryBuilder<T>,
+  saleAlias: string,
+  query: SalesPeriodQueryDto,
+): void {
+  const { start, end } = resolveSalesPeriod(query.from, query.to);
+  builder.where(
+    `${saleAlias}.soldAt >= :start AND ${saleAlias}.soldAt < :end`,
+    { start, end },
+  );
+  if (query.paymentMethod) {
+    builder.andWhere(`${saleAlias}.paymentMethod = :paymentMethod`, {
+      paymentMethod: query.paymentMethod,
+    });
+  }
+}
+
 @Injectable()
 export class SalesService {
   constructor(
     @InjectRepository(Sale)
     private readonly salesRepository: Repository<Sale>,
+    @InjectRepository(SaleItem)
+    private readonly saleItemsRepository: Repository<SaleItem>,
     private readonly dataSource: DataSource,
   ) {}
+
+  /**
+   * Vendas do período (por soldAt, dias da loja), da mais recente para a
+   * mais antiga, uma página por vez. Período sem vendas devolve lista vazia.
+   */
+  async findAll(query: FindSalesQueryDto): Promise<SaleListDto> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? DEFAULT_SALES_LIMIT;
+    const builder = this.salesRepository.createQueryBuilder('sale');
+    applyPeriodFilters(builder, 'sale', query);
+    if (query.productId) {
+      // O item guarda o productId mesmo depois de o produto ser excluído.
+      builder.andWhere(
+        'EXISTS (SELECT 1 FROM sale_items si WHERE si."saleId" = sale.id AND si."productId" = :productId)',
+        { productId: query.productId },
+      );
+    }
+    const [sales, totalCount] = await builder
+      .orderBy('sale.soldAt', 'DESC')
+      .addOrderBy('sale.id', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+
+    const unitsBySale = await this.countUnits(sales.map((sale) => sale.id));
+    const items = sales.map((sale) =>
+      Object.assign(new SaleListItemDto(), {
+        id: sale.id,
+        soldAt: sale.soldAt,
+        subtotal: sale.subtotal,
+        discount: sale.discount,
+        total: sale.total,
+        paymentMethod: sale.paymentMethod,
+        itemsCount: unitsBySale.get(sale.id) ?? 0,
+      }),
+    );
+    return Object.assign(new SaleListDto(), {
+      items,
+      totalCount,
+      page,
+      limit,
+    });
+  }
+
+  /**
+   * Produtos mais vendidos do período, por unidades (desempate pelo valor e
+   * pelo nome). O nome é o da venda mais recente do produto.
+   */
+  async findTopProducts(query: TopProductsQueryDto): Promise<TopProductDto[]> {
+    const builder = this.saleItemsRepository
+      .createQueryBuilder('item')
+      .innerJoin('item.sale', 'sale')
+      .select('item.productId', 'productId')
+      .addSelect('(ARRAY_AGG(item.name ORDER BY sale.soldAt DESC))[1]', 'name')
+      .addSelect('SUM(item.quantity)', 'unitsSold')
+      .addSelect(
+        'SUM(CAST(item.quantity AS bigint) * item.unitPrice)',
+        'revenue',
+      );
+    applyPeriodFilters(builder, 'sale', query);
+    const rows = await builder
+      .groupBy('item.productId')
+      .orderBy('"unitsSold"', 'DESC')
+      .addOrderBy('"revenue"', 'DESC')
+      .addOrderBy('"name"', 'ASC')
+      .limit(query.limit ?? DEFAULT_TOP_PRODUCTS_LIMIT)
+      .getRawMany<{
+        productId: string;
+        name: string;
+        unitsSold: string | number;
+        revenue: string | number;
+      }>();
+
+    // SUM volta como texto (bigint) no driver do Postgres.
+    return rows.map((row) =>
+      Object.assign(new TopProductDto(), {
+        productId: row.productId,
+        name: row.name,
+        quantity: Number(row.unitsSold),
+        total: Number(row.revenue),
+      }),
+    );
+  }
+
+  /** Unidades vendidas de cada venda da lista, pelo id da venda. */
+  private async countUnits(saleIds: string[]): Promise<Map<string, number>> {
+    if (saleIds.length === 0) return new Map();
+    const rows = await this.saleItemsRepository
+      .createQueryBuilder('item')
+      .select('item.saleId', 'saleId')
+      .addSelect('SUM(item.quantity)', 'units')
+      .where('item.saleId IN (:...saleIds)', { saleIds })
+      .groupBy('item.saleId')
+      .getRawMany<{ saleId: string; units: string | number }>();
+    return new Map(rows.map((row) => [row.saleId, Number(row.units)]));
+  }
 
   /**
    * Grava a venda e desconta o estoque numa transação. Nunca bloqueia por
