@@ -42,6 +42,7 @@ function product(
     code: 'K7P2Q',
     barcode: null,
     imageKey: `products/${name}.jpg`,
+    images: [],
     isActiveInCatalog: true,
     brand: null,
     variant: null,

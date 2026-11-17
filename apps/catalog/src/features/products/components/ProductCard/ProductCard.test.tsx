@@ -21,6 +21,7 @@ const watch: CatalogProduct = {
   basePrice: 7150,
   description: 'Relógio de pulso analógico.',
   imageUrl: 'https://cdn.test/relogio.jpg',
+  images: [],
 };
 
 // Em promoção quando o backend mandar o preço original de R$ 49,90 (simulado
@@ -37,6 +38,7 @@ const charger: CatalogProduct = {
   basePrice: 4389,
   description: null,
   imageUrl: 'https://cdn.test/carregador.jpg',
+  images: [],
 };
 
 function renderCard(

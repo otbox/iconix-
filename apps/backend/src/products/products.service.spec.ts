@@ -9,6 +9,7 @@ import { QueryFailedError } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CategoriesService } from '../categories/categories.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { ProductImage } from './entities/product-image.entity.js';
 import { Product } from './entities/product.entity.js';
 import { encodeProductCode } from './product-code.util.js';
 import { ProductsService } from './products.service.js';
@@ -58,6 +59,15 @@ describe('ProductsService', () => {
   let categoriesService: {
     resolveName: ReturnType<typeof vi.fn>;
   };
+  // Fotos adicionais gravadas, como no banco (product_images).
+  let images: Array<{
+    id: string;
+    productId: string;
+    url: string;
+    key: string;
+    position: number;
+  }>;
+  let imagesRepository: Record<string, ReturnType<typeof vi.fn>>;
 
   beforeEach(async () => {
     rows = new Map();
@@ -121,10 +131,42 @@ describe('ProductsService', () => {
       ),
     };
 
+    images = [];
+    imagesRepository = {
+      find: vi.fn(async ({ where }: { where: { productId: string } }) =>
+        images
+          .filter((image) => image.productId === where.productId)
+          .sort((a, b) => a.position - b.position),
+      ),
+      findBy: vi.fn(async ({ productId }: { productId: string }) =>
+        images.filter((image) => image.productId === productId),
+      ),
+      findOneBy: vi.fn(
+        async ({ id, productId }: { id: string; productId: string }) =>
+          images.find(
+            (image) => image.id === id && image.productId === productId,
+          ) ?? null,
+      ),
+      create: vi.fn((data) => data),
+      save: vi.fn(async (data) => {
+        const row = { id: `image-${images.length + 1}`, ...data };
+        images.push(row);
+        return row;
+      }),
+      delete: vi.fn(async (id: string) => {
+        images = images.filter((image) => image.id !== id);
+        return { affected: 1 };
+      }),
+    };
+
     const moduleRef = await Test.createTestingModule({
       providers: [
         ProductsService,
         { provide: getRepositoryToken(Product), useValue: repository },
+        {
+          provide: getRepositoryToken(ProductImage),
+          useValue: imagesRepository,
+        },
         { provide: StorageService, useValue: storageService },
         { provide: CategoriesService, useValue: categoriesService },
       ],
@@ -354,8 +396,106 @@ describe('ProductsService', () => {
 
       expect(repository.find).toHaveBeenCalledWith({
         where: { isActiveInCatalog: true },
+        relations: { extraImages: true },
       });
       expect(result).toBe(products);
+    });
+  });
+
+  describe('fotos adicionais', () => {
+    const product = {
+      id: 'existing-id',
+      imageUrl: 'http://localhost:9000/iconix-product-images/main.jpg',
+      imageKey: 'products/main.jpg',
+    };
+
+    function addExtra(position: number) {
+      images.push({
+        id: `extra-${position}`,
+        productId: 'existing-id',
+        url: `http://localhost:9000/iconix-product-images/extra-${position}.jpg`,
+        key: `products/extra-${position}.jpg`,
+        position,
+      });
+    }
+
+    it('acrescenta a foto depois das que o produto já tem', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      addExtra(1);
+
+      const result = await service.addImage('existing-id', buildFile());
+
+      expect(storageService.uploadFile).toHaveBeenCalledOnce();
+      expect(result.extraImages?.map((image) => image.position)).toEqual([
+        1, 2,
+      ]);
+      expect(images.at(-1)).toMatchObject({
+        productId: 'existing-id',
+        key: expect.stringMatching(/^products\/.+\.jpg$/),
+      });
+    });
+
+    it('aceita até a quinta foto, contando a principal', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      [1, 2, 3].forEach(addExtra);
+
+      const result = await service.addImage('existing-id', buildFile());
+
+      expect(result.extraImages).toHaveLength(4);
+    });
+
+    it('recusa a sexta foto antes de subir o arquivo', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      [1, 2, 3, 4].forEach(addExtra);
+
+      await expect(
+        service.addImage('existing-id', buildFile()),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(storageService.uploadFile).not.toHaveBeenCalled();
+    });
+
+    it('recusa sem arquivo e com produto que não existe', async () => {
+      await expect(
+        service.addImage('existing-id', undefined),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.addImage('missing-id', buildFile()),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('remove a foto e o arquivo dela no storage', async () => {
+      addExtra(1);
+
+      await service.removeImage('existing-id', 'extra-1');
+
+      expect(images).toEqual([]);
+      expect(storageService.deleteFile).toHaveBeenCalledWith(
+        'products/extra-1.jpg',
+      );
+    });
+
+    it('não remove foto de outro produto', async () => {
+      addExtra(1);
+
+      await expect(
+        service.removeImage('other-id', 'extra-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(images).toHaveLength(1);
+      expect(storageService.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it('excluir o produto apaga as fotos adicionais do storage', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      addExtra(1);
+      addExtra(2);
+
+      await service.remove('existing-id');
+
+      expect(storageService.deleteFile.mock.calls).toEqual([
+        ['products/main.jpg'],
+        ['products/extra-1.jpg'],
+        ['products/extra-2.jpg'],
+      ]);
     });
   });
 

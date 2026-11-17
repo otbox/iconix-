@@ -18,6 +18,7 @@ function product(id: string, createdAt: string): Product {
     code: 'K7P2Q',
     barcode: null,
     imageKey: '',
+    images: [],
     isActiveInCatalog: true,
     brand: null,
     variant: null,

@@ -42,6 +42,7 @@ const PRODUCT: Product = {
   code: 'K7P2Q',
   barcode: null,
   imageKey: 'products/cafe.jpg',
+  images: [],
   isActiveInCatalog: true,
   brand: null,
   variant: null,

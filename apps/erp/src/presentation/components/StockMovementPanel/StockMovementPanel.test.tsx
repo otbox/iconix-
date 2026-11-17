@@ -30,6 +30,7 @@ function makeProduct(
     code: 'K7P2Q',
     barcode: null,
     imageKey: 'foto.jpg',
+    images: [],
     isActiveInCatalog: true,
     brand: null,
     variant: null,

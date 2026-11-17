@@ -5,13 +5,14 @@ import { CategoriesModule } from '../categories/categories.module.js';
 import { StorageModule } from '../storage/storage.module.js';
 import { CatalogProductsController } from './catalog-products.controller.js';
 import { StockMovement } from '../stock/entities/stock-movement.entity.js';
+import { ProductImage } from './entities/product-image.entity.js';
 import { Product } from './entities/product.entity.js';
 import { ProductsController } from './products.controller.js';
 import { ProductsService } from './products.service.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Product, StockMovement]),
+    TypeOrmModule.forFeature([Product, ProductImage, StockMovement]),
     AuthModule,
     StorageModule,
     CategoriesModule,

@@ -24,6 +24,7 @@ function createProduct(index: number, category: string): CatalogProduct {
     basePrice: 1100,
     description: null,
     imageUrl: null,
+    images: [],
   };
 }
 

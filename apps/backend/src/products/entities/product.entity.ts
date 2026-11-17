@@ -3,10 +3,12 @@ import {
   CreateDateColumn,
   Entity,
   Generated,
+  OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
+import { ProductImage } from './product-image.entity.js';
 import {
   PRODUCT_BRAND_MAX_LENGTH,
   PRODUCT_COLLECTION_MAX_LENGTH,
@@ -187,6 +189,11 @@ export class Product {
   @ApiProperty()
   @Column()
   imageKey!: string;
+
+  // Fotos adicionais, depois da principal (#163). Só vêm quando a busca
+  // pede a relação; os DTOs tratam a ausência como "sem fotos extras".
+  @OneToMany(() => ProductImage, (image) => image.product)
+  extraImages?: ProductImage[];
 
   @ApiProperty({
     description: 'Se o produto deve aparecer no catálogo público.',

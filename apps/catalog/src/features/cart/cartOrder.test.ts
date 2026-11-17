@@ -15,6 +15,7 @@ const coat: CatalogProduct = {
   basePrice: 9889,
   description: null,
   imageUrl: null,
+  images: [],
 };
 
 const watch: CatalogProduct = {
@@ -29,6 +30,7 @@ const watch: CatalogProduct = {
   basePrice: 7150,
   description: null,
   imageUrl: null,
+  images: [],
 };
 
 const REMOVED_PRODUCT_ID = '00000000-0000-4000-8000-000000000099';

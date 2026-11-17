@@ -1,3 +1,11 @@
+/** Uma foto do produto. A principal vem primeiro, sem id. */
+export interface ProductImage {
+  /** Null na principal, que só é trocada pela edição do produto. */
+  id: string | null;
+  url: string;
+  isMain: boolean;
+}
+
 export interface Product {
   id: string;
   /** Código interno sem o "#", gerado pelo backend, ex.: "Y5ZQC". */
@@ -28,6 +36,8 @@ export interface Product {
   barcode: string | null;
   imageUrl: string;
   imageKey: string;
+  /** Todas as fotos: a principal (a mesma de imageUrl) e as adicionais. */
+  images: ProductImage[];
   isActiveInCatalog: boolean;
   createdAt: string;
   updatedAt: string;

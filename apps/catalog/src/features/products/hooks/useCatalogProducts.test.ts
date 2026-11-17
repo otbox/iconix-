@@ -16,6 +16,7 @@ const products: CatalogProduct[] = [
     basePrice: 9889,
     description: null,
     imageUrl: null,
+    images: [],
   },
 ];
 

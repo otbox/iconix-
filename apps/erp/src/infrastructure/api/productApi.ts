@@ -79,3 +79,27 @@ export async function updateProduct(
 export async function deleteProduct(id: string): Promise<void> {
   await requestBackend(`/api/v1/products/${id}`, { method: 'DELETE' });
 }
+
+/** Acrescenta uma foto adicional; devolve o produto com todas as fotos. */
+export async function addProductImage(
+  productId: string,
+  image: File,
+): Promise<Product> {
+  const form = new FormData();
+  form.append('image', image);
+  const res = await requestBackend(`/api/v1/products/${productId}/images`, {
+    method: 'POST',
+    body: form,
+  });
+  return res.json();
+}
+
+/** Remove uma foto adicional (e o arquivo dela no storage). */
+export async function deleteProductImage(
+  productId: string,
+  imageId: string,
+): Promise<void> {
+  await requestBackend(`/api/v1/products/${productId}/images/${imageId}`, {
+    method: 'DELETE',
+  });
+}

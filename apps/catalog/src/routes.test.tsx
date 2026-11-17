@@ -20,6 +20,7 @@ const coat: CatalogProduct = {
   basePrice: 9889,
   description: null,
   imageUrl: null,
+  images: [],
 };
 
 const speaker: CatalogProduct = {
@@ -34,6 +35,7 @@ const speaker: CatalogProduct = {
   basePrice: 10989,
   description: null,
   imageUrl: null,
+  images: [],
 };
 
 function mockCatalog(products: CatalogProduct[]) {
@@ -202,6 +204,7 @@ describe('routes', () => {
       basePrice: 9889,
       description: null,
       imageUrl: null,
+      images: [],
     };
     vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
       Promise.resolve(new Response(JSON.stringify([coat]))),

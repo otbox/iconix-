@@ -35,6 +35,7 @@ const coat: CatalogProduct = {
   basePrice: 9889,
   description: null,
   imageUrl: 'https://cdn.test/casaco.jpg',
+  images: [],
 };
 
 const charger: CatalogProduct = {
@@ -49,6 +50,7 @@ const charger: CatalogProduct = {
   basePrice: 4389,
   description: null,
   imageUrl: null,
+  images: [],
 };
 
 const REMOVED_PRODUCT_ID = '00000000-0000-4000-8000-000000000099';
@@ -535,6 +537,7 @@ describe('CartPage', () => {
         basePrice: 1100,
         description: null,
         imageUrl: null,
+        images: [],
       }),
     );
     saveCartItems(

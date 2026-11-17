@@ -15,6 +15,7 @@ function createProduct(overrides: Partial<CatalogProduct>): CatalogProduct {
     basePrice: 3850,
     description: null,
     imageUrl: 'https://cdn.test/produto.jpg',
+    images: [],
     ...overrides,
   };
 }
@@ -27,7 +28,6 @@ describe('getProductExtras', () => {
       stockStatus: 'in_stock',
       stockQuantity: null,
       originalPriceInCents: null,
-      gallery: ['https://cdn.test/produto.jpg'],
     });
   });
 
@@ -38,12 +38,6 @@ describe('getProductExtras', () => {
     expect(
       getProductExtras(createProduct({ isAvailable: true })).stockStatus,
     ).toBe('in_stock');
-  });
-
-  it('leaves the gallery empty for a product without photo', () => {
-    expect(getProductExtras(createProduct({ imageUrl: null })).gallery).toEqual(
-      [],
-    );
   });
 
   // Antes, os produtos com o nome dos exemplos do Figma herdavam promoção,

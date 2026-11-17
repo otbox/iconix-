@@ -59,6 +59,7 @@ function product(name: string, day: number): Product {
     code: 'K7P2Q',
     barcode: null,
     imageKey: `products/${day}.jpg`,
+    images: [],
     isActiveInCatalog: true,
     brand: null,
     variant: null,

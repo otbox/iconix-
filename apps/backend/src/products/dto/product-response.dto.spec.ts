@@ -53,6 +53,32 @@ describe('ProductResponseDto.fromProduct', () => {
     });
   });
 
+  it('devolve as fotos com a principal primeiro e as adicionais na ordem', () => {
+    const dto = ProductResponseDto.fromProduct(
+      buildProduct({
+        extraImages: [
+          { id: 'b', url: 'http://x/b.png', position: 2 },
+          { id: 'a', url: 'http://x/a.png', position: 1 },
+        ] as Product['extraImages'],
+      }),
+    );
+    expect(dto.images).toEqual([
+      {
+        id: null,
+        url: 'http://localhost:9000/iconix-product-images/cafe.png',
+        isMain: true,
+      },
+      { id: 'a', url: 'http://x/a.png', isMain: false },
+      { id: 'b', url: 'http://x/b.png', isMain: false },
+    ]);
+  });
+
+  it('sem fotos adicionais, devolve só a principal', () => {
+    expect(ProductResponseDto.fromProduct(buildProduct()).images).toHaveLength(
+      1,
+    );
+  });
+
   it('não devolve os nomes antigos de preço', () => {
     const dto = ProductResponseDto.fromProduct(buildProduct());
     expect(dto).not.toHaveProperty('cashPrice');

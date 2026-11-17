@@ -39,7 +39,7 @@ O módulo `src/auth` cuida do login do ERP:
 | --- | --- |
 | `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout` | Abertas (refresh e logout leem o cookie) |
 | `GET /api/v1/me` | `JwtAuthGuard` |
-| `POST`, `PATCH` e `DELETE /api/v1/products` e `POST /api/v1/categories` | `JwtAuthGuard` |
+| `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/products/:id/images`, `DELETE /api/v1/products/:id/images/:imageId` e `POST /api/v1/categories` | `JwtAuthGuard` |
 | `GET /api/v1/products`, `/categories`, `/catalog/*` e `/sales` | Abertas: o PDV e o catálogo ainda não têm login |
 
 Uma rota nova do ERP fica protegida com `@UseGuards(JwtAuthGuard)` e `@ApiBearerAuth()`, e o módulo dela importa o `AuthModule`. No Swagger (`/docs`), o botão "Authorize" recebe o `accessToken` do login.
@@ -52,6 +52,17 @@ Variáveis (veja `.env.example`):
 | `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD` | Administrador criado no boot, só se a tabela `users` estiver vazia. Mudar os valores depois não altera o usuário já criado |
 
 Em produção (`NODE_ENV=production`) o cookie sai com `Secure`. O ERP precisa falar com o backend pelo mesmo site: veja "Backend hospedado futuramente" no README do ERP.
+
+## Fotos adicionais do produto
+
+A foto principal fica no próprio produto (`imageUrl`/`imageKey`) e é trocada pelo `PATCH /api/v1/products/:id`. As outras ficam na tabela `product_images` (`productId`, `url`, `key`, `position`):
+
+| Rota | O que faz |
+| --- | --- |
+| `POST /api/v1/products/:id/images` | Multipart com o campo `image`, nas mesmas regras do cadastro (JPEG, PNG ou WebP até 5 MB; 415 para outro formato, 413 acima do tamanho). Entra depois das que já existem. Com o produto no limite de 5 fotos (a principal e mais 4), responde 400. Devolve o produto com todas as fotos |
+| `DELETE /api/v1/products/:id/images/:imageId` | Remove a foto adicional e o arquivo dela no storage (204). Foto de outro produto responde 404 |
+
+O `GET /api/v1/products` devolve `images` (`{ id, url, isMain }`, a principal primeiro, com `id: null`) e o `GET /api/v1/catalog/products` devolve `images` como lista de URLs, na mesma ordem. Excluir o produto apaga também os arquivos das fotos adicionais. O limite de 5 fotos é decisão provisória, em `src/products/product-limits.ts`.
 
 ## Project setup
 

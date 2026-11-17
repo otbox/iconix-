@@ -31,6 +31,7 @@ function product(
     code,
     barcode,
     imageKey: '',
+    images: [],
     isActiveInCatalog: true,
     brand: null,
     variant: null,

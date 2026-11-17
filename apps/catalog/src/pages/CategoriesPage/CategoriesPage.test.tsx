@@ -29,6 +29,7 @@ function createProduct(
     basePrice: 1100,
     description: null,
     imageUrl: null,
+    images: [],
   };
 }
 

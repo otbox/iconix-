@@ -12,3 +12,6 @@ export const PRODUCT_COLLECTION_MAX_LENGTH = 60;
 /** Características: até 6 textos de até 80 caracteres cada. */
 export const PRODUCT_HIGHLIGHTS_MAX_ITEMS = 6;
 export const PRODUCT_HIGHLIGHT_MAX_LENGTH = 80;
+
+/** Fotos do produto no total: a principal e até 4 adicionais. */
+export const PRODUCT_IMAGES_MAX_TOTAL = 5;

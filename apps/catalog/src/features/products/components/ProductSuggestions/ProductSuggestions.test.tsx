@@ -20,6 +20,7 @@ const watch: CatalogProduct = {
   basePrice: 16489,
   description: null,
   imageUrl: 'https://cdn.test/relogio.jpg',
+  images: [],
 };
 
 function renderSuggestions(initialPath: string) {

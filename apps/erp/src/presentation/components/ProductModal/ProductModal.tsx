@@ -15,12 +15,14 @@ import {
   COLLECTION_MAX_LENGTH,
   HIGHLIGHT_MAX_LENGTH,
   HIGHLIGHTS_MAX_ITEMS,
+  PRODUCT_IMAGES_MAX_TOTAL,
   VARIANT_MAX_LENGTH,
 } from '../../../domain/product/productLimits.js';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import { isTypingTarget } from '../../hooks/keyboardContext.js';
 import { CategoryField } from './CategoryField.js';
 import { CountedTextField } from './CountedTextField.js';
+import { ExtraPhotos } from './ExtraPhotos.js';
 import { HighlightsField } from './HighlightsField.js';
 import { highlightInputId } from './highlightInputId.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
@@ -74,6 +76,9 @@ interface ProductModalProps {
   // "Abrir produto" do aviso de código repetido. Quem abre é a página, que
   // fecha este formulário e abre a edição do outro.
   onOpenProduct?: (product: Product) => void;
+  // Uma foto adicional entrou ou saiu (elas são salvas na hora, sem esperar
+  // o "Salvar alterações"): a página recarrega a lista.
+  onPhotosChange?: () => void;
 }
 
 // Ids dos campos de preço, que o bloco de precificação desenha.
@@ -166,6 +171,7 @@ export function ProductModal({
   initialBarcode,
   existingProducts,
   onOpenProduct,
+  onPhotosChange,
 }: ProductModalProps) {
   const isEditing = product !== undefined;
   const creation = useCreateProduct();
@@ -817,6 +823,18 @@ export function ProductModal({
               />
             </div>
           </div>
+
+          {/* Fotos adicionais: só na edição, porque cada uma é salva na hora
+              e precisa do produto já cadastrado. */}
+          {product ? (
+            <ExtraPhotos product={product} onChange={onPhotosChange} />
+          ) : (
+            <p className={styles.fieldHint}>
+              Mais fotos: depois de salvar, abra o produto em Editar para
+              adicionar até {PRODUCT_IMAGES_MAX_TOTAL - 1} fotos além da
+              principal.
+            </p>
+          )}
 
           {/* Nome + Categoria */}
           <div className={styles.row}>

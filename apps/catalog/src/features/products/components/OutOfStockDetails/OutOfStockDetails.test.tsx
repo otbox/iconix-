@@ -29,6 +29,7 @@ const coat: CatalogProduct = {
   basePrice: 9889,
   description: 'Casaco de lã batida, forrado.',
   imageUrl: 'https://cdn.test/casaco.jpg',
+  images: [],
 };
 
 function createProduct(
@@ -48,6 +49,7 @@ function createProduct(
     basePrice: 11990,
     description: null,
     imageUrl: null,
+    images: [],
   };
 }
 

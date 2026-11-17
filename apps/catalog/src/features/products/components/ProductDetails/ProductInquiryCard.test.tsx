@@ -24,6 +24,7 @@ const watch: CatalogProduct = {
   basePrice: 7150,
   description: null,
   imageUrl: 'https://cdn.test/relogio.jpg',
+  images: [],
 };
 
 const speaker: CatalogProduct = {
@@ -38,6 +39,7 @@ const speaker: CatalogProduct = {
   basePrice: 10989,
   description: null,
   imageUrl: 'https://cdn.test/caixinha.jpg',
+  images: [],
 };
 
 const WATCH_MESSAGE =

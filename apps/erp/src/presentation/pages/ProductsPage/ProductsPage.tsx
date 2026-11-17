@@ -629,6 +629,7 @@ export function ProductsPage() {
             handleProductChanged('Produto atualizado');
           }}
           onProductGone={handleEditedProductGone}
+          onPhotosChange={refetch}
           existingProducts={products}
           onOpenProduct={openProductFromForm}
         />

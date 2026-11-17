@@ -39,6 +39,7 @@ import {
   PRODUCT_COLLECTION_MAX_LENGTH,
   PRODUCT_HIGHLIGHT_MAX_LENGTH,
   PRODUCT_HIGHLIGHTS_MAX_ITEMS,
+  PRODUCT_IMAGES_MAX_TOTAL,
   PRODUCT_VARIANT_MAX_LENGTH,
 } from './product-limits.js';
 import { ProductsService } from './products.service.js';
@@ -274,5 +275,69 @@ export class ProductsController {
     return ProductResponseDto.fromProduct(
       await this.productsService.update(id, dto, file),
     );
+  }
+
+  @Post(':id/images')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
+  @UseInterceptors(FileInterceptor('image', productImageMulterOptions))
+  @ApiOperation({
+    summary: 'Acrescenta uma foto adicional ao produto',
+    description:
+      `Mesmas regras da foto do cadastro (JPEG, PNG ou WebP até 5 MB). ` +
+      `O produto tem no máximo ${PRODUCT_IMAGES_MAX_TOTAL} fotos, contando a principal.`,
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['image'],
+      properties: { image: { type: 'string', format: 'binary' } },
+    },
+  })
+  @ApiCreatedResponse({
+    description: 'Foto acrescentada; devolve o produto com todas as fotos.',
+    type: ProductResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Sem imagem, ou o produto já está no limite de fotos.',
+  })
+  @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
+  @ApiUnsupportedMediaTypeResponse({
+    description: 'Formato de imagem não suportado.',
+  })
+  @ApiPayloadTooLargeResponse({
+    description: 'Imagem excede o tamanho máximo permitido.',
+  })
+  async addImage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ): Promise<ProductResponseDto> {
+    return ProductResponseDto.fromProduct(
+      await this.productsService.addImage(id, file),
+    );
+  }
+
+  @Delete(':id/images/:imageId')
+  @HttpCode(204)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
+  @ApiOperation({
+    summary: 'Remove uma foto adicional do produto',
+    description:
+      'Apaga também o arquivo no storage. A foto principal não sai por aqui: ela é trocada pelo PATCH do produto.',
+  })
+  @ApiNoContentResponse({ description: 'Foto removida.' })
+  @ApiNotFoundResponse({
+    description:
+      'Produto ou foto não encontrados (ou a foto é de outro produto).',
+  })
+  async removeImage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('imageId', ParseUUIDPipe) imageId: string,
+  ): Promise<void> {
+    return this.productsService.removeImage(id, imageId);
   }
 }

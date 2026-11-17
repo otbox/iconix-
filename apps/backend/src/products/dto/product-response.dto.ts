@@ -2,6 +2,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Product } from '../entities/product.entity.js';
 import { calculatePixPricing } from '../pricing.util.js';
 import {
+  listProductImages,
+  ProductImageResponseDto,
+} from './product-image-response.dto.js';
+import {
   PRODUCT_BRAND_MAX_LENGTH,
   PRODUCT_COLLECTION_MAX_LENGTH,
   PRODUCT_VARIANT_MAX_LENGTH,
@@ -128,6 +132,13 @@ export class ProductResponseDto {
   imageKey!: string;
 
   @ApiProperty({
+    description:
+      'Fotos do produto: a principal primeiro (a mesma de imageUrl), depois as adicionais.',
+    type: [ProductImageResponseDto],
+  })
+  images!: ProductImageResponseDto[];
+
+  @ApiProperty({
     description: 'Se o produto deve aparecer no catálogo público.',
   })
   isActiveInCatalog!: boolean;
@@ -166,6 +177,7 @@ export class ProductResponseDto {
     dto.description = product.description;
     dto.imageUrl = product.imageUrl;
     dto.imageKey = product.imageKey;
+    dto.images = listProductImages(product);
     dto.isActiveInCatalog = product.isActiveInCatalog;
     dto.createdAt = product.createdAt;
     dto.updatedAt = product.updatedAt;

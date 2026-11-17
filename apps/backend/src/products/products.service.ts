@@ -14,7 +14,9 @@ import { storeDateKey } from '../stock/store-date.util.js';
 import { StorageService } from '../storage/storage.service.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
+import { ProductImage } from './entities/product-image.entity.js';
 import { Product } from './entities/product.entity.js';
+import { PRODUCT_IMAGES_MAX_TOTAL } from './product-limits.js';
 import { encodeProductCode } from './product-code.util.js';
 import { assertPayablePixPrice } from './pricing.util.js';
 
@@ -23,6 +25,8 @@ const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
   'image/png': 'png',
   'image/webp': 'webp',
 };
+
+const IMAGES_LIMIT_MESSAGE = `O produto já tem ${PRODUCT_IMAGES_MAX_TOTAL} fotos, o limite (a principal e mais ${PRODUCT_IMAGES_MAX_TOTAL - 1}).`;
 
 const DUPLICATE_BARCODE_MESSAGE = 'barcode já cadastrado em outro produto.';
 // Código do Postgres para violação de UNIQUE.
@@ -41,6 +45,8 @@ export class ProductsService implements OnApplicationBootstrap {
   constructor(
     @InjectRepository(Product)
     private readonly productsRepository: Repository<Product>,
+    @InjectRepository(ProductImage)
+    private readonly imagesRepository: Repository<ProductImage>,
     private readonly storageService: StorageService,
     private readonly categoriesService: CategoriesService,
   ) {}
@@ -122,13 +128,16 @@ export class ProductsService implements OnApplicationBootstrap {
     return this.productsRepository.findOneByOrFail({ id: saved.id });
   }
 
+  // As listas vêm com as fotos adicionais; a ordem delas sai do position,
+  // nos DTOs.
   async findAll(): Promise<Product[]> {
-    return this.productsRepository.find();
+    return this.productsRepository.find({ relations: { extraImages: true } });
   }
 
   async findAllActiveInCatalog(): Promise<Product[]> {
     return this.productsRepository.find({
       where: { isActiveInCatalog: true },
+      relations: { extraImages: true },
     });
   }
 
@@ -137,9 +146,71 @@ export class ProductsService implements OnApplicationBootstrap {
     if (!product) {
       throw new NotFoundException(`Produto ${id} não encontrado.`);
     }
+    // As linhas das fotos adicionais saem junto (CASCADE); os arquivos, não.
+    const extraImages = await this.imagesRepository.findBy({ productId: id });
 
     await this.productsRepository.delete(id);
     await this.storageService.deleteFile(product.imageKey);
+    for (const image of extraImages) {
+      await this.storageService.deleteFile(image.key);
+    }
+  }
+
+  /**
+   * Acrescenta uma foto adicional depois das que o produto já tem. A
+   * principal conta no limite de PRODUCT_IMAGES_MAX_TOTAL.
+   */
+  async addImage(
+    id: string,
+    file: Express.Multer.File | undefined,
+  ): Promise<Product> {
+    if (!file) {
+      throw new BadRequestException('image é obrigatória.');
+    }
+    const product = await this.productsRepository.findOneBy({ id });
+    if (!product) {
+      throw new NotFoundException(`Produto ${id} não encontrado.`);
+    }
+    const extraImages = await this.findExtraImages(id);
+    // Antes de subir o arquivo, para não deixar foto sem produto no storage.
+    if (extraImages.length + 1 >= PRODUCT_IMAGES_MAX_TOTAL) {
+      throw new BadRequestException(IMAGES_LIMIT_MESSAGE);
+    }
+
+    const { key, url } = await this.uploadProductImage(file);
+    const lastPosition = extraImages.at(-1)?.position ?? 0;
+    const image = await this.imagesRepository.save(
+      this.imagesRepository.create({
+        productId: id,
+        url,
+        key,
+        position: lastPosition + 1,
+      }),
+    );
+    product.extraImages = [...extraImages, image];
+    return product;
+  }
+
+  /** Remove uma foto adicional e o arquivo dela no storage. */
+  async removeImage(id: string, imageId: string): Promise<void> {
+    const image = await this.imagesRepository.findOneBy({
+      id: imageId,
+      productId: id,
+    });
+    if (!image) {
+      throw new NotFoundException(
+        `Foto ${imageId} não encontrada no produto ${id}.`,
+      );
+    }
+    await this.imagesRepository.delete(image.id);
+    await this.storageService.deleteFile(image.key);
+  }
+
+  private findExtraImages(productId: string): Promise<ProductImage[]> {
+    return this.imagesRepository.find({
+      where: { productId },
+      order: { position: 'ASC' },
+    });
   }
 
   async update(
@@ -193,7 +264,10 @@ export class ProductsService implements OnApplicationBootstrap {
       await this.storageService.deleteFile(oldImageKey);
     }
 
-    return this.saveProduct(product);
+    const saved = await this.saveProduct(product);
+    // A resposta do PATCH traz as fotos, como o GET.
+    saved.extraImages = await this.findExtraImages(id);
+    return saved;
   }
 
   // O mesmo código de barras em dois produtos faria o leitor achar o

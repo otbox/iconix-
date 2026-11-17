@@ -22,6 +22,7 @@ function makeProduct(id: string, name: string): Product {
     code: 'K7P2Q',
     barcode: null,
     imageKey: '',
+    images: [],
     isActiveInCatalog: true,
     brand: null,
     variant: null,

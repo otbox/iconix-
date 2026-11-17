@@ -46,6 +46,7 @@ function product(
     imageUrl: '',
     ...(FIGMA_CODES[id] ?? { code: 'K7P2Q', barcode: null }),
     imageKey: '',
+    images: [],
     isActiveInCatalog: true,
     brand: null,
     variant: null,

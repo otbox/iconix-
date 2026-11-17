@@ -300,6 +300,108 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ── Mais fotos ── */
+.extraPhotos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.extraPhotosHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.extraPhotosHeader h3 {
+  margin: 0;
+}
+
+.thumbList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thumb {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  background: var(--color-surface-container-low);
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbTag,
+.thumbStatus {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2px;
+  background: rgb(0 0 0 / 0.6);
+  font: var(--font-body-sm);
+  font-size: 11px;
+  color: #fff;
+  text-align: center;
+}
+
+.thumbStatus {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.thumbRemove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.thumbConfirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px;
+  background: rgb(0 0 0 / 0.7);
+}
+
+.thumbBtn {
+  min-height: 24px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+  font: var(--font-label-md);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.thumbRemove:focus-visible,
+.thumbBtn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
 /* ── Características ── */
 .highlights {
   display: flex;

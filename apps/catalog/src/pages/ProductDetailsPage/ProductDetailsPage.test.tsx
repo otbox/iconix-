@@ -29,11 +29,12 @@ const watch: CatalogProduct = {
   basePrice: 7150,
   description: 'Relógio de pulso analógico, resistente e confortável.',
   imageUrl: 'https://cdn.test/relogio.jpg',
+  images: [],
 };
 
-// O backend ainda não manda promoção nem galeria: os testes da promoção
-// simulam esses dados (mockSaleExtras); a coleção e as características já
-// vêm no produto. A Caixinha sai de R$ 119,90,
+// O backend ainda não manda promoção: os testes da promoção simulam esse
+// dado (mockSaleExtras); a coleção, as características e as fotos já vêm no
+// produto. A Caixinha sai de R$ 119,90,
 // com 3 destaques e 3 fotos; o Carregador sai de R$ 49,90, sem destaques e
 // com uma foto só.
 const speaker: CatalogProduct = {
@@ -52,6 +53,11 @@ const speaker: CatalogProduct = {
   basePrice: 10989,
   description: 'Caixinha de som sem fio com conexão rápida.',
   imageUrl: 'https://cdn.test/caixinha.jpg',
+  images: [
+    'https://cdn.test/caixinha.jpg',
+    'https://cdn.test/caixinha-2.jpg',
+    'https://cdn.test/caixinha-3.jpg',
+  ],
 };
 
 const charger: CatalogProduct = {
@@ -66,6 +72,7 @@ const charger: CatalogProduct = {
   basePrice: 4389,
   description: null,
   imageUrl: 'https://cdn.test/carregador.jpg',
+  images: [],
 };
 
 const ring: CatalogProduct = {
@@ -80,13 +87,13 @@ const ring: CatalogProduct = {
   basePrice: 3289,
   description: null,
   imageUrl: null,
+  images: [],
 };
 
 function mockSaleExtras() {
   mockProductExtras({
     [speaker.id]: {
       originalPriceInCents: 11990,
-      gallery: Array.from({ length: 3 }, () => speaker.imageUrl ?? ''),
     },
     [charger.id]: { originalPriceInCents: 4990 },
   });
@@ -262,6 +269,28 @@ describe('ProductDetailsPage', () => {
     // tela do produto normal.
     expect(screen.queryByText(/Pix|na entrega/)).not.toBeInTheDocument();
     expect(screen.queryByText('Em Estoque')).not.toBeInTheDocument();
+  });
+
+  it('opens a regular product with more photos on the main one, with thumbnails and zoom', async () => {
+    const product = {
+      ...watch,
+      images: [watch.imageUrl ?? '', 'https://cdn.test/relogio-2.jpg'],
+    };
+    mockCatalogResponse([product]);
+    renderDetailsPage(product.id);
+
+    const thumbnails = within(
+      await screen.findByRole('list', { name: 'Fotos do produto' }),
+    ).getAllByRole('button');
+
+    expect(thumbnails).toHaveLength(2);
+    expect(thumbnails[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('img', { name: 'Relógio Simples' }),
+    ).toHaveAttribute('src', watch.imageUrl);
+    expect(
+      screen.getByRole('button', { name: 'Ampliar foto' }),
+    ).toBeInTheDocument();
   });
 
   it('shows the thumbnails when there is more than one photo and switches the photo', async () => {
@@ -463,6 +492,7 @@ describe('ProductDetailsPage', () => {
       basePrice: 9889,
       description: 'Casaco de lã batida, forrado.',
       imageUrl: 'https://cdn.test/casaco.jpg',
+      images: [],
     };
     mockProductExtras({
       [coat.id]: { stockStatus: 'out_of_stock', stockQuantity: 0 },

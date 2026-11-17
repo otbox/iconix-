@@ -27,8 +27,8 @@ type ProductDetailsProps = {
 export function ProductDetails({ product }: ProductDetailsProps) {
   // Também é o título compartilhado, igual ao que a barra do celular usa.
   const pageTitle = `${product.name} | Loja ES`;
-  // Dado provisório: estoque, preço "de" e galeria vêm de placeholders/ até
-  // o backend mandar esses campos. A coleção e as características já são do
+  // Dado provisório: estoque e preço "de" vêm de placeholders/ até o backend
+  // mandar esses campos. A coleção, as características e as fotos já são do
   // produto.
   const extras = getProductExtras(product);
   const { originalPriceInCents } = extras;
@@ -85,8 +85,7 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
       <div className={`${styles.card} ${styles.regularCard}`}>
         <ProductGallery
           productName={product.name}
-          images={extras.gallery}
-          canZoom={false}
+          images={getGalleryImages(product)}
         >
           {/* Sem estoque, o selo não aparece (a tela do produto esgotado
               é a da #129). */}
@@ -168,8 +167,7 @@ function OnSaleProductLayout({
       <div className={styles.card}>
         <ProductGallery
           productName={product.name}
-          images={extras.gallery}
-          canZoom
+          images={getGalleryImages(product)}
         >
           <span className={styles.offerTag}>
             <Zap size={14} />
@@ -240,6 +238,13 @@ function OnSaleProductLayout({
 function CartAction({ product, extras }: ProductLayoutProps) {
   if (extras.stockStatus === 'out_of_stock') return null;
   return <AddToCartButton product={product} />;
+}
+
+// Fotos da galeria, a principal primeiro. Sem a lista (resposta antiga do
+// backend), fica só a principal, se houver.
+function getGalleryImages(product: CatalogProduct): string[] {
+  if (product.images?.length) return product.images;
+  return product.imageUrl ? [product.imageUrl] : [];
 }
 
 // Nome e referência (o código do produto) para a mensagem do WhatsApp e o

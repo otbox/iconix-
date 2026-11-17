@@ -26,6 +26,7 @@ function product(id: string, changes: Partial<Product> = {}): Product {
     code: 'EL-000',
     barcode: null,
     imageKey: '',
+    images: [],
     isActiveInCatalog: true,
     brand: null,
     variant: null,

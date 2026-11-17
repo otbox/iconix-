@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Product } from '../entities/product.entity.js';
 import { calculatePixPricing } from '../pricing.util.js';
+import { listProductImages } from './product-image-response.dto.js';
 import { PRODUCT_COLLECTION_MAX_LENGTH } from '../product-limits.js';
 
 // Formato de produto exposto pro catálogo público: sem campos internos de
@@ -62,6 +63,13 @@ export class CatalogProductDto {
 
   @ApiProperty({
     description:
+      'URLs das fotos do produto: a principal primeiro (a mesma de imageUrl), depois as adicionais.',
+    type: [String],
+  })
+  images!: string[];
+
+  @ApiProperty({
+    description:
       'false quando o produto está esgotado (sem saldo em estoque). A quantidade não é exposta.',
     example: true,
   })
@@ -82,6 +90,7 @@ export class CatalogProductDto {
     dto.basePrice = product.basePrice;
     dto.description = product.description;
     dto.imageUrl = product.imageUrl;
+    dto.images = listProductImages(product).map((image) => image.url);
     dto.isAvailable = product.stockQuantity > 0;
     return dto;
   }

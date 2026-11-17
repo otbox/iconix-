@@ -26,6 +26,7 @@ function createProduct(
     basePrice: 10989,
     description: null,
     imageUrl: `https://cdn.test/${id}.jpg`,
+    images: [],
   };
 }
 

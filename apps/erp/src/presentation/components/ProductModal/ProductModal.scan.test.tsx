@@ -47,6 +47,7 @@ const PRODUCT_A: Product = {
   code: 'K7P2Q',
   barcode: '7891033481026',
   imageKey: 'products/pilha.jpg',
+  images: [],
   isActiveInCatalog: true,
   brand: null,
   variant: null,

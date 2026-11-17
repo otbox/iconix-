@@ -66,6 +66,16 @@ describe('CatalogProductDto.fromProduct', () => {
     ).toMatchObject({ collection: null, highlights: [] });
   });
 
+  it('expõe as URLs das fotos, a principal primeiro', () => {
+    const product = Object.assign(buildProduct(12), {
+      extraImages: [{ id: 'x', url: 'http://x/2.png', position: 1 }],
+    });
+    expect(CatalogProductDto.fromProduct(product).images).toEqual([
+      'http://localhost:9000/iconix-product-images/cafe.png',
+      'http://x/2.png',
+    ]);
+  });
+
   it('não expõe a quantidade em estoque', () => {
     expect(CatalogProductDto.fromProduct(buildProduct(12))).not.toHaveProperty(
       'stockQuantity',
