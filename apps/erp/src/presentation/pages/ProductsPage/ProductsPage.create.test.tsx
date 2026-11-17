@@ -61,6 +61,7 @@ function product(name: string, day: number): Product {
     imageKey: `products/${day}.jpg`,
     images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
     brand: null,
     variant: null,
     collection: null,

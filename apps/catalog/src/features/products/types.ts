@@ -24,4 +24,8 @@ export type CatalogProduct = {
   /** false quando o produto está esgotado: ele continua na vitrine, mas não
    * pode ir para o carrinho. O backend não manda a quantidade em estoque. */
   isAvailable: boolean;
+  /** true quando a loja marcou o produto como destaque no ERP: ele entra em
+   * "Destaques da Semana" na vitrine sem filtro. O backend sempre manda;
+   * ausente conta como fora do destaque. */
+  isFeatured?: boolean;
 };

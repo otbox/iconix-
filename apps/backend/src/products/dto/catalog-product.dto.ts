@@ -75,6 +75,13 @@ export class CatalogProductDto {
   })
   isAvailable!: boolean;
 
+  @ApiProperty({
+    description:
+      'Se o produto aparece em "Destaques da Semana" na vitrine (destaque manual do ERP).',
+    example: false,
+  })
+  isFeatured!: boolean;
+
   static fromProduct(product: Product): CatalogProductDto {
     const dto = new CatalogProductDto();
     dto.id = product.id;
@@ -92,6 +99,7 @@ export class CatalogProductDto {
     dto.imageUrl = product.imageUrl;
     dto.images = listProductImages(product).map((image) => image.url);
     dto.isAvailable = product.stockQuantity > 0;
+    dto.isFeatured = product.isFeatured;
     return dto;
   }
 }

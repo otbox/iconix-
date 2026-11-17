@@ -155,6 +155,17 @@ export class UpdateProductDto {
 
   @ApiPropertyOptional({
     description:
+      'Se o produto aparece em "Destaques da Semana" na vitrine do catálogo (envie "true" ou "false").',
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === 'true' || value === 'false' ? value === 'true' : value,
+  )
+  @IsBoolean()
+  isFeatured?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       'Código de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14). Vazio apaga o código.',
     example: '7891033481026',
     nullable: true,

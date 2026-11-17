@@ -1,0 +1,5 @@
+/* Não quebra a linha no meio do selo, ao lado de um nome comprido. */
+.badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

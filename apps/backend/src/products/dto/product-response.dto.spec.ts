@@ -23,6 +23,7 @@ function buildProduct(overrides: Partial<Product> = {}): Product {
     imageUrl: 'http://localhost:9000/iconix-product-images/cafe.png',
     imageKey: 'products/cafe.png',
     isActiveInCatalog: true,
+    isFeatured: false,
     createdAt: new Date('2026-01-01T00:00:00Z'),
     updatedAt: new Date('2026-01-02T00:00:00Z'),
     ...overrides,
@@ -77,6 +78,15 @@ describe('ProductResponseDto.fromProduct', () => {
     expect(ProductResponseDto.fromProduct(buildProduct()).images).toHaveLength(
       1,
     );
+  });
+
+  it('devolve o destaque na vitrine', () => {
+    expect(
+      ProductResponseDto.fromProduct(buildProduct({ isFeatured: true })),
+    ).toMatchObject({ isFeatured: true });
+    expect(ProductResponseDto.fromProduct(buildProduct())).toMatchObject({
+      isFeatured: false,
+    });
   });
 
   it('não devolve os nomes antigos de preço', () => {

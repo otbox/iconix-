@@ -49,6 +49,7 @@ const PRODUCT_A: Product = {
   imageKey: 'products/pilha.jpg',
   images: [],
   isActiveInCatalog: true,
+  isFeatured: false,
   brand: null,
   variant: null,
   collection: null,

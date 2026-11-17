@@ -32,6 +32,7 @@ function makeProduct(
     imageKey: 'foto.jpg',
     images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
     brand: null,
     variant: null,
     collection: null,

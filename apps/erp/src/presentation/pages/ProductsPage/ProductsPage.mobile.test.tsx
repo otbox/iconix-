@@ -25,6 +25,7 @@ function makeProduct(
     imageKey: '',
     images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
     brand: null,
     variant: null,
     collection: null,

@@ -16,6 +16,7 @@ export interface ProductFormText {
   barcode: string;
   description: string;
   isActiveInCatalog: boolean;
+  isFeatured: boolean;
 }
 
 /**
@@ -35,6 +36,7 @@ export function toProductFormText(product?: Product): ProductFormText {
       barcode: '',
       description: '',
       isActiveInCatalog: true,
+      isFeatured: false,
     };
   }
   return {
@@ -49,6 +51,7 @@ export function toProductFormText(product?: Product): ProductFormText {
     barcode: product.barcode ?? '',
     description: product.description ?? '',
     isActiveInCatalog: product.isActiveInCatalog,
+    isFeatured: product.isFeatured,
   };
 }
 
@@ -67,6 +70,7 @@ export interface EditedProduct {
   barcode: string; // vazio é sem código de barras
   description: string;
   isActiveInCatalog: boolean;
+  isFeatured: boolean;
   image: File | null; // só a foto nova
 }
 
@@ -107,6 +111,8 @@ export function buildProductChanges(
     changes.barcode = edited.barcode;
   if (edited.isActiveInCatalog !== product.isActiveInCatalog)
     changes.isActiveInCatalog = edited.isActiveInCatalog;
+  if (edited.isFeatured !== product.isFeatured)
+    changes.isFeatured = edited.isFeatured;
   if (edited.image) changes.image = edited.image;
   return changes;
 }

@@ -44,6 +44,7 @@ function product(
     imageKey: `products/${name}.jpg`,
     images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
     brand: null,
     variant: null,
     collection: null,

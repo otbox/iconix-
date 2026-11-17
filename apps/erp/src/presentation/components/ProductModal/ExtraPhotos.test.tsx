@@ -60,6 +60,7 @@ function product(extras: ProductImage[] = []): Product {
     imageKey: 'products/principal.jpg',
     images: [MAIN, ...extras],
     isActiveInCatalog: true,
+    isFeatured: false,
     createdAt: '2026-10-01T10:00:00.000Z',
     updatedAt: '2026-10-01T10:00:00.000Z',
   };

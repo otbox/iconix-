@@ -13,6 +13,7 @@ function buildProduct(stockQuantity: number): Product {
     description: null,
     imageUrl: 'http://localhost:9000/iconix-product-images/cafe.png',
     stockQuantity,
+    isFeatured: false,
   });
 }
 
@@ -74,6 +75,14 @@ describe('CatalogProductDto.fromProduct', () => {
       'http://localhost:9000/iconix-product-images/cafe.png',
       'http://x/2.png',
     ]);
+  });
+
+  it('expõe o destaque na vitrine', () => {
+    const featured = Object.assign(buildProduct(12), { isFeatured: true });
+    expect(CatalogProductDto.fromProduct(featured).isFeatured).toBe(true);
+    expect(CatalogProductDto.fromProduct(buildProduct(12)).isFeatured).toBe(
+      false,
+    );
   });
 
   it('não expõe a quantidade em estoque', () => {

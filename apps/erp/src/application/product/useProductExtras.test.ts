@@ -20,6 +20,7 @@ const CAFE: Product = {
   imageKey: 'cafe.jpg',
   images: [],
   isActiveInCatalog: true,
+  isFeatured: false,
   brand: null,
   variant: null,
   collection: null,

@@ -201,6 +201,13 @@ export class Product {
   @Column({ type: 'boolean', default: true })
   isActiveInCatalog!: boolean;
 
+  @ApiProperty({
+    description:
+      'Se o produto aparece em "Destaques da Semana" na vitrine do catálogo. Fora do catálogo, não aparece mesmo em destaque.',
+  })
+  @Column({ type: 'boolean', default: false })
+  isFeatured!: boolean;
+
   @ApiProperty()
   @CreateDateColumn()
   createdAt!: Date;

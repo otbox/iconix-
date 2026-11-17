@@ -44,6 +44,7 @@ const PRODUCT: Product = {
   imageKey: 'products/cafe.jpg',
   images: [],
   isActiveInCatalog: true,
+  isFeatured: false,
   brand: null,
   variant: null,
   collection: null,

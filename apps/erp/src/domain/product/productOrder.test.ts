@@ -20,6 +20,7 @@ function product(id: string, createdAt: string): Product {
     imageKey: '',
     images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
     brand: null,
     variant: null,
     collection: null,

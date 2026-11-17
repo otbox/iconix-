@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -170,4 +171,15 @@ export class CreateProductDto {
   )
   @IsGtin()
   barcode?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Se o produto aparece em "Destaques da Semana" na vitrine do catálogo (envie "true" ou "false").',
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === 'true' || value === 'false' ? value === 'true' : value,
+  )
+  @IsBoolean()
+  isFeatured?: boolean;
 }

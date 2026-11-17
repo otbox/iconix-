@@ -28,6 +28,7 @@ function product(id: string, changes: Partial<Product> = {}): Product {
     imageKey: '',
     images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
     brand: null,
     variant: null,
     collection: null,
