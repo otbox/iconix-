@@ -238,7 +238,7 @@ O build fica em `apps/erp/dist`. Configure o servidor web para servir `index.htm
 
 Para o login funcionar, o cookie de refresh (`SameSite=Strict`, `Secure` em produção) precisa voltar ao backend:
 
-- **Com o proxy `/backend`:** reescreva também o `Path` do cookie de `/api/v1/auth` para `/backend/api/v1/auth` (no nginx, `proxy_cookie_path /api/v1/auth /backend/api/v1/auth;`).
+- **Com o proxy `/backend` (o deploy atual):** defina `REFRESH_COOKIE_PATH=/backend/api/v1/auth` no ambiente do backend, para o cookie ser gravado e apagado com o `Path` que o navegador chama. Sem isso o navegador não devolve o cookie, o refresh responde 401 e a sessão cai a cada recarga. Alternativa, sem mexer no backend: `proxy_cookie_path /api/v1/auth /backend/api/v1/auth;` no nginx-gateway (use só uma das duas).
 - **Com `VITE_API_URL`:** o backend precisa estar no mesmo site do ERP (por exemplo, `erp.loja.com.br` e `api.loja.com.br`), e a origem do ERP precisa estar em `CORS_ORIGINS`.
 - **Em produção:** defina `JWT_SECRET` no backend.
 
