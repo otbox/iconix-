@@ -13,7 +13,9 @@ type DeliveryStripProps = {
 
 // Faixa amarela de entrega no topo da página do produto.
 export function DeliveryStrip({ variant }: DeliveryStripProps) {
-  // Dado provisório: área de entrega e prazo de retirada vêm de storeInfo.ts.
+  // Dado provisório: prazo de retirada vem de storeInfo.ts. A faixa não cita
+  // mais uma área de entrega ("Grande Vitória" do Figma era incorreta, a
+  // loja fica em Cajamar-SP, #268) até o PO confirmar o texto real.
   // "Hoje" e "Disponível" são fixos: o produto sem estoque ganha a faixa
   // dele na #129, como o selo "Em Estoque" (ver ProductDetails).
   if (variant === 'pill') {
@@ -21,7 +23,7 @@ export function DeliveryStrip({ variant }: DeliveryStripProps) {
       <p className={`${styles.strip} ${styles.pill}`}>
         <span className={styles.message}>
           <Truck size={16} className={styles.icon} />
-          Pronta Entrega na {STORE_INFO.deliveryArea}
+          Pronta Entrega
         </span>
         <span className={styles.highlight}>Hoje</span>
       </p>

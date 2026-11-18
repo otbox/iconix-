@@ -169,9 +169,7 @@ describe('ProductDetailsPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Relógio Simples' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Pronta Entrega na Grande Vitória'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Pronta Entrega')).toBeInTheDocument();
     expect(screen.getByText('Em Estoque')).toBeInTheDocument();
     expect(screen.getByText('Outros')).toBeInTheDocument();
     expect(screen.getByText('Ref: #RL-065')).toBeInTheDocument();
@@ -184,7 +182,7 @@ describe('ProductDetailsPage', () => {
       screen.getByText('Até 30 dias, só defeitos de fábrica'),
     ).toBeInTheDocument();
     expect(screen.getByText('Retirada Local')).toBeInTheDocument();
-    expect(screen.getByText('Vitória & Vila Velha')).toBeInTheDocument();
+    expect(screen.getByText('Combine com a loja')).toBeInTheDocument();
     expect(
       screen.getByText('Atendimento humanizado • Ateliê Loja ES'),
     ).toBeInTheDocument();
