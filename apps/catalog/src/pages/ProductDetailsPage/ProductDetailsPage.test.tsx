@@ -8,6 +8,10 @@ import {
   saveCartItems,
 } from '../../features/cart/cartStorage.js';
 import type { CatalogProduct } from '../../features/products/types.js';
+import {
+  DEFAULT_PICKUP_ADDRESS,
+  getMapsUrl,
+} from '../../features/store/storeInfo.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
 import { mockProductExtras } from '../../test/mockProductExtras.js';
 import { ProductDetailsPage } from './ProductDetailsPage.js';
@@ -169,9 +173,9 @@ describe('ProductDetailsPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Relógio Simples' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Pronta Entrega na Grande Vitória'),
-    ).toBeInTheDocument();
+    // A mesma faixa de horário da vitrine.
+    expect(screen.getByText('Loja Aberta')).toBeInTheDocument();
+    expect(screen.getByText('Hoje até 18h')).toBeInTheDocument();
     expect(screen.getByText('Em Estoque')).toBeInTheDocument();
     expect(screen.getByText('Outros')).toBeInTheDocument();
     expect(screen.getByText('Ref: #RL-065')).toBeInTheDocument();
@@ -184,10 +188,15 @@ describe('ProductDetailsPage', () => {
       screen.getByText('Até 30 dias, só defeitos de fábrica'),
     ).toBeInTheDocument();
     expect(screen.getByText('Retirada Local')).toBeInTheDocument();
-    expect(screen.getByText('Vitória & Vila Velha')).toBeInTheDocument();
+    const mapLink = screen.getByRole('link', {
+      name: `Ver ${DEFAULT_PICKUP_ADDRESS} no mapa (abre em nova aba)`,
+    });
+    expect(mapLink).toHaveTextContent(DEFAULT_PICKUP_ADDRESS);
+    expect(mapLink).toHaveAttribute('href', getMapsUrl(DEFAULT_PICKUP_ADDRESS));
+    expect(mapLink).toHaveAttribute('target', '_blank');
     expect(
-      screen.getByText('Atendimento humanizado • Ateliê Loja ES'),
-    ).toBeInTheDocument();
+      screen.queryByText(/Atendimento humanizado/),
+    ).not.toBeInTheDocument();
     // Só o produto em promoção tem selo de oferta e foto ampliada.
     expect(screen.queryByText('Oferta Ativa')).not.toBeInTheDocument();
     expect(
@@ -207,9 +216,8 @@ describe('ProductDetailsPage', () => {
         name: 'Caixinha de Som BT',
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Pronta entrega na Loja ES • Retirada em até 2h'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Loja Aberta')).toBeInTheDocument();
+    expect(screen.getByText('Hoje até 18h')).toBeInTheDocument();
     expect(screen.getByText('Oferta Ativa')).toBeInTheDocument();
     expect(screen.getByText('Promoção')).toBeInTheDocument();
     expect(screen.getByText(/^R\$\s119,90$/).tagName).toBe('S');

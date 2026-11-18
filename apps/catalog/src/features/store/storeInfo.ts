@@ -4,6 +4,22 @@
 // Vitória", "Vitória & Vila Velha"), embora a loja do cliente fique em
 // Cajamar-SP. Trocar pelos dados de um endpoint da loja (ex.: GET
 // /api/v1/store) quando existir; cada uso fica marcado com "// Dado provisório".
+// Endereço da loja, usado quando VITE_STORE_PICKUP_ADDRESS não está no .env.
+export const DEFAULT_PICKUP_ADDRESS =
+  'R. Dorva Banharo Salgueiro, 120 - Centro, Cajamar - SP, 07750-765';
+
+// Lido na hora do build (o Vite troca import.meta.env pelo valor do .env).
+// Vazio ou só espaços, vale o texto padrão: o card nunca fica sem endereço.
+export function resolvePickupAddress(configuredAddress: string | undefined) {
+  return configuredAddress?.trim() || DEFAULT_PICKUP_ADDRESS;
+}
+
+// Busca o endereço no Google Maps: no celular abre o aplicativo, no computador
+// a página do mapa.
+export function getMapsUrl(address: string) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+}
+
 export const STORE_INFO = {
   /** A faixa da vitrine mostra sempre "Loja Aberta": não há horário real para saber quando fecha. */
   isOpen: true,
@@ -13,8 +29,10 @@ export const STORE_INFO = {
   serviceHours: 'Segunda a Sábado das 09h às 18h',
   /** Área de entrega ("Pronta Entrega na Grande Vitória", na página do produto). */
   deliveryArea: 'Grande Vitória',
-  /** Locais de retirada ("Retirada Local / Vitória & Vila Velha"). */
-  pickupLocations: 'Vitória & Vila Velha',
+  /** Endereço de retirada ("Retirada Local"): configurável pelo .env (VITE_STORE_PICKUP_ADDRESS). */
+  pickupAddress: resolvePickupAddress(
+    import.meta.env.VITE_STORE_PICKUP_ADDRESS,
+  ),
   /** Prazo para retirar na loja ("Retirada em até 2h"). */
   pickupTime: '2h',
   warranty: {
