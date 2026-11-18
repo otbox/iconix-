@@ -8,10 +8,7 @@ import {
   saveCartItems,
 } from '../../features/cart/cartStorage.js';
 import type { CatalogProduct } from '../../features/products/types.js';
-import {
-  DEFAULT_PICKUP_ADDRESS,
-  getMapsUrl,
-} from '../../features/store/storeInfo.js';
+import { getMapsUrl, STORE_INFO } from '../../features/store/storeInfo.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
 import { mockProductExtras } from '../../test/mockProductExtras.js';
 import { ProductDetailsPage } from './ProductDetailsPage.js';
@@ -188,11 +185,14 @@ describe('ProductDetailsPage', () => {
       screen.getByText('Até 30 dias, só defeitos de fábrica'),
     ).toBeInTheDocument();
     expect(screen.getByText('Retirada Local')).toBeInTheDocument();
+    // O endereço vem do .env (VITE_STORE_PICKUP_ADDRESS) ou, sem ele, do padrão
+    // (coberto em storeInfo.test.ts): o teste vale com qualquer um dos dois.
+    const { pickupAddress } = STORE_INFO;
     const mapLink = screen.getByRole('link', {
-      name: `Ver ${DEFAULT_PICKUP_ADDRESS} no mapa (abre em nova aba)`,
+      name: `Ver ${pickupAddress} no mapa (abre em nova aba)`,
     });
-    expect(mapLink).toHaveTextContent(DEFAULT_PICKUP_ADDRESS);
-    expect(mapLink).toHaveAttribute('href', getMapsUrl(DEFAULT_PICKUP_ADDRESS));
+    expect(mapLink).toHaveTextContent(pickupAddress);
+    expect(mapLink).toHaveAttribute('href', getMapsUrl(pickupAddress));
     expect(mapLink).toHaveAttribute('target', '_blank');
     expect(
       screen.queryByText(/Atendimento humanizado/),
