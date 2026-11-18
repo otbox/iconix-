@@ -1,11 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { RouterProvider } from 'react-router';
 import '@fontsource-variable/plus-jakarta-sans';
 import './index.css';
-import { routes } from './routes.js';
+import { createAppRouter } from './router.js';
 
-const router = createBrowserRouter(routes);
+const router = createAppRouter();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
