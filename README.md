@@ -93,15 +93,17 @@ Cada produto também tem um `code`, o código interno que o ERP, o PDV e o catá
   "paymentMethod": "cash",
   "receivedAmount": 5000,
   "discount": 0,
-  "soldAt": "2026-10-05T14:30:00.000Z"
+  "soldAt": "2026-10-05T14:30:00.000Z",
+  "operatorId": "uuid do operador"
 }
 ```
 
 - Valores em centavos. O `id` é gerado pelo terminal; `receivedAmount`, `discount` (padrão 0) e `soldAt` (padrão: o momento do envio) são opcionais
 - A venda nunca é bloqueada por falta de saldo: o estoque pode ficar negativo, e os produtos da venda que estão abaixo de zero voltam em `stockWarnings` (`productId`, `name`, `stockQuantity`)
-- Resposta 201: `id`, `subtotal`, `discount`, `total`, `paymentMethod`, `receivedAmount`, `soldAt`, `items` e `stockWarnings`
+- Resposta 201: `id`, `subtotal`, `discount`, `total`, `paymentMethod`, `receivedAmount`, `soldAt`, `operatorId`, `operatorName`, `items` e `stockWarnings`
 - Reenviar o mesmo `id` (retry da sincronização offline) devolve a venda já gravada com 200, sem descontar o estoque de novo
 - 400 para quantidade que não é inteira e positiva ou desconto maior que o subtotal; 404, com o id, para produto que não existe
+- `operatorId` (#169) é o operador do caixa, da lista do `GET /api/v1/operators` (só os ativos, aberta como o `GET /products`, porque o PDV não tem login). O nome dele é copiado para a venda (`operatorName`), então renomear o operador depois não muda as vendas antigas. É opcional só para as vendas pendentes de antes do operador existir; um id que não existe dá 400, sem gravar nem baixar o estoque. PROVISÓRIO: escolha numa lista, sem senha; a tabela `operators` começa com "Sergio" e "Esposa do Sergio" e, sem tela de cadastro, é mantida direto no banco (`active = false` tira da lista)
 
 `GET /api/v1/sales/:id` devolve uma venda gravada. As duas rotas estão no Swagger (`/docs`). Fora de produção, o `synchronize` cria as tabelas `sales` e `sale_items` e a coluna `stockQuantity`.
 

@@ -37,6 +37,16 @@ export class Sale {
   @Column({ type: 'timestamptz' })
   soldAt!: Date;
 
+  // Operador do caixa (#169). Sem chave estrangeira, como o produto do item:
+  // o nome fica copiado na hora da venda, então renomear ou desativar o
+  // operador não muda as vendas antigas. Null nas vendas de antes do
+  // operador existir (pendentes antigas do terminal).
+  @Column({ type: 'uuid', nullable: true })
+  operatorId!: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  operatorName!: string | null;
+
   @CreateDateColumn()
   createdAt!: Date;
 

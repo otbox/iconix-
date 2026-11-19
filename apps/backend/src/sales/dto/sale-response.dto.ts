@@ -17,6 +17,8 @@ type SaleFields = Pick<
   | 'paymentMethod'
   | 'receivedAmount'
   | 'soldAt'
+  | 'operatorId'
+  | 'operatorName'
 > & { items: SaleItemFields[] };
 
 export class SaleItemDto {
@@ -79,6 +81,22 @@ export class SaleDto {
   @ApiProperty()
   soldAt!: Date;
 
+  @ApiProperty({
+    format: 'uuid',
+    type: String,
+    nullable: true,
+    description: 'Operador do caixa; null nas vendas de antes do operador',
+  })
+  operatorId!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Nome do operador no momento da venda',
+    example: 'Sergio',
+  })
+  operatorName!: string | null;
+
   @ApiProperty({ type: [SaleItemDto] })
   items!: SaleItemDto[];
 
@@ -91,6 +109,8 @@ export class SaleDto {
       paymentMethod: sale.paymentMethod,
       receivedAmount: sale.receivedAmount,
       soldAt: sale.soldAt,
+      operatorId: sale.operatorId,
+      operatorName: sale.operatorName,
       items: sale.items.map((item) =>
         Object.assign(new SaleItemDto(), {
           productId: item.productId,

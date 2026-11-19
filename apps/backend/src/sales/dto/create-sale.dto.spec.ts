@@ -69,6 +69,18 @@ describe('CreateSaleDto', () => {
     await expect(invalidFields(payload)).resolves.toEqual([field]);
   });
 
+  it('aceita o operador opcional e recusa operatorId que não é uuid', async () => {
+    await expect(
+      invalidFields({
+        ...VALID_SALE,
+        operatorId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      }),
+    ).resolves.toEqual([]);
+    await expect(
+      invalidFields({ ...VALID_SALE, operatorId: 'sergio' }),
+    ).resolves.toEqual(['operatorId']);
+  });
+
   it('recusa venda sem itens', async () => {
     await expect(invalidFields({ ...VALID_SALE, items: [] })).resolves.toEqual([
       'items',

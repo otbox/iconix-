@@ -12,6 +12,7 @@ import { SalesService } from './sales.service.js';
 const COFFEE_ID = '11111111-1111-4111-8111-111111111111';
 const SUGAR_ID = '22222222-2222-4222-8222-222222222222';
 const SALE_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const OPERATOR_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 type StoredProduct = { id: string; name: string; stockQuantity: number };
 type FindOptions = {
@@ -24,8 +25,10 @@ describe('SalesService', () => {
   let products: Map<string, StoredProduct>;
   let sales: Map<string, Sale>;
   let movements: Array<Record<string, unknown>>;
+  let operators: Map<string, { id: string; name: string }>;
   let manager: {
     find: ReturnType<typeof vi.fn>;
+    findOne: ReturnType<typeof vi.fn>;
     insert: ReturnType<typeof vi.fn>;
     decrement: ReturnType<typeof vi.fn>;
   };
@@ -42,8 +45,15 @@ describe('SalesService', () => {
     ]);
     sales = new Map();
     movements = [];
+    operators = new Map([
+      [OPERATOR_ID, { id: OPERATOR_ID, name: 'Esposa do Sergio' }],
+    ]);
 
     manager = {
+      findOne: vi.fn(async (_entity, { where }: { where: { id: string } }) => {
+        const operator = operators.get(where.id);
+        return operator ? { ...operator } : null;
+      }),
       find: vi.fn(async (_entity, { where }: FindOptions) => {
         const ids = where.id.value;
         const found = [...products.values()]
@@ -277,6 +287,56 @@ describe('SalesService', () => {
         BadRequestException,
       );
       expect(dataSource.transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('operador (#169)', () => {
+    it('grava o operador com o nome dele e a data da venda', async () => {
+      const { sale } = await service.register(
+        buildSale({
+          operatorId: OPERATOR_ID,
+          soldAt: '2026-11-18T13:00:00.000Z',
+        }),
+      );
+
+      expect(sale).toMatchObject({
+        operatorId: OPERATOR_ID,
+        operatorName: 'Esposa do Sergio',
+        soldAt: new Date('2026-11-18T13:00:00.000Z'),
+      });
+      await expect(service.findOne(SALE_ID)).resolves.toMatchObject({
+        operatorId: OPERATOR_ID,
+        operatorName: 'Esposa do Sergio',
+      });
+    });
+
+    it('aceita a venda antiga, sem operador', async () => {
+      const { sale, created } = await service.register(buildSale());
+
+      expect(created).toBe(true);
+      expect(sale).toMatchObject({ operatorId: null, operatorName: null });
+      expect(manager.findOne).not.toHaveBeenCalled();
+    });
+
+    it('recusa operador inexistente com 400, sem gravar nem baixar estoque', async () => {
+      const missingId = '99999999-9999-4999-8999-999999999999';
+
+      const attempt = service.register(buildSale({ operatorId: missingId }));
+
+      await expect(attempt).rejects.toBeInstanceOf(BadRequestException);
+      await expect(attempt).rejects.toThrow(missingId);
+      expect(manager.insert).not.toHaveBeenCalled();
+      expect(manager.decrement).not.toHaveBeenCalled();
+      expect(products.get(COFFEE_ID)?.stockQuantity).toBe(10);
+    });
+
+    it('a venda antiga mantém o nome da época quando o operador é renomeado', async () => {
+      await service.register(buildSale({ operatorId: OPERATOR_ID }));
+      operators.set(OPERATOR_ID, { id: OPERATOR_ID, name: 'Maria' });
+
+      await expect(service.findOne(SALE_ID)).resolves.toMatchObject({
+        operatorName: 'Esposa do Sergio',
+      });
     });
   });
 

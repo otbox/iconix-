@@ -100,4 +100,13 @@ export class CreateSaleDto {
   @IsOptional()
   @IsISO8601({ strict: true })
   soldAt?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Operador do caixa (GET /operators). Opcional só para as vendas pendentes de antes do operador existir; um id que não existe recusa a venda.',
+  })
+  @IsOptional()
+  @IsUUID()
+  operatorId?: string;
 }
