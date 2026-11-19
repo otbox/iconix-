@@ -2,6 +2,7 @@ import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { AuthProvider } from './application/session/AuthProvider.js';
 import { AppLayout } from './presentation/layouts/AppLayout/AppLayout.js';
 import { RequireAuth } from './presentation/layouts/RequireAuth/RequireAuth.js';
+import { DashboardPage } from './presentation/pages/DashboardPage/DashboardPage.js';
 import { LoginPage } from './presentation/pages/LoginPage/LoginPage.js';
 import { NotFoundPage } from './presentation/pages/NotFoundPage/NotFoundPage.js';
 import { ProductsPage } from './presentation/pages/ProductsPage/ProductsPage.js';
@@ -27,11 +28,8 @@ export const routes: RouteObject[] = [
           </RequireAuth>
         ),
         children: [
-          // O ERP abre direto em Produtos & Preços: não há painel inicial.
-          {
-            index: true,
-            element: <Navigate to={ROUTE_PATHS.products} replace />,
-          },
+          // O ERP abre no Início, o painel de vendas (US-11).
+          { index: true, element: <DashboardPage /> },
           { path: ROUTE_PATHS.products, element: <ProductsPage /> },
           { path: ROUTE_PATHS.stock, element: <StockPage /> },
           { path: ROUTE_PATHS.salesHistory, element: <SalesHistoryPage /> },

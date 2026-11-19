@@ -1,6 +1,7 @@
-// Backend falso do Histórico de Vendas, como o servidor responde: filtra
-// pelo período (dias locais, inclusivos), pagina, ordena da mais recente e
-// monta os mais vendidos. Só os testes importam este arquivo.
+// Backend falso do Histórico de Vendas e do Início, como o servidor
+// responde: filtra pelo período (dias locais, inclusivos), pagina, ordena da
+// mais recente e monta os mais vendidos e o resumo. Só os testes importam
+// este arquivo.
 import { render } from '@testing-library/react';
 import { createElement } from 'react';
 import userEvent from '@testing-library/user-event';
@@ -75,6 +76,34 @@ function inPeriod(detail: SaleDetail, params: URLSearchParams): boolean {
   return day >= (params.get('from') ?? '') && day <= (params.get('to') ?? '');
 }
 
+/** Os mais vendidos do período por unidades (desempate pelo valor). */
+function topProducts(
+  sales: SaleDetail[],
+  params: URLSearchParams,
+  limit: number,
+) {
+  const byProduct = new Map<
+    string,
+    { productId: string; name: string; quantity: number; total: number }
+  >();
+  for (const detail of sales.filter((d) => inPeriod(d, params))) {
+    for (const item of detail.items) {
+      const row = byProduct.get(item.productId) ?? {
+        productId: item.productId,
+        name: item.name,
+        quantity: 0,
+        total: 0,
+      };
+      row.quantity += item.quantity;
+      row.total += item.total;
+      byProduct.set(item.productId, row);
+    }
+  }
+  return [...byProduct.values()]
+    .sort((a, b) => b.quantity - a.quantity || b.total - a.total)
+    .slice(0, limit);
+}
+
 type Options = { sales?: SaleDetail[]; down?: boolean };
 
 /**
@@ -132,28 +161,42 @@ export function mockSalesBackend({
         });
       }
       if (method === 'GET' && url.pathname === '/api/v1/sales/top-products') {
-        const byProduct = new Map<
-          string,
-          { productId: string; name: string; quantity: number; total: number }
-        >();
-        for (const detail of sales.filter((d) => inPeriod(d, params))) {
-          for (const item of detail.items) {
-            const row = byProduct.get(item.productId) ?? {
-              productId: item.productId,
-              name: item.name,
-              quantity: 0,
-              total: 0,
-            };
-            row.quantity += item.quantity;
-            row.total += item.total;
-            byProduct.set(item.productId, row);
-          }
-        }
         return Response.json(
-          [...byProduct.values()]
-            .sort((a, b) => b.quantity - a.quantity || b.total - a.total)
-            .slice(0, Number(params.get('limit') ?? 5)),
+          topProducts(sales, params, Number(params.get('limit') ?? 5)),
         );
+      }
+      if (method === 'GET' && url.pathname === '/api/v1/sales/summary') {
+        const found = sales.filter((detail) => inPeriod(detail, params));
+        const sum = (field: 'subtotal' | 'discount' | 'total') =>
+          found.reduce((total, detail) => total + detail[field], 0);
+        const netTotal = sum('total');
+        const latest =
+          found
+            .map((d) => d.soldAt)
+            .sort()
+            .at(-1) ?? null;
+        return Response.json({
+          from: params.get('from'),
+          to: params.get('to'),
+          salesCount: found.length,
+          grossTotal: sum('subtotal'),
+          discountTotal: sum('discount'),
+          netTotal,
+          averageTicket:
+            found.length === 0 ? 0 : Math.round(netTotal / found.length),
+          byPaymentMethod:
+            found.length === 0
+              ? []
+              : [
+                  {
+                    paymentMethod: 'cash',
+                    salesCount: found.length,
+                    total: netTotal,
+                  },
+                ],
+          topProducts: topProducts(sales, params, 5),
+          lastSoldAt: latest,
+        });
       }
       const id = /^\/api\/v1\/sales\/([^/]+)$/.exec(url.pathname)?.[1];
       const detail = sales.find((d) => d.id === id);

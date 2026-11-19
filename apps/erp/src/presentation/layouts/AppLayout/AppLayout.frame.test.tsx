@@ -68,11 +68,13 @@ describe('menu lateral', () => {
 
     const links = within(getMenu()).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
+      'Início',
       'Produtos & Preços',
       'Gestão & Estoque',
       'Histórico de Vendas',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/',
       '/produtos',
       '/estoque',
       '/historico-de-vendas',
@@ -82,6 +84,10 @@ describe('menu lateral', () => {
     ).toHaveAttribute('aria-current', 'page');
     expect(
       within(getMenu()).getByRole('link', { name: 'Gestão & Estoque' }),
+    ).not.toHaveAttribute('aria-current');
+    // O Início é "/", mas só fica marcado nele mesmo.
+    expect(
+      within(getMenu()).getByRole('link', { name: 'Início' }),
     ).not.toHaveAttribute('aria-current');
   });
 
@@ -103,7 +109,7 @@ describe('menu lateral', () => {
     const { router, user } = await renderApp(PAGE_WITHOUT_SEARCH);
 
     await user.click(screen.getByRole('button', { name: 'Abrir menu' }));
-    expect(within(getMenu()).getAllByRole('link')).toHaveLength(3);
+    expect(within(getMenu()).getAllByRole('link')).toHaveLength(4);
 
     await user.keyboard('{F2}');
     expect(router.state.location.pathname).toBe(PAGE_WITHOUT_SEARCH);
@@ -111,13 +117,16 @@ describe('menu lateral', () => {
 });
 
 describe('página inicial e links antigos', () => {
-  it('a página inicial abre Produtos & Preços', async () => {
+  it('a página inicial é o Início, o painel de vendas, marcado no menu', async () => {
     const { router } = startApp(ROUTE_PATHS.home);
 
     expect(
-      await screen.findByRole('textbox', { name: 'Buscar produtos' }),
+      await screen.findByRole('heading', { level: 1, name: 'Início' }),
     ).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(ROUTE_PATHS.products);
+    expect(router.state.location.pathname).toBe(ROUTE_PATHS.home);
+    expect(
+      within(getMenu()).getByRole('link', { name: 'Início' }),
+    ).toHaveAttribute('aria-current', 'page');
   });
 
   it.each(REMOVED_CASHIER_PATHS)(

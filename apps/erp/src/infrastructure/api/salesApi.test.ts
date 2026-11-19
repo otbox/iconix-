@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SalePage, SalesFilters } from '../../domain/sale/sale.types.js';
 import { BACKEND_BASE_PATH, BackendRequestError } from './backendApi.js';
 import {
+  fetchRecentSales,
   fetchSaleDetail,
   fetchSalesPage,
+  fetchSalesSummary,
   fetchTopProducts,
 } from './salesApi.js';
 
@@ -53,6 +55,35 @@ describe('salesApi', () => {
     await expect(fetchTopProducts(FILTERS)).resolves.toEqual([]);
     expect(requestedPath(fetchSpy)).toBe(
       '/api/v1/sales/top-products?from=2026-11-01&to=2026-11-17&limit=5',
+    );
+  });
+
+  it('pede o resumo do período do painel Início', async () => {
+    const summary = { salesCount: 0, netTotal: 0, topProducts: [] };
+    const fetchSpy = mockFetch(() => Response.json(summary));
+
+    await expect(fetchSalesSummary(FILTERS)).resolves.toEqual(summary);
+    expect(requestedPath(fetchSpy)).toBe(
+      '/api/v1/sales/summary?from=2026-11-01&to=2026-11-17',
+    );
+  });
+
+  it('pede as 10 vendas mais recentes do período, na primeira página', async () => {
+    const fetchSpy = mockFetch(() => Response.json(EMPTY_PAGE));
+
+    await fetchRecentSales({ from: FILTERS.from, to: FILTERS.to });
+    expect(requestedPath(fetchSpy)).toBe(
+      '/api/v1/sales?from=2026-11-01&to=2026-11-17&page=1&limit=10',
+    );
+  });
+
+  it('resumo com erro do backend sobe como erro, sem números de exemplo', async () => {
+    mockFetch(() =>
+      Response.json({ message: 'Erro interno' }, { status: 500 }),
+    );
+
+    await expect(fetchSalesSummary(FILTERS)).rejects.toBeInstanceOf(
+      BackendRequestError,
     );
   });
 

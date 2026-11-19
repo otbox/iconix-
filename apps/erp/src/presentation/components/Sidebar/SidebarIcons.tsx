@@ -32,6 +32,17 @@ export function IconStorefront({ size = 28 }: { size?: number }) {
   );
 }
 
+// Casa: o Início, o painel de vendas.
+export function IconHome() {
+  return (
+    <Icon>
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9v12h14V9" />
+      <path d="M10 21v-6h4v6" />
+    </Icon>
+  );
+}
+
 export function IconArchive() {
   return (
     <Icon>

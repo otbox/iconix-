@@ -1,5 +1,6 @@
 // Na ordem do menu lateral.
 export const ROUTE_PATHS = {
+  // Início: o painel de vendas.
   home: '/',
   products: '/produtos',
   stock: '/estoque',
