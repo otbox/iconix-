@@ -18,6 +18,10 @@ import { ProductResponseDto } from './dto/product-response.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { Product } from './entities/product.entity.js';
 import { encodeProductCode } from './product-code.util.js';
+import {
+  describeUnknownCodes,
+  findProductByCode,
+} from './product-lookup.util.js';
 import { assertPayablePixPrice } from './pricing.util.js';
 
 const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
@@ -125,6 +129,21 @@ export class ProductsService implements OnApplicationBootstrap {
 
   async findAll(): Promise<Product[]> {
     return this.productsRepository.find();
+  }
+
+  /**
+   * O produto do código de barras ou do código interno: a leitura do leitor
+   * na entrada (#308). 404 com o código quando não existe.
+   */
+  async findByCode(code: string): Promise<Product> {
+    const product = await findProductByCode(
+      (where) => this.productsRepository.findOneBy(where),
+      code,
+    );
+    if (!product) {
+      throw new NotFoundException(describeUnknownCodes([code]));
+    }
+    return product;
   }
 
   /** Os produtos no formato do ERP, com o nome do fornecedor de cada um. */

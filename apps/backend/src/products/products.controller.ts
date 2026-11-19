@@ -133,6 +133,30 @@ export class ProductsController {
     );
   }
 
+  // Antes das rotas com :id. Aberta como o GET /products: o PDV, sem login,
+  // também lê pelo código.
+  @Get('by-code/:code')
+  @ApiOperation({
+    summary: 'Busca o produto pelo código de barras ou pelo código interno',
+    description:
+      'A leitura do leitor na entrada de estoque (#308). Primeiro o código de ' +
+      'barras exato, depois o código interno (com ou sem "#", em qualquer caixa).',
+  })
+  @ApiOkResponse({
+    description: 'Produto do código.',
+    type: ProductResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description:
+      'Nenhum produto com esse código ("Nenhum produto com o código X.").',
+  })
+  async findByCode(@Param('code') code: string): Promise<ProductResponseDto> {
+    const [product] = await this.productsService.toResponses([
+      await this.productsService.findByCode(code),
+    ]);
+    return product;
+  }
+
   @Delete(':id')
   @HttpCode(204)
   @UseGuards(JwtAuthGuard)

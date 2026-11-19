@@ -14,7 +14,12 @@ import {
 } from 'typeorm';
 import { Product } from '../products/entities/product.entity.js';
 import { assertPayablePixPrice } from '../products/pricing.util.js';
+import {
+  describeUnknownCodes,
+  findProductByCode,
+} from '../products/product-lookup.util.js';
 import { SuppliersService } from '../suppliers/suppliers.service.js';
+import { CreateStockEntryBatchDto } from './dto/create-stock-entry-batch.dto.js';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
 import {
   FindMovementsQueryDto,
@@ -210,13 +215,97 @@ export class StockService {
   }
 
   /**
+   * Entrada por leitura (#308): cada produto do lote entra como uma compra,
+   * tudo numa transação. Os códigos são conferidos antes de gravar: um que
+   * não existe dá 404 com a lista deles, e nada é gravado. O mesmo produto
+   * lido em duas linhas vira uma movimentação só, com a soma.
+   */
+  async registerEntryBatch(
+    dto: CreateStockEntryBatchDto,
+  ): Promise<StockItem[]> {
+    const productIds = await this.dataSource.transaction(async (manager) => {
+      const quantities = new Map<string, number>();
+      const unknown: string[] = [];
+      for (const item of dto.items) {
+        const product = item.productId
+          ? await manager.findOneBy(Product, { id: item.productId })
+          : await findProductByCode(
+              (where) => manager.findOneBy(Product, where),
+              item.code ?? '',
+            );
+        if (!product) {
+          unknown.push(item.productId ?? item.code ?? '');
+          continue;
+        }
+        quantities.set(
+          product.id,
+          (quantities.get(product.id) ?? 0) + item.quantity,
+        );
+      }
+      if (unknown.length > 0) {
+        throw new NotFoundException(describeUnknownCodes(unknown));
+      }
+
+      for (const [productId, quantity] of quantities) {
+        // Trava como na movimentação avulsa: duas entradas não partem do
+        // mesmo saldo.
+        const product = await manager.findOne(Product, {
+          where: { id: productId },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (!product) throw new NotFoundException('Produto não encontrado.');
+        if (
+          validateStockMovement(product.stockQuantity, 'purchase', quantity)
+        ) {
+          throw new BadRequestException(
+            'quantity precisa ser um inteiro a partir de 1.',
+          );
+        }
+        const previousStock = product.stockQuantity;
+        const resultingStock = previousStock + quantity;
+        const supplier = await this.resolveMovementSupplier(
+          {
+            type: 'purchase',
+            supplierId: dto.supplierId,
+            supplierName: dto.supplierName,
+          },
+          product,
+        );
+        await manager.update(
+          Product,
+          { id: productId },
+          { stockQuantity: resultingStock },
+        );
+        await manager.insert(StockMovement, {
+          productId,
+          type: 'purchase',
+          quantity,
+          previousStock,
+          resultingStock,
+          date: dto.date,
+          supplierName: supplier.supplierName,
+          supplierId: supplier.supplierId,
+          invoiceNumber: dto.invoiceNumber ?? null,
+          // Como na compra sem custo informado: o custo atual do produto.
+          unitCost: product.costPrice > 0 ? product.costPrice : null,
+          lot: null,
+          expiresAt: null,
+          reason: dto.reason ?? 'Entrada por leitura',
+        });
+      }
+      return [...quantities.keys()];
+    });
+    return Promise.all(productIds.map((id) => this.findOne(id)));
+  }
+
+  /**
    * Fornecedor que a movimentação guarda (#306). O texto livre (#258)
    * continua valendo como veio; o supplierId informado precisa existir (400)
    * e dá o nome quando o texto não vem; na compra sem nenhum dos dois, vale o
    * fornecedor do produto.
    */
   private async resolveMovementSupplier(
-    dto: CreateStockMovementDto,
+    dto: Pick<CreateStockMovementDto, 'type' | 'supplierId' | 'supplierName'>,
     product: Product,
   ): Promise<{ supplierId: string | null; supplierName: string | null }> {
     const typedName = dto.supplierName?.trim() || null;

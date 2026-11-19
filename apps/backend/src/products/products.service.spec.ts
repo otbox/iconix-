@@ -597,6 +597,48 @@ describe('ProductsService', () => {
     });
   });
 
+  describe('findByCode (#308)', () => {
+    const stored = {
+      id: 'scanned-id',
+      code: 'Y5ZQC',
+      barcode: '7891033481026',
+    } as Product;
+
+    beforeEach(() => {
+      repository.findOneBy.mockImplementation(
+        async (where: Partial<Product>) =>
+          (where.barcode && where.barcode === stored.barcode) ||
+          (where.code && where.code === stored.code)
+            ? stored
+            : null,
+      );
+    });
+
+    it('acha pelo código de barras lido', async () => {
+      await expect(service.findByCode(' 7891033481026 ')).resolves.toBe(stored);
+    });
+
+    it('acha pelo código interno com "#" e em minúsculas', async () => {
+      await expect(service.findByCode('#y5zqc')).resolves.toBe(stored);
+    });
+
+    it('código não cadastrado dá 404 com o código na mensagem', async () => {
+      const attempt = service.findByCode('0000000000000');
+
+      await expect(attempt).rejects.toBeInstanceOf(NotFoundException);
+      await expect(attempt).rejects.toThrow(
+        'Nenhum produto com o código 0000000000000.',
+      );
+    });
+
+    it('código vazio dá 404 sem consultar o banco', async () => {
+      await expect(service.findByCode('  ')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(repository.findOneBy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('fornecedor do produto (#306)', () => {
     it('cadastra o produto ligado a um fornecedor que existe', async () => {
       const product = await service.create(
