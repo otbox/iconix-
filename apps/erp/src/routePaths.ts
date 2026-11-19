@@ -3,6 +3,8 @@ export const ROUTE_PATHS = {
   home: '/',
   products: '/produtos',
   stock: '/estoque',
+  // Fora do menu lateral: atalho no topo de Produtos & Preços.
+  categoryOrder: '/categorias',
   // Fora da moldura e do menu lateral.
   login: '/login',
 } as const;

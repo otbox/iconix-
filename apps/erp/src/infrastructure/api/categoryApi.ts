@@ -1,4 +1,5 @@
 import type { Category } from '../../domain/category/category.types.js';
+import type { PositionedCategory } from '../../domain/category/categoryOrder.js';
 import { requestBackend } from './backendApi.js';
 
 // Categorias de produto. O produto leva só o nome no campo `category`; o id
@@ -14,6 +15,31 @@ export async function fetchCategoryList(): Promise<Category[]> {
 export async function fetchCategories(): Promise<string[]> {
   const categories = await fetchCategoryList();
   return categories.map((category) => category.name);
+}
+
+/** As categorias com a posição de exibição no catálogo, na ordem da API. */
+export async function fetchPositionedCategories(): Promise<
+  PositionedCategory[]
+> {
+  const res = await requestBackend(CATEGORIES_PATH);
+  const categories = (await res.json()) as PositionedCategory[];
+  return categories.map(({ id, name, position }) => ({
+    id,
+    name,
+    position: position ?? null,
+  }));
+}
+
+// Posição de exibição no catálogo (0 = primeira; null tira a posição).
+export async function updateCategoryPosition(
+  id: string,
+  position: number | null,
+): Promise<void> {
+  await requestBackend(`${CATEGORIES_PATH}/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ position }),
+  });
 }
 
 /** Cria a categoria e devolve como ela ficou guardada. */
