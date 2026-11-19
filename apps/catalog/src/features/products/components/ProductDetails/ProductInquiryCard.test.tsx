@@ -2,30 +2,36 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockProductExtras } from '../../../../test/mockProductExtras.js';
+import { CartProvider } from '../../../cart/CartProvider.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductDetails } from './ProductDetails.js';
 
-// Os nomes são os exemplos provisórios das telas do Figma
-// (placeholders/exampleProducts.ts); o código (RL-065 e EL-099) é o que o
-// backend manda no produto.
+vi.mock('../../placeholders/productExtras.js', { spy: true });
+
+// Os nomes são os das telas do Figma; o código (RL-065 e EL-099) é o que o
+// backend manda no produto. A promoção da Caixinha é simulada com
+// mockProductExtras, como se o backend mandasse o preço "de".
 const watch: CatalogProduct = {
+  isAvailable: true,
   id: '6d9b1c2e-3f4a-4b5c-8d6e-7f8091a2b3c4',
   code: 'RL-065',
   name: 'Relógio Simples',
   category: 'Outros',
-  cashPrice: 6500,
-  cardPrice: 7150,
+  pixPrice: 6500,
+  basePrice: 7150,
   description: null,
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
 
 const speaker: CatalogProduct = {
+  isAvailable: true,
   id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
   code: 'EL-099',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
-  cashPrice: 9990,
-  cardPrice: 10989,
+  pixPrice: 9990,
+  basePrice: 10989,
   description: null,
   imageUrl: 'https://cdn.test/caixinha.jpg',
 };
@@ -57,7 +63,8 @@ function renderProductDetails(product: CatalogProduct) {
     ],
     { initialEntries: [`/produtos/${product.id}`] },
   );
-  render(<RouterProvider router={router} />);
+  // A página do produto tem o "Adicionar ao carrinho", que usa o carrinho.
+  render(<RouterProvider router={router} />, { wrapper: CartProvider });
 }
 
 async function openStartChatSheet(user: ReturnType<typeof userEvent.setup>) {
@@ -93,7 +100,7 @@ describe('ProductInquiryCard', () => {
     expect(within(sheet).getByText(WATCH_MESSAGE)).toBeInTheDocument();
     expect(
       within(sheet).getByText(
-        'Horário de atendimento: Segunda a Sábado das 08h às 19h',
+        'Horário de atendimento: Segunda a Sábado das 09h às 18h',
       ),
     ).toBeInTheDocument();
     // O foco vai para o primeiro controle da folha.
@@ -177,6 +184,7 @@ describe('ProductInquiryCard', () => {
 
   it('shows the "Atendimento Imediato" card of a product on sale', async () => {
     const user = userEvent.setup();
+    mockProductExtras({ [speaker.id]: { originalPriceInCents: 11990 } });
     renderProductDetails(speaker);
 
     expect(

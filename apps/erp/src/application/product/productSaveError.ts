@@ -3,6 +3,18 @@ import {
   HTTP_STATUS,
 } from '../../infrastructure/api/backendApi.js';
 
+/** O 409 do produto: o código de barras já é de outro produto. */
+export const BARCODE_TAKEN_MESSAGE =
+  'Já existe outro produto com este código de barras. Confira os números ou edite o outro produto.';
+
+/** Como terminou a tentativa de salvar o produto. */
+export type ProductSaveResult = 'saved' | 'failed' | 'barcode-taken';
+
+// O único 409 do produto: o código de barras já é de outro produto.
+export function isBarcodeTaken(error: unknown): boolean {
+  return hasBackendStatus(error, HTTP_STATUS.CONFLICT);
+}
+
 /** Aviso para quando a requisição nem chega ao servidor. */
 export const NETWORK_ERROR_MESSAGE =
   'Não foi possível falar com o servidor. Confira a internet e tente novamente.';
@@ -14,14 +26,14 @@ export function isNetworkError(error: unknown): boolean {
 }
 
 // Nome de cada campo como aparece na tela. No 400 o backend cita o campo pelo
-// nome da API, em mensagens ora em inglês ("cashPrice must be a positive
+// nome da API, em mensagens ora em inglês ("basePrice must be a positive
 // number"), ora em português ("category inválida."): o texto dele não vai
 // para a tela, só serve para saber qual campo foi recusado.
 const FIELD_LABELS = {
   name: 'Nome',
   category: 'Categoria',
-  cashPrice: 'Preço Pix/dinheiro',
-  cardPrice: 'Preço no cartão',
+  basePrice: 'Preço no cartão',
+  pixDiscountPercent: 'Desconto do Pix',
   costPrice: 'Preço de custo',
   description: 'Descrição',
   barcode: 'Código de barras (EAN)',
@@ -78,10 +90,7 @@ export function describeProductSaveError(
   if (hasBackendStatus(error, HTTP_STATUS.BAD_REQUEST)) {
     return describeInvalidFields(error.message, category);
   }
-  // O único 409 do produto: o código de barras já é de outro produto.
-  if (hasBackendStatus(error, HTTP_STATUS.CONFLICT)) {
-    return 'Já existe outro produto com este código de barras. Confira os números ou edite o outro produto.';
-  }
+  if (isBarcodeTaken(error)) return BARCODE_TAKEN_MESSAGE;
   if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
 
   return fallback;

@@ -50,25 +50,38 @@ export class Product {
   @Column({ type: 'varchar', length: 100 })
   category!: string;
 
-  // Armazenado em centavos (ex: 1990 = R$19,90) pra evitar imprecisão de ponto flutuante.
+  // Armazenado em centavos (ex: 2090 = R$20,90) pra evitar imprecisão de ponto flutuante.
+  // É o preço antes de qualquer desconto, o mesmo que o cliente paga no cartão.
+  // O preço Pix e o valor do desconto não ficam no banco: saem de
+  // calculatePixPricing (pricing.util.ts).
   @ApiProperty({
     description:
-      'Preço à vista (Pix/dinheiro) em centavos (ex: 1990 = R$19,90)',
-    example: 1990,
-  })
-  @Column({ type: 'int' })
-  cashPrice!: number;
-
-  // Preço repassado com os juros da maquininha. Sempre exibido junto do
-  // cashPrice no catálogo, com menos destaque visual.
-  @ApiProperty({
-    description: 'Preço no cartão em centavos (ex: 2090 = R$20,90)',
+      'Preço base (sem desconto, o do cartão) em centavos (ex: 2090 = R$20,90)',
     example: 2090,
   })
   @Column({ type: 'int' })
-  cardPrice!: number;
+  basePrice!: number;
 
-  // Armazenado em centavos, igual cashPrice/cardPrice. Não exposto no catálogo público.
+  // Desconto do Pix sobre o preço base, em % com até 2 casas (0 = sem
+  // desconto). O numeric do Postgres volta como texto: o transformer o devolve
+  // como número.
+  @ApiProperty({
+    description: 'Desconto do Pix sobre o preço base, em % (0 = sem desconto)',
+    example: 5,
+  })
+  @Column({
+    type: 'numeric',
+    precision: 5,
+    scale: 2,
+    default: 0,
+    transformer: {
+      to: (value: number | undefined) => value,
+      from: (value: string | null) => (value === null ? null : Number(value)),
+    },
+  })
+  pixDiscountPercent!: number;
+
+  // Armazenado em centavos, igual basePrice. Não exposto no catálogo público.
   // Default 0 quando não informado no cadastro (custo desconhecido/nulo != erro).
   @ApiProperty({
     description: 'Preço de custo em centavos (ex: 990 = R$9,90)',

@@ -1,18 +1,15 @@
-import { MapPin, Zap } from 'lucide-react';
+import { Zap } from 'lucide-react';
 import { ShareButton } from '../../../../components/ShareButton/ShareButton.js';
 import { getProductDetailsPath } from '../../../../routePaths.js';
-import { STORE_INFO } from '../../../store/storeInfo.js';
-import {
-  formatPriceInCents,
-  getInstallmentPriceInCents,
-} from '../../formatPrice.js';
+import { StoreStatusBanner } from '../../../store/components/StoreStatusBanner/StoreStatusBanner.js';
+import { formatPriceInCents } from '../../formatPrice.js';
 import {
   getProductExtras,
   type ProductExtras,
 } from '../../placeholders/productExtras.js';
 import type { CatalogProduct } from '../../types.js';
 import { BackToShowcaseLink } from '../BackToShowcaseLink/BackToShowcaseLink.js';
-import { DeliveryStrip } from './DeliveryStrip.js';
+import { AddToCartButton } from './AddToCartButton.js';
 import styles from './ProductDetails.module.css';
 import { ProductGallery } from './ProductGallery.js';
 import { ProductHighlights } from './ProductHighlights.js';
@@ -40,7 +37,8 @@ export function ProductDetails({ product }: ProductDetailsProps) {
       {/* O React 19 move este <title> para o <head>: a aba mostra o produto. */}
       <title>{pageTitle}</title>
 
-      <DeliveryStrip variant={isOnSale ? 'band' : 'pill'} />
+      {/* Mesma faixa de horário da vitrine, colada no header. */}
+      <StoreStatusBanner className={styles.storeBanner} />
 
       <div className={styles.topRow}>
         <BackToShowcaseLink />
@@ -78,11 +76,8 @@ type ProductLayoutProps = {
 };
 
 // Tela do Relógio Simples: um card com a foto, as informações e os cards de
-// garantia e retirada, o card "Falar sobre este produto" e o rodapé de
-// atendimento fora deles.
+// garantia e retirada e o card "Falar sobre este produto" fora dele.
 function RegularProductLayout({ product, extras }: ProductLayoutProps) {
-  const { installments } = STORE_INFO;
-
   return (
     <>
       <div className={`${styles.card} ${styles.regularCard}`}>
@@ -105,26 +100,19 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
           <div className={styles.summary}>
             <ProductHeading product={product} extras={extras} />
 
-            <div className={styles.priceRow}>
-              <p className={styles.price}>
-                {formatPriceInCents(product.cashPrice)}
-              </p>
-              {/* Dado provisório: o número de parcelas vem de storeInfo.ts. */}
-              {installments > 1 && (
-                <p className={styles.installments}>
-                  em até {installments}× de{' '}
-                  {formatPriceInCents(
-                    getInstallmentPriceInCents(product.cashPrice, installments),
-                  )}
-                </p>
-              )}
-            </div>
+            {/* Só o preço real do produto: o parcelamento do Figma ("em até
+                2× de R$ 32,50") não tem regra no backend e saiu (#279). */}
+            <p className={styles.price}>
+              {formatPriceInCents(product.pixPrice)}
+            </p>
             {/* Preço do cartão sempre visível, com menos destaque que o
                 Pix/dinheiro. */}
             <p className={styles.cardPrice}>
-              {formatPriceInCents(product.cardPrice)} no cartão
+              {formatPriceInCents(product.basePrice)} no cartão
             </p>
           </div>
+
+          <CartAction product={product} extras={extras} />
 
           {/* A descrição é opcional no cadastro (US-01): sem ela, a caixa
               não aparece. */}
@@ -148,11 +136,6 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
         variant="regular"
         className={`${styles.card} ${styles.regularInquiryCard}`}
       />
-
-      <p className={styles.serviceNote}>
-        <MapPin size={16} className={styles.serviceNoteIcon} />
-        Atendimento humanizado • Ateliê Loja ES
-      </p>
     </>
   );
 }
@@ -170,7 +153,7 @@ function OnSaleProductLayout({
   extras,
   originalPriceInCents,
 }: OnSaleProductLayoutProps) {
-  const savingsInCents = originalPriceInCents - product.cashPrice;
+  const savingsInCents = originalPriceInCents - product.pixPrice;
 
   return (
     <div className={styles.onSaleLayout}>
@@ -203,21 +186,23 @@ function OnSaleProductLayout({
                 </s>
                 <span className="visually-hidden"> por </span>
                 <span className={styles.price}>
-                  {formatPriceInCents(product.cashPrice)}
+                  {formatPriceInCents(product.pixPrice)}
                 </span>
               </p>
-              {/* Dado provisório: as formas de pagamento vêm de storeInfo.ts. */}
+              {/* Sem as formas de pagamento do Figma ("Pagamento via Pix ou
+                  Cartão na entrega"), que o backend não informa (#279). */}
               <p className={styles.savings}>
-                Economia de {formatPriceInCents(savingsInCents)} • Pagamento via{' '}
-                {STORE_INFO.paymentMethods}
+                Economia de {formatPriceInCents(savingsInCents)}
               </p>
               {/* Preço do cartão sempre visível, com menos destaque que o
                   Pix/dinheiro. */}
               <p className={styles.cardPrice}>
-                {formatPriceInCents(product.cardPrice)} no cartão
+                {formatPriceInCents(product.basePrice)} no cartão
               </p>
             </div>
           </div>
+
+          <CartAction product={product} extras={extras} />
 
           {product.description && (
             <p className={styles.description}>{product.description}</p>
@@ -238,6 +223,14 @@ function OnSaleProductLayout({
       </div>
     </div>
   );
+}
+
+// Produto esgotado não vai para o carrinho. Hoje a ProductDetailsPage já
+// mostra outra tela para ele (OutOfStockDetails); a checagem fica aqui
+// também para o botão nunca aparecer num produto sem estoque.
+function CartAction({ product, extras }: ProductLayoutProps) {
+  if (extras.stockStatus === 'out_of_stock') return null;
+  return <AddToCartButton product={product} />;
 }
 
 // Nome e referência (o código do produto) para a mensagem do WhatsApp e o
@@ -274,7 +267,7 @@ export function ProductDetailsSkeleton() {
         Carregando produto…
       </p>
       <div
-        className={`${styles.skeletonStrip} ${styles.skeletonBlock}`}
+        className={`${styles.skeletonStrip} ${styles.skeletonBlock} full-bleed`}
         aria-hidden="true"
       />
       <div className={styles.topRow}>

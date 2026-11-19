@@ -15,8 +15,8 @@ export type CartOrder = {
   totalInCents: number;
 };
 
-// Só entram os produtos que ainda estão no catálogo; os que saíram não têm
-// preço e não podem ser pedidos.
+// Só entram os produtos que ainda estão no catálogo e em estoque; os que
+// saíram ou esgotaram não podem ser pedidos.
 export function buildCartOrder(summary: CartSummary): CartOrder {
   const items = summary.lines.flatMap((line): CartOrderItem[] =>
     line.status === 'available'
@@ -25,7 +25,7 @@ export function buildCartOrder(summary: CartSummary): CartOrder {
             productId: line.product.id,
             name: line.product.name,
             quantity: line.quantity,
-            unitPriceInCents: line.product.cashPrice,
+            unitPriceInCents: line.product.pixPrice,
           },
         ]
       : [],

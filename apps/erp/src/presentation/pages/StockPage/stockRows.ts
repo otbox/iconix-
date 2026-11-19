@@ -45,12 +45,11 @@ export function buildStockRows(
 
 /**
  * Ações de cada produto, iguais na tabela e nos cartões do celular. "Repor"
- * aparece só na linha crítica; nas outras, "+ Entrada".
+ * aparece só na linha crítica; nas outras, "Movimentar".
  */
 export interface StockRowActions {
   onRestock: (row: StockRow) => void;
-  onEntry: (row: StockRow) => void;
-  onAdjust: (row: StockRow) => void;
+  onMove: (row: StockRow) => void;
   onEdit: (row: StockRow) => void;
   onShowMovements: (row: StockRow) => void;
   onChangeMinStock: (row: StockRow) => void;

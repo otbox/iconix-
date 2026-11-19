@@ -5,8 +5,7 @@
 /** Última entrada do produto: a coluna "Última entrada". */
 export interface StockEntry {
   date: string; // ISO 8601, com a hora
-  /** Fornecedor em texto livre; null quando a entrada não informou. */
-  supplierName: string | null;
+  supplierName: string | null; // null quando a entrada não informou
   invoiceNumber: string | null; // número da NF, sem "NF #"
 }
 
@@ -34,13 +33,19 @@ export type StockLevels = Pick<
 
 /**
  * Tipos de operação do painel Nova Entrada & Movimentação:
- * - purchase: Compra com NF-e (soma)
+ * - purchase: Compra, com ou sem NF-e (soma)
  * - return: Devolução (soma)
  * - adjustment: Ajuste / Quebra (tira)
  * - inventory: Inventário Geral (a quantidade contada vira o estoque)
  */
 export type StockMovementType =
   'purchase' | 'return' | 'adjustment' | 'inventory';
+
+/**
+ * No histórico, além das do painel, entram a baixa que cada venda grava
+ * (`sale`) e o saldo informado no cadastro do produto (`initial`).
+ */
+export type StockMovementRecordType = StockMovementType | 'sale' | 'initial';
 
 /** Corpo do POST /api/v1/stock/movements. */
 export interface StockMovementInput {
@@ -53,18 +58,29 @@ export interface StockMovementInput {
   quantity: number;
   /** Dia da movimentação, "AAAA-MM-DD" (campo "Data de Entrada"). */
   date: string;
-  /** Fornecedor em texto livre, opcional. */
+  /** Fornecedor digitado (texto livre e opcional, #258). */
   supplierName?: string | null;
   invoiceNumber?: string | null;
   unitCost?: number | null; // centavos
+  /**
+   * Só na compra: o preço base (o do cartão), em centavos, que o produto passa
+   * a ter. Sem ele, o preço não muda.
+   */
+  basePrice?: number;
+  /** Só na compra: o desconto do Pix, em %, que o produto passa a ter (0 tira). */
+  pixDiscountPercent?: number;
   lot?: string | null;
   expiresAt?: string | null; // "AAAA-MM"
   reason?: string | null;
 }
 
 /** Movimentação registrada (GET /api/v1/stock/movements). */
-export interface StockMovement extends StockMovementInput {
+export interface StockMovement extends Omit<
+  StockMovementInput,
+  'type' | 'basePrice' | 'pixDiscountPercent'
+> {
   id: string;
+  type: StockMovementRecordType;
   createdAt: string; // ISO 8601
   previousStock: number;
   resultingStock: number;

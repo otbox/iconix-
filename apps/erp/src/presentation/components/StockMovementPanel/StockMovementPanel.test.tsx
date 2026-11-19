@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,9 +19,12 @@ function makeProduct(
 ): Product {
   return {
     category: 'Eletrônicos',
-    cashPrice: 1990,
-    cardPrice: 2190,
+    basePrice: 2190,
+    pixDiscountPercent: 9.13,
+    pixDiscountAmount: 200,
+    pixPrice: 1990,
     costPrice: 1000,
+    minStock: 0,
     description: null,
     imageUrl: 'http://localhost:9000/foto.jpg',
     code: 'K7P2Q',
@@ -41,18 +44,24 @@ const PILHA = makeProduct({
   name: 'Pilha AA Alcalina 4un',
   code: 'EL-012',
   barcode: '7891033481023',
-  cashPrice: 1590,
-  cardPrice: 1749,
+  basePrice: 1749,
+  pixDiscountPercent: 9.09,
+  pixDiscountAmount: 159,
+  pixPrice: 1590,
   costPrice: 820,
+  minStock: 0,
 });
 const CAIXINHA = makeProduct({
   id: 'caixinha',
   name: 'Caixinha de Som BT',
   code: 'EL-890',
   barcode: '7893322119011',
-  cashPrice: 9990,
-  cardPrice: 10989,
+  basePrice: 10989,
+  pixDiscountPercent: 9.09,
+  pixDiscountAmount: 999,
+  pixPrice: 9990,
   costPrice: 5500,
+  minStock: 0,
 });
 
 // Backend falso: o cadastro de produtos e o estoque (com estado em memória,
@@ -140,6 +149,11 @@ function StockPageStub({
   );
 }
 
+// O valor de um item do resumo de preços ("Preço no Pix", "Lucro no Pix"...).
+function summaryOf(dialog: HTMLElement, term: string) {
+  return within(dialog).getByText(term).nextElementSibling as HTMLElement;
+}
+
 async function openPanel(
   options: PanelOptions = {},
   callbacks: {
@@ -188,12 +202,7 @@ describe('StockMovementPanel — Repor e custos', () => {
       initialQuantity: 56,
     });
 
-    expect(
-      within(dialog).getByRole('tab', { name: 'Entrada por NF/Compra' }),
-    ).toHaveAttribute('aria-selected', 'true');
-    expect(
-      within(dialog).getByRole('radio', { name: 'Compra com NF-e' }),
-    ).toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: 'Compra' })).toBeChecked();
     expect(
       within(dialog).getByRole('combobox', {
         name: 'Código de Barras (EAN) ou Código Interno',
@@ -211,7 +220,7 @@ describe('StockMovementPanel — Repor e custos', () => {
     ).toBeInTheDocument();
   });
 
-  it('mostra o lote de R$ 459,20 e a margem de 48,4% com os preços do produto', async () => {
+  it('mostra o lote de R$ 459,20 e a precificação do produto: cartão, markup e Pix', async () => {
     backendWithStock();
     const { dialog } = await openPanel({
       initialProductId: 'pilha',
@@ -222,13 +231,25 @@ describe('StockMovementPanel — Repor e custos', () => {
     expect(within(dialog).getByLabelText('Custo Total do Lote')).toHaveValue(
       '459,20',
     );
+    expect(within(dialog).getByLabelText(/Preço no cartão/)).toHaveValue(
+      '17,49',
+    );
+    // Markup = lucro sobre o custo: (17,49 − 8,20) ÷ 8,20.
+    expect(within(dialog).getByLabelText('Markup')).toHaveValue('113,29');
+    // O produto tem desconto no Pix: o preço Pix e o lucro saem dele.
     expect(
-      within(dialog).getByLabelText('Preço de Venda Sugerido'),
-    ).toHaveValue('15,90');
-    expect(within(dialog).getByText('48,4%')).toBeInTheDocument();
+      within(dialog).getByLabelText('Aplicar desconto no Pix'),
+    ).toBeChecked();
+    expect(within(dialog).getByLabelText(/Desconto \(%\)/)).toHaveValue('9,09');
+    expect(summaryOf(dialog, 'Preço no Pix')).toHaveTextContent(/R\$.15,90/);
+    expect(summaryOf(dialog, 'Desconto')).toHaveTextContent(/R\$.1,59/);
+    expect(summaryOf(dialog, 'Lucro no Pix')).toHaveTextContent(/R\$.7,70/);
+    expect(
+      within(dialog).queryByText(/Preços de venda mudam em Produtos/),
+    ).not.toBeInTheDocument();
   });
 
-  it('refaz o lote e a margem ao mudar a quantidade e os preços', async () => {
+  it('refaz o lote e o markup ao mudar a quantidade e o custo, sem mexer no preço', async () => {
     backendWithStock();
     const { user, dialog } = await openPanel({
       initialProductId: 'pilha',
@@ -241,10 +262,176 @@ describe('StockMovementPanel — Repor e custos', () => {
     expect(within(dialog).getByLabelText('Custo Total do Lote')).toHaveValue(
       '467,40',
     );
-    const suggested = within(dialog).getByLabelText('Preço de Venda Sugerido');
-    await user.clear(suggested);
-    await user.type(suggested, '16,40');
-    expect(within(dialog).getByText('50,0%')).toBeInTheDocument();
+    const cost = within(dialog).getByLabelText('Custo Unitário');
+    await user.clear(cost);
+    await user.type(cost, '7,95');
+    // O preço manda: com o custo menor, o markup sobe e o preço fica.
+    expect(within(dialog).getByLabelText('Markup')).toHaveValue('120');
+    expect(within(dialog).getByLabelText(/Preço no cartão/)).toHaveValue(
+      '17,49',
+    );
+    expect(summaryOf(dialog, 'Lucro no Pix')).toHaveTextContent(/R\$.7,95/);
+  });
+
+  it('informando o markup, a compra calcula o preço no cartão e o Pix', async () => {
+    backendWithStock();
+    const { user, dialog } = await openPanel({
+      initialProductId: 'pilha',
+      initialQuantity: 56,
+    });
+
+    const markup = within(dialog).getByLabelText('Markup');
+    await user.clear(markup);
+    await user.type(markup, '100');
+
+    // 8,20 com 100% de markup: 16,40 no cartão; com 9,09%, o Pix é 14,91.
+    expect(within(dialog).getByLabelText(/Preço no cartão/)).toHaveValue(
+      '16,40',
+    );
+    expect(summaryOf(dialog, 'Preço no Pix')).toHaveTextContent(/R\$.14,91/);
+  });
+
+  it('fora da compra, mostra a precificação do produto sem deixar mudá-la', async () => {
+    backendWithStock();
+    const { dialog } = await openPanel({
+      initialOperation: 'adjustment',
+      initialProductId: 'pilha',
+    });
+
+    expect(within(dialog).getByLabelText(/Preço no cartão/)).toHaveAttribute(
+      'readonly',
+    );
+    expect(within(dialog).getByLabelText('Markup')).toHaveAttribute('readonly');
+    expect(
+      within(dialog).getByLabelText('Aplicar desconto no Pix'),
+    ).toBeDisabled();
+    expect(summaryOf(dialog, 'Preço no Pix')).toHaveTextContent(/R\$.15,90/);
+    // No ajuste (saída), o custo é o do produto e não se edita.
+    const cost = within(dialog).getByLabelText('Custo Unitário');
+    expect(cost).toHaveValue('8,20');
+    expect(cost).toHaveAttribute('readonly');
+  });
+
+  it('na devolução, o custo da movimentação segue editável', async () => {
+    backendWithStock();
+    const { dialog } = await openPanel({
+      initialOperation: 'return',
+      initialProductId: 'pilha',
+    });
+
+    expect(within(dialog).getByLabelText('Custo Unitário')).not.toHaveAttribute(
+      'readonly',
+    );
+  });
+
+  it('o que foi digitado na compra não fica na tela do ajuste', async () => {
+    backendWithStock();
+    const { user, dialog } = await openPanel({ initialProductId: 'pilha' });
+
+    const cost = within(dialog).getByLabelText('Custo Unitário');
+    await user.clear(cost);
+    await user.type(cost, '9,90');
+    const price = within(dialog).getByLabelText(/Preço no cartão/);
+    await user.clear(price);
+    await user.type(price, '20,90');
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
+    );
+
+    expect(within(dialog).getByLabelText('Custo Unitário')).toHaveValue('8,20');
+    expect(within(dialog).getByLabelText(/Preço no cartão/)).toHaveValue(
+      '17,49',
+    );
+  });
+});
+
+describe('StockMovementPanel — precificar na compra', () => {
+  it('grava o preço base e o desconto novos junto com a entrada', async () => {
+    backendWithStock();
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialProductId: 'pilha', initialQuantity: 56 },
+      { onSaved },
+    );
+
+    const cost = within(dialog).getByLabelText('Custo Unitário');
+    await user.clear(cost);
+    await user.type(cost, '9,90');
+    const price = within(dialog).getByLabelText(/Preço no cartão/);
+    await user.clear(price);
+    await user.type(price, '20,90');
+    const discount = within(dialog).getByLabelText(/Desconto \(%\)/);
+    await user.clear(discount);
+    await user.type(discount, '5');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
+    );
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(onSaved.mock.calls[0][0].movement).toMatchObject({
+      type: 'purchase',
+      unitCost: 990,
+      basePrice: 2090,
+      pixDiscountPercent: 5,
+    });
+  });
+
+  it('só manda o que mudou: sem mexer no preço, a entrada não reprecifica', async () => {
+    backendWithStock();
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialProductId: 'pilha', initialQuantity: 56 },
+      { onSaved },
+    );
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
+    );
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const { movement } = onSaved.mock.calls[0][0];
+    expect(movement).not.toHaveProperty('basePrice');
+    expect(movement).not.toHaveProperty('pixDiscountPercent');
+  });
+
+  it('desligar o desconto no Pix manda desconto zero', async () => {
+    backendWithStock();
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialProductId: 'pilha', initialQuantity: 56 },
+      { onSaved },
+    );
+
+    await user.click(within(dialog).getByLabelText('Aplicar desconto no Pix'));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
+    );
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(onSaved.mock.calls[0][0].movement).toMatchObject({
+      pixDiscountPercent: 0,
+    });
+  });
+
+  it('não grava com desconto ligado e vazio, e leva o foco ao campo', async () => {
+    backendWithStock();
+    const { user, dialog } = await openPanel({
+      initialProductId: 'pilha',
+      initialQuantity: 56,
+    });
+
+    await user.clear(within(dialog).getByLabelText(/Desconto \(%\)/));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
+    );
+
+    const discount = within(dialog).getByLabelText(/Desconto \(%\)/);
+    expect(discount).toHaveFocus();
+    expect(discount).toHaveAccessibleDescription(
+      'Informe o desconto do Pix em porcentagem, como 5 ou 7,5',
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(localStorage.length).toBe(0);
   });
 });
 
@@ -256,13 +443,20 @@ describe('StockMovementPanel — gravação', () => {
       { initialProductId: 'pilha', initialQuantity: 56 },
       { onSaved },
     );
-    expect(screen.getByTestId('today-entries')).toHaveTextContent('0');
-    // O fornecedor vem da última entrada do produto, como no Figma.
-    expect(within(dialog).getByLabelText('Fornecedor')).toHaveDisplayValue(
-      'Distrib. Elétrica',
+    // Nenhuma entrada registrada hoje no backend.
+    await waitFor(() =>
+      expect(screen.getByTestId('today-entries')).toHaveTextContent('0'),
     );
+    // O fornecedor vem da última entrada do produto, como no Figma, e é
+    // texto livre (#258).
+    expect(
+      within(dialog).getByLabelText('Fornecedor (opcional)'),
+    ).toHaveDisplayValue('Distrib. Elétrica');
 
-    await user.type(within(dialog).getByLabelText('Número da NF-e'), '004812');
+    await user.type(
+      within(dialog).getByLabelText('Número da NF-e (opcional)'),
+      '004812',
+    );
     await user.keyboard('{F6}');
 
     await waitFor(() =>
@@ -308,22 +502,32 @@ describe('StockMovementPanel — gravação', () => {
     );
   });
 
-  it('não grava sem a NF na compra e leva o foco ao campo', async () => {
+  it('grava a compra sem NF: a NF-e é opcional', async () => {
     backendWithStock();
-    const { user, dialog } = await openPanel({
-      initialProductId: 'pilha',
-      initialQuantity: 56,
-    });
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialProductId: 'pilha', initialQuantity: 56 },
+      { onSaved },
+    );
 
     await user.click(
       within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
     );
 
-    const invoice = within(dialog).getByLabelText('Número da NF-e');
-    expect(invoice).toHaveFocus();
-    expect(invoice).toHaveAccessibleDescription('Informe o número da NF-e.');
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(localStorage.length).toBe(0);
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('Entrada registrada')).toBeInTheDocument();
+    expect(onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({
+        movement: expect.objectContaining({
+          type: 'purchase',
+          quantity: 56,
+          invoiceNumber: null,
+        }),
+        item: expect.objectContaining({ currentStock: 60 }),
+      }),
+    );
   });
 
   it('pede o produto e a quantidade antes de gravar', async () => {
@@ -352,7 +556,7 @@ describe('StockMovementPanel — gravação', () => {
   it('avisa no painel quando o servidor não responde, sem fechar', async () => {
     const fetchSpy = backendWithStock();
     const { user, dialog } = await openPanel({
-      initialTab: 'adjustment',
+      initialOperation: 'adjustment',
       initialProductId: 'pilha',
     });
     fetchSpy.mockRejectedValue(new TypeError('Failed to fetch'));
@@ -368,18 +572,15 @@ describe('StockMovementPanel — gravação', () => {
   });
 });
 
-describe('StockMovementPanel — ajuste e inventário', () => {
+describe('StockMovementPanel — ajuste', () => {
   it('tira 2 un. da Pilha AA no Ajuste / Quebra e deixa 02 un.', async () => {
     backendWithStock();
     const onSaved = vi.fn();
     const { user, dialog } = await openPanel(
-      { initialTab: 'adjustment', initialProductId: 'pilha' },
+      { initialOperation: 'adjustment', initialProductId: 'pilha' },
       { onSaved },
     );
 
-    expect(
-      within(dialog).getByRole('tab', { name: 'Ajuste Manual / Balanço' }),
-    ).toHaveAttribute('aria-selected', 'true');
     expect(
       within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
     ).toBeChecked();
@@ -406,8 +607,6 @@ describe('StockMovementPanel — ajuste e inventário', () => {
         }),
       }),
     );
-    // No ajuste a caixa das etiquetas vem desmarcada.
-    expect(window.print).not.toHaveBeenCalled();
   });
 
   it('abre com 1 un. quando o "Repor" não tem nada a repor', async () => {
@@ -425,7 +624,7 @@ describe('StockMovementPanel — ajuste e inventário', () => {
   it('não deixa o ajuste tirar mais do que o estoque', async () => {
     backendWithStock();
     const { user, dialog } = await openPanel({
-      initialTab: 'adjustment',
+      initialOperation: 'adjustment',
       initialProductId: 'pilha',
     });
 
@@ -443,55 +642,42 @@ describe('StockMovementPanel — ajuste e inventário', () => {
     expect(localStorage.length).toBe(0);
   });
 
-  it('abre o "Balanço" no Inventário Geral, com a quantidade contada', async () => {
-    backendWithStock();
-    const { user, dialog } = await openPanel({
-      initialTab: 'adjustment',
-      initialOperation: 'inventory',
-      initialProductId: 'pilha',
-    });
-
-    expect(
-      within(dialog).getByRole('radio', { name: 'Inventário Geral' }),
-    ).toBeChecked();
-    // A contagem começa no que o sistema tem; a pessoa corrige.
-    const counted = within(dialog).getByLabelText('Quantidade Contada');
-    expect(counted).toHaveValue('4');
-    expect(getResultText()).toBe('Estoque: 04 un → 04 un (sem diferença)');
-    await user.clear(counted);
-    await user.type(counted, '10');
-    expect(getResultText()).toBe('Estoque: 04 un → 10 un (+6 un)');
-    expect(within(dialog).getByLabelText('Custo da Diferença')).toHaveValue(
-      '49,20',
-    );
-  });
-
-  it('troca a aba junto com a operação, também pelas setas', async () => {
+  it('o Tipo de Operação é o único seletor: sem abas, e troca o botão e os campos', async () => {
     backendWithStock();
     const { user, dialog } = await openPanel({ initialProductId: 'pilha' });
 
-    await user.click(
-      within(dialog).getByRole('tab', { name: 'Ajuste Manual / Balanço' }),
-    );
+    expect(within(dialog).queryByRole('tablist')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('tab')).not.toBeInTheDocument();
     expect(
-      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
-    ).toBeChecked();
-    expect(
-      within(dialog).getByRole('button', { name: 'Confirmar Ajuste' }),
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
     ).toBeInTheDocument();
 
     await user.click(
-      within(dialog).getByRole('radio', { name: 'Compra com NF-e' }),
+      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
     );
     expect(
-      within(dialog).getByRole('tab', { name: 'Entrada por NF/Compra' }),
-    ).toHaveAttribute('aria-selected', 'true');
+      within(dialog).getByRole('button', { name: 'Confirmar Ajuste' }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByLabelText('Quantidade a Remover'),
+    ).toBeInTheDocument();
 
+    // O inventário não é mais um tipo de operação do painel.
+    expect(
+      within(dialog).queryByRole('radio', { name: 'Inventário Geral' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Devolução' }));
+    expect(
+      within(dialog).getByRole('button', { name: 'Confirmar Devolução' }),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('Número da NF-e')).toBeNull();
+
+    // As setas andam pelos tipos, como em qualquer grupo de rádios.
     await user.keyboard('{ArrowRight}');
     expect(
-      within(dialog).getByRole('radio', { name: 'Devolução' }),
+      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
     ).toBeChecked();
-    expect(within(dialog).queryByLabelText('Número da NF-e')).toBeNull();
   });
 });
 
@@ -572,7 +758,7 @@ describe('StockMovementPanel — fechar e descartar', () => {
       { initialProductId: 'pilha' },
       { onClose },
     );
-    const invoice = within(dialog).getByLabelText('Número da NF-e');
+    const invoice = within(dialog).getByLabelText('Número da NF-e (opcional)');
     await user.type(invoice, '4812');
 
     await user.keyboard('{Escape}');
@@ -628,54 +814,16 @@ describe('StockMovementPanel — fechar e descartar', () => {
 });
 
 describe('StockMovementPanel — etiquetas e celular', () => {
-  it('manda imprimir a etiqueta do produto depois de gravar, com a caixa marcada', async () => {
+  it('não oferece nem imprime etiquetas ao gravar', async () => {
     backendWithStock();
     const { user, dialog } = await openPanel({
       initialProductId: 'pilha',
       initialQuantity: 56,
     });
     expect(
-      within(dialog).getByRole('checkbox', {
-        name: 'Imprimir etiquetas térmicas de gôndola/balcão após salvar',
-      }),
-    ).toBeChecked();
-
-    await user.type(within(dialog).getByLabelText('Número da NF-e'), '4812');
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
-    );
-
-    await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
-    // A folha é a LabelSheet de Produtos & Preços, a mesma etiqueta das duas
-    // telas.
-    const sheet = screen.getByRole('region', {
-      name: 'Etiquetas para impressão',
-    });
-    const label = within(sheet).getByRole('article', {
-      name: 'Pilha AA Alcalina 4un',
-    });
-    expect(label).toHaveTextContent('R$ 15,90');
-    expect(label).toHaveTextContent('#EL-012');
-    expect(label).toHaveTextContent('EAN 7891033481023');
-
-    // Fechada a janela de impressão, a folha sai da página.
-    act(() => {
-      window.dispatchEvent(new Event('afterprint'));
-    });
-    expect(
-      screen.queryByRole('region', { name: 'Etiquetas para impressão' }),
+      within(dialog).queryByRole('checkbox', { name: /etiquetas/i }),
     ).not.toBeInTheDocument();
-  });
 
-  it('não imprime com a caixa desmarcada', async () => {
-    backendWithStock();
-    const { user, dialog } = await openPanel({
-      initialProductId: 'pilha',
-      initialQuantity: 56,
-    });
-
-    await user.click(within(dialog).getByRole('checkbox'));
-    await user.type(within(dialog).getByLabelText('Número da NF-e'), '4812');
     await user.click(
       within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
     );
@@ -684,6 +832,9 @@ describe('StockMovementPanel — etiquetas e celular', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
     expect(window.print).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('region', { name: 'Etiquetas para impressão' }),
+    ).not.toBeInTheDocument();
   });
 
   it('no celular, abre com o foco no painel e o rodapé com os botões', async () => {
@@ -709,7 +860,7 @@ describe('StockMovementPanel — sem o estoque da página', () => {
     render(
       <StockMovementPanel
         open
-        initialTab="adjustment"
+        initialOperation="adjustment"
         initialProductId="pilha"
         onClose={() => {}}
         onSaved={onSaved}

@@ -1,9 +1,10 @@
 import { BadgeCheck, Store } from 'lucide-react';
-import { STORE_INFO } from '../../../store/storeInfo.js';
+import { GoogleMapsIcon } from '../../../../components/GoogleMapsIcon/GoogleMapsIcon.js';
+import { getMapsUrl, STORE_INFO } from '../../../store/storeInfo.js';
 import styles from './StoreBenefits.module.css';
 
-// Dado provisório (este arquivo todo): garantia e locais de retirada vêm de
-// storeInfo.ts até existir o endpoint da loja.
+// Dado provisório (este arquivo todo): a garantia vem de storeInfo.ts até existir o
+// endpoint da loja; o endereço de retirada vem do .env e leva ao Google Maps.
 
 // Produto normal (tela do Relógio Simples): garantia e retirada lado a lado,
 // dentro do card do produto.
@@ -16,7 +17,7 @@ export function StoreBenefitTiles() {
         </span>
         <span className={styles.tileText}>
           <span className={styles.tileTitle}>{STORE_INFO.warranty.title}</span>
-          {STORE_INFO.warranty.period} oficial
+          {STORE_INFO.warranty.period}
         </span>
       </li>
       <li className={styles.tile}>
@@ -25,7 +26,16 @@ export function StoreBenefitTiles() {
         </span>
         <span className={styles.tileText}>
           <span className={styles.tileTitle}>Retirada Local</span>
-          {STORE_INFO.pickupLocations}
+          <a
+            className={styles.tileLink}
+            href={getMapsUrl(STORE_INFO.pickupAddress)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Ver ${STORE_INFO.pickupAddress} no mapa (abre em nova aba)`}
+          >
+            <GoogleMapsIcon size={14} />
+            {STORE_INFO.pickupAddress}
+          </a>
         </span>
       </li>
     </ul>
@@ -43,7 +53,7 @@ export function WarrantyCard() {
           {STORE_INFO.warranty.title}
         </span>
         <span className={styles.warrantyPeriod}>
-          {STORE_INFO.warranty.period} balcão
+          {STORE_INFO.warranty.period}
         </span>
       </span>
     </p>

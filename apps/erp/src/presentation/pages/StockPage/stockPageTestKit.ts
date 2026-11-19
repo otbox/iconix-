@@ -11,6 +11,7 @@ import type { StockMovement } from '../../../domain/stock/stock.types.js';
 import { BACKEND_BASE_PATH } from '../../../infrastructure/api/backendApi.js';
 import { ROUTE_PATHS } from '../../../routePaths.js';
 import { routes } from '../../../routes.js';
+import { withFigmaExtras } from '../../../testing/figmaExtras.js';
 import { PHONE_MEDIA_QUERY } from '../../hooks/useMediaQuery.js';
 import { createStockBackend, notFound } from './stockTestBackend.js';
 
@@ -32,13 +33,16 @@ function makeProduct(
   category: string,
   createdAt: string,
 ): Product {
-  return {
+  return withFigmaExtras({
     id,
     name,
     category,
-    cashPrice: 1590,
-    cardPrice: 1749,
+    basePrice: 1749,
+    pixDiscountPercent: 9.09,
+    pixDiscountAmount: 159,
+    pixPrice: 1590,
     costPrice: 820,
+    minStock: 0,
     description: null,
     imageUrl: `https://fotos.example/${id}.jpg`,
     ...(FIGMA_CODES[id] ?? { code: 'K7P2Q', barcode: null }),
@@ -46,7 +50,7 @@ function makeProduct(
     isActiveInCatalog: true,
     createdAt,
     updatedAt: createdAt,
-  };
+  });
 }
 
 // Os 6 produtos do Figma, cadastrados por último para abrirem a página 1 na
@@ -151,10 +155,19 @@ export function renderApp(path: string = ROUTE_PATHS.stock) {
   return { router, user: userEvent.setup() };
 }
 
-/** Abre /estoque e espera a tabela carregar. */
+/**
+ * Abre /estoque e espera a tabela carregar. O prazo é maior que o padrão de
+ * 1 s: na CI, com a suíte inteira em paralelo, a primeira renderização da
+ * página pode passar disso.
+ */
 export async function renderStockPage() {
   const result = renderApp();
-  await screen.findByRole('row', { name: /Pilha AA Alcalina 4un/ });
+  // A 1ª carga da tela passa de 1 s no runner da CI.
+  await screen.findByRole(
+    'row',
+    { name: /Pilha AA Alcalina 4un/ },
+    { timeout: 5000 },
+  );
   return result;
 }
 

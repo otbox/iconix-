@@ -12,9 +12,12 @@ function makeProduct(
 ): Product {
   return {
     category: 'Alimentos',
-    cashPrice: 1990,
-    cardPrice: 2190,
+    basePrice: 2190,
+    pixDiscountPercent: 9.13,
+    pixDiscountAmount: 200,
+    pixPrice: 1990,
     costPrice: 1000,
+    minStock: 0,
     description: null,
     imageUrl: '',
     code: 'K7P2Q',
@@ -36,8 +39,10 @@ const cha = makeProduct({
   id: 'cha-id',
   name: 'Chá Mate',
   category: 'Bebidas',
-  cashPrice: 129990,
-  cardPrice: 142990,
+  basePrice: 142990,
+  pixDiscountPercent: 9.09,
+  pixDiscountAmount: 13000,
+  pixPrice: 129990,
   isActiveInCatalog: false,
 });
 

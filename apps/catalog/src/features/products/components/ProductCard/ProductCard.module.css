@@ -128,6 +128,12 @@
   font: var(--font-body-sm);
 }
 
+/* Esgotado: selo escuro no lugar do "Promo", para não ser confundido com ele. */
+.outOfStockTag {
+  background: var(--color-inverse-surface);
+  color: var(--color-inverse-on-surface);
+}
+
 .cartButton {
   /* Fica acima do ::after do link, que cobre o card todo: tocar no botão
      mexe no carrinho e não abre a página do produto. */
@@ -157,6 +163,14 @@
 
 .cartButton:hover {
   background: var(--color-surface-container-high);
+}
+
+/* Esgotado: sem ação, então nem o hover muda o botão. */
+.cartButton:disabled,
+.cartButton:disabled:hover {
+  background: var(--color-surface-container);
+  color: var(--color-outline);
+  cursor: not-allowed;
 }
 
 /* Produto em promoção: botão amarelo, como no Figma. No hover o texto

@@ -110,43 +110,6 @@
   color: var(--color-on-surface-variant);
 }
 
-/* ── Abas ── */
-.tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2xs);
-  margin-top: var(--space-xs);
-  padding: var(--space-2xs);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-container-high);
-}
-
-.tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
-  min-height: var(--field-height);
-  padding: var(--space-2xs) var(--space-sm);
-  border: none;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  font: var(--font-label-lg);
-  color: var(--color-on-surface-variant);
-  text-align: center;
-}
-
-.tab:hover:not([aria-selected='true']) {
-  background: var(--color-surface-container-highest);
-}
-
-.tab[aria-selected='true'] {
-  background: var(--color-primary-container);
-  font-weight: 700;
-  color: var(--color-on-surface);
-  box-shadow: var(--shadow-raised);
-}
-
 /* ── Corpo e cartões ── */
 .form {
   display: flex;
@@ -237,11 +200,6 @@
   color: var(--color-error);
 }
 
-.fieldHint {
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-}
-
 /* Campos cinza sem borda, como no Figma. A borda aparece no foco (amarela
    no código e na quantidade, como desenhado) e no erro. */
 .input,
@@ -281,7 +239,7 @@
    é que mostra o foco. */
 .codeInput,
 .invoiceInput,
-.supplierSelect,
+.supplierInput,
 .dateInput,
 .moneyInput,
 .quantityInput,
@@ -296,7 +254,7 @@
 
 .codeInput:focus,
 .invoiceInput:focus,
-.supplierSelect:focus,
+.supplierInput:focus,
 .dateInput:focus,
 .moneyInput:focus,
 .quantityInput:focus,
@@ -578,10 +536,9 @@
   height: calc(var(--field-height) - 2 * var(--border-width-focus));
 }
 
-.supplierSelect {
+.supplierInput {
   flex: 1;
   height: calc(var(--field-height) - 2 * var(--border-width-focus));
-  cursor: pointer;
 }
 
 .dateBox {
@@ -739,38 +696,6 @@
   background: var(--color-surface-container-high);
 }
 
-.divider {
-  width: 100%;
-  margin: 0;
-  border: none;
-  border-top: 1px solid var(--color-surface-container);
-}
-
-/* "Margem Bruta: 48,4%", alinhada com o campo do preço sugerido. */
-.margin {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-xs);
-  min-height: var(--field-height);
-  margin-top: calc(1.25rem + var(--space-xs));
-  padding: 0 var(--space-sm);
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-container-low);
-  font: var(--font-body-md);
-  color: var(--color-on-surface-variant);
-}
-
-.margin strong {
-  font: var(--font-label-lg);
-  font-size: 1rem;
-  color: var(--color-primary);
-}
-
-.margin .negative {
-  color: var(--color-error);
-}
-
 /* "Rastreabilidade: Lote: L-2024A • Val: 12/2026" numa faixa cinza. */
 .traceability {
   display: flex;
@@ -835,23 +760,6 @@
   padding: var(--space-sm) var(--space-lg) var(--space-md);
   border-top: 1px solid var(--color-surface-container-high);
   background: var(--color-surface-container-low);
-}
-
-.printOption {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
-  cursor: pointer;
-}
-
-.printOption input {
-  width: 1.125rem;
-  height: 1.125rem;
-  margin: 0;
-  flex-shrink: 0;
-  accent-color: var(--color-primary);
 }
 
 .footerActions {
@@ -951,10 +859,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .margin {
-    margin-top: 0;
-  }
-
   .productCard {
     grid-template-columns: var(--thumb-size) minmax(0, 1fr);
   }
@@ -970,7 +874,7 @@
   /* O campo inteiro é o alvo de toque, não só a caixa em volta dele. */
   .codeInput,
   .invoiceInput,
-  .supplierSelect,
+  .supplierInput,
   .dateInput,
   .moneyInput,
   .quantityInput {
@@ -986,7 +890,7 @@
   .input,
   .codeInput,
   .invoiceInput,
-  .supplierSelect,
+  .supplierInput,
   .dateInput,
   .moneyInput,
   .traceabilityInput {
@@ -997,9 +901,5 @@
   .footer {
     padding: var(--space-sm) var(--gutter-mobile)
       max(var(--space-sm), env(safe-area-inset-bottom));
-  }
-
-  .printOption {
-    min-height: var(--touch-target-min);
   }
 }

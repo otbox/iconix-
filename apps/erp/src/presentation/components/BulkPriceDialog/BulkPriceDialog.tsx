@@ -7,6 +7,7 @@ import {
   adjustPriceByPercent,
   type PriceAdjustmentDirection,
 } from '../../../domain/product/priceAdjustment.js';
+import { calculatePixPricing } from '../../../domain/product/pricing.js';
 import { Button } from '../Button/Button.js';
 import { getButtonClassName } from '../Button/buttonClassName.js';
 import { Dialog } from '../Dialog/Dialog.js';
@@ -38,8 +39,8 @@ interface BulkPriceDialogProps {
 function describeScope(scope: 'selected' | 'filtered', count: number) {
   const products = count === 1 ? '1 produto' : `${count} produtos`;
   return scope === 'selected'
-    ? `Muda o preço de venda de ${products} ${count === 1 ? 'marcado' : 'marcados'}.`
-    : `Nenhuma linha marcada: muda o preço de venda de ${products} da lista filtrada.`;
+    ? `Muda o preço (cartão e Pix) de ${products} ${count === 1 ? 'marcado' : 'marcados'}.`
+    : `Nenhuma linha marcada: muda o preço (cartão e Pix) de ${products} da lista filtrada.`;
 }
 
 // "Reajuste em Lote": o Figma só desenha o botão, então o diálogo é o
@@ -79,7 +80,7 @@ export function BulkPriceDialog({
       products.map((product) => ({
         productId: product.id,
         productName: product.name,
-        cashPrice: adjustPriceByPercent(product.cashPrice, percent, direction),
+        basePrice: adjustPriceByPercent(product.basePrice, percent, direction),
       })),
     );
     const complete = result.failed.length === 0;
@@ -224,25 +225,44 @@ export function BulkPriceDialog({
           </p>
         ) : (
           <ul className={styles.previewList}>
-            {products.map((product) => (
-              <li key={product.id} className={styles.previewItem}>
-                <span className={styles.previewName}>{product.name}</span>
-                <span className={styles.previewPrices}>
-                  {formatPrice(product.cashPrice)}
-                  <span aria-hidden="true"> → </span>
-                  <span className="visually-hidden"> passa para </span>
-                  <strong>
+            {products.map((product) => {
+              const newBasePrice = adjustPriceByPercent(
+                product.basePrice,
+                percent,
+                direction,
+              );
+              return (
+                <li key={product.id} className={styles.previewItem}>
+                  <span className={styles.previewName}>{product.name}</span>
+                  <span className={styles.previewPrices}>
+                    <span className={styles.previewLabel}>Cartão</span>{' '}
+                    {formatPrice(product.basePrice)}
+                    <span aria-hidden="true"> → </span>
+                    <span className="visually-hidden"> passa para </span>
+                    <strong>{formatPrice(newBasePrice)}</strong>
+                  </span>
+                  <span className={styles.previewPrices}>
+                    <span className={styles.previewLabel}>Pix</span>{' '}
                     {formatPrice(
-                      adjustPriceByPercent(
-                        product.cashPrice,
-                        percent,
-                        direction,
-                      ),
+                      calculatePixPricing(
+                        product.basePrice,
+                        product.pixDiscountPercent,
+                      ).pixPrice,
                     )}
-                  </strong>
-                </span>
-              </li>
-            ))}
+                    <span aria-hidden="true"> → </span>
+                    <span className="visually-hidden"> passa para </span>
+                    <strong>
+                      {formatPrice(
+                        calculatePixPricing(
+                          newBasePrice,
+                          product.pixDiscountPercent,
+                        ).pixPrice,
+                      )}
+                    </strong>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

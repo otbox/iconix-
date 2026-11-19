@@ -128,8 +128,7 @@ describe('CategoriesController (e2e)', () => {
       productsRepository.create({
         name: 'Produto da categoria em uso',
         category: created.name,
-        cashPrice: 1000,
-        cardPrice: 1100,
+        basePrice: 1100,
         imageUrl: 'http://localhost/teste.png',
         imageKey: 'teste.png',
       }),

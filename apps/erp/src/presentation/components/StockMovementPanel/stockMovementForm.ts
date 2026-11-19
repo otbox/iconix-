@@ -8,82 +8,64 @@ import type {
 import { validateStockMovement } from '../../../domain/stock/stockRules.js';
 import { toComparableText } from '../../../domain/text/comparableText.js';
 import {
-  MAX_PRICE_CENTS,
-  parsePriceToCents,
-} from '../ProductModal/priceInput.js';
+  validatePricing,
+  type PricingState,
+} from '../PricingFields/pricingForm.js';
 
 // Regras e textos do painel Nova Entrada & Movimentação que não dependem de
 // React: busca do produto pelo código, formatos da tela e conferência do
 // formulário antes de gravar.
 
-/** As duas abas do painel. */
-export type StockPanelTab = 'entry' | 'adjustment';
+/**
+ * Os tipos de operação que o painel registra. O inventário (contagem) não
+ * tem mais cartão aqui, embora o histórico ainda possa trazer movimentações
+ * desse tipo.
+ */
+export type PanelOperation = Exclude<StockMovementType, 'inventory'>;
 
-// A aba é o grupo da operação: compra e devolução somam ("Entrada por
-// NF/Compra"); ajuste e inventário corrigem ("Ajuste Manual / Balanço").
-// Escolher na grade uma operação do outro grupo troca a aba junto.
-export const OPERATION_TAB: Record<StockMovementType, StockPanelTab> = {
-  purchase: 'entry',
-  return: 'entry',
-  adjustment: 'adjustment',
-  inventory: 'adjustment',
-};
-
-/** A operação que cada aba marca ao ser aberta. */
-export const TAB_DEFAULT_OPERATION: Record<StockPanelTab, StockMovementType> = {
-  entry: 'purchase',
-  adjustment: 'adjustment',
-};
-
-/** Ordem da grade 2×2 do Figma, que também é a ordem das setas. */
-export const OPERATIONS: readonly StockMovementType[] = [
+/** Ordem da grade do Figma, que também é a ordem das setas. */
+export const OPERATIONS: readonly PanelOperation[] = [
   'purchase',
   'return',
   'adjustment',
-  'inventory',
 ];
 
-export const OPERATION_LABELS: Record<StockMovementType, string> = {
-  purchase: 'Compra com NF-e',
+export const OPERATION_LABELS: Record<PanelOperation, string> = {
+  purchase: 'Compra',
   return: 'Devolução',
   adjustment: 'Ajuste / Quebra',
-  inventory: 'Inventário Geral',
 };
 
-export const QUANTITY_LABELS: Record<StockMovementType, string> = {
+export const QUANTITY_LABELS: Record<PanelOperation, string> = {
   purchase: 'Quantidade a Adicionar',
   return: 'Quantidade a Adicionar',
   adjustment: 'Quantidade a Remover',
-  inventory: 'Quantidade Contada',
 };
 
-export const DATE_LABELS: Record<StockMovementType, string> = {
+export const DATE_LABELS: Record<PanelOperation, string> = {
   purchase: 'Data de Entrada',
   return: 'Data de Entrada',
   adjustment: 'Data do Ajuste',
-  inventory: 'Data da Contagem',
 };
 
-// No ajuste, o custo é o da mercadoria que saiu; no inventário, o da
-// diferença entre o contado e o que o sistema tinha.
-export const TOTAL_COST_LABELS: Record<StockMovementType, string> = {
+// No ajuste, o custo é o da mercadoria que saiu.
+export const TOTAL_COST_LABELS: Record<PanelOperation, string> = {
   purchase: 'Custo Total do Lote',
   return: 'Custo Total do Lote',
   adjustment: 'Custo do Ajuste',
-  inventory: 'Custo da Diferença',
 };
 
-export const CONFIRM_LABELS: Record<StockPanelTab, string> = {
-  entry: 'Confirmar Entrada',
+export const CONFIRM_LABELS: Record<PanelOperation, string> = {
+  purchase: 'Confirmar Entrada',
+  return: 'Confirmar Devolução',
   adjustment: 'Confirmar Ajuste',
 };
 
 /** O aviso que a página mostra depois de gravar. */
-export const SAVED_MESSAGES: Record<StockMovementType, string> = {
+export const SAVED_MESSAGES: Record<PanelOperation, string> = {
   purchase: 'Entrada registrada',
   return: 'Devolução registrada',
   adjustment: 'Ajuste registrado',
-  inventory: 'Inventário registrado',
 };
 
 /** O que o painel entrega à página depois de gravar. */
@@ -216,7 +198,10 @@ export const MOVEMENT_FORM_FIELDS = [
   'invoiceNumber',
   'date',
   'quantity',
-  'unitCost',
+  'costPrice',
+  'markup',
+  'basePrice',
+  'pixDiscountPercent',
   'expiry',
 ] as const;
 
@@ -224,16 +209,15 @@ export type MovementFormField = (typeof MOVEMENT_FORM_FIELDS)[number];
 export type MovementFormErrors = Partial<Record<MovementFormField, string>>;
 
 export interface MovementFormValues {
-  operation: StockMovementType;
+  operation: PanelOperation;
   /** O estoque do produto escolhido; null sem produto. */
   stock: StockItem | null;
   invoiceNumber: string;
-  /** Fornecedor em texto livre; opcional, mesmo na compra. */
-  supplierName: string;
   date: string;
   today: string;
   quantityText: string;
-  unitCostText: string;
+  /** Custo, markup, preço base e desconto do Pix: têm a validação própria. */
+  pricing: PricingState;
   expiryText: string;
 }
 
@@ -249,9 +233,7 @@ function validateQuantity(values: MovementFormValues): string | undefined {
     quantity ?? Number.NaN,
   );
   if (problem === 'invalidQuantity') {
-    return operation === 'inventory'
-      ? 'Informe a quantidade contada, um número inteiro a partir de zero.'
-      : 'Informe uma quantidade inteira maior que zero.';
+    return 'Informe uma quantidade inteira maior que zero.';
   }
   // Sem produto, o aviso do produto já basta.
   if (problem === 'exceedsStock' && stock) {
@@ -260,18 +242,10 @@ function validateQuantity(values: MovementFormValues): string | undefined {
   return undefined;
 }
 
-function validateUnitCost(text: string): string | undefined {
-  if (!text.trim()) return undefined;
-  const cents = parsePriceToCents(text);
-  if (cents === undefined) return 'Informe um custo válido, como 8,20.';
-  if (cents > MAX_PRICE_CENTS) return 'Custo acima do máximo aceito.';
-  return undefined;
-}
-
 /**
  * Confere o que o painel vai gravar: o produto, a quantidade e, na compra,
- * a NF e o fornecedor. Lote e custo são opcionais; se vierem, precisam
- * estar no formato.
+ * a NF. Fornecedor (texto livre, #258), lote e custo são opcionais; o custo, o
+ * preço e o desconto do Pix, se vierem, precisam estar no formato.
  */
 export function validateMovementForm(
   values: MovementFormValues,
@@ -281,12 +255,15 @@ export function validateMovementForm(
     errors.product =
       'Escolha o produto pelo código de barras, código interno ou nome.';
   }
-  if (values.operation === 'purchase') {
-    if (!values.invoiceNumber.trim()) {
-      errors.invoiceNumber = 'Informe o número da NF-e.';
-    } else if (!INVOICE_NUMBER.test(values.invoiceNumber.trim())) {
-      errors.invoiceNumber = 'Use só os números da NF-e, até 9 dígitos.';
-    }
+  // A NF-e é opcional (quem compra costuma não ter nota); se vier, precisa
+  // estar no formato.
+  const invoiceNumber = values.invoiceNumber.trim();
+  if (
+    values.operation === 'purchase' &&
+    invoiceNumber &&
+    !INVOICE_NUMBER.test(invoiceNumber)
+  ) {
+    errors.invoiceNumber = 'Use só os números da NF-e, até 9 dígitos.';
   }
   if (!values.date) {
     errors.date = 'Informe a data.';
@@ -294,7 +271,15 @@ export function validateMovementForm(
     errors.date = 'A data não pode ser depois de hoje.';
   }
   errors.quantity = validateQuantity(values);
-  errors.unitCost = validateUnitCost(values.unitCostText);
+  // O custo vale em toda operação; o preço e o desconto do Pix, só na compra,
+  // que é quando o painel reprecifica o produto.
+  const pricingErrors = validatePricing(values.pricing);
+  errors.costPrice = pricingErrors.costPrice;
+  if (values.operation === 'purchase') {
+    errors.markup = pricingErrors.markup;
+    errors.basePrice = pricingErrors.basePrice;
+    errors.pixDiscountPercent = pricingErrors.pixDiscountPercent;
+  }
   if (parseExpiry(values.expiryText) === undefined) {
     errors.expiry = 'Informe a validade como mês/ano, por exemplo 12/2026.';
   }

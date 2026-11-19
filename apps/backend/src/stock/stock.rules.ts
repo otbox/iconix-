@@ -28,8 +28,10 @@ export function getMovementDelta(
   switch (type) {
     case 'purchase':
     case 'return':
+    case 'initial':
       return quantity;
     case 'adjustment':
+    case 'sale':
       return -quantity;
     case 'inventory':
       // No inventário a quantidade contada substitui o estoque.

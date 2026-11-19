@@ -9,8 +9,8 @@ type BackendProduct = {
   id: string;
   name: string;
   category: string;
-  /** Preço à vista (Pix/dinheiro), em centavos. */
-  cashPrice: number;
+  /** Preço no Pix/dinheiro, com o desconto já aplicado, em centavos. */
+  pixPrice: number;
   stockQuantity?: number;
   /** Código interno, gerado pelo backend. */
   code: string;
@@ -25,7 +25,7 @@ function toPdvProduct(product: BackendProduct): PdvProduct {
     code: product.code,
     barcode: product.barcode,
     detail: getProvisionalDetail(product),
-    priceInCents: product.cashPrice,
+    priceInCents: product.pixPrice,
     stockQuantity:
       typeof product.stockQuantity === 'number' ? product.stockQuantity : null,
   };

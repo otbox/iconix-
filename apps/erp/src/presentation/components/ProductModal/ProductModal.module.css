@@ -256,8 +256,7 @@
 
 .input.error,
 .select.error,
-.textarea.error,
-.pricePrefix.error {
+.textarea.error {
   border-color: var(--color-error);
 }
 
@@ -284,46 +283,6 @@
 .fieldError {
   font: var(--font-body-sm);
   color: var(--color-error);
-}
-
-/* Campo com o prefixo "R$", como "Custo Unitário" no painel Nova Entrada. */
-.pricePrefix {
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  border: 1px solid var(--color-surface-container-high);
-  border-radius: var(--radius-xs);
-  outline: var(--border-width-focus) solid transparent;
-  outline-offset: -1px;
-  transition: border-color 0.15s;
-}
-
-.pricePrefix:focus-within {
-  border-color: var(--color-on-surface);
-  outline-color: var(--color-on-surface);
-}
-
-.pricePrefixLabel {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  padding: 0 var(--space-sm);
-  background: var(--color-surface-container-low);
-  font: var(--font-label-lg);
-  color: var(--color-on-surface-variant);
-  white-space: nowrap;
-}
-
-.priceInput {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--control-height);
-  padding: var(--space-xs) var(--space-sm);
-  border: none;
-  outline: none;
-  background: var(--color-surface-container-lowest);
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
 }
 
 /* ── Toggle de status ── */
@@ -419,6 +378,47 @@
   flex-shrink: 0;
   margin-top: 2px;
   color: var(--color-on-secondary-container);
+}
+
+/* ── Código de barras de outro produto ── */
+/* Aviso logo abaixo do campo, no tom de atenção (não é erro de digitação):
+   diz de qual produto é o código e oferece abrir o produto ou limpar. */
+.barcodeOwner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-warning-container);
+  font: var(--font-body-sm);
+  color: var(--color-on-warning-container);
+}
+
+.barcodeOwnerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.barcodeOwnerBtn {
+  min-height: 32px;
+  padding: 0 var(--space-sm);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font: var(--font-label-md);
+  color: inherit;
+}
+
+.barcodeOwnerBtn:hover:not(:disabled) {
+  background: rgb(0 0 0 / 0.06);
+}
+
+.barcodeOwnerBtn:focus-visible {
+  outline: 2px solid var(--color-on-surface);
+  outline-offset: 2px;
 }
 
 /* ── Erro global ── */
@@ -521,16 +521,12 @@
   /* Abaixo de 16px o iPhone dá zoom na página ao tocar no campo. */
   .input,
   .select,
-  .textarea,
-  .priceInput,
-  .pricePrefixLabel {
+  .textarea {
     font: var(--font-body-lg);
   }
 
   .input,
   .select,
-  .pricePrefix,
-  .priceInput,
   .imageBrowseBtn {
     min-height: var(--touch-target-min);
   }

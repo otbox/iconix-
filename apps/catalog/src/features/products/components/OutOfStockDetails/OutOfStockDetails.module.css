@@ -52,8 +52,8 @@
 }
 
 /* Celular: foto em cima, informações embaixo. Computador: lado a lado. O
-   minmax(0, ...) deixa a coluna encolher abaixo da largura natural do campo
-   do aviso, que empurraria a página para os lados em telas de 320px. */
+   minmax(0, ...) deixa a coluna encolher abaixo da largura natural do
+   conteúdo, que empurraria a página para os lados em telas de 320px. */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -246,11 +246,7 @@
   color: var(--color-primary);
 }
 
-.restockAlert {
-  margin-top: var(--space-md);
-}
-
-/* 32px entre o cartão do aviso e o título (16px do gap mais estes 16px). */
+/* 32px entre o botão de voltar e o título (16px do gap mais estes 16px). */
 .suggestions {
   margin-top: var(--space-md);
 }

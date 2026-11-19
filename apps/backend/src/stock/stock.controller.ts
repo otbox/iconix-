@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -20,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
+import { FindMovementsQueryDto } from './dto/find-movements-query.dto.js';
 import { UpdateStockDto } from './dto/update-stock.dto.js';
 import { StockMovement } from './entities/stock-movement.entity.js';
 import { StockService } from './stock.service.js';
@@ -57,8 +59,11 @@ export class StockController {
   @Get('movements')
   @ApiOperation({ summary: 'Movimentações registradas, da mais nova' })
   @ApiOkResponse({ description: 'Lista de movimentações.' })
-  findMovements(): Promise<StockMovement[]> {
-    return this.stockService.findMovements();
+  @ApiBadRequestResponse({ description: 'productId ou limit inválido.' })
+  findMovements(
+    @Query() query: FindMovementsQueryDto,
+  ): Promise<StockMovement[]> {
+    return this.stockService.findMovements(query);
   }
 
   @Post('movements')
@@ -66,6 +71,7 @@ export class StockController {
     summary: 'Registra entrada, devolução, ajuste ou inventário',
     description:
       'Grava a movimentação e atualiza o estoque do produto numa transação. ' +
+      'Numa compra com unitCost, o custo do produto passa a ser esse. ' +
       'Devolve o estoque do produto atualizado.',
   })
   @ApiCreatedResponse({ description: 'Movimentação registrada.' })

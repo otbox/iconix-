@@ -15,9 +15,12 @@ function product(id: string, changes: Partial<Product> = {}): Product {
     id,
     name: id,
     category: 'Eletrônicos',
-    cashPrice: 1590,
-    cardPrice: 1749,
+    basePrice: 1749,
+    pixDiscountPercent: 9.09,
+    pixDiscountAmount: 159,
+    pixPrice: 1590,
     costPrice: 820,
+    minStock: 0,
     description: null,
     imageUrl: '',
     code: 'EL-000',
@@ -40,11 +43,15 @@ function extras(changes: Partial<ProductExtras> = {}): ProductExtras {
   };
 }
 
-function stock(productId: string, currentStock: number): StockItem {
+function stock(
+  productId: string,
+  currentStock: number,
+  minStock = 20,
+): StockItem {
   return {
     productId,
     currentStock,
-    minStock: 20,
+    minStock,
     idealStock: 60,
     unit: 'un',
     locationId: null,
@@ -62,8 +69,10 @@ const PILHA = product('pilha', {
 const CAIXINHA = product('caixinha', {
   name: 'Caixinha de Som BT Portátil',
   code: 'EL-890',
-  cashPrice: 9990,
-  cardPrice: 10989,
+  basePrice: 10989,
+  pixDiscountPercent: 9.09,
+  pixDiscountAmount: 999,
+  pixPrice: 9990,
 });
 const CAFE = product('cafe', {
   name: 'Café Especial',
@@ -120,7 +129,7 @@ describe('filtros de Produtos & Preços', () => {
 
   it.each([
     ['em-estoque', ['caixinha', 'cafe', 'vela']],
-    ['baixo', ['pilha', 'zerado']],
+    ['baixo', ['pilha']],
     ['sem-estoque', ['zerado']],
   ] as const)(
     'Estoque %s (sem o estoque carregado, só em Todos)',
@@ -128,6 +137,60 @@ describe('filtros de Produtos & Preços', () => {
       expect(namesFor({ stock: stockFilter })).toEqual(expected);
     },
   );
+
+  it('separa sem estoque, baixo e em estoque pelo mínimo de cada produto', () => {
+    const byMinimum = buildProductListItems(
+      [
+        product('folgado'),
+        product('no-minimo'),
+        product('abaixo'),
+        product('uma-unidade'),
+        product('zerado'),
+        product('zerado-sem-minimo'),
+        product('sem-minimo'),
+      ],
+      new Map(
+        [
+          'folgado',
+          'no-minimo',
+          'abaixo',
+          'uma-unidade',
+          'zerado',
+          'zerado-sem-minimo',
+          'sem-minimo',
+        ].map((id) => [id, extras()]),
+      ),
+      new Map([
+        ['folgado', stock('folgado', 10, 5)],
+        ['no-minimo', stock('no-minimo', 10, 10)],
+        ['abaixo', stock('abaixo', 9, 10)],
+        ['uma-unidade', stock('uma-unidade', 1, 3)],
+        ['zerado', stock('zerado', 0, 10)],
+        ['zerado-sem-minimo', stock('zerado-sem-minimo', 0, 0)],
+        ['sem-minimo', stock('sem-minimo', 2, 0)],
+      ]),
+    );
+    const idsFor = (stockFilter: ProductFilters['stock']) =>
+      byMinimum
+        .filter((item) =>
+          matchesProductFilters(item, { ...EMPTY_FILTERS, stock: stockFilter }),
+        )
+        .map((item) => item.product.id);
+
+    expect(idsFor('sem-estoque')).toEqual(['zerado', 'zerado-sem-minimo']);
+    expect(idsFor('baixo')).toEqual(['abaixo', 'uma-unidade']);
+    expect(idsFor('em-estoque')).toEqual([
+      'folgado',
+      'no-minimo',
+      'sem-minimo',
+    ]);
+    // Cada produto cai em um grupo só.
+    expect(
+      idsFor('sem-estoque').length +
+        idsFor('baixo').length +
+        idsFor('em-estoque').length,
+    ).toBe(byMinimum.length);
+  });
 
   it('junta busca, categoria, status e estoque', () => {
     expect(

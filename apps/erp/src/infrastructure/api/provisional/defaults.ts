@@ -1,6 +1,6 @@
-// PROVISÓRIO: extras (marca, detalhe, promoção, mais vendido) dos produtos que
-// não estão no Figma, iguais a cada carga para a tela não mudar ao recarregar.
-// Apagar junto com a pasta provisional/ (ver figmaExamples.ts).
+// PROVISÓRIO: valores de todos os produtos enquanto o backend não manda os
+// campos, iguais a cada carga para a tela não mudar ao recarregar. Apagar
+// junto com a pasta provisional/ (ver productExtrasApi.ts).
 import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
 
 /** Sem marca e sem promoção. */

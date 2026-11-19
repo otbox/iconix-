@@ -86,8 +86,70 @@
   color: var(--color-on-surface);
 }
 
+/* Cápsula "− 2 +" (carrinho do Caixa no Figma): botões de ícone com a
+   área de toque ampliada até 44px, sem mudar o tamanho visual. */
+.quantity {
+  display: inline-flex;
+  align-items: center;
+  margin-top: var(--space-2xs);
+  padding: var(--space-2xs);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+
+.quantityButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.quantityButton::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--icon-button-size) - var(--touch-target-min)) / 2);
+}
+
+.quantityButton:hover {
+  background: var(--color-surface-container);
+}
+
+/* O "−" em 1: continua focável, mas não faz nada. */
+.quantityButton[aria-disabled='true'] {
+  background: transparent;
+  color: var(--color-outline);
+  cursor: not-allowed;
+}
+
+.quantityValue {
+  min-width: var(--icon-button-size);
+  color: var(--color-on-surface);
+  font: var(--font-label-lg);
+  text-align: center;
+}
+
 .unavailable {
   color: var(--color-on-surface-variant);
+}
+
+/* Item que esgotou depois de entrar no carrinho: a foto fica apagada e o
+   aviso em vermelho diz o que fazer. */
+.outOfStock .thumbnail {
+  opacity: 0.5;
+}
+
+.outOfStockNotice {
+  color: var(--color-error);
+  font: var(--font-label-md);
+  font-weight: 700;
 }
 
 .unavailableIcon {
@@ -130,6 +192,11 @@
 /* As linhas ocupam a largura toda, para as faixas terem largura relativa. */
 .skeleton .info > * {
   align-self: stretch;
+}
+
+/* A cápsula de quantidade mantém a largura dela. */
+.skeleton .info > .quantity {
+  align-self: flex-start;
 }
 
 /* O "Remover" do esqueleto não tem texto: a faixa dá a largura dele. */

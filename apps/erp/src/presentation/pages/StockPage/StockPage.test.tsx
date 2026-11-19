@@ -78,7 +78,7 @@ describe('tela Gestão & Movimentação de Estoque', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByText('v2.4')).toBeInTheDocument();
+    expect(screen.queryByText('v2.4')).not.toBeInTheDocument();
     expect(screen.getByText('20 monitorados')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: '1 crítico, mostrar só eles' }),
@@ -87,9 +87,11 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     expect(screen.getByText(/Última contagem:/)).toHaveTextContent(
       'Última contagem: —',
     );
+    expect(
+      screen.queryByRole('button', { name: 'Balanço' }),
+    ).not.toBeInTheDocument();
     for (const [name, key] of [
       ['Movimentações', 'F7'],
-      ['Balanço', 'F8'],
       ['Nova Entrada / Ajuste', 'F6'],
     ]) {
       expect(screen.getByRole('button', { name })).toHaveAttribute(
@@ -109,7 +111,10 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     // Nada entrou hoje, e sem medição de acurácia o card não aparece.
     expect(within(entries).getByText('+0 unidades')).toBeInTheDocument();
     expect(within(entries).getByText('Hoje')).toBeInTheDocument();
-    expect(within(entries).getByText('0 NFs')).toBeInTheDocument();
+    expect(
+      within(entries).getByText('Nenhuma entrada hoje'),
+    ).toBeInTheDocument();
+    expect(within(entries).queryByText('0 NFs')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: 'Acurácia de inventário' }),
     ).not.toBeInTheDocument();
@@ -125,6 +130,7 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     expect(screen.getByRole('combobox', { name: 'Situação:' })).toHaveValue(
       'all',
     );
+    // Os locais vêm de GET /api/v1/stock/locations (#258: nenhum inventado).
     expect(screen.getByRole('combobox', { name: 'Local:' })).toHaveValue('');
     expect(getCriticalChip()).toHaveAccessibleName('Críticos (1)');
     expect(
@@ -193,7 +199,7 @@ describe('tela Gestão & Movimentação de Estoque', () => {
     expect(within(caixinha).getByText('+2 un p/ mín')).toBeInTheDocument();
     expect(
       within(caixinha).getByRole('button', {
-        name: 'Entrada de Caixinha de Som BT',
+        name: 'Movimentar Caixinha de Som BT',
       }),
     ).toBeInTheDocument();
 
@@ -275,6 +281,7 @@ describe('filtros', () => {
   });
 
   it('Categoria, Situação e Local filtram e voltam para a página 1', async () => {
+    mockBackend();
     const { user } = await renderStockPage();
 
     await user.click(screen.getByRole('button', { name: 'Página 2' }));

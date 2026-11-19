@@ -2,29 +2,35 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { mockProductExtras } from '../../../../test/mockProductExtras.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductCard } from './ProductCard.js';
 
+vi.mock('../../placeholders/productExtras.js', { spy: true });
+
 // Categoria do enum do backend (PRODUCT_CATEGORIES) e id no formato UUID.
 const watch: CatalogProduct = {
+  isAvailable: true,
   id: 'f3b1c2d4-0000-4000-8000-000000000065',
   code: 'Y5ZQC',
   name: 'Relógio Simples',
   category: 'Outros',
-  cashPrice: 6500,
-  cardPrice: 7150,
+  pixPrice: 6500,
+  basePrice: 7150,
   description: 'Relógio de pulso analógico.',
   imageUrl: 'https://cdn.test/relogio.jpg',
 };
 
-// Exemplo provisório do Figma (placeholders/): preço original de R$ 49,90.
+// Em promoção quando o backend mandar o preço original de R$ 49,90 (simulado
+// com mockProductExtras).
 const charger: CatalogProduct = {
+  isAvailable: true,
   id: 'f3b1c2d4-0000-4000-8000-000000000066',
   code: 'Y5ZQC',
   name: 'Carregador Rápido',
   category: 'Eletrônicos',
-  cashPrice: 3990,
-  cardPrice: 4389,
+  pixPrice: 3990,
+  basePrice: 4389,
   description: null,
   imageUrl: 'https://cdn.test/carregador.jpg',
 };
@@ -114,7 +120,8 @@ describe('ProductCard', () => {
     expect(getCartButton('Relógio Simples').className).not.toMatch(/onSale/);
   });
 
-  it('shows the "Carregador Rápido" on sale, from R$ 49,90 for R$ 39,90', () => {
+  it('shows a product on sale, from R$ 49,90 for R$ 39,90', () => {
+    mockProductExtras({ [charger.id]: { originalPriceInCents: 4990 } });
     renderCard(charger);
 
     expect(screen.getByText('Promo')).toBeInTheDocument();
@@ -126,6 +133,7 @@ describe('ProductCard', () => {
   });
 
   it('reads the old and the current price to screen readers', () => {
+    mockProductExtras({ [charger.id]: { originalPriceInCents: 4990 } });
     renderCard(charger);
 
     expect(screen.getByText(/R\$\s49,90/).closest('p')).toHaveTextContent(
@@ -133,11 +141,59 @@ describe('ProductCard', () => {
     );
   });
 
-  it('shows no promotion when the original price is not above the selling price', () => {
-    renderCard({ ...charger, cashPrice: 4990 });
+  it('shows "Esgotado" and blocks the cart button of a sold out product', async () => {
+    const user = userEvent.setup();
+    const { onToggleCart } = renderCard({ ...watch, isAvailable: false });
+
+    expect(screen.getByText('Esgotado')).toBeInTheDocument();
+    const cartButton = screen.getByRole('button', {
+      name: 'Relógio Simples esgotado',
+    });
+    expect(cartButton).toBeDisabled();
+    await user.click(cartButton);
+    expect(onToggleCart).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('button', { name: /Adicionar/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows "Esgotado" instead of "Promo" for a sold out product on sale', () => {
+    mockProductExtras({ [charger.id]: { originalPriceInCents: 4990 } });
+    renderCard({ ...charger, isAvailable: false });
+
+    expect(screen.getByText('Esgotado')).toBeInTheDocument();
+    expect(screen.queryByText('Promo')).not.toBeInTheDocument();
+  });
+
+  it('still lets the customer remove a sold out product that is already in the cart', async () => {
+    const user = userEvent.setup();
+    const { onToggleCart } = renderCard(
+      { ...watch, isAvailable: false },
+      { isInCart: true },
+    );
+
+    const removeButton = screen.getByRole('button', {
+      name: 'Remover Relógio Simples do carrinho',
+    });
+    expect(removeButton).toBeEnabled();
+    await user.click(removeButton);
+    expect(onToggleCart).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no "Esgotado" for a product in stock', () => {
+    renderCard(watch);
+
+    expect(screen.queryByText('Esgotado')).not.toBeInTheDocument();
+    expect(getCartButton('Relógio Simples')).toBeEnabled();
+  });
+
+  // Antes, um produto com o nome de um exemplo do Figma herdava a promoção
+  // dele (#281).
+  it('invents no promotion for a product with the name of a Figma example', () => {
+    renderCard(charger);
 
     expect(screen.queryByText('Promo')).not.toBeInTheDocument();
-    expect(screen.getAllByText(/R\$\s49,90/)).toHaveLength(1);
+    expect(screen.queryByText(/R\$\s49,90/)).not.toBeInTheDocument();
     expect(getCartButton('Carregador Rápido').className).not.toMatch(/onSale/);
   });
 });

@@ -9,7 +9,7 @@ describe('selo da linha', () => {
     expect(
       getProductBadge({
         isActiveInCatalog: false,
-        cashPrice: 9990,
+        pixPrice: 9990,
         extras: { originalPrice: 11990, isBestSeller: true },
         stockSituation: 'critical',
       }),
@@ -20,7 +20,7 @@ describe('selo da linha', () => {
     expect(
       getProductBadge({
         isActiveInCatalog: true,
-        cashPrice: 9990,
+        pixPrice: 9990,
         extras: { originalPrice: 11990, isBestSeller: true },
         stockSituation: 'critical',
       }),
@@ -31,7 +31,7 @@ describe('selo da linha', () => {
     expect(
       getProductBadge({
         isActiveInCatalog: true,
-        cashPrice: 9990,
+        pixPrice: 9990,
         extras: { originalPrice: 11990, isBestSeller: true },
         stockSituation: 'warning',
       }),
@@ -42,7 +42,7 @@ describe('selo da linha', () => {
     expect(
       getProductBadge({
         isActiveInCatalog: true,
-        cashPrice: 3250,
+        pixPrice: 3250,
         extras: { originalPrice: null, isBestSeller: true },
         stockSituation: 'normal',
       }),
@@ -53,7 +53,7 @@ describe('selo da linha', () => {
     expect(
       getProductBadge({
         isActiveInCatalog: true,
-        cashPrice: 1000,
+        pixPrice: 1000,
         extras: NO_EXTRAS,
         stockSituation: null,
       }),

@@ -66,8 +66,8 @@ export function ProductDetailsPage() {
       );
     }
 
-    // Dado provisório: o estoque vem de placeholders/ até o backend mandar o
-    // stockStatus e devolver os produtos esgotados.
+    // Dado provisório: o stockStatus sai do isAvailable do produto, em
+    // placeholders/.
     if (getProductExtras(product).stockStatus === 'out_of_stock') {
       return (
         <OutOfStockDetails product={product} catalogProducts={state.products} />

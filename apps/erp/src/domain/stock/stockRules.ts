@@ -141,15 +141,3 @@ export function getMovementOutcome(
 export function getLotTotalCost(unitCost: number, quantity: number): number {
   return unitCost * quantity;
 }
-
-/**
- * "Margem Bruta" em porcentagem, de 0 a 100: (15,90 − 8,20) / 15,90 = 48,4%.
- * Null sem preço à vista, porque a conta dividiria por zero.
- */
-export function getGrossMarginPercent(
-  cashPrice: number,
-  unitCost: number,
-): number | null {
-  if (cashPrice <= 0) return null;
-  return ((cashPrice - unitCost) / cashPrice) * 100;
-}

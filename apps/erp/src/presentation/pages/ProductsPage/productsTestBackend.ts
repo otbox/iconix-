@@ -5,7 +5,9 @@
 // usa os dados provisórios (#131).
 import { vi } from 'vitest';
 import type { Product } from '../../../domain/product/product.types.js';
+import { calculatePixPricing } from '../../../domain/product/pricing.js';
 import { BACKEND_BASE_PATH } from '../../../infrastructure/api/backendApi.js';
+import { withFigmaExtras } from '../../../testing/figmaExtras.js';
 import { createStockBackend } from '../StockPage/stockTestBackend.js';
 
 // Código e EAN dos produtos do Figma, como o backend manda no produto.
@@ -22,21 +24,24 @@ function product(
   id: string,
   name: string,
   category: string,
-  cashPrice: number,
+  pixPrice: number,
   costPrice: number,
   minutesAgo: number,
 ): Product {
   const date = new Date(Date.UTC(2026, 9, 1, 12, 0) - minutesAgo * 60_000);
-  return {
+  return withFigmaExtras({
     id,
     name,
     category,
-    cashPrice,
+    pixPrice,
     // Sem o cadastro do preço de cartão nos exemplos do Figma: um valor fixo
     // acima do preço à vista (e não um múltiplo, para não coincidir com os
     // valores usados nos testes de Reajuste em Lote).
-    cardPrice: cashPrice + 500,
+    basePrice: pixPrice + 500,
+    pixDiscountPercent: Math.round((500 / (pixPrice + 500)) * 10000) / 100,
+    pixDiscountAmount: 500,
     costPrice,
+    minStock: 0,
     description: null,
     imageUrl: '',
     ...(FIGMA_CODES[id] ?? { code: 'K7P2Q', barcode: null }),
@@ -44,7 +49,7 @@ function product(
     isActiveInCatalog: true,
     createdAt: date.toISOString(),
     updatedAt: date.toISOString(),
-  };
+  });
 }
 
 // Os 6 produtos do Figma, na ordem da tela (o mais novo primeiro), com os
@@ -143,9 +148,17 @@ export function mockProductsBackend({
             { status: 500 },
           );
         }
-        const cashPrice = Number((init!.body as FormData).get('cashPrice'));
+        // Como o backend: o preço base muda e o preço Pix sai dele, com o
+        // desconto que o produto já tinha.
+        const basePrice = Number((init!.body as FormData).get('basePrice'));
         stored = stored.map((item) =>
-          item.id === id ? { ...item, cashPrice } : item,
+          item.id === id
+            ? {
+                ...item,
+                basePrice,
+                ...calculatePixPricing(basePrice, item.pixDiscountPercent),
+              }
+            : item,
         );
         return Response.json(stored.find((item) => item.id === id));
       }
@@ -160,7 +173,7 @@ export function mockProductsBackend({
       .filter(([, init]) => init?.method === 'PATCH')
       .map(([input, init]) => ({
         path: String(input).replace(BACKEND_BASE_PATH, ''),
-        cashPrice: (init!.body as FormData).get('cashPrice'),
+        basePrice: (init!.body as FormData).get('basePrice'),
       }));
 
   return { spy, patchCalls };

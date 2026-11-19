@@ -41,16 +41,6 @@ function IconLabel() {
   );
 }
 
-function IconHistory() {
-  return (
-    <Icon>
-      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-      <polyline points="3 3 3 8 8 8" />
-      <polyline points="12 7 12 12 15 14" />
-    </Icon>
-  );
-}
-
 function IconMore() {
   return (
     <Icon>
@@ -121,7 +111,6 @@ export interface ProductRowProps {
   /** A linha ganhou (id) ou perdeu (null) o foco, para o Espaço marcá-la. */
   onRowFocusChange: (productId: string | null) => void;
   onPrintLabel: (item: ProductListItem) => void;
-  onShowHistory: (product: Product) => void;
   onEdit: (product: Product) => void;
   onDelete: (product: Product, trigger: HTMLElement) => void;
 }
@@ -137,7 +126,6 @@ export function ProductRow({
   onToggleSelected,
   onRowFocusChange,
   onPrintLabel,
-  onShowHistory,
   onEdit,
   onDelete,
 }: ProductRowProps) {
@@ -231,13 +219,13 @@ export function ProductRow({
         )}
         <span className={styles.saleCurrency}>R$</span>{' '}
         <span className={styles.salePrice}>
-          {formatAmount(product.cashPrice)}
+          {formatAmount(product.pixPrice)}
         </span>
       </td>
 
       <td className={styles.end}>
         <span className={styles.currency}>R$</span>{' '}
-        <span className={styles.cost}>{formatAmount(product.cardPrice)}</span>
+        <span className={styles.cost}>{formatAmount(product.basePrice)}</span>
       </td>
 
       <td className={styles.center}>
@@ -257,15 +245,8 @@ export function ProductRow({
           >
             <IconLabel />
           </button>
-          <button
-            type="button"
-            className={styles.actionBtn}
-            title="Histórico de preço"
-            aria-label={`Histórico de preço de ${product.name}`}
-            onClick={() => onShowHistory(product)}
-          >
-            <IconHistory />
-          </button>
+          {/* O "Histórico de preço" do Figma saiu (#282): o backend ainda
+              não guarda os preços anteriores. Volta com a rota (#215). */}
           <ActionMenu
             menuLabel={`Ações de ${product.name}`}
             buttonLabel={`Mais ações para ${product.name}`}

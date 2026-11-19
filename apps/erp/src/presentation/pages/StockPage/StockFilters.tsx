@@ -123,19 +123,23 @@ export function StockFilters({
         <option value="normal">Normal</option>
       </FilterSelect>
 
-      <FilterSelect
-        icon={<IconShelf />}
-        label="Local"
-        value={filters.locationId}
-        onChange={(locationId) => onChange({ locationId })}
-      >
-        <option value="">Todos</option>
-        {locations.map((location) => (
-          <option key={location.id} value={location.id}>
-            {location.name}
-          </option>
-        ))}
-      </FilterSelect>
+      {/* Os locais vêm só de GET /api/v1/stock/locations: sem a rota, não há
+          lista de exemplo e o filtro não aparece (#258). */}
+      {locations.length > 0 && (
+        <FilterSelect
+          icon={<IconShelf />}
+          label="Local"
+          value={filters.locationId}
+          onChange={(locationId) => onChange({ locationId })}
+        >
+          <option value="">Todos</option>
+          {locations.map((location) => (
+            <option key={location.id} value={location.id}>
+              {location.name}
+            </option>
+          ))}
+        </FilterSelect>
+      )}
 
       <div className={styles.buttons}>
         {/* O chip é o mesmo filtro da Situação "Crítico": ligado, o select

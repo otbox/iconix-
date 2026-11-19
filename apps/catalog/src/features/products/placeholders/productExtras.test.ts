@@ -4,12 +4,13 @@ import { getProductExtras } from './productExtras.js';
 
 function createProduct(overrides: Partial<CatalogProduct>): CatalogProduct {
   return {
+    isAvailable: true,
     id: 'f3b1c2d4-0000-4000-8000-000000000001',
     code: 'Y5ZQC',
     name: 'Mouse Simples com Fio',
     category: 'Eletrônicos',
-    cashPrice: 3500,
-    cardPrice: 3850,
+    pixPrice: 3500,
+    basePrice: 3850,
     description: null,
     imageUrl: 'https://cdn.test/produto.jpg',
     ...overrides,
@@ -17,7 +18,7 @@ function createProduct(overrides: Partial<CatalogProduct>): CatalogProduct {
 }
 
 describe('getProductExtras', () => {
-  it('gives any other product no collection, in stock and without promotion', () => {
+  it('gives a product no collection, in stock and without promotion', () => {
     const product = createProduct({});
 
     expect(getProductExtras(product)).toEqual({
@@ -30,73 +31,34 @@ describe('getProductExtras', () => {
     });
   });
 
+  it('reads the stock status from isAvailable', () => {
+    expect(
+      getProductExtras(createProduct({ isAvailable: false })).stockStatus,
+    ).toBe('out_of_stock');
+    expect(
+      getProductExtras(createProduct({ isAvailable: true })).stockStatus,
+    ).toBe('in_stock');
+  });
+
   it('leaves the gallery empty for a product without photo', () => {
     expect(getProductExtras(createProduct({ imageUrl: null })).gallery).toEqual(
       [],
     );
   });
 
-  it('finds the Figma examples by name, ignoring accents and case', () => {
-    const extras = getProductExtras(
-      createProduct({ name: 'relogio SIMPLES', category: 'Outros' }),
-    );
-
-    expect(extras.collection).toBe('Coleção Essencial');
-    expect(extras.stockStatus).toBe('in_stock');
-  });
-
-  it('puts the "Carregador Rápido" on sale from R$ 49,90', () => {
-    const extras = getProductExtras(
-      createProduct({ name: 'Carregador Rápido', cashPrice: 3990 }),
-    );
-
-    expect(extras.originalPriceInCents).toBe(4990);
-  });
-
+  // Antes, os produtos com o nome dos exemplos do Figma herdavam promoção,
+  // destaques, galeria e esgotado de mentira (#281).
   it.each([
-    ['equal to', 4990],
-    ['lower than', 5990],
-  ])(
-    'shows no promotion when the example original price is %s the selling price',
-    (_, cashPrice) => {
-      const extras = getProductExtras(
-        createProduct({ name: 'Carregador Rápido', cashPrice }),
-      );
+    'Relógio Simples',
+    'Caixinha de Som BT',
+    'Carregador Rápido',
+    'Casaco de Lã',
+    'Suéter Tricô Grafite',
+  ])('invents nothing for a product named "%s"', (name) => {
+    const product = createProduct({ name, pixPrice: 3990 });
 
-      expect(extras.originalPriceInCents).toBeNull();
-    },
-  );
-
-  it('gives the "Caixinha de Som BT" its promotion, highlights and a gallery', () => {
-    const extras = getProductExtras(
-      createProduct({ name: 'Caixinha de Som BT', cashPrice: 9990 }),
+    expect(getProductExtras(product)).toEqual(
+      getProductExtras(createProduct({})),
     );
-
-    expect(extras.originalPriceInCents).toBe(11990);
-    expect(extras.highlights).toHaveLength(3);
-    expect(extras.gallery.length).toBeGreaterThan(1);
-  });
-
-  it('marks the "Casaco de Lã" as out of stock', () => {
-    const extras = getProductExtras(
-      createProduct({ name: 'Casaco de Lã', category: 'Vestuário' }),
-    );
-
-    expect(extras).toMatchObject({
-      collection: 'Vestuário Unissex',
-      stockStatus: 'out_of_stock',
-      stockQuantity: 0,
-    });
-  });
-
-  it('leaves the last 2 units of the "Suéter Tricô Grafite"', () => {
-    const extras = getProductExtras(
-      createProduct({ name: 'Suéter Tricô Grafite', category: 'Vestuário' }),
-    );
-
-    expect(extras).toMatchObject({
-      stockStatus: 'low_stock',
-      stockQuantity: 2,
-    });
   });
 });

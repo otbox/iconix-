@@ -12,6 +12,17 @@ function renderNavigation(cartItemCount: number) {
 }
 
 describe('MainNavigation', () => {
+  it('shows only the tabs that open a finished page', () => {
+    renderNavigation(0);
+
+    // Lista da US-16 (#188), conferida com o Figma v2 sem a aba Perfil, que
+    // não tem tela. A mesma navegação vira a barra de abas no celular e fica
+    // no header no computador, então os itens são os mesmos nos dois.
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(
+      ['Início', 'Categorias', 'Carrinho'],
+    );
+  });
+
   it('shows no badge while the cart is empty', () => {
     renderNavigation(0);
 

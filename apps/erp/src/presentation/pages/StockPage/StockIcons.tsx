@@ -39,29 +39,11 @@ export function IconHistory() {
   );
 }
 
-export function IconChecklist() {
-  return (
-    <Icon>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M7 9h5M7 13h3" />
-      <path d="m13 15 2 2 3-4" />
-    </Icon>
-  );
-}
-
 export function IconPlusCircle({ size = 16 }: { size?: number }) {
   return (
     <Icon size={size}>
       <circle cx="12" cy="12" r="10" />
       <path d="M12 8v8M8 12h8" />
-    </Icon>
-  );
-}
-
-export function IconPlus() {
-  return (
-    <Icon size={14} strokeWidth={2.5}>
-      <path d="M12 5v14M5 12h14" />
     </Icon>
   );
 }

@@ -2,30 +2,32 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ROUTE_PATHS } from './routePaths.js';
+import { REMOVED_PATHS, ROUTE_PATHS } from './routePaths.js';
 import { routes } from './routes.js';
 import { saveCartItems } from './features/cart/cartStorage.js';
 import type { CatalogProduct } from './features/products/types.js';
 
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 const coat: CatalogProduct = {
+  isAvailable: true,
   id: '00000000-0000-4000-8000-000000000001',
   code: 'Y5ZQC',
   name: 'Casaco de Lã',
   category: 'Vestuário',
-  cashPrice: 8990,
-  cardPrice: 9889,
+  pixPrice: 8990,
+  basePrice: 9889,
   description: null,
   imageUrl: null,
 };
 
 const speaker: CatalogProduct = {
+  isAvailable: true,
   id: '00000000-0000-4000-8000-000000000002',
   code: 'Y5ZQC',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
-  cashPrice: 9990,
-  cardPrice: 10989,
+  pixPrice: 9990,
+  basePrice: 10989,
   description: null,
   imageUrl: null,
 };
@@ -185,12 +187,13 @@ describe('routes', () => {
   it('"← Vitrine" on the product page returns to the same filtered showcase', async () => {
     const user = userEvent.setup();
     const coat: CatalogProduct = {
+      isAvailable: true,
       id: '00000000-0000-4000-8000-000000000001',
       code: 'Y5ZQC',
       name: 'Casaco de Lã',
       category: 'Vestuário',
-      cashPrice: 8990,
-      cardPrice: 9889,
+      pixPrice: 8990,
+      basePrice: 9889,
       description: null,
       imageUrl: null,
     };
@@ -317,6 +320,32 @@ describe('routes', () => {
       'aria-current',
     );
   });
+
+  it.each(REMOVED_PATHS)(
+    'sends an old link to %s to the showcase',
+    async (path) => {
+      const router = renderAt(path);
+
+      expect(
+        await screen.findByRole('heading', { name: 'Catálogo de produtos' }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(ROUTE_PATHS.home);
+      // Troca a entrada do histórico: o "voltar" não reabre o link antigo.
+      expect(router.state.historyAction).toBe('REPLACE');
+    },
+  );
+
+  it.each([ROUTE_PATHS.home, ROUTE_PATHS.categories, ROUTE_PATHS.cart])(
+    'opens a finished page from the %s tab, never "Em construção"',
+    (path) => {
+      renderAt(path);
+
+      expect(screen.queryByText(/em construção/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Página não encontrada' }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it('renders the not found page for unknown paths', () => {
     renderAt('/rota-que-nao-existe');

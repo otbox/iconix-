@@ -97,7 +97,7 @@
   white-space: nowrap;
 }
 
-.cardPrice {
+.basePrice {
   font: var(--font-body-sm);
   color: var(--color-on-surface-variant);
   white-space: nowrap;

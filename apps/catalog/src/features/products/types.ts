@@ -7,12 +7,15 @@ export type CatalogProduct = {
   code: string;
   name: string;
   category: string;
-  /** Preço à vista (Pix/dinheiro) em centavos (ex.: 4990 = R$ 49,90). */
-  cashPrice: number;
-  /** Preço no cartão em centavos, sempre exibido com menos destaque. */
-  cardPrice: number;
+  /** Preço no Pix/dinheiro em centavos, com o desconto já aplicado (ex.: 4990 = R$ 49,90). */
+  pixPrice: number;
+  /** Preço base (sem desconto, o do cartão) em centavos, exibido com menos destaque. */
+  basePrice: number;
   description: string | null;
   // O backend hoje exige foto no cadastro, mas a US-05 prevê produtos sem
   // foto; tratar como opcional evita quebrar a vitrine quando isso mudar.
   imageUrl: string | null;
+  /** false quando o produto está esgotado: ele continua na vitrine, mas não
+   * pode ir para o carrinho. O backend não manda a quantidade em estoque. */
+  isAvailable: boolean;
 };

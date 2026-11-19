@@ -26,12 +26,12 @@ describe('describeProductSaveError', () => {
 
   it('cita, em português, o campo recusado no 400', () => {
     const message = describeProductSaveError(
-      backendError(400, 'cashPrice must be a positive number'),
+      backendError(400, 'basePrice must be a positive number'),
       FALLBACK,
     );
 
     expect(message).toBe(
-      'O servidor não aceitou o campo Preço Pix/dinheiro. Confira o valor e tente novamente.',
+      'O servidor não aceitou o campo Preço no cartão. Confira o valor e tente novamente.',
     );
   });
 

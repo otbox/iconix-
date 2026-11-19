@@ -15,12 +15,13 @@ function createProduct(
 ): CatalogProduct {
   const id = `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
   return {
+    isAvailable: true,
     id,
     code: 'Y5ZQC',
     name,
     category,
-    cashPrice: 9990,
-    cardPrice: 10989,
+    pixPrice: 9990,
+    basePrice: 10989,
     description: null,
     imageUrl: `https://cdn.test/${id}.jpg`,
   };
@@ -90,10 +91,9 @@ describe('ProductShowcase', () => {
 
     // A faixa já aparece enquanto os produtos carregam.
     const banner = screen.getByText(/^Loja Aberta/);
-    expect(banner).toHaveTextContent(
-      'Loja Aberta • Entrega expressa na Grande Vitória',
-    );
-    expect(screen.getByText('Hoje até 19h')).toBeInTheDocument();
+    expect(banner).toHaveTextContent('Loja Aberta');
+    expect(screen.queryByText(/Entrega expressa/)).not.toBeInTheDocument();
+    expect(screen.getByText('Hoje até 18h')).toBeInTheDocument();
 
     const title = await screen.findByRole('heading', {
       level: 2,
@@ -109,7 +109,7 @@ describe('ProductShowcase', () => {
       name: 'Garantia Loja ES',
     });
     expect(warranty).toHaveTextContent(
-      'Troca fácil em até 7 dias na loja ou pelo WhatsApp.',
+      'Garantia de até 30 dias apenas para defeitos de fábrica.',
     );
     const lastCard = screen.getAllByRole('article').at(-1);
     expect(
