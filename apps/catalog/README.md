@@ -30,7 +30,7 @@ Os filtros da vitrine ficam na URL (`/?categoria=Eletrônicos&busca=som`), para 
 
 Os chips de categoria seguem a ordem de `GET /api/v1/categories` (posição definida no backend e, depois, as sem posição em ordem alfabética), lida pelo hook `useCategoryOrder` com o cliente HTTP do catálogo; "Todos" vem sempre primeiro. Só aparecem as categorias que têm produto no catálogo; uma categoria que está nos produtos e não na lista da API vai para o fim, em ordem alfabética (`listCategories`, em `filterByCategory.ts`). Enquanto a ordem carrega, ou se a leitura falhar, os chips ficam em ordem alfabética, sem segurar a vitrine. A página Categorias usa a mesma ordem nos carrosséis.
 
-Sem filtro e sem busca, a vitrine fica como a tela "Catálogo de Produtos" do Figma: a faixa amarela da loja ("Loja Aberta" e "Hoje até 18h"), de ponta a ponta e, no celular, colada nos chips; o título "Todos os produtos" com a contagem de itens; e, depois da grade, o card "Garantia Loja ES". Com uma categoria ou uma busca, os três somem. A faixa (`StoreStatusBanner`) e o card (`WarrantyCard`) ficam em `features/store/components` e leem os textos de `storeInfo.ts` (dados provisórios, ver abaixo).
+Sem filtro e sem busca, a vitrine fica como a tela "Catálogo de Produtos" do Figma: a faixa amarela da loja ("Loja Aberta" e "Hoje até 18h"), de ponta a ponta e, no celular, colada nos chips; o título "Todos os produtos" com a contagem de itens; e, depois da grade, o card "Garantia Loja ES". Com uma categoria ou uma busca, os três somem. A faixa (`StoreStatusBanner`) e o card (`WarrantyCard`) ficam em `features/store/components` e leem os dados da loja da API (ver "Dados da loja", abaixo): fora do expediente a faixa diz "Loja Fechada", sem o "Hoje até".
 
 Com uma categoria ou uma busca, a vitrine fica como a tela "Eletrônicos Filtrados": sem título visível (o `h2` continua para o leitor de tela), só a linha "3 produtos encontrados em [Eletrônicos ×]". O botão de ajustes do Figma ficou de fora, porque não tem ação. Com um número ímpar de produtos, o card "Procurando mais?" (`LookingForMoreCard`) ocupa a célula que sobra na grade, e o "Ver todas" dele tira categoria e busca (`clearFilters` do `useCatalogFilters`). Na grade de 3 colunas do tablet, o card fica escondido quando cairia sozinho numa linha nova (`ProductGrid.module.css`).
 
@@ -73,7 +73,6 @@ No computador, a foto fica numa coluna e as informações na outra; o card "Fala
 
 - Nas duas telas, logo abaixo do preço, o botão "Adicionar ao carrinho" (`AddToCartButton`, fora do Figma, com o `Button` do design system) usa o mesmo carrinho da vitrine (`useCart`). Com o produto no carrinho, ele vira "Remover do carrinho" e aparece o "Ver carrinho"; a mudança é anunciada ao leitor de tela. Produto esgotado não mostra o botão.
 
-- O parcelamento ("em até 2× de R$ 32,50") usa `getInstallmentPriceInCents` (`formatPrice.ts`): o preço dividido pelo número de parcelas de `storeInfo.ts`, arredondado para cima em centavos, para a soma das parcelas nunca ficar abaixo do preço.
 - O ERP ainda aceita uma foto só por produto. Para mostrar as miniaturas do Figma, o exemplo provisório da Caixinha repete a mesma foto 3 vezes.
 
 - Os ícones dos destaques saem de palavras do texto ("bluetooth", "bateria", "água"); os outros destaques ganham um ✓.
@@ -87,7 +86,7 @@ O card de atendimento da página do produto (`ProductInquiryCard`, em `ProductDe
 - "Enviar Mensagem" chama `openWhatsAppChat` (`features/whatsapp/whatsAppLink.ts`), que abre a conversa numa aba nova no próprio toque, como o "Pedir" do carrinho: `wa.me` no celular e WhatsApp Web no computador. A folha continua aberta, com o aviso e o link "Abrir o WhatsApp", para o caso de o navegador bloquear a aba.
 - Os botões de copiar (`components/CopyButton`) copiam a referência com o "#" (ex.: "#RL-065") e trocam o rótulo por "Referência copiada" por 3 segundos, também anunciado ao leitor de tela. Sem área de transferência (fora do HTTPS), mostram "Não foi possível copiar #RL-065".
 - A folha fecha no X, num toque fora dela e no Esc, com o foco de volta no "Falar sobre este produto".
-- A referência é o `code` do produto, que o backend gera; dado provisório, só o horário de atendimento, de `storeInfo.ts`.
+- A referência é o `code` do produto, que o backend gera; o horário de atendimento sai do `openingHours` de `GET /api/v1/store`, por extenso (`formatServiceHours`, em `features/store/storeHours.ts`: "Segunda a Sábado das 09h às 18h"). Sem os dados da loja, a linha do horário não aparece.
 
 ## Caixas sobre a página (`Dialog`)
 
@@ -144,7 +143,7 @@ src/
 │   ├── cart/         # estado do carrinho (CartProvider e useCart), salvo no navegador
 │   ├── products/     # tipos, chamadas à API, hooks e componentes de produto
 │   │   └── placeholders/  # PROVISÓRIO: dados que o backend ainda não manda
-│   ├── store/        # faixa da loja e card de garantia; dados da loja PROVISÓRIOS (storeInfo.ts)
+│   ├── store/        # dados da loja (GET /api/v1/store, useStoreInfo), faixa da loja e card de garantia
 │   └── whatsapp/     # conversa com a loja: link do WhatsApp, mensagem do produto e a folha "Iniciar Atendimento"
 ├── pages/            # uma pasta por página/rota; só junta as features
 ├── services/         # cliente HTTP do backend
@@ -186,11 +185,18 @@ Para um produto esgotado, a `ProductDetailsPage` mostra o `OutOfStockDetails` (`
 O Figma mostra dados que o backend ainda não manda (hoje o `GET /api/v1/catalog/products` só tem id, code, name, category, pixPrice, basePrice, description, imageUrl e isAvailable). Para o catálogo já ficar igual ao Figma, esses dados vêm de módulos isolados, feitos para serem apagados:
 
 - **`features/products/placeholders/`**: `getProductExtras(produto)` devolve coleção, estoque, preço original (promoção), destaques e galeria. Os produtos do Figma, cadastrados no ERP com o mesmo nome, recebem os valores das telas (`exampleProducts.ts`): Relógio Simples (Coleção Essencial), Caixinha de Som BT (de R$ 119,90, 3 destaques e galeria), Carregador Rápido (de R$ 49,90), Casaco de Lã (esgotado) e Suéter Tricô Grafite (últimas 2 unidades). O estoque vem do `isAvailable` do produto; os demais ficam sem promoção. A referência ("Ref: #Y5ZQC" / "Cód: #Y5ZQC") já é real: é o `code` que o backend gera para cada produto. A promoção só aparece quando o preço original é maior que o `sellingPrice`, que continua sendo o preço real.
-- **`features/store/storeInfo.ts`**: dados da loja num lugar só (horário de atendimento e de hoje, área de entrega, retirada, garantia, "Estoque Central" e o aviso de novidades). Os textos seguem o Figma; o PO confirma e troca ali. A faixa da vitrine mostra sempre "Loja Aberta" e "Hoje até 18h", mesmo com a loja fechada, até um endpoint da loja informar o status e o horário do dia.
 
-Os blocos com dado provisório foram conferidos com as telas do catálogo no Figma v2 (US-16, #188) e todos continuam lá: a faixa da loja e o card "Garantia Loja ES" da vitrine, o "Procurando mais?", as miniaturas, a coleção, a referência, o parcelamento, os destaques e os cards de garantia e retirada da página do produto e as sugestões do produto esgotado. Por isso nenhum saiu; os textos ainda são os do Figma até o PO confirmar os da loja. Os dados reais chegam pelas tasks de back (#209 a #214).
+Os blocos com dado provisório foram conferidos com as telas do catálogo no Figma v2 (US-16, #188) e todos continuam lá: a faixa da loja e o card "Garantia Loja ES" da vitrine, o "Procurando mais?", as miniaturas, a coleção, a referência, o parcelamento, os destaques e os cards de garantia e retirada da página do produto e as sugestões do produto esgotado. Por isso nenhum saiu; os textos ainda são os do Figma até o PO confirmar os da loja. Os dados reais chegam pelas tasks de back (#209 a #214); os da loja (faixa, garantia, retirada, "Procurando mais?" e local do estoque) já vêm da API (ver "Dados da loja").
 
 Cada uso nos componentes leva o comentário `// Dado provisório` (procure com `grep -rn "Dado provisório" src`). Quando o backend mandar um campo, ele entra no `CatalogProduct` (`types.ts`), `getProductExtras` passa a ler o campo. Quando todos chegarem, apague a pasta `placeholders/` e troque cada uso pela leitura direta do produto.
+
+## Dados da loja
+
+Horário, "Loja Aberta/Fechada", endereço de retirada, garantia, local do estoque e o aviso de novidades vêm de `GET /api/v1/store` (backend, #162), e o ERP pode mudá-los sem novo build. A leitura é única e compartilhada (`useStoreInfo`, em `features/store/hooks`): a faixa, os cards e a folha de atendimento usam a mesma resposta, guardada em memória enquanto o catálogo está aberto (recarregar a página atualiza o "Loja Aberta").
+
+- "Loja Aberta" e o "Hoje até 18h" usam o `isOpen` e o `todayClosesAt` que o backend calcula no fuso de São Paulo.
+- Enquanto a resposta não chega, se a leitura falhar ou se a loja mandar um texto como `null`, o bloco daquele dado não aparece: nada de texto de exemplo, e os produtos aparecem normalmente. O "Procurando mais?" fica só com o título e o "Ver todas"; o produto esgotado mostra só "Loja ES".
+- O WhatsApp da loja continua no `.env` (`VITE_STORE_WHATSAPP_NUMBER`). O endereço de retirada saiu do `.env` (`VITE_STORE_PICKUP_ADDRESS` não existe mais) e veio para a API.
 
 ## Chamando o backend
 

@@ -88,8 +88,8 @@ describe('ProductShowcase', () => {
 
     renderShowcase();
 
-    // A faixa já aparece enquanto os produtos carregam.
-    const banner = screen.getByText(/^Loja Aberta/);
+    // A faixa vem dos dados da loja, que não esperam os produtos.
+    const banner = await screen.findByText(/^Loja Aberta/);
     expect(banner).toHaveTextContent('Loja Aberta');
     expect(screen.queryByText(/Entrega expressa/)).not.toBeInTheDocument();
     expect(screen.getByText('Hoje até 18h')).toBeInTheDocument();
@@ -411,10 +411,12 @@ describe('ProductShowcase', () => {
       const cells = screen.getAllByRole('listitem');
       expect(cells).toHaveLength(4);
       expect(cells[3]).toHaveTextContent('Procurando mais?');
-      // Dado provisório: o aviso vem de storeInfo.ts.
-      expect(cells[3]).toHaveTextContent(
-        'Chegam novidades todas as sextas na loja!',
-      );
+      // O aviso vem de GET /api/v1/store.
+      expect(
+        await within(cells[3]).findByText(
+          'Chegam novidades todas as sextas na loja!',
+        ),
+      ).toBeInTheDocument();
     });
 
     it('does not show "Procurando mais?" when the products fill the grid', async () => {
@@ -668,10 +670,8 @@ describe('ProductShowcase', () => {
   it('shows an error with a retry button when the backend cannot be reached', async () => {
     const user = userEvent.setup();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    // A primeira chamada é a dos produtos (o primeiro efeito da vitrine).
-    mockBackend({ products: catalogProducts }).mockRejectedValueOnce(
-      new TypeError('Failed to fetch'),
-    );
+    // A primeira leitura dos produtos falha; a do "Tentar novamente" responde.
+    mockBackend({ products: catalogProducts, productFailures: 1 });
 
     renderShowcase();
 
