@@ -308,8 +308,42 @@ describe('StockMovementPanel — Repor e custos', () => {
       within(dialog).getByLabelText('Aplicar desconto no Pix'),
     ).toBeDisabled();
     expect(summaryOf(dialog, 'Preço no Pix')).toHaveTextContent(/R\$.15,90/);
-    // O custo da movimentação segue editável.
+    // No ajuste (saída), o custo é o do produto e não se edita.
+    const cost = within(dialog).getByLabelText('Custo Unitário');
+    expect(cost).toHaveValue('8,20');
+    expect(cost).toHaveAttribute('readonly');
+  });
+
+  it('na devolução, o custo da movimentação segue editável', async () => {
+    backendWithStock();
+    const { dialog } = await openPanel({
+      initialOperation: 'return',
+      initialProductId: 'pilha',
+    });
+
+    expect(within(dialog).getByLabelText('Custo Unitário')).not.toHaveAttribute(
+      'readonly',
+    );
+  });
+
+  it('o que foi digitado na compra não fica na tela do ajuste', async () => {
+    backendWithStock();
+    const { user, dialog } = await openPanel({ initialProductId: 'pilha' });
+
+    const cost = within(dialog).getByLabelText('Custo Unitário');
+    await user.clear(cost);
+    await user.type(cost, '9,90');
+    const price = within(dialog).getByLabelText(/Preço no cartão/);
+    await user.clear(price);
+    await user.type(price, '20,90');
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
+    );
+
     expect(within(dialog).getByLabelText('Custo Unitário')).toHaveValue('8,20');
+    expect(within(dialog).getByLabelText(/Preço no cartão/)).toHaveValue(
+      '17,49',
+    );
   });
 });
 
