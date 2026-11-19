@@ -201,6 +201,54 @@ Lint (**oxlint**) e formatação (**Prettier**) são padronizados em todos os ap
 
 Implementação: [.githooks/pre-commit](.githooks/pre-commit) + [scripts/precommit.mjs](scripts/precommit.mjs) — puro Node, sem dependência extra. O hook **checa, não corrige automaticamente**: se bloquear por formatação/lint, rode `pnpm format` / `pnpm lint` e adicione de novo. `git commit --no-verify` pula o hook — evite, é exatamente a checagem que o guia (§12, §13) pede.
 
+### Análise de qualidade com SonarQube (local)
+
+A análise de cobertura e qualidade roda na sua máquina, contra um SonarQube local (sem job no CI). Requer **Docker** em execução.
+
+#### 1. Subir o SonarQube
+
+```bash
+docker run -d --name sonarqube -p 9100:9000 sonarqube:community
+```
+
+Acesse **http://localhost:9100** e entre com `admin` / `admin`. Na primeira vez, o SonarQube pede para trocar a senha. Se o container já existir e estiver parado, use `docker start sonarqube`.
+
+#### 2. Criar o projeto e gerar o token
+
+1. Em **Projects → Create project → Manually**, use a chave `iconix` e o nome `iconix`.
+2. Na etapa de método de análise, escolha **Locally** e gere um **Project Analysis Token** (o valor começa com `sqp_`). Ele só dá acesso ao projeto `iconix`.
+3. Defina uma validade para o token. Copie o valor na hora, porque ele não aparece de novo.
+
+Não use um token de usuário ou de administrador para isso. Não grave o token em arquivos do repositório.
+
+#### 3. Rodar a análise
+
+A partir da raiz do repositório:
+
+```bash
+SONAR_TOKEN=sqp_... pnpm sonar:local
+```
+
+O comando:
+
+1. Confere se `SONAR_TOKEN` está definida (falha antes de rodar os testes se não estiver).
+2. Roda os testes de todos os apps com cobertura (`pnpm test:cov`). Isso leva vários minutos.
+3. Junta os relatórios lcov dos apps em `coverage-reports/lcov.info` (`scripts/sonar-merge-lcov.mjs`).
+4. Envia a análise pelo sonar-scanner via Docker (`scripts/sonar-local.mjs`), para `http://localhost:9100` por padrão. Para outro endereço, defina `SONAR_HOST_URL`.
+
+Ao final, o log mostra `ANALYSIS SUCCESSFUL` com o link do dashboard. O servidor leva alguns instantes para processar o relatório.
+
+Para enviar só a análise, sem rodar os testes de novo, use `node scripts/sonar-local.mjs` depois de já ter rodado `pnpm test:cov` e `pnpm sonar:lcov`.
+
+#### Problemas comuns
+
+- **`401 Unauthorized`:** o token está errado, foi revogado ou expirou. Gere outro.
+- **`Docker` não encontrado ou daemon parado:** inicie o Docker e rode de novo.
+- **Projeto não encontrado:** confira se a chave do projeto é exatamente `iconix`.
+- **Cobertura em 0%:** o `coverage-reports/lcov.info` não foi gerado ou os testes falharam. Rode `pnpm test:cov` e veja o erro.
+
+A configuração da análise (fontes, exclusões e caminhos de cobertura) fica em [sonar-project.properties](sonar-project.properties).
+
 ## Estrutura do projeto
 
 ```
