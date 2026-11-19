@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogProduct } from '../products/types.js';
 import { buildCartOrder } from './cartOrder.js';
 import { buildCartSummary } from './cartSummary.js';
+import { buildOrderMessage } from './whatsAppOrder.js';
 
 const coat: CatalogProduct = {
   isAvailable: true,
@@ -36,6 +37,29 @@ const watch: CatalogProduct = {
 const REMOVED_PRODUCT_ID = '00000000-0000-4000-8000-000000000099';
 
 describe('buildCartOrder', () => {
+  // O preço em vigor é o que o catálogo recebe na hora: na promoção, o
+  // promocional; o "de" nunca entra no pedido.
+  it('orders a product on sale at the promotional price, also in the WhatsApp message', () => {
+    const coatOnSale: CatalogProduct = {
+      ...coat,
+      pixPrice: 7192,
+      basePrice: 7911,
+      originalPrice: 9889,
+      originalPixPrice: 8990,
+      promotionEndsAt: '2026-11-21T02:59:59.999Z',
+    };
+    const order = buildCartOrder(
+      buildCartSummary([{ productId: coat.id, quantity: 2 }], [coatOnSale]),
+    );
+
+    expect(order.items[0].unitPriceInCents).toBe(7192);
+    expect(order.totalInCents).toBe(14384);
+    const message = buildOrderMessage(order).replace(/ /g, ' ');
+    expect(message).toContain('- 2x Casaco de Lã — R$ 143,84');
+    expect(message).toContain('Total estimado: R$ 143,84');
+    expect(message).not.toContain('89,90');
+  });
+
   it('leaves a sold out product out of the order', () => {
     const soldOutWatch = { ...watch, isAvailable: false };
     const summary = buildCartSummary(

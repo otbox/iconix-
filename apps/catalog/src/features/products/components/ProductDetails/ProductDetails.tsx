@@ -7,6 +7,7 @@ import {
   type ProductExtras,
 } from '../../placeholders/productExtras.js';
 import { describeCategory } from '../../describeCategory.js';
+import { getProductPromotion, type ProductPromotion } from '../../promotion.js';
 import type { CatalogProduct } from '../../types.js';
 import { BackToShowcaseLink } from '../BackToShowcaseLink/BackToShowcaseLink.js';
 import { AddToCartButton } from './AddToCartButton.js';
@@ -27,12 +28,12 @@ type ProductDetailsProps = {
 export function ProductDetails({ product }: ProductDetailsProps) {
   // Também é o título compartilhado, igual ao que a barra do celular usa.
   const pageTitle = `${product.name} | Loja ES`;
-  // Dado provisório: estoque e preço "de" vêm de placeholders/ até o backend
-  // mandar esses campos. A coleção, as características e as fotos já são do
-  // produto.
+  // Dado provisório: o estoque vem de placeholders/ até o backend mandar a
+  // quantidade. A promoção, a coleção, as características e as fotos já são
+  // do produto.
   const extras = getProductExtras(product);
-  const { originalPriceInCents } = extras;
-  const isOnSale = originalPriceInCents !== null;
+  const promotion = getProductPromotion(product);
+  const isOnSale = promotion !== null;
 
   return (
     <article className={styles.details}>
@@ -53,12 +54,12 @@ export function ProductDetails({ product }: ProductDetailsProps) {
       </div>
 
       {/* A key zera a foto escolhida na galeria ao trocar de produto. */}
-      {isOnSale ? (
+      {promotion ? (
         <OnSaleProductLayout
           key={product.id}
           product={product}
           extras={extras}
-          originalPriceInCents={originalPriceInCents}
+          promotion={promotion}
         />
       ) : (
         <RegularProductLayout
@@ -148,8 +149,8 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
 }
 
 type OnSaleProductLayoutProps = ProductLayoutProps & {
-  /** Preço "de", já conferido como maior que o de venda. */
-  originalPriceInCents: number;
+  /** A promoção vigente: preço "de", economia e fim. */
+  promotion: ProductPromotion;
 };
 
 // Tela da Caixinha de Som BT: um card para as fotos, outro para as
@@ -158,10 +159,8 @@ type OnSaleProductLayoutProps = ProductLayoutProps & {
 function OnSaleProductLayout({
   product,
   extras,
-  originalPriceInCents,
+  promotion,
 }: OnSaleProductLayoutProps) {
-  const savingsInCents = originalPriceInCents - product.pixPrice;
-
   return (
     <div className={styles.onSaleLayout}>
       <div className={styles.card}>
@@ -188,7 +187,7 @@ function OnSaleProductLayout({
                 <span className={styles.saleTag}>Promoção</span>
                 <span className="visually-hidden"> de </span>
                 <s className={styles.originalPrice}>
-                  {formatPriceInCents(originalPriceInCents)}
+                  {formatPriceInCents(promotion.originalPixPriceInCents)}
                 </s>
                 <span className="visually-hidden"> por </span>
                 <span className={styles.price}>
@@ -198,7 +197,8 @@ function OnSaleProductLayout({
               {/* Sem as formas de pagamento do Figma ("Pagamento via Pix ou
                   Cartão na entrega"), que o backend não informa (#279). */}
               <p className={styles.savings}>
-                Economia de {formatPriceInCents(savingsInCents)}
+                Economia de {formatPriceInCents(promotion.savingsInCents)} •
+                Válido até {promotion.validUntil}
               </p>
               {/* Preço do cartão sempre visível, com menos destaque que o
                   Pix/dinheiro. */}

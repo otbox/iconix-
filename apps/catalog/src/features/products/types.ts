@@ -15,6 +15,15 @@ export type CatalogProduct = {
   pixPrice: number;
   /** Preço base (sem desconto, o do cartão) em centavos, exibido com menos destaque. */
   basePrice: number;
+  /** Preço base normal (o "de" no cartão), em centavos, só enquanto a
+   * promoção vale; null (ou ausente, em resposta antiga) fora dela. Na
+   * promoção, pixPrice e basePrice já são os promocionais. */
+  originalPrice?: number | null;
+  /** Preço Pix normal (o "de" do preço em destaque), só durante a promoção. */
+  originalPixPrice?: number | null;
+  /** Fim da promoção vigente (ISO 8601, fim do último dia em São Paulo);
+   * null fora dela. */
+  promotionEndsAt?: string | null;
   description: string | null;
   // O backend hoje exige foto no cadastro, mas a US-05 prevê produtos sem
   // foto; tratar como opcional evita quebrar a vitrine quando isso mudar.

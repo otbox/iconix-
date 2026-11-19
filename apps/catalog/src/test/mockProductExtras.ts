@@ -1,7 +1,7 @@
-// O backend ainda não manda promoção, estoque nem galeria, então
-// getProductExtras (placeholders/) devolve tudo vazio. Para
-// testar as telas que dependem desses dados (promoção, esgotado), o teste
-// simula o que o backend vai mandar. No arquivo de teste, chame antes:
+// O backend ainda não manda a quantidade em estoque, então
+// getProductExtras (placeholders/) a devolve vazia. Para testar as telas que
+// dependem desse dado (esgotado), o teste simula o que o backend vai mandar.
+// A promoção já vem no próprio produto. No arquivo de teste, chame antes:
 //   vi.mock('<caminho>/placeholders/productExtras.js', { spy: true });
 import { afterEach, vi } from 'vitest';
 import {

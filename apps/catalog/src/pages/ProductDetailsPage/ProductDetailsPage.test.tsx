@@ -32,9 +32,8 @@ const watch: CatalogProduct = {
   images: [],
 };
 
-// O backend ainda não manda promoção: os testes da promoção simulam esse
-// dado (mockSaleExtras); a coleção, as características e as fotos já vêm no
-// produto. A Caixinha sai de R$ 119,90,
+// A promoção vem do backend (onSale, abaixo), assim como a coleção, as
+// características e as fotos. Em promoção, a Caixinha sai de R$ 119,90,
 // com 3 destaques e 3 fotos; o Carregador sai de R$ 49,90, sem destaques e
 // com uma foto só.
 const speaker: CatalogProduct = {
@@ -90,14 +89,22 @@ const ring: CatalogProduct = {
   images: [],
 };
 
-function mockSaleExtras() {
-  mockProductExtras({
-    [speaker.id]: {
-      originalPriceInCents: 11990,
-    },
-    [charger.id]: { originalPriceInCents: 4990 },
-  });
+// Como o backend manda um produto em promoção até 20/11: os preços em vigor
+// já são os promocionais e o normal vem em originalPrice/originalPixPrice.
+function onSale(
+  product: CatalogProduct,
+  originalPixPrice: number,
+): CatalogProduct {
+  return {
+    ...product,
+    originalPrice: Math.round(originalPixPrice * 1.1),
+    originalPixPrice,
+    promotionEndsAt: '2026-11-21T02:59:59.999Z',
+  };
 }
+
+const speakerOnSale = onSale(speaker, 11990);
+const chargerOnSale = onSale(charger, 4990);
 
 function mockCatalogResponse(products: CatalogProduct[]) {
   vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
@@ -238,8 +245,7 @@ describe('ProductDetailsPage', () => {
   });
 
   it('shows a product on sale with the offer, the old price struck through and the savings', async () => {
-    mockSaleExtras();
-    mockCatalogResponse([speaker]);
+    mockCatalogResponse([speakerOnSale]);
 
     renderDetailsPage(speaker.id);
 
@@ -256,7 +262,9 @@ describe('ProductDetailsPage', () => {
     expect(screen.getByText('Promoção')).toBeInTheDocument();
     expect(screen.getByText(/^R\$\s119,90$/).tagName).toBe('S');
     expect(screen.getByText(/^R\$\s99,90$/)).toBeInTheDocument();
-    expect(screen.getByText(/^Economia de R\$\s20,00$/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Economia de R\$\s20,00 • Válido até 20\/11$/),
+    ).toBeInTheDocument();
     expect(
       within(
         screen.getByRole('list', { name: 'Destaques do produto' }),
@@ -295,8 +303,7 @@ describe('ProductDetailsPage', () => {
 
   it('shows the thumbnails when there is more than one photo and switches the photo', async () => {
     const user = userEvent.setup();
-    mockSaleExtras();
-    mockCatalogResponse([speaker]);
+    mockCatalogResponse([speakerOnSale]);
     renderDetailsPage(speaker.id);
 
     const thumbnails = within(
@@ -314,8 +321,7 @@ describe('ProductDetailsPage', () => {
 
   it('opens the photo in full screen and closes it on the X or on Esc, back on the zoom button', async () => {
     const user = userEvent.setup();
-    mockSaleExtras();
-    mockCatalogResponse([speaker]);
+    mockCatalogResponse([speakerOnSale]);
     renderDetailsPage(speaker.id);
 
     const zoomButton = await screen.findByRole('button', {
@@ -344,11 +350,10 @@ describe('ProductDetailsPage', () => {
 
   it.each([
     ['a regular product', ring],
-    ['a product on sale', charger],
+    ['a product on sale', chargerOnSale],
   ])(
     'hides the description, highlights and thumbnails of %s that has none',
     async (_, product) => {
-      mockSaleExtras();
       mockCatalogResponse([product]);
 
       renderDetailsPage(product.id);

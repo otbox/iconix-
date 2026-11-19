@@ -21,13 +21,12 @@ function createProduct(overrides: Partial<CatalogProduct>): CatalogProduct {
 }
 
 describe('getProductExtras', () => {
-  it('gives a product in stock and without promotion', () => {
+  it('gives a product in stock', () => {
     const product = createProduct({});
 
     expect(getProductExtras(product)).toEqual({
       stockStatus: 'in_stock',
       stockQuantity: null,
-      originalPriceInCents: null,
     });
   });
 
