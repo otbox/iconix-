@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsPositive,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -26,6 +27,19 @@ export class CreateProductDto {
   @IsNotEmpty()
   @MaxLength(100)
   category!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Subcategoria (id) da mesma categoria do produto. Vazio ou ausente: sem subcategoria.',
+    nullable: true,
+  })
+  @IsOptional()
+  // O multipart não manda null: o texto vazio é o "sem subcategoria".
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? null : value,
+  )
+  @IsUUID()
+  subcategoryId?: string | null;
 
   @ApiProperty({
     description:

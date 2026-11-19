@@ -8,6 +8,7 @@ import {
 import { QueryFailedError } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CategoriesService } from '../categories/categories.service.js';
+import { SubcategoriesService } from '../categories/subcategories.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { Product } from './entities/product.entity.js';
 import { encodeProductCode } from './product-code.util.js';
@@ -30,6 +31,40 @@ function buildFile(
     filename: '',
     path: '',
     ...overrides,
+  };
+}
+
+// Subcategorias que o mock do SubcategoriesService conhece, pelo id.
+const SUBCATEGORIES: Record<string, { name: string; category: string }> = {
+  'sub-refri': { name: 'Refrigerantes', category: 'Bebidas' },
+  'sub-graos': { name: 'Grãos', category: 'Alimentos' },
+};
+
+// Produto já gravado, como o findOneBy o devolve na edição.
+function buildExistingProduct(): Product {
+  return {
+    id: 'existing-id',
+    name: 'Refrigerante 2L',
+    category: 'Bebidas',
+    subcategoryId: null,
+    subcategory: null,
+    basePrice: 1090,
+    pixDiscountPercent: 0,
+    costPrice: 400,
+    stockQuantity: 5,
+    minStock: 0,
+    idealStock: 0,
+    location: null,
+    sublocation: null,
+    description: 'Refrigerante de cola',
+    codeNumber: 7,
+    code: encodeProductCode(7),
+    barcode: '7891033481026',
+    imageUrl: 'http://localhost:9000/iconix-product-images/old.jpg',
+    imageKey: 'products/old.jpg',
+    isActiveInCatalog: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
   };
 }
 
@@ -57,6 +92,9 @@ describe('ProductsService', () => {
   };
   let categoriesService: {
     resolveName: ReturnType<typeof vi.fn>;
+  };
+  let subcategoriesService: {
+    resolveForCategory: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -120,6 +158,21 @@ describe('ProductsService', () => {
         name.trim().toLowerCase() === 'bebidas' ? 'Bebidas' : undefined,
       ),
     };
+    subcategoriesService = {
+      resolveForCategory: vi.fn(async (id: string, categoryName: string) => {
+        const subcategory = SUBCATEGORIES[id];
+        if (!subcategory || subcategory.category !== categoryName) {
+          throw new BadRequestException(
+            'subcategoryId não pertence à categoria do produto.',
+          );
+        }
+        return {
+          id,
+          name: subcategory.name,
+          categoryId: `cat-${categoryName}`,
+        };
+      }),
+    };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -127,6 +180,7 @@ describe('ProductsService', () => {
         { provide: getRepositoryToken(Product), useValue: repository },
         { provide: StorageService, useValue: storageService },
         { provide: CategoriesService, useValue: categoriesService },
+        { provide: SubcategoriesService, useValue: subcategoriesService },
       ],
     }).compile();
 
@@ -350,31 +404,6 @@ describe('ProductsService', () => {
   });
 
   describe('update', () => {
-    function buildExistingProduct(): Product {
-      return {
-        id: 'existing-id',
-        name: 'Refrigerante 2L',
-        category: 'Bebidas',
-        basePrice: 1090,
-        pixDiscountPercent: 0,
-        costPrice: 400,
-        stockQuantity: 5,
-        minStock: 0,
-        idealStock: 0,
-        location: null,
-        sublocation: null,
-        description: 'Refrigerante de cola',
-        codeNumber: 7,
-        code: encodeProductCode(7),
-        barcode: '7891033481026',
-        imageUrl: 'http://localhost:9000/iconix-product-images/old.jpg',
-        imageKey: 'products/old.jpg',
-        isActiveInCatalog: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-    }
-
     it('atualiza apenas os campos enviados', async () => {
       repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
       const partialDto: UpdateProductDto = { name: 'Refrigerante 2L Zero' };
@@ -566,6 +595,129 @@ describe('ProductsService', () => {
         service.update('existing-id', { barcode: '96385074' }, undefined),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(repository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('subcategoria', () => {
+    it('cadastra o produto com a subcategoria da categoria dele', async () => {
+      const result = await service.create(
+        { ...dto, subcategoryId: 'sub-refri' },
+        buildFile(),
+      );
+
+      expect(subcategoriesService.resolveForCategory).toHaveBeenCalledWith(
+        'sub-refri',
+        'Bebidas',
+      );
+      expect(result).toMatchObject({
+        subcategoryId: 'sub-refri',
+        subcategory: expect.objectContaining({ name: 'Refrigerantes' }),
+      });
+    });
+
+    it('cadastra o produto sem subcategoria, só com a categoria', async () => {
+      const result = await service.create(dto, buildFile());
+
+      expect(subcategoriesService.resolveForCategory).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        category: 'Bebidas',
+        subcategoryId: null,
+      });
+    });
+
+    it('recusa subcategoria de outra categoria antes de subir a foto', async () => {
+      await expect(
+        service.create({ ...dto, subcategoryId: 'sub-graos' }, buildFile()),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(storageService.uploadFile).not.toHaveBeenCalled();
+      expect(repository.save).not.toHaveBeenCalled();
+    });
+
+    it('troca e tira a subcategoria na edição, gravando id e relação juntos', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+      const changed = await service.update(
+        'existing-id',
+        { subcategoryId: 'sub-refri' },
+        undefined,
+      );
+      expect(changed).toMatchObject({
+        subcategoryId: 'sub-refri',
+        subcategory: expect.objectContaining({ id: 'sub-refri' }),
+      });
+
+      repository.findOneBy.mockResolvedValueOnce(changed);
+      const cleared = await service.update(
+        'existing-id',
+        { subcategoryId: null },
+        undefined,
+      );
+      expect(cleared).toMatchObject({ subcategoryId: null, subcategory: null });
+    });
+
+    it('recusa na edição a subcategoria de outra categoria, sem gravar', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      await expect(
+        service.update(
+          'existing-id',
+          { subcategoryId: 'sub-graos' },
+          undefined,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repository.save).not.toHaveBeenCalled();
+    });
+
+    it('trocar só a categoria tira a subcategoria da categoria anterior', async () => {
+      categoriesService.resolveName.mockResolvedValueOnce('Alimentos');
+      repository.findOneBy.mockResolvedValueOnce({
+        ...buildExistingProduct(),
+        subcategoryId: 'sub-refri',
+      });
+
+      const result = await service.update(
+        'existing-id',
+        { category: 'Alimentos' },
+        undefined,
+      );
+
+      expect(result).toMatchObject({
+        category: 'Alimentos',
+        subcategoryId: null,
+        subcategory: null,
+      });
+    });
+
+    it('filtra a listagem por categoria e subcategoria', async () => {
+      await service.findAll({
+        category: ' bebidas ',
+        subcategoryId: 'sub-refri',
+      });
+
+      expect(repository.find).toHaveBeenCalledWith({
+        where: { category: 'Bebidas', subcategoryId: 'sub-refri' },
+      });
+    });
+
+    it('filtra o catálogo pelo par, só entre os ativos', async () => {
+      await service.findAllActiveInCatalog({
+        category: 'Bebidas',
+        subcategoryId: 'sub-refri',
+      });
+
+      expect(repository.find).toHaveBeenCalledWith({
+        where: {
+          category: 'Bebidas',
+          subcategoryId: 'sub-refri',
+          isActiveInCatalog: true,
+        },
+      });
+    });
+
+    it('devolve lista vazia, sem consultar, para categoria que não existe', async () => {
+      const result = await service.findAll({ category: 'Inexistente' });
+
+      expect(result).toEqual([]);
+      expect(repository.find).not.toHaveBeenCalled();
     });
   });
 

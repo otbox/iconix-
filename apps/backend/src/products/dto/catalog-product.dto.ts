@@ -24,6 +24,19 @@ export class CatalogProductDto {
   category!: string;
 
   @ApiProperty({
+    description: 'Id da subcategoria (da mesma categoria) ou null.',
+    nullable: true,
+  })
+  subcategoryId!: string | null;
+
+  @ApiProperty({
+    description: 'Nome da subcategoria ou null.',
+    nullable: true,
+    example: 'Type-C',
+  })
+  subcategory!: string | null;
+
+  @ApiProperty({
     description:
       'Preço no Pix/dinheiro em centavos, com o desconto aplicado (ex: 1986 = R$19,86)',
     example: 1986,
@@ -56,6 +69,8 @@ export class CatalogProductDto {
     dto.code = product.code;
     dto.name = product.name;
     dto.category = product.category;
+    dto.subcategoryId = product.subcategoryId ?? null;
+    dto.subcategory = product.subcategory?.name ?? null;
     dto.pixPrice = calculatePixPricing(
       product.basePrice,
       product.pixDiscountPercent,

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { CatalogSearchesService } from './catalog-searches.service.js';
 import { CatalogProductDto } from './dto/catalog-product.dto.js';
+import { ProductFilterQueryDto } from './dto/product-filter-query.dto.js';
 import { MostSearchedQueryDto } from './dto/most-searched-query.dto.js';
 import { ProductsService } from './products.service.js';
 
@@ -19,13 +20,19 @@ export class CatalogProductsController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'Lista os produtos ativos no catálogo' })
+  @ApiOperation({
+    summary:
+      'Lista os produtos ativos no catálogo, com filtro opcional por categoria e subcategoria',
+  })
   @ApiOkResponse({
     description: 'Lista de produtos ativos no catálogo.',
     type: [CatalogProductDto],
   })
-  async findAll(): Promise<CatalogProductDto[]> {
-    const products = await this.productsService.findAllActiveInCatalog();
+  @ApiBadRequestResponse({ description: 'subcategoryId não é um UUID.' })
+  async findAll(
+    @Query() filter: ProductFilterQueryDto,
+  ): Promise<CatalogProductDto[]> {
+    const products = await this.productsService.findAllActiveInCatalog(filter);
     return products.map(CatalogProductDto.fromProduct);
   }
 
