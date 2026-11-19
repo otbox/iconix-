@@ -1,5 +1,5 @@
+import type { Operator } from '../../../domain/terminal/operator.types.js';
 import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
-import { LAYOUT_OPTIONS } from '../../layoutOptions.js';
 import type { ShortcutKey } from '../../navigation.js';
 import {
   IconCloudOff,
@@ -12,6 +12,10 @@ import styles from './Topbar.module.css';
 
 type TopbarProps = {
   session: TerminalSession;
+  /** null enquanto ninguém se identificou: o F4 não finaliza a venda. */
+  operator: Operator | null;
+  /** "Trocar operador" (F10): abre a lista de operadores. */
+  onChangeOperator: () => void;
   pendingCount: number;
   localApiAvailable: boolean;
   /** Os chips F2 e F4 fazem o mesmo que as teclas. */
@@ -22,6 +26,8 @@ type TopbarProps = {
 
 export function Topbar({
   session,
+  operator,
+  onChangeOperator,
   pendingCount,
   localApiAvailable,
   onShortcut,
@@ -89,28 +95,29 @@ export function Topbar({
             <span className={styles.shortcutKey}>F4</span> Pagamento
           </button>
         </div>
-        <div
-          className={styles.operator}
+        <button
+          type="button"
+          className={`${styles.operator}${operator ? '' : ` ${styles.operatorMissing}`}`}
+          onClick={onChangeOperator}
           title={
-            LAYOUT_OPTIONS.showOperatorRegistration
-              ? `Operador ${session.operatorName} • Matrícula ${session.operatorRegistration}`
-              : `Operador ${session.operatorName}`
+            operator
+              ? `Operador ${operator.name}: trocar operador (F10)`
+              : 'Identificar o operador do caixa (F10)'
           }
         >
-          <div className={styles.operatorText}>
+          <span className={styles.operatorText}>
             <span className={styles.operatorName}>
-              Operador {session.operatorName}
+              {operator ? `Operador ${operator.name}` : 'Sem operador'}
             </span>
-            {LAYOUT_OPTIONS.showOperatorRegistration && (
-              <span className={styles.operatorId}>
-                Matrícula: {session.operatorRegistration}
-              </span>
-            )}
-          </div>
+            <span className={styles.operatorId}>
+              <span className={styles.shortcutKey}>F10</span>{' '}
+              {operator ? 'Trocar operador' : 'Identificar operador'}
+            </span>
+          </span>
           <span className={styles.avatar} aria-hidden="true">
             <IconUser size={18} />
           </span>
-        </div>
+        </button>
       </div>
     </header>
   );

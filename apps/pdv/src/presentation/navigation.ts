@@ -52,10 +52,18 @@ export const UNDER_CONSTRUCTION_NOTES: Record<
 };
 
 // F8 só imprime na venda registrada (o botão "Imprimir Cupom" mostra a
-// tecla); na venda em andamento ele não faz nada.
-export type ShortcutKey = 'F2' | 'F4' | 'F8' | 'Escape' | 'Enter';
+// tecla); na venda em andamento ele não faz nada. F10 troca o operador, como
+// o "Trocar Operador F10" do Figma.
+export type ShortcutKey = 'F2' | 'F4' | 'F8' | 'F10' | 'Escape' | 'Enter';
 
-const SHORTCUT_KEYS = new Set<string>(['F2', 'F4', 'F8', 'Escape', 'Enter']);
+const SHORTCUT_KEYS = new Set<string>([
+  'F2',
+  'F4',
+  'F8',
+  'F10',
+  'Escape',
+  'Enter',
+]);
 
 /** Teclas que o caixa trata; Ctrl, Alt e Cmd ficam para o sistema. */
 export function toShortcutKey(event: KeyboardEvent): ShortcutKey | null {

@@ -5,6 +5,8 @@ import styles from './Sidebar.module.css';
 import {
   IconArchive,
   IconClose,
+  IconHistory,
+  IconHome,
   IconStorefront,
   IconWarehouse,
 } from './SidebarIcons.js';
@@ -13,15 +15,22 @@ import {
 export const SIDEBAR_ID = 'app-sidebar';
 
 // Só as telas de gestão da loja. O menu do Figma veio da moldura do caixa
-// (Caixa PDV, Histórico de Vendas, Fechamento de Caixa); o caixa é o app PDV.
-// Configurações volta ao menu quando tiver tela.
+// (Caixa PDV, Fechamento de Caixa); o caixa é o app PDV. O Histórico de
+// Vendas voltou como leitura de gestão (US-13), e o Início é o painel de
+// vendas (US-11). Configurações volta ao menu quando tiver tela.
 const NAV_ITEMS: { to: string; label: string; icon: ReactNode }[] = [
+  { to: ROUTE_PATHS.home, label: 'Início', icon: <IconHome /> },
   {
     to: ROUTE_PATHS.products,
     label: 'Produtos & Preços',
     icon: <IconArchive />,
   },
   { to: ROUTE_PATHS.stock, label: 'Gestão & Estoque', icon: <IconWarehouse /> },
+  {
+    to: ROUTE_PATHS.salesHistory,
+    label: 'Histórico de Vendas',
+    icon: <IconHistory />,
+  },
 ];
 
 type SidebarProps = {
@@ -83,6 +92,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <NavLink
               key={to}
               to={to}
+              // O Início é "/": sem end, ficaria marcado em todas as telas.
+              end={to === ROUTE_PATHS.home}
               onClick={onClose}
               className={({ isActive }) =>
                 `${styles.navItem}${isActive ? ` ${styles.active}` : ''}`
