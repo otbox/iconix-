@@ -28,10 +28,11 @@ function describeLoginError(error: unknown): string {
   return MESSAGES.connectionFailed;
 }
 
-// Página que a pessoa tentou abrir antes do login (veja RequireAuth).
+// Página que a pessoa tentou abrir antes do login (veja RequireAuth); sem
+// ela, o Início.
 function readRedirectTarget(state: unknown): string {
   const from = (state as { from?: Location } | null)?.from;
-  if (!from || from.pathname === ROUTE_PATHS.login) return ROUTE_PATHS.products;
+  if (!from || from.pathname === ROUTE_PATHS.login) return ROUTE_PATHS.home;
   return `${from.pathname}${from.search}${from.hash}`;
 }
 

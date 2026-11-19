@@ -284,6 +284,55 @@ describe('StockController (e2e)', () => {
       .expect(400);
   });
 
+  it('quebra entra no período e no impacto ao custo; período invertido dá 400 (#180)', async () => {
+    const product = await createProduct(0);
+    await postMovement({
+      productId: product.id,
+      type: 'purchase',
+      quantity: 10,
+      unitCost: 820,
+      date: '2020-01-10',
+    }).expect(201);
+    await postMovement({
+      productId: product.id,
+      type: 'breakage',
+      quantity: 2,
+      date: '2020-01-11',
+    }).expect(201);
+
+    const list = await request(app.getHttpServer())
+      .get('/api/v1/stock/movements')
+      .query({ productId: product.id, type: 'breakage', from: '2020-01-11' })
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(list.body).toEqual([
+      expect.objectContaining({
+        quantity: 2,
+        unitCost: 820,
+        resultingStock: 8,
+      }),
+    ]);
+
+    const impact = await request(app.getHttpServer())
+      .get('/api/v1/stock/movements/impact')
+      .query({ from: '2020-01-10', to: '2020-01-11' })
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(impact.body.entries.value).toBeGreaterThanOrEqual(8200);
+    expect(impact.body.losses.value).toBeGreaterThanOrEqual(1640);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/stock/movements/impact')
+      .query({ from: '2020-01-12', to: '2020-01-11' })
+      .set('Authorization', authorization)
+      .expect(400);
+    await request(app.getHttpServer())
+      .get('/api/v1/stock/movements')
+      .query({ from: '2020-02-30' })
+      .set('Authorization', authorization)
+      .expect(400);
+  });
+
   it('altera o mínimo do produto (200) e rejeita negativo (400)', async () => {
     const product = await createProduct();
 

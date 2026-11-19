@@ -69,6 +69,18 @@ describe('CreateSaleDto', () => {
     await expect(invalidFields(payload)).resolves.toEqual([field]);
   });
 
+  it('aceita o operador opcional e recusa operatorId que não é uuid', async () => {
+    await expect(
+      invalidFields({
+        ...VALID_SALE,
+        operatorId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      }),
+    ).resolves.toEqual([]);
+    await expect(
+      invalidFields({ ...VALID_SALE, operatorId: 'sergio' }),
+    ).resolves.toEqual(['operatorId']);
+  });
+
   it('recusa venda sem itens', async () => {
     await expect(invalidFields({ ...VALID_SALE, items: [] })).resolves.toEqual([
       'items',
@@ -81,11 +93,23 @@ describe('CreateSaleDto', () => {
     ).resolves.toEqual(expect.arrayContaining(['id', 'items.0.productId']));
   });
 
-  it('recusa forma de pagamento fora da lista', async () => {
-    await expect(
-      invalidFields({ ...VALID_SALE, paymentMethod: 'pix' }),
-    ).resolves.toEqual(['paymentMethod']);
-  });
+  it.each(['cash', 'pix', 'card'])(
+    'aceita a forma de pagamento %s',
+    async (paymentMethod) => {
+      await expect(
+        invalidFields({ ...VALID_SALE, paymentMethod }),
+      ).resolves.toEqual([]);
+    },
+  );
+
+  it.each(['boleto', 'credit', ''])(
+    'recusa a forma de pagamento %j, fora da lista',
+    async (paymentMethod) => {
+      await expect(
+        invalidFields({ ...VALID_SALE, paymentMethod }),
+      ).resolves.toEqual(['paymentMethod']);
+    },
+  );
 
   it('recusa desconto e valor recebido negativos e data inválida', async () => {
     await expect(

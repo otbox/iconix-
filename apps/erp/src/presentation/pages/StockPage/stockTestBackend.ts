@@ -3,11 +3,16 @@
 // de Produtos também lê o estoque). Só os testes importam este arquivo.
 import type { Product } from '../../../domain/product/product.types.js';
 import type {
+  StockBalanceImpact,
   StockEntry,
   StockItem,
   StockMovement,
   StockMovementInput,
 } from '../../../domain/stock/stock.types.js';
+import {
+  getMovementDelta,
+  validateStockMovement,
+} from '../../../domain/stock/stockRules.js';
 
 /** Segunda-feira, 05/10/2026, 15:00 no fuso do navegador. */
 export const TEST_NOW = new Date(2026, 9, 5, 15, 0);
@@ -159,8 +164,59 @@ function createStockState(
     };
   }
 
+  // Filtros do GET /stock/movements: produto, tipo e período (dia).
+  function filterMovements(query: URLSearchParams): StockMovement[] {
+    const productId = query.get('productId');
+    const type = query.get('type');
+    const from = query.get('from');
+    const to = query.get('to');
+    return movements.filter(
+      (movement) =>
+        (!productId || movement.productId === productId) &&
+        (!type || movement.type === type) &&
+        (!from || movement.date >= from) &&
+        (!to || movement.date <= to),
+    );
+  }
+
   return {
     movements,
+    listMovements: (query: URLSearchParams) =>
+      filterMovements(query).slice().reverse(),
+    // O mesmo agrupamento do backend (toBalanceImpact), sobre a lista.
+    impact: (query: URLSearchParams): StockBalanceImpact => {
+      const lines = {
+        entries: { count: 0, units: 0, value: 0 },
+        losses: { count: 0, units: 0, value: 0 },
+        sales: { count: 0, units: 0, value: 0 },
+        supplierReturns: { count: 0, units: 0, value: 0 },
+      };
+      let withoutCost = 0;
+      for (const movement of filterMovements(query)) {
+        const delta = movement.resultingStock - movement.previousStock;
+        if (delta === 0) continue;
+        const group =
+          movement.type === 'sale'
+            ? 'sales'
+            : movement.type === 'supplier_return'
+              ? 'supplierReturns'
+              : delta > 0
+                ? 'entries'
+                : 'losses';
+        const line = lines[group];
+        line.count += 1;
+        line.units += Math.abs(delta);
+        if (movement.unitCost == null) withoutCost += 1;
+        else line.value += Math.abs(delta) * movement.unitCost;
+      }
+      return {
+        from: query.get('from'),
+        to: query.get('to'),
+        ...lines,
+        byType: [],
+        withoutCost,
+      };
+    },
     items: () => [...stock.keys()].map(toItem),
     locations: () => {
       const names = new Set(
@@ -215,22 +271,35 @@ function createStockState(
           message: 'quantity inválida.',
         };
       }
-      if (input.type === 'adjustment' && input.quantity > previousStock) {
+      // Mesmas regras do backend (stock.rules.ts).
+      if (
+        validateStockMovement(
+          previousStock,
+          input.type,
+          input.quantity,
+          input.direction,
+        ) === 'exceedsStock'
+      ) {
         return {
           ok: false as const,
           status: 400,
-          message: 'O ajuste excede o estoque.',
+          message: 'A saída excede o estoque.',
         };
       }
       const resultingStock =
-        input.type === 'inventory'
-          ? input.quantity
-          : previousStock +
-            (input.type === 'adjustment' ? -input.quantity : input.quantity);
+        previousStock +
+        getMovementDelta(
+          previousStock,
+          input.type,
+          input.quantity,
+          input.direction,
+        );
       seed.currentStock = resultingStock;
       const createdAt = new Date().toISOString();
       movements.push({
         ...input,
+        // Sem custo informado, o backend guarda o do produto; aqui, null.
+        unitCost: input.unitCost ?? null,
         id: `mov-${movements.length + 1}`,
         createdAt,
         previousStock,
@@ -276,8 +345,13 @@ export function createStockBackend(
       if (method === 'GET' && path === '/api/v1/stock/locations') {
         return Response.json(state.locations());
       }
-      if (method === 'GET' && path === '/api/v1/stock/movements') {
-        return Response.json(state.movements);
+      const [route, search = ''] = path.split('?');
+      const query = new URLSearchParams(search);
+      if (method === 'GET' && route === '/api/v1/stock/movements') {
+        return Response.json(state.listMovements(query));
+      }
+      if (method === 'GET' && route === '/api/v1/stock/movements/impact') {
+        return Response.json(state.impact(query));
       }
       if (method === 'POST' && path === '/api/v1/stock/movements') {
         const result = state.register(

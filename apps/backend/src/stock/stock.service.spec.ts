@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { Between, DataSource } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Product } from '../products/entities/product.entity.js';
 import type { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
@@ -176,6 +176,52 @@ describe('StockService', () => {
       expect(movements).toEqual([]);
     });
 
+    it('quebra de 2 com 5 un. leva a 3 e guarda o custo do produto (#180)', async () => {
+      product.stockQuantity = 5;
+      product.costPrice = 820;
+      const item = await service.registerMovement(
+        movement({ type: 'breakage', quantity: 2 }),
+      );
+
+      expect(item.currentStock).toBe(3);
+      expect(movements[0]).toMatchObject({
+        type: 'breakage',
+        previousStock: 5,
+        resultingStock: 3,
+        unitCost: 820,
+      });
+    });
+
+    it('ajuste com direction "in" soma ao estoque', async () => {
+      const item = await service.registerMovement(
+        movement({ type: 'adjustment', direction: 'in', quantity: 3 }),
+      );
+
+      expect(item.currentStock).toBe(13);
+    });
+
+    it('devolução ao fornecedor tira, e não passa do estoque (400)', async () => {
+      const item = await service.registerMovement(
+        movement({ type: 'supplier_return', quantity: 4 }),
+      );
+      expect(item.currentStock).toBe(6);
+
+      await expect(
+        service.registerMovement(
+          movement({ type: 'supplier_return', quantity: 7 }),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('recusa direction fora do ajuste (400)', async () => {
+      await expect(
+        service.registerMovement(
+          movement({ type: 'breakage', direction: 'in', quantity: 1 }),
+        ),
+      ).rejects.toThrow('direction só vale no ajuste');
+      expect(movements).toEqual([]);
+    });
+
     it('produto inexistente dá 404', async () => {
       await expect(
         service.registerMovement(
@@ -203,6 +249,33 @@ describe('StockService', () => {
         order: { createdAt: 'DESC' },
         take: 50,
       });
+    });
+
+    it('filtra por tipo e período (dias com as duas pontas)', async () => {
+      await service.findMovements({
+        type: 'breakage',
+        from: '2026-10-01',
+        to: '2026-10-31',
+      });
+
+      expect(movementsRepository.find).toHaveBeenCalledWith({
+        where: { type: 'breakage', date: Between('2026-10-01', '2026-10-31') },
+        order: { createdAt: 'DESC' },
+      });
+    });
+
+    it('recusa from depois de to (400)', async () => {
+      await expect(
+        service.findMovements({ from: '2026-11-02', to: '2026-11-01' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('getBalanceImpact', () => {
+    it('recusa from depois de to (400)', async () => {
+      await expect(
+        service.getBalanceImpact({ from: '2026-11-02', to: '2026-11-01' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 });

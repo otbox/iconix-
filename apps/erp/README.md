@@ -27,14 +27,14 @@ pnpm dev:backend
 
 Antes de iniciar, confira as credenciais nos arquivos locais: `DB_USERNAME`, `DB_PASSWORD` e `DB_NAME` do backend precisam coincidir com `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB` do Docker, e `STORAGE_ACCESS_KEY_ID` e `STORAGE_SECRET_ACCESS_KEY` com `MINIO_ROOT_USER` e `MINIO_ROOT_PASSWORD`. O Compose fornece Postgres e MinIO e já cria o bucket das fotos (`MINIO_BUCKET`, padrão `iconix-product-images`) com leitura pública; a API NestJS roda separadamente. Use somente uma instância dos serviços nas portas 5432, 9000 e 9001. As credenciais e os endereços de armazenamento pertencem ao backend e nunca devem ser colocados no frontend.
 
-Confira a API em http://localhost:3000/docs. `apps/erp/.env` usa `VITE_API_URL=http://localhost:3000` (sem `/api/v1` no final). Reinicie o Vite após alterar esse arquivo. A página inicial do ERP mostra o estado da conexão.
+Confira a API em http://localhost:3000/docs. `apps/erp/.env` usa `VITE_API_URL=http://localhost:3000` (sem `/api/v1` no final). Reinicie o Vite após alterar esse arquivo. Sem backend, o Início mostra o aviso de falha com "Tentar novamente".
 
 ## Moldura e design system
 
 O ERP é o painel de gestão da loja (produtos, preços e estoque). Ele segue as telas desktop do Figma Loja ES de Produtos & Preços e Gestão & Estoque e o design system delas, o mesmo do catálogo. Essas telas usam a moldura do caixa; o que é de caixa (terminal, turno, atalhos de venda, pagamento e vendas pendentes) fica só no app PDV e saiu do ERP na #138.
 
 - **Tokens:** `src/index.css` tem as cores, a escala de texto, os espaços (4 a 64px), os raios (4, 8, 12 e 16px e redondo) e as sombras, com os mesmos nomes do catálogo (papéis de cor do Material 3). Atenção: `--color-primary` é o oliva (#705d00); o amarelo da marca é `--color-primary-container` (#ffd700). Os módulos CSS usam só esses tokens. A fonte é a Plus Jakarta Sans (`@fontsource-variable/plus-jakarta-sans`, a mesma versão do catálogo), e `--font-family-mono` fica para código, EAN, valores e teclas.
-- **Menu lateral (256px):** bloco "Loja ES / GESTÃO DA LOJA" e as telas de gestão: Produtos & Preços e Gestão & Estoque. Os atalhos ficam na barra de cada página. No celular o menu vira gaveta.
+- **Menu lateral (256px):** bloco "Loja ES / GESTÃO DA LOJA" e as telas de gestão: Início, Produtos & Preços, Gestão & Estoque e Histórico de Vendas. Os atalhos ficam na barra de cada página. No celular o menu vira gaveta.
 - **Topo (64px):** "F2 Catálogo" e o usuário logado (nome e perfil, como "Sergio / Administrador") com o avatar oliva. Nome e avatar abrem o menu da conta, com "Sair". Entre 768 e 899px (tablet ou janela estreita), o nome do usuário sai da tela; no celular fica só o avatar. O seletor de lojas fictícias saiu na #274: o Sergio tem uma loja só.
 - **F2:** é da moldura. Leva o foco ao campo da página marcado com `data-page-search`; numa página sem busca, abre Produtos & Preços e foca a busca de lá. Uma página nova só precisa marcar a sua busca, sem registrar o F2.
 
@@ -54,7 +54,7 @@ O ERP é o painel de gestão da loja (produtos, preços e estoque). Ele segue as
 
 ### Login e sessão
 
-Todas as páginas do ERP exigem login. Sem sessão, qualquer endereço leva a `/login` e, depois de entrar, volta para a página pedida. "Sair", no menu da conta (nome e avatar no topo), encerra a sessão e mostra o login de novo.
+Todas as páginas do ERP exigem login. Sem sessão, qualquer endereço leva a `/login` e, depois de entrar, volta para a página pedida (ou para o Início, quando se abriu o próprio `/login`). "Sair", no menu da conta (nome e avatar no topo), encerra a sessão e mostra o login de novo.
 
 O backend cria o administrador no primeiro boot a partir de `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL` e `ERP_ADMIN_PASSWORD` (veja `apps/backend/.env.example`), só se ainda não houver usuários. Ainda não existe cadastro de usuários nem "esqueci a senha".
 
@@ -71,7 +71,7 @@ Como funciona (`src/infrastructure/api/backendApi.ts` e `sessionApi.ts`, `src/ap
 - **Refresh token:** vale 7 dias e fica num cookie httpOnly (`iconix_refresh`, `SameSite=Strict`, `Path=/api/v1/auth`), que a página não lê. Cada refresh troca o token por outro. Por 10 segundos, o token recém-trocado ainda vale (duas abas renovando juntas, mesmo sem a trava). Depois disso, um token já trocado que volta (cookie copiado) derruba todas as sessões do usuário.
 - **Ao abrir o ERP:** "Carregando…" enquanto o refresh confere o cookie. Recarregar a página mantém a sessão. Com o backend fora do ar, o login aparece com o aviso "Não foi possível conectar ao servidor".
 
-Protegidas no backend: `POST`, `PATCH` e `DELETE /api/v1/products` e `POST /api/v1/categories`. `GET /api/v1/products`, as vendas e o catálogo continuam abertos, porque o PDV ainda não tem login. As rotas que o ERP vai ganhar (estoque, histórico de preço) devem usar o mesmo `JwtAuthGuard` quando existirem.
+Protegidas no backend: `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/categories`, o estoque e as leituras do histórico de vendas (`GET /api/v1/sales` e `/sales/top-products`). `GET /api/v1/products`, o registro e a consulta de uma venda (`POST /api/v1/sales` e `GET /api/v1/sales/:id`) e o catálogo continuam abertos, porque o PDV ainda não tem login. As rotas que o ERP vai ganhar (estoque, histórico de preço) devem usar o mesmo `JwtAuthGuard` quando existirem.
 
 O cookie só volta ao backend se o ERP falar com ele pelo mesmo site. Em dev, o proxy `/backend` do Vite cuida disso e reescreve o `Path` do cookie (`cookiePathRewrite` em `vite.config.ts`). Veja "Backend hospedado futuramente" para a produção.
 
@@ -175,9 +175,10 @@ Os adaptadores ficam em `src/infrastructure/api`. As telas não leem os exemplos
 - Produto: os campos opcionais `brand`, `variant` (detalhe), `originalPrice` (preço "de", só em promoção) e `isBestSeller`. Cada campo que o backend mandar já vale no lugar do padrão. Em `brand`, `variant` e `originalPrice`, `null` também vale (o produto não tem); `isBestSeller` deve vir sempre preenchido, e um `null` nele fica no padrão (`false`). O código (`code`) e o EAN (`barcode`) já vêm do backend.
 - `GET /api/v1/products/:id/price-history` devolve `[{ "sellingPrice", "costPrice", "changedAt" }]`.
 - `GET /api/v1/stock` devolve `[{ "productId", "currentStock", "minStock", "idealStock", "unit": "un", "locationId", "location": "Corredor A-02", "sublocation": "Gaveta 01 (Balcão)", "lastEntry": { "date", "supplierName", "invoiceNumber" } }]`, com `lastEntry` nulo quando não houve entrada e `supplierName` nulo quando a entrada não informou o fornecedor.
-- `POST /api/v1/stock/movements` recebe, em JSON, `{ "productId", "type": "purchase" | "return" | "adjustment" | "inventory", "quantity", "date": "AAAA-MM-DD", "supplierId", "supplierName", "invoiceNumber", "unitCost", "basePrice", "pixDiscountPercent", "lot", "expiresAt", "reason" }`, com os nove últimos opcionais (`basePrice` e `pixDiscountPercent` só valem na compra e reprecificam o produto na mesma transação; em outro tipo, 400) (`supplierName` é o fornecedor digitado, texto livre; `supplierId` só vem quando o nome é um dos de `GET /api/v1/suppliers`), e devolve o item de estoque atualizado. A quantidade é sempre positiva: o ajuste tira e o inventário troca o estoque pela quantidade contada. Responde 400 para quantidade inválida ou ajuste maior que o estoque, e 404 para produto inexistente.
+- `POST /api/v1/stock/movements` recebe, em JSON, `{ "productId", "type": "purchase" | "return" | "supplier_return" | "adjustment" | "breakage" | "inventory", "direction": "in" | "out", "quantity", "date": "AAAA-MM-DD", "supplierId", "supplierName", "invoiceNumber", "unitCost", "basePrice", "pixDiscountPercent", "lot", "expiresAt", "reason" }`, com os nove últimos opcionais (`basePrice` e `pixDiscountPercent` só valem na compra e reprecificam o produto na mesma transação; em outro tipo, 400) (`supplierName` é o fornecedor digitado, texto livre; `supplierId` só vem quando o nome é um dos de `GET /api/v1/suppliers`), e devolve o item de estoque atualizado. A quantidade é sempre positiva: compra e devolução de cliente (`return`) somam, devolução para fornecedor (`supplier_return`) e quebra / avaria (`breakage`) tiram, o ajuste soma com `direction: "in"` e tira com `"out"` (o padrão; `direction` só vale no ajuste), e o inventário troca o estoque pela quantidade contada. Sem `unitCost`, a movimentação guarda o custo atual do produto. Responde 400 para quantidade inválida, saída maior que o estoque ou `direction` fora do ajuste, e 404 para produto inexistente.
 - `PATCH /api/v1/stock/:productId` recebe, em JSON, `{ "minStock" }` (inteiro a partir de zero) e devolve o item de estoque atualizado. Responde 400 para mínimo negativo, decimal ou vazio, e 404 para produto inexistente (task [Back] #183).
-- `GET /api/v1/stock/movements` devolve as movimentações, da mais nova, com `id`, `createdAt`, `previousStock` e `resultingStock`. Aceita `?productId=` e `?limit=`. Além dos quatro tipos do painel, traz `sale`, a baixa que cada venda grava sozinha, e `initial`, o saldo informado no cadastro do produto.
+- `GET /api/v1/stock/movements` devolve as movimentações, da mais nova, com `id`, `createdAt`, `previousStock` e `resultingStock`. Aceita `?productId=`, `?type=`, `?from=` e `?to=` (dias AAAA-MM-DD da movimentação, com as duas pontas) e `?limit=` (até 500). Além dos tipos do painel e do inventário, traz `sale`, a baixa que cada venda grava sozinha, e `initial`, o saldo informado no cadastro do produto.
+- `GET /api/v1/stock/movements/impact?from=&to=` devolve o "Impacto no Balanço" do período em centavos, ao custo: `entries` (compra, devolução de cliente, estoque inicial e o ajuste ou o inventário que somam), `losses` (quebra e o ajuste ou o inventário que tiram), `sales` e `supplierReturns`, cada um com `count`, `units` e `value`, mais `byType` e `withoutCost` (movimentações sem custo, fora dos valores).
 - `GET /api/v1/stock/summary` devolve `{ "critical", "todayEntries": { "units", "invoiceNumbers" }, "inventoryAccuracy", "lastCountAt", "lastInventoryAt" }`, com a acurácia de 0 a 100.
 - `GET /api/v1/stock/locations` devolve `[{ "id", "name" }]`, os endereços que os produtos já têm. Não há cadastro de fornecedores: o fornecedor é texto livre na entrada.
 
@@ -194,7 +195,7 @@ A página `/estoque` segue o Figma "Gestão & Cadastro de Estoque": o que está 
 - **Atalhos:** F2 vai para a busca (pela moldura), F6 é a Nova Entrada, F7 abre as movimentações, Espaço marca a linha em foco (ou o único produto na tela, depois de ler o EAN) e L leva o foco à busca, pronta para o leitor. Uma leitura do leitor fora de um campo também vai para a busca. Os chips da barra "Atalhos:" do rodapé são botões que fazem o mesmo que as teclas (#259); o do F7 diz "Movimentações" (no Figma, "Histórico NF", que não é o que ele abre), e o "Espaço Selecionar" marca a última linha que teve foco e devolve o foco a ela.
 - **Imprimir e Exportar:** usam as linhas marcadas, mesmo as escondidas pelos filtros; sem marcação, as filtradas. Imprimir abre a janela de impressão só com uma folha simples (`StockPrintSheet`); Exportar baixa `estoque-AAAA-MM-DD.csv` pelo `downloadCsv`.
 - **Alterar mínimo (⋮ da linha e do cartão, #184):** abre um `Dialog` com o mínimo atual do produto. Aceita só inteiro a partir de zero; negativo, decimal ou vazio mostram o erro embaixo do campo e nada é enviado. Enquanto salva, o botão vira "Salvando..." desabilitado e o Esc não fecha. Gravado pelo `updateMinStock` do `useStock` da página, a linha, o selo, o chip "Críticos (N)" e o card "Reposição urgente" mudam sem recarregar, e Produtos & Preços (selo e filtro "Reposição") usa o mínimo novo. Sem conexão, ou com o produto excluído (404), a mensagem fica no diálogo e o mínimo anterior continua. O mínimo é por produto, como o `StockItem` e a coluna Mínimo do Figma; a decisão do PO (por produto, global ou global com exceção) está pendente, e um mínimo global trocaria o diálogo por um campo "Mínimo padrão" na página.
-- **Movimentações (botão e F7):** lista as movimentações registradas (`GET /api/v1/stock/movements`), da mais nova para a mais antiga; pelo ⋮, só as do produto, com a última entrada. O Figma não desenha essa lista.
+- **Movimentações (botão e F7) (#180):** a "Lista de Movimentações" e o "Impacto no Balanço" do protótipo da UX (#176). Filtros de período (padrão: últimos 30 dias; início depois do fim mostra o aviso e não busca) e tipo. Cada linha tem o dia e a hora, o produto, o tipo com "Entrada" ou "Saída", a quantidade com sinal (no inventário, a contagem e a diferença: "= 34 un (ajuste de -3 un)"), o valor ao custo (`unitCost` × unidades que mudaram; "—" sem custo) e a NF ou o motivo. Paginação de 10, 25 ou 50 linhas sobre as 500 mais novas do período. Acima da lista, os cards "Entradas ao custo", "Perdas / quebras ao custo", "Vendas PDV ao custo" e "Devolvido ao fornecedor" (`GET /api/v1/stock/movements/impact`), com o detalhe por tipo. Carregando mostra linhas cinzas; vazio, "Nenhuma movimentação no período" (com "Limpar filtros" se houver filtro); erro, a mensagem e "Tentar novamente". No celular, cada movimentação vira um card. Pelo ⋮, só as do produto, com a última entrada, sem os cards (o resumo é da loja toda).
 - **Celular:** abaixo de 768px, os cards empilham, os filtros ficam um por linha com 44px de toque, cada produto vira um cartão (nome, código, situação, estoque, local, "Repor" ou "Movimentar" e ⋮) e a barra de atalhos sai. Em 360px não há rolagem lateral; os testes não medem isso (o jsdom não calcula layout), então confira no navegador.
 
 **Ligação com o painel Nova Entrada & Movimentação (#134).** Os botões que registram movimentação ("Nova Entrada / Ajuste" e F6, "Repor" e "Movimentar") chamam uma função só, `openMovementPanel` em `StockPage.tsx`, com o pedido montado em `movementRequest.ts`: aba, tipo de operação, produto e quantidade ("Repor" pede o que falta até o ideal, +56 un na Pilha AA). A função guarda o pedido e abre o `StockMovementPanel` com ele (veja "Painel Nova Entrada & Movimentação" abaixo). O painel grava pelo `registerMovement` do `useStock` da página, então a linha e os cards mudam na hora, e o aviso ("Entrada registrada", "Ajuste registrado") sai no `StatusToast` da página.
@@ -205,7 +206,7 @@ A página `/estoque` segue o Figma "Gestão & Cadastro de Estoque": o que está 
 
 `StockMovementPanel` (`src/presentation/components/StockMovementPanel`) é o painel lateral do Figma (frame "Html → Body") em que se registra a chegada de mercadoria ou se corrige o estoque. Ele grava pelo `useStock`, e a movimentação vai para `POST /api/v1/stock/movements`.
 
-- **Tipo de Operação:** o único seletor do painel, em grade: Compra e Devolução (somam) e Ajuste / Quebra (tira). O inventário ("Inventário Geral" e o botão "Balanço", F8) saiu da tela; o backend e o histórico ainda aceitam movimentações do tipo `inventory`. Não há abas: o tipo escolhido troca os campos (NF-e e fornecedor só na compra, motivo nas outras), o rótulo da quantidade e o botão ("Confirmar Entrada", "Confirmar Devolução" ou "Confirmar Ajuste").
+- **Tipo de Operação:** o único seletor do painel, em grade (#180): Compra e Devolução de cliente (somam), Devolução p/ fornecedor e Quebra / Avaria (tiram) e Ajuste manual, que tira ou, com "Somar", soma. Nenhuma saída tira mais do que o estoque. O inventário ("Inventário Geral" e o botão "Balanço", F8) saiu da tela por decisão do time; o backend e o histórico ainda aceitam movimentações do tipo `inventory`. Não há abas: o tipo escolhido troca os campos (NF-e e fornecedor só na compra, motivo nas outras, com sugestões por tipo), o rótulo da quantidade e o botão ("Confirmar Entrada", "Confirmar Devolução", "Confirmar Ajuste" ou "Confirmar Quebra").
 - **1. Identificação do produto:** o campo "Código de Barras (EAN) ou Código Interno" sugere produtos pelo nome, pelo código ou pelo EAN, e o Enter escolhe (a leitura do leitor termina com Enter). Um código que não existe mostra "Produto não encontrado". O cartão mostra foto, código, categoria, local e a situação ("4 UN (CRÍTICO)").
 - **2. Dados da movimentação:** na compra, a NF-e e o fornecedor são opcionais, porque quem compra raramente tem nota. A NF-e, se vier, tem só números (até 9 dígitos); o fornecedor é texto livre (#258), já preenchido com o da última entrada do produto. Quando `GET /api/v1/suppliers` existir, os nomes dele aparecem como sugestão no campo. A data começa em hoje e não aceita data futura. A quantidade tem − e +, e o resultado aparece ao vivo ("Estoque: 04 un + 56 un = 60 un"), com "Meta Ideal Atingida", "Acima do mínimo" ou "Ainda abaixo do mínimo".
 - **3. Custos & Precificação:** o bloco `PricingFields`, o mesmo do cadastro de produto, começa com o custo, o preço no cartão (o preço base) e o desconto do Pix do produto escolhido. Na **Compra** ele é editável: o custo unitário passa a ser o custo do produto, e a pessoa pode reprecificar informando o preço no cartão ou o markup (um calcula o outro), e ligar ou desligar o desconto do Pix, com o preço Pix, o markup e o lucro no Pix calculados na hora. O custo, o preço e o desconto novos vão junto com a entrada, e só o que mudou entra no corpo do `POST /api/v1/stock/movements` (`basePrice` e `pixDiscountPercent`, gravados na mesma transação da entrada). Nas outras operações o preço e o desconto só são mostrados, e o custo digitado serve só para o custo da movimentação. O custo do lote é unitário × quantidade. Lote e validade (mês/ano) são opcionais.
@@ -225,6 +226,43 @@ A página `/estoque` segue o Figma "Gestão & Cadastro de Estoque": o que está 
 
 Na tela de Estoque: F6 e "Nova Entrada / Ajuste" abrem sem produto; "Repor" passa o produto e a quantidade até o ideal; "Movimentar" passa o produto. Com o painel aberto, os atalhos da página ficam quietos (ele é um diálogo modal), o F6 de dentro dele confirma e o L leva ao código do painel, e não à busca da página.
 
+## Início (painel de vendas)
+
+A página inicial `/` (US-11, #201) é o painel de vendas para o Sergio acompanhar o dia pelo celular. Não há frame da UX para ela: segue a tela mobile do Histórico de Vendas (cartões de números, últimas vendas e mais vendidos) e reaproveita as peças dele.
+
+- **Período:** Hoje (padrão), 7 dias (com hoje) ou Mês (do dia 1 até hoje). Trocar o período busca de novo os números e a lista juntos.
+- **Números:** total vendido (com os descontos do período), nº de vendas (com a hora da última) e ticket médio, lidos de `GET /api/v1/sales/summary`.
+- **Últimas vendas:** as 10 mais recentes do período, com a hora (e o dia, fora de "Hoje") e o total; tocar numa venda abre os itens (`GET /api/v1/sales/:id`), no celular cobrindo a tela. "Ver todas no Histórico de Vendas" abre o histórico no mesmo período.
+- **Mais vendidos:** os 5 do período, que vêm no próprio resumo.
+- **Atualização:** "Atualizado às HH:MM" e o botão "Atualizar", que busca de novo; o painel não se atualiza sozinho.
+- **Estados:** barras cinzas enquanto carrega; dia sem vendas mostra os números zerados e "Nenhuma venda hoje ainda"; com o backend fora do ar, o aviso de erro com "Tentar novamente", sem números nem lista. Um aviso lembra que a venda feita com o caixa sem internet só aparece depois que o PDV a reenviar.
+- **Celular primeiro:** cabe em 360px; o total ocupa a linha toda e vendas e ticket dividem a de baixo; botões, períodos e vendas têm 44px de toque.
+
+| Rota do backend | Uso |
+| --- | --- |
+| `GET /api/v1/sales/summary?from=&to=` | `{ salesCount, grossTotal, discountTotal, netTotal, averageTicket, byPaymentMethod, topProducts, lastSoldAt }`, em centavos |
+| `GET /api/v1/sales?from=&to=&page=1&limit=10` | Últimas vendas do período |
+
+## Histórico de Vendas
+
+A página `/historico-de-vendas` (US-13) mostra as vendas que o PDV enviou ao backend, seguindo as telas da UX (#205):
+
+- **Período:** Hoje (padrão), 7 dias (com hoje), Mês (do dia 1 até hoje) ou Datas customizadas (De/Até, inclusivos). Trocar o período busca de novo a lista e os mais vendidos juntos.
+- **Filtros:** produto (lista do cadastro) e forma de pagamento, travada em "Dinheiro" com o aviso "Disponível quando houver Pix/cartão" enquanto o caixa só aceita dinheiro. Não há filtro de operador: a venda ainda não guarda quem a fez.
+- **Endereço:** os filtros ficam na URL (`?de=AAAA-MM-DD&ate=AAAA-MM-DD&produto=<id>&pagina=N`, e `venda=<id>` com o detalhe aberto). Sem nada, vale hoje; data inválida ou período invertido também voltam para hoje.
+- **Lista:** "Vendas Realizadas", da mais recente, com horário (e o dia, quando o período tem mais de um), total, desconto, forma de pagamento e unidades; 20 por página. No celular, cada venda vira um cartão.
+- **Mais vendidos:** os 5 produtos do período com mais unidades, com o valor vendido e a barra relativa ao primeiro.
+- **Detalhe:** "Ver itens" (ou o cartão, no celular) abre o fechamento (subtotal, desconto, total pago, recebido e troco) e os itens com quantidade e preço unitário, lidos de `GET /api/v1/sales/:id`. No computador fica ao lado da lista; no celular cobre a tela. Esc ou "Fechar" fecham.
+- **Estados:** linhas cinzas enquanto carrega; "Nenhuma venda no período" com "Exibir vendas de hoje" e "Limpar filtros"; com o backend fora do ar, o aviso de erro com "Tentar novamente", sem lista nem ranking. Um aviso lembra que a venda feita com o caixa sem internet só aparece depois que o PDV a reenviar.
+
+Valores chegam em centavos e viram R$ na tela; o horário é o local do navegador. O adaptador (`src/infrastructure/api/salesApi.ts`) não tem dados de exemplo.
+
+| Rota do backend                                         | Uso                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------ |
+| `GET /api/v1/sales?from=&to=&productId=&page=&limit=20` | Lista paginada `{ items, totalCount, page, limit }`    |
+| `GET /api/v1/sales/top-products?from=&to=&limit=5`      | Mais vendidos `[{ productId, name, quantity, total }]` |
+| `GET /api/v1/sales/:id`                                 | Venda com os itens                                     |
+
 ## Backend hospedado futuramente
 
 Troque `VITE_API_URL` pela URL HTTPS do backend. Em desenvolvimento, o proxy do Vite encaminha `/backend/*` para esse endereço. O build web usa a URL diretamente; a equipe do backend deve permitir a origem do ERP em `CORS_ORIGINS`.
@@ -238,19 +276,20 @@ O build fica em `apps/erp/dist`. Configure o servidor web para servir `index.htm
 
 Para o login funcionar, o cookie de refresh (`SameSite=Strict`, `Secure` em produção) precisa voltar ao backend:
 
-- **Com o proxy `/backend`:** reescreva também o `Path` do cookie de `/api/v1/auth` para `/backend/api/v1/auth` (no nginx, `proxy_cookie_path /api/v1/auth /backend/api/v1/auth;`).
+- **Com o proxy `/backend` (o deploy atual):** defina `REFRESH_COOKIE_PATH=/backend/api/v1/auth` no ambiente do backend, para o cookie ser gravado e apagado com o `Path` que o navegador chama. Sem isso o navegador não devolve o cookie, o refresh responde 401 e a sessão cai a cada recarga. Alternativa, sem mexer no backend: `proxy_cookie_path /api/v1/auth /backend/api/v1/auth;` no nginx-gateway (use só uma das duas).
 - **Com `VITE_API_URL`:** o backend precisa estar no mesmo site do ERP (por exemplo, `erp.loja.com.br` e `api.loja.com.br`), e a origem do ERP precisa estar em `CORS_ORIGINS`.
 - **Em produção:** defina `JWT_SECRET` no backend.
 
 ## Rotas e validação
 
-| Caminho                                                       | Página                                                                                                                         |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `/login`                                                      | Login do ERP, fora da moldura; todas as outras rotas exigem a sessão                                                           |
-| `/`                                                           | Abre `/produtos`: o ERP não tem painel inicial                                                                                 |
-| `/produtos`                                                   | Listagem, cadastro, edição e exclusão de produtos                                                                              |
-| `/estoque`                                                    | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão, planilha e o painel Nova Entrada & Movimentação |
-| `/caixa-pdv`, `/historico-de-vendas` e `/fechamento-de-caixa` | Telas de caixa que saíram do ERP (o caixa é o app PDV): o link antigo abre `/produtos`                                         |
+| Caminho                               | Página                                                                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `/login`                              | Login do ERP, fora da moldura; todas as outras rotas exigem a sessão                                                           |
+| `/` | Início: painel de vendas do período (total, nº de vendas, ticket médio, últimas vendas e mais vendidos) |
+| `/produtos`                           | Listagem, cadastro, edição e exclusão de produtos                                                                              |
+| `/estoque`                            | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão, planilha e o painel Nova Entrada & Movimentação |
+| `/historico-de-vendas`                | Histórico de Vendas: vendas do período, mais vendidos e detalhe de cada venda                                                  |
+| `/caixa-pdv` e `/fechamento-de-caixa` | Telas de caixa que saíram do ERP (o caixa é o app PDV): o link antigo abre `/produtos`                                         |
 
 Configurações (dados das lojas, usuários do ERP com perfil e permissões, impressora de etiquetas e leitor de código de barras) não aparece no menu até ter tela; depende do cadastro de usuários e de lojas no backend. Quando ela entrar, a rota vai em `src/routes.tsx` e o item, em `NAV_ITEMS` do `Sidebar`. O endereço antigo `/configuracoes` cai na página 404.
 
