@@ -104,7 +104,12 @@ function topProducts(
     .slice(0, limit);
 }
 
-type Options = { sales?: SaleDetail[]; down?: boolean };
+type Options = {
+  sales?: SaleDetail[];
+  down?: boolean;
+  /** Segura a resposta das vendas até a promise resolver. */
+  gate?: Promise<void>;
+};
 
 /**
  * fetch falso: sessão do Sergio, produtos e as rotas de vendas. Com down,
@@ -113,6 +118,7 @@ type Options = { sales?: SaleDetail[]; down?: boolean };
 export function mockSalesBackend({
   sales = TEST_SALES,
   down = false,
+  gate,
 }: Options = {}) {
   const state = { down };
   const spy = vi
@@ -137,6 +143,7 @@ export function mockSalesBackend({
       }
       const params = url.searchParams;
       if (method === 'GET' && url.pathname === '/api/v1/sales') {
+        if (gate) await gate;
         const productId = params.get('productId');
         const found = sales
           .filter((detail) => inPeriod(detail, params))

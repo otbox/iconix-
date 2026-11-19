@@ -16,6 +16,32 @@ function runPnpm(args) {
   return execSync(`pnpm ${quoted.join(' ')}`, { encoding: 'utf8' });
 }
 
+// O cmd do Windows não aceita linha com mais de 8191 caracteres: num commit
+// com muitos arquivos (ex.: um merge), eles vão em lotes.
+const MAX_FILES_CHARS = 6000;
+
+function inBatches(files) {
+  const batches = [];
+  let batch = [];
+  let size = 0;
+  for (const file of files) {
+    if (batch.length > 0 && size + file.length + 3 > MAX_FILES_CHARS) {
+      batches.push(batch);
+      batch = [];
+      size = 0;
+    }
+    batch.push(file);
+    size += file.length + 3;
+  }
+  if (batch.length > 0) batches.push(batch);
+  return batches;
+}
+
+// Roda o comando em cada lote de arquivos; o primeiro que falhar interrompe.
+function runPnpmOnFiles(args, files) {
+  for (const batch of inBatches(files)) runPnpm([...args, ...batch]);
+}
+
 // Sem stdout (ex.: o comando nem rodou), mostra o erro em vez de "undefined".
 function outputOf(err) {
   return err.stdout || err.stderr || err.message;
@@ -115,7 +141,7 @@ function checkLintAndFormat(files) {
   );
   if (prettierFiles.length > 0) {
     try {
-      runPnpm(['exec', 'prettier', '--check', ...prettierFiles]);
+      runPnpmOnFiles(['exec', 'prettier', '--check'], prettierFiles);
     } catch (err) {
       problems.push('Formatação (Prettier) falhou:\n' + outputOf(err));
     }
@@ -133,7 +159,7 @@ function checkLintAndFormat(files) {
   }
   for (const [app, appFiles] of byApp) {
     try {
-      runPnpm(['--filter', app, 'exec', 'oxlint', ...appFiles]);
+      runPnpmOnFiles(['--filter', app, 'exec', 'oxlint'], appFiles);
     } catch (err) {
       problems.push(`Lint (oxlint) falhou em apps/${app}:\n` + outputOf(err));
     }

@@ -18,12 +18,14 @@ import { formatCode } from '../../../domain/product/productCodes.js';
 import { regularPrices } from '../../../domain/product/promotion.js';
 import type {
   StockItem,
+  StockMovementDirection,
   StockMovementInput,
 } from '../../../domain/stock/stock.types.js';
 import {
   getLotTotalCost,
   getMovementOutcome,
   getStockSituation,
+  isOutflow,
   validateStockMovement,
   type StockMovementOutcome,
   type StockSituation,
@@ -68,7 +70,8 @@ import {
   OPERATIONS,
   parseExpiry,
   parseQuantity,
-  QUANTITY_LABELS,
+  DIRECTION_LABELS,
+  getQuantityLabel,
   SAVED_MESSAGES,
   TOTAL_COST_LABELS,
   validateMovementForm,
@@ -117,14 +120,28 @@ function errorIdOf(field: MovementFormField): string {
 const OPERATION_ICONS: Record<PanelOperation, ComponentType> = {
   purchase: IconTruck,
   return: IconReturn,
-  adjustment: IconBreakage,
+  supplier_return: IconReturn,
+  adjustment: IconClipboard,
+  breakage: IconBreakage,
 };
 
-// Motivos comuns, sugeridos no campo; a pessoa pode escrever outro.
+// Motivos comuns (os do protótipo da #176), sugeridos no campo; a pessoa
+// pode escrever outro.
 const REASON_SUGGESTIONS: Record<PanelOperation, readonly string[]> = {
   purchase: [],
   return: ['Cliente desistiu da compra', 'Troca', 'Defeito'],
-  adjustment: ['Quebra', 'Vencido', 'Furto ou perda', 'Uso interno'],
+  supplier_return: ['Defeito de fábrica', 'Pedido errado', 'Validade curta'],
+  adjustment: [
+    'Conferência de prateleira',
+    'Ajuste de contagem periódica',
+    'Consumo interno / Degustação',
+  ],
+  breakage: [
+    'Produto avariado',
+    'Validade vencida',
+    'Embalagem violada',
+    'Furto / Extravio',
+  ],
 };
 
 const SITUATION_BADGES: Record<
@@ -155,18 +172,24 @@ function FieldError({
 function ResultSummary({
   stock,
   operation,
+  direction,
   outcome,
   quantity,
 }: {
   stock: StockItem;
   operation: PanelOperation;
+  direction: StockMovementDirection;
   outcome: StockMovementOutcome;
   quantity: number;
 }) {
   const { unit } = stock;
   const exceeds =
-    validateStockMovement(stock.currentStock, operation, quantity) ===
-    'exceedsStock';
+    validateStockMovement(
+      stock.currentStock,
+      operation,
+      quantity,
+      direction,
+    ) === 'exceedsStock';
   const tone = exceeds || outcome.situation === 'critical' ? 'warning' : 'ok';
   const badge = exceeds
     ? { variant: 'restock' as const, text: 'Maior que o estoque' }
@@ -176,7 +199,7 @@ function ResultSummary({
         ? { variant: 'restock' as const, text: 'Ainda abaixo do mínimo' }
         : { variant: 'inStock' as const, text: 'Acima do mínimo' };
 
-  const sign = operation === 'adjustment' ? '−' : '+';
+  const sign = isOutflow(operation, direction) ? '−' : '+';
 
   return (
     <div className={`${styles.result} ${styles[tone]}`}>
@@ -260,6 +283,8 @@ export function StockMovementDialog({
 
   const [today] = useState(() => getTodayKey());
   const [operation, setOperation] = useState(initialOperation);
+  // O ajuste manual tira por padrão (o caso mais comum); "Somar" inverte.
+  const [direction, setDirection] = useState<StockMovementDirection>('out');
   const [selectedId, setSelectedId] = useState(initialProductId);
   // Null enquanto o campo mostra o produto escolhido; o texto, ao digitar.
   const [codeQuery, setCodeQuery] = useState<string | null>(null);
@@ -297,7 +322,7 @@ export function StockMovementDialog({
   const quantity = parseQuantity(quantityText);
   const outcome =
     selectedStock && quantity !== null
-      ? getMovementOutcome(selectedStock, operation, quantity)
+      ? getMovementOutcome(selectedStock, operation, quantity, direction)
       : null;
 
   // O fornecedor é texto livre e opcional (#258): não há lista de exemplo.
@@ -514,6 +539,7 @@ export function StockMovementDialog({
     if (stock.saving) return;
     const errors = validateMovementForm({
       operation,
+      direction,
       stock: selectedStock,
       invoiceNumber,
       date,
@@ -538,6 +564,8 @@ export function StockMovementDialog({
       productId: selected.product.id,
       type: operation,
       quantity,
+      // Só o ajuste manual tem sentido; nos outros, o tipo já diz.
+      ...(operation === 'adjustment' ? { direction } : {}),
       date,
       supplierName: isPurchase ? supplierName || null : null,
       invoiceNumber: isPurchase ? invoiceNumber.trim() || null : null,
@@ -570,7 +598,7 @@ export function StockMovementDialog({
         .filter(Boolean)
         .join(', ')
     : '';
-  const quantitySign = operation === 'adjustment' ? '−' : '+';
+  const quantitySign = isOutflow(operation, direction) ? '−' : '+';
   const reasonListId = `stock-movement-reasons-${operation}`;
 
   return (
@@ -757,6 +785,34 @@ export function StockMovementDialog({
                 </div>
               </fieldset>
 
+              {operation === 'adjustment' && (
+                <fieldset className={styles.operationGroup}>
+                  <legend className={`${styles.label} ${styles.legend}`}>
+                    O ajuste
+                  </legend>
+                  <div className={styles.directionGroup}>
+                    {(['out', 'in'] as const).map((option) => (
+                      <label key={option} className={styles.operation}>
+                        <input
+                          type="radio"
+                          name="stock-movement-direction"
+                          value={option}
+                          checked={direction === option}
+                          onChange={() => {
+                            setDirection(option);
+                            clearErrors('quantity');
+                          }}
+                          className={styles.operationInput}
+                        />
+                        <span className={styles.operationTile}>
+                          {DIRECTION_LABELS[option]}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
               <div className={`${styles.row} ${styles.invoiceRow}`}>
                 {isPurchase ? (
                   <fieldset className={styles.field}>
@@ -827,7 +883,9 @@ export function StockMovementDialog({
                       placeholder={
                         operation === 'return'
                           ? 'Ex.: troca'
-                          : 'Ex.: quebra, vencido'
+                          : operation === 'breakage'
+                            ? 'Ex.: embalagem violada'
+                            : 'Ex.: conferência de prateleira'
                       }
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
@@ -871,7 +929,7 @@ export function StockMovementDialog({
 
               <div className={styles.field}>
                 <label className={styles.label} htmlFor={FIELD_IDS.quantity}>
-                  {QUANTITY_LABELS[operation]}
+                  {getQuantityLabel(operation, direction)}
                 </label>
                 <div className={styles.stepper}>
                   <button
@@ -935,6 +993,7 @@ export function StockMovementDialog({
                   <ResultSummary
                     stock={selectedStock}
                     operation={operation}
+                    direction={direction}
                     outcome={outcome}
                     quantity={quantity}
                   />

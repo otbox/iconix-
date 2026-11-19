@@ -45,6 +45,11 @@ describe('filterBySearchTerm', () => {
     expect(namesFor('  simples  ')).toEqual(['Relógio Simples']);
   });
 
+  // Mesma normalização do termo que o backend grava no ranking.
+  it('treats repeated spaces inside the term as one', () => {
+    expect(namesFor('relogio   simples')).toEqual(['Relógio Simples']);
+  });
+
   it('returns every product when the term is empty', () => {
     expect(filterBySearchTerm(products, '   ')).toEqual(products);
   });

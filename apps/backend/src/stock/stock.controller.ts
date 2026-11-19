@@ -21,11 +21,19 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
-import { FindMovementsQueryDto } from './dto/find-movements-query.dto.js';
+import {
+  FindMovementsQueryDto,
+  MovementsPeriodQueryDto,
+} from './dto/find-movements-query.dto.js';
 import { UpdateStockDto } from './dto/update-stock.dto.js';
 import { StockMovement } from './entities/stock-movement.entity.js';
 import { StockService } from './stock.service.js';
-import type { StockItem, StockLocation, StockSummary } from './stock.types.js';
+import type {
+  StockBalanceImpact,
+  StockItem,
+  StockLocation,
+  StockSummary,
+} from './stock.types.js';
 
 @ApiTags('stock')
 @ApiBearerAuth()
@@ -56,10 +64,28 @@ export class StockController {
     return this.stockService.findLocations();
   }
 
+  @Get('movements/impact')
+  @ApiOperation({
+    summary: 'Impacto das movimentações no balanço, no período',
+    description:
+      'Entradas, perdas / quebras, vendas e devoluções ao fornecedor ao custo, ' +
+      'com o detalhe por tipo. O inventário conta pela diferença.',
+  })
+  @ApiOkResponse({ description: 'Resumo do período, valores em centavos.' })
+  @ApiBadRequestResponse({ description: 'Data inválida ou from depois de to.' })
+  getBalanceImpact(
+    @Query() query: MovementsPeriodQueryDto,
+  ): Promise<StockBalanceImpact> {
+    return this.stockService.getBalanceImpact(query);
+  }
+
   @Get('movements')
   @ApiOperation({ summary: 'Movimentações registradas, da mais nova' })
   @ApiOkResponse({ description: 'Lista de movimentações.' })
-  @ApiBadRequestResponse({ description: 'productId ou limit inválido.' })
+  @ApiBadRequestResponse({
+    description:
+      'productId, type, limit ou data inválidos, ou from depois de to.',
+  })
   findMovements(
     @Query() query: FindMovementsQueryDto,
   ): Promise<StockMovement[]> {
