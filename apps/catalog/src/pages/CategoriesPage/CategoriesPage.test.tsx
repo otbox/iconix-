@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import { clearCatalogProductsCache } from '../../features/products/hooks/useCata
 import type { CatalogProduct } from '../../features/products/types.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
 import { routes } from '../../routes.js';
+import { mockBackend } from '../../test/mockBackend.js';
 
 function productId(index: number): string {
   return `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
@@ -33,10 +34,14 @@ function createProduct(
   };
 }
 
-function mockCatalog(products: CatalogProduct[]) {
-  vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-    Promise.resolve(new Response(JSON.stringify(products))),
-  );
+function mockCatalog(products: CatalogProduct[], categories?: string[]) {
+  return mockBackend({ products, categories });
+}
+
+function getCarouselTitles(): string[] {
+  return screen
+    .getAllByRole('heading', { level: 2 })
+    .map((heading) => heading.textContent ?? '');
 }
 
 function renderCategoriesPage() {
@@ -142,7 +147,7 @@ describe('CategoriesPage', () => {
   it('tenta de novo depois de uma falha ao carregar', async () => {
     const user = userEvent.setup();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('offline'));
+    mockBackend({ products: new Error('offline') });
     renderCategoriesPage();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -156,5 +161,43 @@ describe('CategoriesPage', () => {
       await screen.findByRole('region', { name: 'Vestuário' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Categorias' })).toHaveFocus();
+  });
+
+  it('mostra os carrosséis na ordem da API de categorias', async () => {
+    mockCatalog(
+      [
+        createProduct(1, 'Vestuário'),
+        createProduct(2, 'Eletrônicos'),
+        createProduct(3, 'Outros'),
+      ],
+      ['Outros', 'Vestuário', 'Eletrônicos'],
+    );
+    renderCategoriesPage();
+
+    await screen.findByRole('region', { name: 'Vestuário' });
+
+    await waitFor(() =>
+      expect(getCarouselTitles()).toEqual([
+        'Outros',
+        'Vestuário',
+        'Eletrônicos',
+      ]),
+    );
+  });
+
+  it('mostra os carrosséis em ordem alfabética quando a API de categorias falha', async () => {
+    mockBackend({
+      products: [
+        createProduct(1, 'Vestuário'),
+        createProduct(2, 'Eletrônicos'),
+      ],
+      categories: new Error('offline'),
+    });
+    renderCategoriesPage();
+
+    await screen.findByRole('region', { name: 'Vestuário' });
+
+    expect(getCarouselTitles()).toEqual(['Eletrônicos', 'Vestuário']);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

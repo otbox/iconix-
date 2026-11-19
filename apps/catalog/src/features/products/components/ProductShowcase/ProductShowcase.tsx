@@ -18,6 +18,7 @@ import {
   useCatalogFilters,
 } from '../../hooks/useCatalogFilters.js';
 import { useCatalogProducts } from '../../hooks/useCatalogProducts.js';
+import { useCategoryOrder } from '../../hooks/useCategoryOrder.js';
 import { filterBySearchTerm } from '../../searchProducts.js';
 import type { CatalogProduct } from '../../types.js';
 import {
@@ -26,11 +27,11 @@ import {
   CategoryFilterSkeleton,
 } from '../CategoryFilter/CategoryFilter.js';
 import { LookingForMoreCard } from '../LookingForMoreCard/LookingForMoreCard.js';
+import { MostSearchedProducts } from '../MostSearchedProducts/MostSearchedProducts.js';
 import {
   ProductGrid,
   ProductGridSkeleton,
 } from '../ProductGrid/ProductGrid.js';
-import { SeeAlsoProducts } from '../SeeAlsoProducts/SeeAlsoProducts.js';
 import { ShowcaseMessage } from '../ShowcaseMessage/ShowcaseMessage.js';
 import styles from './ProductShowcase.module.css';
 
@@ -95,6 +96,9 @@ export function ProductShowcase() {
   const categoryFilterRef = useRef<CategoryFilterHandle>(null);
   const { state: navigationState } = useLocation();
   const { state, retry } = useCatalogProducts();
+  // Ordem dos chips vinda da API; enquanto não chega (ou se falhar), ordem
+  // alfabética, sem segurar a vitrine.
+  const categoryOrder = useCategoryOrder();
   const { category, searchTerm, selectCategory, search, clearFilters } =
     useCatalogFilters();
   const activeFilters = { category, searchTerm };
@@ -344,7 +348,7 @@ export function ProductShowcase() {
         </section>
 
         {!hasResults && (
-          <SeeAlsoProducts products={products} className={styles.seeAlso} />
+          <MostSearchedProducts className={styles.mostSearched} />
         )}
         {!isFiltered && <WarrantyCard className={styles.warranty} />}
       </>

@@ -32,7 +32,7 @@ type ProductSuggestionCardProps = {
   showCategory?: boolean;
 };
 
-// Card compacto das sugestões ("Confira também" na busca sem
+// Card compacto das sugestões ("Mais buscados na semana" na busca sem
 // resultado, as sugestões do produto esgotado e os carrosséis da página
 // Categorias): sem carrinho, só abre o produto.
 export function ProductSuggestionCard({

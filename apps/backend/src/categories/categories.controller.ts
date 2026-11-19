@@ -6,10 +6,12 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -23,6 +25,7 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CategoriesService } from './categories.service.js';
 import { CreateCategoryDto } from './dto/create-category.dto.js';
+import { UpdateCategoryPositionDto } from './dto/update-category-position.dto.js';
 import { Category } from './entities/category.entity.js';
 
 @ApiTags('categories')
@@ -31,7 +34,10 @@ export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Lista as categorias de produto cadastradas' })
+  @ApiOperation({
+    summary:
+      'Lista as categorias de produto na ordem de exibição (posição e, sem posição, ordem alfabética)',
+  })
   @ApiOkResponse({ description: 'Lista de categorias.', type: [Category] })
   async findAll(): Promise<Category[]> {
     return this.categoriesService.findAll();
@@ -51,6 +57,25 @@ export class CategoriesController {
   })
   async create(@Body() dto: CreateCategoryDto): Promise<Category> {
     return this.categoriesService.create(dto.name);
+  }
+
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
+  @ApiOperation({
+    summary: 'Muda a posição de exibição da categoria no catálogo',
+  })
+  @ApiOkResponse({ description: 'Posição atualizada.', type: Category })
+  @ApiBadRequestResponse({
+    description: 'Posição ausente, negativa ou não inteira.',
+  })
+  @ApiNotFoundResponse({ description: 'Categoria não encontrada.' })
+  async updatePosition(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCategoryPositionDto,
+  ): Promise<Category> {
+    return this.categoriesService.updatePosition(id, dto.position);
   }
 
   @UseGuards(JwtAuthGuard)
