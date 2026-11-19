@@ -341,7 +341,7 @@ describe('StockMovementPanel — Repor e custos', () => {
     await user.clear(price);
     await user.type(price, '20,90');
     await user.click(
-      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
+      within(dialog).getByRole('radio', { name: 'Ajuste manual' }),
     );
 
     expect(within(dialog).getByLabelText('Custo Unitário')).toHaveValue('8,20');
