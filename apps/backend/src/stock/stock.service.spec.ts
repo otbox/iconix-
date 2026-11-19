@@ -4,11 +4,18 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Between, DataSource } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Product } from '../products/entities/product.entity.js';
+import { SuppliersService } from '../suppliers/suppliers.service.js';
 import type { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
 import { StockMovement } from './entities/stock-movement.entity.js';
 import { StockService } from './stock.service.js';
 
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111';
+const SUPPLIER = {
+  id: '22222222-2222-4222-8222-222222222222',
+  name: 'Distrib. Elétrica',
+  phone: null,
+};
+const MISSING_SUPPLIER_ID = '33333333-3333-4333-8333-333333333333';
 
 type StoredProduct = {
   id: string;
@@ -18,6 +25,7 @@ type StoredProduct = {
   idealStock: number;
   location: string | null;
   sublocation: string | null;
+  supplierId: string | null;
 };
 
 describe('StockService', () => {
@@ -36,6 +44,7 @@ describe('StockService', () => {
       idealStock: 20,
       location: null,
       sublocation: null,
+      supplierId: null,
     };
     movements = [];
 
@@ -80,6 +89,24 @@ describe('StockService', () => {
         {
           provide: getRepositoryToken(StockMovement),
           useValue: movementsRepository,
+        },
+        {
+          provide: SuppliersService,
+          // Um fornecedor só, o SUPPLIER; outro id é recusado como no real.
+          useValue: {
+            findForLink: vi.fn(async (id: string) => {
+              if (id !== SUPPLIER.id) {
+                throw new BadRequestException('supplierId inválido.');
+              }
+              return SUPPLIER;
+            }),
+            findByIds: vi.fn(
+              async (ids: string[]) =>
+                new Map(
+                  ids.includes(SUPPLIER.id) ? [[SUPPLIER.id, SUPPLIER]] : [],
+                ),
+            ),
+          },
         },
       ],
     }).compile();
@@ -228,6 +255,81 @@ describe('StockService', () => {
           movement({ productId: '99999999-9999-4999-8999-999999999999' }),
         ),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('fornecedor da entrada (#306)', () => {
+    it('compra sem fornecedor digitado usa o fornecedor do produto', async () => {
+      product.supplierId = SUPPLIER.id;
+
+      await service.registerMovement(movement({ type: 'purchase' }));
+
+      expect(movements[0]).toMatchObject({
+        supplierId: SUPPLIER.id,
+        supplierName: 'Distrib. Elétrica',
+      });
+    });
+
+    it('texto livre continua aceito e vale no lugar do fornecedor do produto', async () => {
+      product.supplierId = SUPPLIER.id;
+
+      await service.registerMovement(
+        movement({ type: 'purchase', supplierName: 'Feira da Vila' }),
+      );
+
+      expect(movements[0]).toMatchObject({
+        supplierId: null,
+        supplierName: 'Feira da Vila',
+      });
+    });
+
+    it('supplierId informado guarda o fornecedor e o nome dele', async () => {
+      await service.registerMovement(
+        movement({ type: 'purchase', supplierId: SUPPLIER.id }),
+      );
+
+      expect(movements[0]).toMatchObject({
+        supplierId: SUPPLIER.id,
+        supplierName: 'Distrib. Elétrica',
+      });
+    });
+
+    it('produto sem fornecedor e sem texto: a compra fica sem fornecedor', async () => {
+      await service.registerMovement(movement({ type: 'purchase' }));
+
+      expect(movements[0]).toMatchObject({
+        supplierId: null,
+        supplierName: null,
+      });
+    });
+
+    it('supplierId inexistente dá 400 e não mexe no estoque', async () => {
+      await expect(
+        service.registerMovement(
+          movement({ type: 'purchase', supplierId: MISSING_SUPPLIER_ID }),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(movements).toEqual([]);
+      expect(product.stockQuantity).toBe(10);
+    });
+
+    it('supplierId numa quebra dá 400', async () => {
+      await expect(
+        service.registerMovement(
+          movement({ type: 'breakage', quantity: 1, supplierId: SUPPLIER.id }),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(movements).toEqual([]);
+    });
+
+    it('a quebra não herda o fornecedor do produto', async () => {
+      product.supplierId = SUPPLIER.id;
+
+      await service.registerMovement(
+        movement({ type: 'breakage', quantity: 1 }),
+      );
+
+      expect(movements[0]).toMatchObject({ supplierId: null });
     });
   });
 

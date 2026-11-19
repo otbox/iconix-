@@ -123,6 +123,13 @@ export class Product {
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 
+  // Fornecedor de onde o produto costuma vir (#306), um por produto. Sem FK,
+  // como o productId das movimentações: o service confere se o fornecedor
+  // existe antes de ligar. Null nos produtos antigos e em quem não tem.
+  @ApiProperty({ format: 'uuid', nullable: true })
+  @Column({ type: 'uuid', nullable: true })
+  supplierId!: string | null;
+
   // Persistido em vez de derivado de imageKey; fica desatualizado se STORAGE_PUBLIC_URL mudar (troca de bucket/CDN/provider) — considerar gerar em runtime a partir de imageKey nesse caso.
   @ApiProperty()
   @Column()

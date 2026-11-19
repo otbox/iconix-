@@ -8,6 +8,7 @@ import { CategoriesModule } from './categories/categories.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { SalesModule } from './sales/sales.module.js';
 import { StockModule } from './stock/stock.module.js';
+import { SuppliersModule } from './suppliers/suppliers.module.js';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { StockModule } from './stock/stock.module.js';
     ProductsModule,
     SalesModule,
     StockModule,
+    SuppliersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

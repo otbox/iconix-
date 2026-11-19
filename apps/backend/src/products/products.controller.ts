@@ -85,6 +85,12 @@ export class ProductsController {
             'Código de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14), opcional.',
           example: '7891033481026',
         },
+        supplierId: {
+          type: 'string',
+          format: 'uuid',
+          description:
+            'Fornecedor do produto (veja GET /api/v1/suppliers). Envie vazio para tirar.',
+        },
         image: { type: 'string', format: 'binary' },
       },
     },
@@ -93,7 +99,9 @@ export class ProductsController {
     description: 'Produto cadastrado com sucesso.',
     type: ProductResponseDto,
   })
-  @ApiBadRequestResponse({ description: 'Payload inválido.' })
+  @ApiBadRequestResponse({
+    description: 'Payload inválido ou supplierId de fornecedor inexistente.',
+  })
   @ApiConflictResponse({
     description: 'Outro produto já tem esse código de barras.',
   })
@@ -107,9 +115,10 @@ export class ProductsController {
     @Body() dto: CreateProductDto,
     @UploadedFile() file: Express.Multer.File | undefined,
   ): Promise<ProductResponseDto> {
-    return ProductResponseDto.fromProduct(
+    const [created] = await this.productsService.toResponses([
       await this.productsService.create(dto, file),
-    );
+    ]);
+    return created;
   }
 
   @Get()
@@ -119,8 +128,9 @@ export class ProductsController {
     type: [ProductResponseDto],
   })
   async findAll(): Promise<ProductResponseDto[]> {
-    const products = await this.productsService.findAll();
-    return products.map(ProductResponseDto.fromProduct);
+    return this.productsService.toResponses(
+      await this.productsService.findAll(),
+    );
   }
 
   @Delete(':id')
@@ -191,6 +201,12 @@ export class ProductsController {
             'Código de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14). Envie vazio para apagar.',
           example: '7891033481026',
         },
+        supplierId: {
+          type: 'string',
+          format: 'uuid',
+          description:
+            'Fornecedor do produto (veja GET /api/v1/suppliers). Envie vazio para tirar.',
+        },
         image: { type: 'string', format: 'binary' },
         isActiveInCatalog: {
           type: 'boolean',
@@ -205,7 +221,9 @@ export class ProductsController {
     type: ProductResponseDto,
   })
   @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
-  @ApiBadRequestResponse({ description: 'Payload inválido.' })
+  @ApiBadRequestResponse({
+    description: 'Payload inválido ou supplierId de fornecedor inexistente.',
+  })
   @ApiConflictResponse({
     description: 'Outro produto já tem esse código de barras.',
   })
@@ -220,8 +238,9 @@ export class ProductsController {
     @Body() dto: UpdateProductDto,
     @UploadedFile() file: Express.Multer.File | undefined,
   ): Promise<ProductResponseDto> {
-    return ProductResponseDto.fromProduct(
+    const [updated] = await this.productsService.toResponses([
       await this.productsService.update(id, dto, file),
-    );
+    ]);
+    return updated;
   }
 }

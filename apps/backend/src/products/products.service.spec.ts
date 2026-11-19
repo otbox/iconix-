@@ -9,6 +9,7 @@ import { QueryFailedError } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CategoriesService } from '../categories/categories.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { SuppliersService } from '../suppliers/suppliers.service.js';
 import { Product } from './entities/product.entity.js';
 import { encodeProductCode } from './product-code.util.js';
 import { ProductsService } from './products.service.js';
@@ -32,6 +33,13 @@ function buildFile(
     ...overrides,
   };
 }
+
+const SUPPLIER = {
+  id: '22222222-2222-4222-8222-222222222222',
+  name: 'Distrib. Elétrica',
+  phone: null,
+};
+const MISSING_SUPPLIER_ID = '33333333-3333-4333-8333-333333333333';
 
 describe('ProductsService', () => {
   let service: ProductsService;
@@ -57,6 +65,10 @@ describe('ProductsService', () => {
   };
   let categoriesService: {
     resolveName: ReturnType<typeof vi.fn>;
+  };
+  let suppliersService: {
+    findForLink: ReturnType<typeof vi.fn>;
+    findByIds: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -121,12 +133,27 @@ describe('ProductsService', () => {
       ),
     };
 
+    // Um fornecedor só, o SUPPLIER; outro id é recusado como no service real.
+    suppliersService = {
+      findForLink: vi.fn(async (id: string) => {
+        if (id !== SUPPLIER.id) {
+          throw new BadRequestException('supplierId inválido.');
+        }
+        return SUPPLIER;
+      }),
+      findByIds: vi.fn(
+        async (ids: string[]) =>
+          new Map(ids.includes(SUPPLIER.id) ? [[SUPPLIER.id, SUPPLIER]] : []),
+      ),
+    };
+
     const moduleRef = await Test.createTestingModule({
       providers: [
         ProductsService,
         { provide: getRepositoryToken(Product), useValue: repository },
         { provide: StorageService, useValue: storageService },
         { provide: CategoriesService, useValue: categoriesService },
+        { provide: SuppliersService, useValue: suppliersService },
       ],
     }).compile();
 
@@ -364,6 +391,7 @@ describe('ProductsService', () => {
         location: null,
         sublocation: null,
         description: 'Refrigerante de cola',
+        supplierId: null,
         codeNumber: 7,
         code: encodeProductCode(7),
         barcode: '7891033481026',
@@ -566,6 +594,92 @@ describe('ProductsService', () => {
         service.update('existing-id', { barcode: '96385074' }, undefined),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(repository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('fornecedor do produto (#306)', () => {
+    it('cadastra o produto ligado a um fornecedor que existe', async () => {
+      const product = await service.create(
+        { ...dto, supplierId: SUPPLIER.id },
+        buildFile(),
+      );
+
+      expect(product.supplierId).toBe(SUPPLIER.id);
+    });
+
+    it('sem fornecedor, o produto nasce com supplierId null', async () => {
+      const product = await service.create(dto, buildFile());
+
+      expect(product.supplierId).toBeNull();
+    });
+
+    it('supplierId inexistente dá 400 e não sobe a foto', async () => {
+      await expect(
+        service.create(
+          { ...dto, supplierId: MISSING_SUPPLIER_ID },
+          buildFile(),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(storageService.uploadFile).not.toHaveBeenCalled();
+      expect(repository.save).not.toHaveBeenCalled();
+    });
+
+    it('a edição liga, troca e tira (null) o fornecedor', async () => {
+      const existing = { id: 'existing-id', supplierId: null } as Product;
+      repository.findOneBy.mockResolvedValue({ ...existing });
+
+      const linked = await service.update(
+        'existing-id',
+        { supplierId: SUPPLIER.id },
+        undefined,
+      );
+      expect(linked.supplierId).toBe(SUPPLIER.id);
+
+      repository.findOneBy.mockResolvedValue({
+        ...existing,
+        supplierId: SUPPLIER.id,
+      });
+      const unlinked = await service.update(
+        'existing-id',
+        { supplierId: null },
+        undefined,
+      );
+      expect(unlinked.supplierId).toBeNull();
+    });
+
+    it('a edição com supplierId inexistente dá 400 e não grava', async () => {
+      repository.findOneBy.mockResolvedValue({
+        id: 'existing-id',
+        supplierId: null,
+      });
+
+      await expect(
+        service.update(
+          'existing-id',
+          { supplierId: MISSING_SUPPLIER_ID },
+          undefined,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repository.save).not.toHaveBeenCalled();
+    });
+
+    it('a resposta traz o nome do fornecedor de cada produto', async () => {
+      const [withSupplier, without] = await service.toResponses([
+        {
+          id: 'a',
+          basePrice: 1000,
+          pixDiscountPercent: 0,
+          supplierId: SUPPLIER.id,
+        },
+        { id: 'b', basePrice: 1000, pixDiscountPercent: 0, supplierId: null },
+      ] as Product[]);
+
+      expect(withSupplier).toMatchObject({
+        supplierId: SUPPLIER.id,
+        supplierName: 'Distrib. Elétrica',
+      });
+      expect(without).toMatchObject({ supplierId: null, supplierName: null });
+      expect(suppliersService.findByIds).toHaveBeenCalledWith([SUPPLIER.id]);
     });
   });
 

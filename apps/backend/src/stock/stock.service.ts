@@ -14,6 +14,7 @@ import {
 } from 'typeorm';
 import { Product } from '../products/entities/product.entity.js';
 import { assertPayablePixPrice } from '../products/pricing.util.js';
+import { SuppliersService } from '../suppliers/suppliers.service.js';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
 import {
   FindMovementsQueryDto,
@@ -77,6 +78,7 @@ export class StockService {
     private readonly products: Repository<Product>,
     @InjectRepository(StockMovement)
     private readonly movements: Repository<StockMovement>,
+    private readonly suppliers: SuppliersService,
   ) {}
 
   /** Estoque de todos os produtos, com a última compra de cada um. */
@@ -182,6 +184,7 @@ export class StockService {
         changes.basePrice = basePrice;
         changes.pixDiscountPercent = pixDiscountPercent;
       }
+      const supplier = await this.resolveMovementSupplier(dto, product);
       await manager.update(Product, { id: product.id }, changes);
       await manager.insert(StockMovement, {
         productId: dto.productId,
@@ -190,7 +193,8 @@ export class StockService {
         previousStock,
         resultingStock,
         date: dto.date,
-        supplierName: dto.supplierName ?? null,
+        supplierName: supplier.supplierName,
+        supplierId: supplier.supplierId,
         invoiceNumber: dto.invoiceNumber ?? null,
         // Sem custo informado, guarda o custo atual do produto: o valor da
         // movimentação no balanço não muda se o custo mudar depois. Custo 0 é
@@ -203,6 +207,40 @@ export class StockService {
       });
     });
     return this.findOne(dto.productId);
+  }
+
+  /**
+   * Fornecedor que a movimentação guarda (#306). O texto livre (#258)
+   * continua valendo como veio; o supplierId informado precisa existir (400)
+   * e dá o nome quando o texto não vem; na compra sem nenhum dos dois, vale o
+   * fornecedor do produto.
+   */
+  private async resolveMovementSupplier(
+    dto: CreateStockMovementDto,
+    product: Product,
+  ): Promise<{ supplierId: string | null; supplierName: string | null }> {
+    const typedName = dto.supplierName?.trim() || null;
+    if (dto.supplierId) {
+      if (dto.type !== 'purchase' && dto.type !== 'supplier_return') {
+        throw new BadRequestException(
+          'supplierId só vale na compra e na devolução ao fornecedor.',
+        );
+      }
+      const supplier = await this.suppliers.findForLink(dto.supplierId);
+      return {
+        supplierId: supplier.id,
+        supplierName: typedName ?? supplier.name,
+      };
+    }
+    if (dto.type === 'purchase' && !typedName && product.supplierId) {
+      const supplier = (
+        await this.suppliers.findByIds([product.supplierId])
+      ).get(product.supplierId);
+      if (supplier) {
+        return { supplierId: supplier.id, supplierName: supplier.name };
+      }
+    }
+    return { supplierId: null, supplierName: typedName };
   }
 
   /**
