@@ -3,6 +3,7 @@ export const ROUTE_PATHS = {
   home: '/',
   products: '/produtos',
   stock: '/estoque',
+  fiado: '/fiado',
   // Fora da moldura e do menu lateral.
   login: '/login',
 } as const;

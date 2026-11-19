@@ -34,7 +34,7 @@ Confira a API em http://localhost:3000/docs. `apps/erp/.env` usa `VITE_API_URL=h
 O ERP é o painel de gestão da loja (produtos, preços e estoque). Ele segue as telas desktop do Figma Loja ES de Produtos & Preços e Gestão & Estoque e o design system delas, o mesmo do catálogo. Essas telas usam a moldura do caixa; o que é de caixa (terminal, turno, atalhos de venda, pagamento e vendas pendentes) fica só no app PDV e saiu do ERP na #138.
 
 - **Tokens:** `src/index.css` tem as cores, a escala de texto, os espaços (4 a 64px), os raios (4, 8, 12 e 16px e redondo) e as sombras, com os mesmos nomes do catálogo (papéis de cor do Material 3). Atenção: `--color-primary` é o oliva (#705d00); o amarelo da marca é `--color-primary-container` (#ffd700). Os módulos CSS usam só esses tokens. A fonte é a Plus Jakarta Sans (`@fontsource-variable/plus-jakarta-sans`, a mesma versão do catálogo), e `--font-family-mono` fica para código, EAN, valores e teclas.
-- **Menu lateral (256px):** bloco "Loja ES / GESTÃO DA LOJA" e as telas de gestão: Produtos & Preços e Gestão & Estoque. Os atalhos ficam na barra de cada página. No celular o menu vira gaveta.
+- **Menu lateral (256px):** bloco "Loja ES / GESTÃO DA LOJA" e as telas de gestão: Produtos & Preços, Gestão & Estoque e Fiado. Os atalhos ficam na barra de cada página. No celular o menu vira gaveta.
 - **Topo (64px):** "F2 Catálogo" e o usuário logado (nome e perfil, como "Sergio / Administrador") com o avatar oliva. Nome e avatar abrem o menu da conta, com "Sair". Entre 768 e 899px (tablet ou janela estreita), o nome do usuário sai da tela; no celular fica só o avatar. O seletor de lojas fictícias saiu na #274: o Sergio tem uma loja só.
 - **F2:** é da moldura. Leva o foco ao campo da página marcado com `data-page-search`; numa página sem busca, abre Produtos & Preços e foca a busca de lá. Uma página nova só precisa marcar a sua busca, sem registrar o F2.
 
@@ -225,6 +225,21 @@ A página `/estoque` segue o Figma "Gestão & Cadastro de Estoque": o que está 
 
 Na tela de Estoque: F6 e "Nova Entrada / Ajuste" abrem sem produto; "Repor" passa o produto e a quantidade até o ideal; "Movimentar" passa o produto. Com o painel aberto, os atalhos da página ficam quietos (ele é um diálogo modal), o F6 de dentro dele confirma e o L leva ao código do painel, e não à busca da página.
 
+## Fiado
+
+A tela `/fiado` (item "Fiado" do menu) é o caderninho do balcão (#296). Sem frame da UX, segue o design system das outras telas.
+
+- **Anotar fiado:** cliente, valor (formato "45,90"), data prevista (começa em hoje; data passada vale e já entra atrasado) e observação opcional. A validação é a do backend, com as mesmas mensagens ("Informe o nome do cliente.", "O valor deve ser maior que zero."); com erro, nada é enviado. Gravou, o formulário limpa, a lista é buscada de novo e o aviso "Fiado de Dona Maria anotado" sai no `StatusToast`.
+- **Pendentes:** nome, valor, data prevista e observação, pela data prevista (quem vence primeiro). "Atrasado" (selo CRÍTICO e traço vermelho) e "Vence hoje" (selo ATENÇÃO) vêm do backend (`overdue` e `dueToday`, no dia da loja, fuso de São Paulo). O topo mostra quantos pendentes, o total a receber e quantos atrasados. Carregando, vazio ("Nenhum fiado pendente.") e erro com "Tentar novamente".
+- **Marcar como pago:** `PATCH /api/v1/fiados/:id/pago`; o fiado sai da lista na hora.
+- **Destaque ao abrir o ERP:** `FiadoDueAlert`, no topo do conteúdo da moldura (`AppLayout`), mostra quantos vencem hoje e quantos estão atrasados, com a soma, e o link "Ver fiados". Não aparece sem nada a cobrar, com o backend fora nem na própria tela Fiado; fechado (×), só volta ao abrir o ERP de novo. Ao sair da tela Fiado ele é buscado de novo, já sem os pagos.
+
+| Rota                                                    | O que faz                                                                                  |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GET /api/v1/fiados?filter=pending\|dueToday\|overdue\|paid` | Lista pela data prevista; sem `filter`, todos                                              |
+| `POST /api/v1/fiados`                                   | `{ "customerName", "amount" (centavos, > 0), "dueDate" ("AAAA-MM-DD"), "note"? }` → 201    |
+| `PATCH /api/v1/fiados/:id/pago`                         | Marca como pago (grava `paidAt`); id inexistente → 404                                     |
+
 ## Backend hospedado futuramente
 
 Troque `VITE_API_URL` pela URL HTTPS do backend. Em desenvolvimento, o proxy do Vite encaminha `/backend/*` para esse endereço. O build web usa a URL diretamente; a equipe do backend deve permitir a origem do ERP em `CORS_ORIGINS`.
@@ -250,6 +265,7 @@ Para o login funcionar, o cookie de refresh (`SameSite=Strict`, `Secure` em prod
 | `/`                                                           | Abre `/produtos`: o ERP não tem painel inicial                                                                                 |
 | `/produtos`                                                   | Listagem, cadastro, edição e exclusão de produtos                                                                              |
 | `/estoque`                                                    | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão, planilha e o painel Nova Entrada & Movimentação |
+| `/fiado`                                                      | Fiado: anotar quem levou sem pagar, lista dos pendentes e "Marcar como pago"                                                   |
 | `/caixa-pdv`, `/historico-de-vendas` e `/fechamento-de-caixa` | Telas de caixa que saíram do ERP (o caixa é o app PDV): o link antigo abre `/produtos`                                         |
 
 Configurações (dados das lojas, usuários do ERP com perfil e permissões, impressora de etiquetas e leitor de código de barras) não aparece no menu até ter tela; depende do cadastro de usuários e de lojas no backend. Quando ela entrar, a rota vai em `src/routes.tsx` e o item, em `NAV_ITEMS` do `Sidebar`. O endereço antigo `/configuracoes` cai na página 404.

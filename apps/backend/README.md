@@ -41,6 +41,7 @@ O módulo `src/auth` cuida do login do ERP:
 | `GET /api/v1/me` | `JwtAuthGuard` |
 | `POST`, `PATCH` e `DELETE /api/v1/products` e `POST /api/v1/categories` | `JwtAuthGuard` |
 | `GET /api/v1/products`, `/categories`, `/catalog/*` e `/sales` | Abertas: o PDV e o catálogo ainda não têm login |
+| `GET`, `POST /api/v1/fiados` e `PATCH /api/v1/fiados/:id/pago` | `JwtAuthGuard` |
 
 Uma rota nova do ERP fica protegida com `@UseGuards(JwtAuthGuard)` e `@ApiBearerAuth()`, e o módulo dela importa o `AuthModule`. No Swagger (`/docs`), o botão "Authorize" recebe o `accessToken` do login.
 
@@ -52,6 +53,14 @@ Variáveis (veja `.env.example`):
 | `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD` | Administrador criado no boot, só se a tabela `users` estiver vazia. Mudar os valores depois não altera o usuário já criado |
 
 Em produção (`NODE_ENV=production`) o cookie sai com `Secure`. O ERP precisa falar com o backend pelo mesmo site: veja "Backend hospedado futuramente" no README do ERP.
+
+## Fiado
+
+O módulo `src/fiados` guarda os fiados do balcão (#302), na tabela `fiados`: nome do cliente, valor em centavos, data prevista (`AAAA-MM-DD`, dia da loja), observação opcional, situação (`pending` ou `paid`) e data do pagamento.
+
+- `GET /api/v1/fiados` lista pela data prevista (no mesmo dia, o mais antigo primeiro). `filter=pending` traz os não pagos; `dueToday`, os não pagos que vencem hoje; `overdue`, os não pagos com data antes de hoje; `paid`, os pagos. "Hoje" é o dia em São Paulo (`storeDateKey`), não o do servidor em UTC. Cada fiado volta com `dueToday` e `overdue` já calculados.
+- `POST /api/v1/fiados` cria como pendente. Nome vazio, valor menor ou igual a zero (ou com centavos quebrados) e data fora de `AAAA-MM-DD` ou inexistente → 400. Data passada é aceita: o fiado já entra atrasado.
+- `PATCH /api/v1/fiados/:id/pago` marca como pago e grava `paidAt`; pagar de novo devolve o fiado sem trocar a data. id inexistente → 404.
 
 ## Project setup
 
