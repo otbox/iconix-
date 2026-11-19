@@ -15,6 +15,7 @@ import {
   PRODUCT_HIGHLIGHTS_MAX_ITEMS,
   PRODUCT_VARIANT_MAX_LENGTH,
 } from '../product-limits.js';
+import { PROMOTION_TYPES, type PromotionType } from '../promotion.util.js';
 
 @Entity('products')
 export class Product {
@@ -138,6 +139,41 @@ export class Product {
     },
   })
   pixDiscountPercent!: number;
+
+  // Promoção do produto (#243): uma por produto, vigente ou agendada; gravar
+  // outra substitui. Os quatro campos vêm juntos ou ficam todos null. O
+  // preço promocional não é gravado: sai de calculateEffectivePricing
+  // (promotion.util.ts) na leitura.
+  @ApiProperty({
+    description: 'Tipo da promoção: percent (%) ou fixed (centavos).',
+    enum: PROMOTION_TYPES,
+    nullable: true,
+  })
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  promotionType!: PromotionType | null;
+
+  @ApiProperty({
+    description: 'Valor da promoção: % inteiro ou centavos, conforme o tipo.',
+    nullable: true,
+  })
+  @Column({ type: 'int', nullable: true })
+  promotionValue!: number | null;
+
+  // date do Postgres: o TypeORM devolve o texto AAAA-MM-DD, sem fuso.
+  @ApiProperty({
+    description: 'Primeiro dia da promoção (AAAA-MM-DD, horário de São Paulo).',
+    nullable: true,
+  })
+  @Column({ type: 'date', nullable: true })
+  promotionStartsOn!: string | null;
+
+  @ApiProperty({
+    description:
+      'Último dia da promoção, inclusive (AAAA-MM-DD, horário de São Paulo).',
+    nullable: true,
+  })
+  @Column({ type: 'date', nullable: true })
+  promotionEndsOn!: string | null;
 
   // Armazenado em centavos, igual basePrice. Não exposto no catálogo público.
   // Default 0 quando não informado no cadastro (custo desconhecido/nulo != erro).

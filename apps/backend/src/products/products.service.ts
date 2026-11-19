@@ -19,6 +19,11 @@ import { Product } from './entities/product.entity.js';
 import { PRODUCT_IMAGES_MAX_TOTAL } from './product-limits.js';
 import { encodeProductCode } from './product-code.util.js';
 import { assertPayablePixPrice } from './pricing.util.js';
+import {
+  assertPromotionFitsPrice,
+  assertValidPromotion,
+  type Promotion,
+} from './promotion.util.js';
 
 const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -234,9 +239,16 @@ export class ProductsService implements OnApplicationBootstrap {
     if (dto.pixDiscountPercent !== undefined) {
       product.pixDiscountPercent = dto.pixDiscountPercent;
     }
-    // O PATCH pode mandar só o preço ou só o desconto: confere os dois juntos.
+    // O PATCH pode mandar só o preço ou só o desconto: confere os dois juntos,
+    // e com a promoção vigente ou agendada (um desconto fixo de R$ 20 não
+    // cabe num preço novo de R$ 15).
     if (dto.basePrice !== undefined || dto.pixDiscountPercent !== undefined) {
       assertPayablePixPrice(product.basePrice, product.pixDiscountPercent);
+      assertPromotionFitsPrice(
+        product,
+        product.basePrice,
+        product.pixDiscountPercent,
+      );
     }
     if (dto.costPrice !== undefined) product.costPrice = dto.costPrice;
     if (dto.minStock !== undefined) product.minStock = dto.minStock;
@@ -269,6 +281,49 @@ export class ProductsService implements OnApplicationBootstrap {
     const saved = await this.saveProduct(product);
     // A resposta do PATCH traz as fotos, como o GET.
     saved.extraImages = await this.findExtraImages(id);
+    return saved;
+  }
+
+  /**
+   * Grava a promoção do produto (#243), no lugar da que houver: uma por
+   * produto. Recusa o que não cabe no preço atual (ver assertValidPromotion).
+   */
+  async setPromotion(id: string, promotion: Promotion): Promise<Product> {
+    const product = await this.findOrFail(id);
+    assertValidPromotion(
+      promotion,
+      product.basePrice,
+      product.pixDiscountPercent,
+    );
+    product.promotionType = promotion.type;
+    product.promotionValue = promotion.value;
+    product.promotionStartsOn = promotion.startsOn;
+    product.promotionEndsOn = promotion.endsOn;
+    return this.saveWithImages(product);
+  }
+
+  /** Apaga a promoção: o produto volta ao preço normal na hora. */
+  async endPromotion(id: string): Promise<Product> {
+    const product = await this.findOrFail(id);
+    product.promotionType = null;
+    product.promotionValue = null;
+    product.promotionStartsOn = null;
+    product.promotionEndsOn = null;
+    return this.saveWithImages(product);
+  }
+
+  private async findOrFail(id: string): Promise<Product> {
+    const product = await this.productsRepository.findOneBy({ id });
+    if (!product) {
+      throw new NotFoundException(`Produto ${id} não encontrado.`);
+    }
+    return product;
+  }
+
+  // A resposta traz as fotos, como o GET.
+  private async saveWithImages(product: Product): Promise<Product> {
+    const saved = await this.productsRepository.save(product);
+    saved.extraImages = await this.findExtraImages(product.id);
     return saved;
   }
 

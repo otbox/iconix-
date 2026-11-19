@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -32,6 +33,7 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { ProductResponseDto } from './dto/product-response.dto.js';
+import { SetPromotionDto } from './dto/set-promotion.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { productImageMulterOptions } from './multer-options.js';
 import {
@@ -148,14 +150,22 @@ export class ProductsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Lista os produtos cadastrados no ERP' })
+  @ApiOperation({
+    summary: 'Lista os produtos cadastrados no ERP',
+    description:
+      'basePrice e pixPrice são os em vigor: dentro do período de uma promoção, os promocionais, com o preço normal em originalPrice (e originalPixPrice).',
+  })
   @ApiOkResponse({
     description: 'Lista de produtos.',
     type: [ProductResponseDto],
   })
   async findAll(): Promise<ProductResponseDto[]> {
     const products = await this.productsService.findAll();
-    return products.map(ProductResponseDto.fromProduct);
+    // O mesmo instante para a lista toda: a promoção vale ou não para todos.
+    const now = new Date();
+    return products.map((product) =>
+      ProductResponseDto.fromProduct(product, now),
+    );
   }
 
   @Delete(':id')
@@ -284,6 +294,57 @@ export class ProductsController {
   ): Promise<ProductResponseDto> {
     return ProductResponseDto.fromProduct(
       await this.productsService.update(id, dto, file),
+    );
+  }
+
+  @Put(':id/promotion')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
+  @ApiOperation({
+    summary: 'Cria ou troca a promoção do produto',
+    description:
+      'Uma promoção por produto: gravar outra substitui a que havia (vigente, agendada ou encerrada). ' +
+      'O desconto incide sobre o preço base, e o preço Pix é recalculado sobre o promocional com o mesmo desconto do Pix. ' +
+      'Datas no horário de São Paulo, os dois dias inclusive.',
+  })
+  @ApiOkResponse({
+    description: 'Promoção gravada; devolve o produto com os preços em vigor.',
+    type: ProductResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      '% fora de 1 a 99, desconto fixo que não fica abaixo do preço, fim antes do início ou data inválida.',
+  })
+  @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
+  async setPromotion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetPromotionDto,
+  ): Promise<ProductResponseDto> {
+    return ProductResponseDto.fromProduct(
+      await this.productsService.setPromotion(id, dto),
+    );
+  }
+
+  @Delete(':id/promotion')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
+  @ApiOperation({
+    summary: 'Encerra a promoção do produto',
+    description:
+      'Apaga a promoção (vigente, agendada ou encerrada): o produto volta ao preço normal na hora. Sem promoção, não muda nada.',
+  })
+  @ApiOkResponse({
+    description: 'Promoção encerrada; devolve o produto com o preço normal.',
+    type: ProductResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
+  async endPromotion(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ProductResponseDto> {
+    return ProductResponseDto.fromProduct(
+      await this.productsService.endPromotion(id),
     );
   }
 

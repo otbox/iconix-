@@ -1,6 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Product } from '../entities/product.entity.js';
-import { calculatePixPricing } from '../pricing.util.js';
+import {
+  calculateEffectivePricing,
+  getPromotionStatus,
+  PROMOTION_TYPES,
+  readPromotion,
+  type PromotionStatus,
+  type PromotionType,
+} from '../promotion.util.js';
 import {
   listProductImages,
   ProductImageResponseDto,
@@ -10,6 +17,37 @@ import {
   PRODUCT_COLLECTION_MAX_LENGTH,
   PRODUCT_VARIANT_MAX_LENGTH,
 } from '../product-limits.js';
+
+// A promoção gravada no produto, com a situação dela hoje (#243).
+export class ProductPromotionDto {
+  @ApiProperty({ enum: PROMOTION_TYPES })
+  type!: PromotionType;
+
+  @ApiProperty({
+    description: '% inteiro (percent) ou centavos (fixed).',
+    example: 20,
+  })
+  value!: number;
+
+  @ApiProperty({
+    description: 'Primeiro dia (AAAA-MM-DD).',
+    example: '2026-11-01',
+  })
+  startsOn!: string;
+
+  @ApiProperty({
+    description: 'Último dia, inclusive (AAAA-MM-DD).',
+    example: '2026-11-10',
+  })
+  endsOn!: string;
+
+  @ApiProperty({
+    enum: ['scheduled', 'active', 'expired'],
+    description:
+      'scheduled: ainda não começou; active: vigente; expired: já terminou.',
+  })
+  status!: PromotionStatus;
+}
 
 // Produto como o ERP o recebe. No lugar da entidade, para o preço Pix e o
 // valor do desconto, que não existem no banco, saírem junto com o resto.
@@ -78,10 +116,42 @@ export class ProductResponseDto {
 
   @ApiProperty({
     description:
-      'Preço base (sem desconto, o do cartão) em centavos (ex: 2090 = R$20,90)',
+      'Preço base em vigor (o do cartão) em centavos: o promocional enquanto a promoção vale, senão o normal.',
     example: 2090,
   })
   basePrice!: number;
+
+  @ApiProperty({
+    description:
+      'Preço base normal em centavos, só enquanto a promoção vale; null fora dela.',
+    example: 2490,
+    nullable: true,
+  })
+  originalPrice!: number | null;
+
+  @ApiProperty({
+    description:
+      'Preço Pix normal em centavos, só enquanto a promoção vale; null fora dela.',
+    example: 2366,
+    nullable: true,
+  })
+  originalPixPrice!: number | null;
+
+  @ApiProperty({
+    description:
+      'Fim da promoção vigente (ISO 8601, fim do último dia em São Paulo); null fora dela.',
+    example: '2026-11-11T02:59:59.999Z',
+    nullable: true,
+  })
+  promotionEndsAt!: string | null;
+
+  @ApiProperty({
+    description:
+      'Promoção gravada (vigente, agendada ou encerrada); null quando não há.',
+    type: ProductPromotionDto,
+    nullable: true,
+  })
+  promotion!: ProductPromotionDto | null;
 
   @ApiProperty({
     description: 'Desconto do Pix sobre o preço base, em % (0 = sem desconto)',
@@ -91,14 +161,14 @@ export class ProductResponseDto {
 
   @ApiProperty({
     description:
-      'Desconto do Pix em centavos (preço base − preço Pix). Calculado, somente leitura.',
+      'Desconto do Pix em centavos (preço base em vigor − preço Pix). Calculado, somente leitura.',
     example: 104,
   })
   pixDiscountAmount!: number;
 
   @ApiProperty({
     description:
-      'Preço no Pix/dinheiro em centavos, com o desconto aplicado. Calculado, somente leitura.',
+      'Preço no Pix/dinheiro em vigor, em centavos, com o desconto aplicado. Calculado, somente leitura.',
     example: 1986,
   })
   pixPrice!: number;
@@ -154,11 +224,12 @@ export class ProductResponseDto {
   @ApiProperty()
   updatedAt!: Date;
 
-  static fromProduct(product: Product): ProductResponseDto {
-    const { pixPrice, pixDiscountAmount } = calculatePixPricing(
-      product.basePrice,
-      product.pixDiscountPercent,
-    );
+  static fromProduct(
+    product: Product,
+    now: Date = new Date(),
+  ): ProductResponseDto {
+    const pricing = calculateEffectivePricing(product, now);
+    const promotion = readPromotion(product);
     const dto = new ProductResponseDto();
     dto.id = product.id;
     dto.code = product.code;
@@ -170,10 +241,16 @@ export class ProductResponseDto {
     dto.collection = product.collection;
     dto.highlights = product.highlights ?? [];
     dto.costPrice = product.costPrice;
-    dto.basePrice = product.basePrice;
+    dto.basePrice = pricing.basePrice;
+    dto.originalPrice = pricing.originalPrice;
+    dto.originalPixPrice = pricing.originalPixPrice;
+    dto.promotionEndsAt = pricing.promotionEndsAt;
+    dto.promotion = promotion
+      ? { ...promotion, status: getPromotionStatus(promotion, now) }
+      : null;
     dto.pixDiscountPercent = product.pixDiscountPercent;
-    dto.pixDiscountAmount = pixDiscountAmount;
-    dto.pixPrice = pixPrice;
+    dto.pixDiscountAmount = pricing.pixDiscountAmount;
+    dto.pixPrice = pricing.pixPrice;
     dto.stockQuantity = product.stockQuantity;
     dto.minStock = product.minStock;
     dto.idealStock = product.idealStock;

@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Product } from '../entities/product.entity.js';
-import { calculatePixPricing } from '../pricing.util.js';
+import { calculateEffectivePricing } from '../promotion.util.js';
 import { listProductImages } from './product-image-response.dto.js';
 import { PRODUCT_COLLECTION_MAX_LENGTH } from '../product-limits.js';
 
@@ -43,17 +43,41 @@ export class CatalogProductDto {
 
   @ApiProperty({
     description:
-      'Preço no Pix/dinheiro em centavos, com o desconto aplicado (ex: 1986 = R$19,86)',
+      'Preço no Pix/dinheiro em vigor, em centavos, com o desconto aplicado (ex: 1986 = R$19,86). Na promoção, já é o promocional.',
     example: 1986,
   })
   pixPrice!: number;
 
   @ApiProperty({
     description:
-      'Preço base (sem desconto, o do cartão) em centavos (ex: 2090 = R$20,90)',
+      'Preço base em vigor (o do cartão) em centavos (ex: 2090 = R$20,90). Na promoção, já é o promocional.',
     example: 2090,
   })
   basePrice!: number;
+
+  @ApiProperty({
+    description:
+      'Preço base normal (o "de" no cartão) em centavos, só enquanto a promoção vale; null fora dela.',
+    example: 2490,
+    nullable: true,
+  })
+  originalPrice!: number | null;
+
+  @ApiProperty({
+    description:
+      'Preço Pix normal (o "de" no Pix) em centavos, só enquanto a promoção vale; null fora dela.',
+    example: 2366,
+    nullable: true,
+  })
+  originalPixPrice!: number | null;
+
+  @ApiProperty({
+    description:
+      'Fim da promoção vigente (ISO 8601, fim do último dia em São Paulo); null fora dela.',
+    example: '2026-11-11T02:59:59.999Z',
+    nullable: true,
+  })
+  promotionEndsAt!: string | null;
 
   @ApiProperty({ maxLength: 2000, nullable: true })
   description!: string | null;
@@ -82,7 +106,11 @@ export class CatalogProductDto {
   })
   isFeatured!: boolean;
 
-  static fromProduct(product: Product): CatalogProductDto {
+  static fromProduct(
+    product: Product,
+    now: Date = new Date(),
+  ): CatalogProductDto {
+    const pricing = calculateEffectivePricing(product, now);
     const dto = new CatalogProductDto();
     dto.id = product.id;
     dto.code = product.code;
@@ -90,11 +118,11 @@ export class CatalogProductDto {
     dto.category = product.category;
     dto.collection = product.collection;
     dto.highlights = product.highlights ?? [];
-    dto.pixPrice = calculatePixPricing(
-      product.basePrice,
-      product.pixDiscountPercent,
-    ).pixPrice;
-    dto.basePrice = product.basePrice;
+    dto.pixPrice = pricing.pixPrice;
+    dto.basePrice = pricing.basePrice;
+    dto.originalPrice = pricing.originalPrice;
+    dto.originalPixPrice = pricing.originalPixPrice;
+    dto.promotionEndsAt = pricing.promotionEndsAt;
     dto.description = product.description;
     dto.imageUrl = product.imageUrl;
     dto.images = listProductImages(product).map((image) => image.url);

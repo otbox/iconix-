@@ -13,6 +13,10 @@ import { ProductImage } from './entities/product-image.entity.js';
 import { Product } from './entities/product.entity.js';
 import { encodeProductCode } from './product-code.util.js';
 import { ProductsService } from './products.service.js';
+import {
+  PROMOTION_FIXED_MESSAGE,
+  PROMOTION_PERIOD_MESSAGE,
+} from './promotion.util.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 
@@ -563,6 +567,10 @@ describe('ProductsService', () => {
         imageKey: 'products/old.jpg',
         isActiveInCatalog: true,
         isFeatured: false,
+        promotionType: null,
+        promotionValue: null,
+        promotionStartsOn: null,
+        promotionEndsOn: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -868,6 +876,118 @@ describe('ProductsService', () => {
         service.update('existing-id', { barcode: '96385074' }, undefined),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(repository.save).not.toHaveBeenCalled();
+    });
+
+    // Promoção (#243): fica no próprio produto, uma por vez.
+    describe('promoção', () => {
+      const promotion = {
+        type: 'percent' as const,
+        value: 20,
+        startsOn: '2026-11-01',
+        endsOn: '2026-11-10',
+      };
+
+      it('grava a promoção no produto e devolve as fotos junto', async () => {
+        repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+        const result = await service.setPromotion('existing-id', promotion);
+
+        expect(result).toMatchObject({
+          promotionType: 'percent',
+          promotionValue: 20,
+          promotionStartsOn: '2026-11-01',
+          promotionEndsOn: '2026-11-10',
+          extraImages: [],
+        });
+        expect(repository.save).toHaveBeenCalledOnce();
+      });
+
+      it('uma promoção nova substitui a que havia', async () => {
+        repository.findOneBy.mockResolvedValueOnce({
+          ...buildExistingProduct(),
+          promotionType: 'fixed',
+          promotionValue: 100,
+          promotionStartsOn: '2026-10-01',
+          promotionEndsOn: '2026-10-05',
+        });
+
+        const result = await service.setPromotion('existing-id', promotion);
+
+        expect(result).toMatchObject({
+          promotionType: 'percent',
+          promotionValue: 20,
+          promotionStartsOn: '2026-11-01',
+        });
+      });
+
+      it('encerrar apaga a promoção', async () => {
+        repository.findOneBy.mockResolvedValueOnce({
+          ...buildExistingProduct(),
+          promotionType: 'percent',
+          promotionValue: 20,
+          promotionStartsOn: '2026-11-01',
+          promotionEndsOn: '2026-11-10',
+        });
+
+        const result = await service.endPromotion('existing-id');
+
+        expect(result).toMatchObject({
+          promotionType: null,
+          promotionValue: null,
+          promotionStartsOn: null,
+          promotionEndsOn: null,
+        });
+      });
+
+      it('recusa desconto fixo maior que o preço, sem gravar', async () => {
+        repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+        await expect(
+          service.setPromotion('existing-id', {
+            ...promotion,
+            type: 'fixed',
+            value: 5000,
+          }),
+        ).rejects.toThrow(PROMOTION_FIXED_MESSAGE);
+        expect(repository.save).not.toHaveBeenCalled();
+      });
+
+      it('recusa fim antes do início, sem gravar', async () => {
+        repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+        await expect(
+          service.setPromotion('existing-id', {
+            ...promotion,
+            startsOn: '2026-11-10',
+            endsOn: '2026-11-01',
+          }),
+        ).rejects.toThrow(PROMOTION_PERIOD_MESSAGE);
+        expect(repository.save).not.toHaveBeenCalled();
+      });
+
+      it('recusa promoção e encerramento de produto que não existe', async () => {
+        await expect(
+          service.setPromotion('missing-id', promotion),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        await expect(service.endPromotion('missing-id')).rejects.toBeInstanceOf(
+          NotFoundException,
+        );
+      });
+
+      it('recusa um preço novo em que o desconto fixo agendado não cabe', async () => {
+        repository.findOneBy.mockResolvedValueOnce({
+          ...buildExistingProduct(),
+          promotionType: 'fixed',
+          promotionValue: 1000,
+          promotionStartsOn: '2999-01-01',
+          promotionEndsOn: '2999-01-31',
+        });
+
+        await expect(
+          service.update('existing-id', { basePrice: 900 }, undefined),
+        ).rejects.toThrow(PROMOTION_FIXED_MESSAGE);
+        expect(repository.save).not.toHaveBeenCalled();
+      });
     });
   });
 

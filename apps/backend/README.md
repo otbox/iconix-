@@ -39,7 +39,7 @@ O módulo `src/auth` cuida do login do ERP:
 | --- | --- |
 | `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout` | Abertas (refresh e logout leem o cookie) |
 | `GET /api/v1/me` | `JwtAuthGuard` |
-| `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/products/:id/images`, `DELETE /api/v1/products/:id/images/:imageId` e `POST /api/v1/categories` | `JwtAuthGuard` |
+| `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/products/:id/images`, `DELETE /api/v1/products/:id/images/:imageId`, `PUT` e `DELETE /api/v1/products/:id/promotion` e `POST /api/v1/categories` | `JwtAuthGuard` |
 | `GET /api/v1/products`, `/categories`, `/catalog/*` e `/sales` | Abertas: o PDV e o catálogo ainda não têm login |
 
 Uma rota nova do ERP fica protegida com `@UseGuards(JwtAuthGuard)` e `@ApiBearerAuth()`, e o módulo dela importa o `AuthModule`. No Swagger (`/docs`), o botão "Authorize" recebe o `accessToken` do login.
@@ -63,6 +63,17 @@ A foto principal fica no próprio produto (`imageUrl`/`imageKey`) e é trocada p
 | `DELETE /api/v1/products/:id/images/:imageId` | Remove a foto adicional e o arquivo dela no storage (204). Foto de outro produto responde 404 |
 
 O `GET /api/v1/products` devolve `images` (`{ id, url, isMain }`, a principal primeiro, com `id: null`) e o `GET /api/v1/catalog/products` devolve `images` como lista de URLs, na mesma ordem. Excluir o produto apaga também os arquivos das fotos adicionais. O limite de 5 fotos é decisão provisória, em `src/products/product-limits.ts`.
+
+## Promoção do produto
+
+Uma promoção por produto (#243), gravada no próprio produto (`promotionType`, `promotionValue`, `promotionStartsOn`, `promotionEndsOn`): `percent` (% inteiro de 1 a 99) ou `fixed` (centavos, menor que o preço base), do primeiro ao último dia, os dois inclusive, no horário de São Paulo. Gravar outra substitui a que havia.
+
+| Rota | O que faz |
+| --- | --- |
+| `PUT /api/v1/products/:id/promotion` | JSON `{ type, value, startsOn, endsOn }` (datas `AAAA-MM-DD`). 400 com % fora de 1 a 99, desconto fixo que não fica abaixo do preço ou fim antes do início. Devolve o produto |
+| `DELETE /api/v1/products/:id/promotion` | Encerra (apaga) a promoção: o produto volta ao preço normal na hora. Devolve o produto |
+
+Não há job: o preço em vigor sai na leitura (`src/products/promotion.util.ts`). Dentro do período, o `GET /api/v1/products` e o `GET /api/v1/catalog/products` devolvem em `basePrice` e `pixPrice` os preços promocionais, com o normal em `originalPrice` (e `originalPixPrice`) e o fim em `promotionEndsAt`; fora dele, esses três vêm `null`. O desconto incide sobre o preço base, e o preço Pix é recalculado sobre o promocional com o mesmo desconto do Pix. O ERP recebe também `promotion` (`{ type, value, startsOn, endsOn, status }`, com `status` `scheduled`, `active` ou `expired`). Um preço novo (PATCH ou entrada por compra) em que o desconto fixo da promoção vigente ou agendada não cabe responde 400.
 
 ## Project setup
 

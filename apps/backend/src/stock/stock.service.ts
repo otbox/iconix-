@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Product } from '../products/entities/product.entity.js';
 import { assertPayablePixPrice } from '../products/pricing.util.js';
+import { assertPromotionFitsPrice } from '../products/promotion.util.js';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
 import { FindMovementsQueryDto } from './dto/find-movements-query.dto.js';
 import { UpdateStockDto } from './dto/update-stock.dto.js';
@@ -142,6 +143,8 @@ export class StockService {
         const pixDiscountPercent =
           dto.pixDiscountPercent ?? product.pixDiscountPercent;
         assertPayablePixPrice(basePrice, pixDiscountPercent);
+        // A promoção vigente ou agendada tem que caber no preço novo.
+        assertPromotionFitsPrice(product, basePrice, pixDiscountPercent);
         changes.basePrice = basePrice;
         changes.pixDiscountPercent = pixDiscountPercent;
       }
