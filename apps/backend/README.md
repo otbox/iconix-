@@ -40,7 +40,7 @@ O módulo `src/auth` cuida do login do ERP:
 | `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout` | Abertas (refresh e logout leem o cookie) |
 | `GET /api/v1/me` | `JwtAuthGuard` |
 | `POST`, `PATCH` e `DELETE /api/v1/products` e `POST /api/v1/categories` | `JwtAuthGuard` |
-| `GET /api/v1/sales` e `/sales/top-products` (histórico de vendas do ERP) | `JwtAuthGuard` |
+| `GET /api/v1/sales`, `/sales/top-products` (histórico de vendas do ERP) e `/sales/summary` (painel de vendas) | `JwtAuthGuard` |
 | `GET /api/v1/products`, `/categories`, `/catalog/*`, `POST /api/v1/sales` e `GET /api/v1/sales/:id` | Abertas: o PDV e o catálogo ainda não têm login |
 
 Uma rota nova do ERP fica protegida com `@UseGuards(JwtAuthGuard)` e `@ApiBearerAuth()`, e o módulo dela importa o `AuthModule`. No Swagger (`/docs`), o botão "Authorize" recebe o `accessToken` do login.

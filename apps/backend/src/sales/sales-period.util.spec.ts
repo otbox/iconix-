@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { resolveSalesPeriod } from './sales-period.util.js';
+import { resolveSalesDays, resolveSalesPeriod } from './sales-period.util.js';
 
 // 17/11/2026, 01:30 em São Paulo (UTC−3): ainda é dia 17 na loja, mesmo
 // que no UTC já passe das 4h.
@@ -49,6 +49,28 @@ describe('resolveSalesPeriod', () => {
 
   it('recusa from depois de to com 400', () => {
     expect(() => resolveSalesPeriod('2026-11-10', '2026-11-01', NOW)).toThrow(
+      BadRequestException,
+    );
+  });
+});
+
+describe('resolveSalesDays', () => {
+  it('sem datas, devolve hoje da loja nas duas pontas', () => {
+    expect(resolveSalesDays(undefined, undefined, NOW)).toEqual({
+      from: '2026-11-17',
+      to: '2026-11-17',
+    });
+  });
+
+  it('com uma data só, repete a mesma nas duas pontas', () => {
+    expect(resolveSalesDays('2026-11-10', undefined, NOW)).toEqual({
+      from: '2026-11-10',
+      to: '2026-11-10',
+    });
+  });
+
+  it('recusa from depois de to com 400', () => {
+    expect(() => resolveSalesDays('2026-11-10', '2026-11-01', NOW)).toThrow(
       BadRequestException,
     );
   });

@@ -239,9 +239,10 @@ describe('SalesController (e2e)', () => {
 
   describe('GET /api/v1/sales e /top-products', () => {
     // Dias no passado que nenhum outro arquivo usa: as suítes rodam em
-    // paralelo no mesmo banco. 15h em São Paulo é 18h no UTC.
-    const DAY_1 = '2001-02-03';
-    const DAY_2 = '2001-02-04';
+    // paralelo no mesmo banco. 15h em São Paulo é 18h no UTC: dias fora do
+    // horário de verão, que em fevereiro de 2001 punha a loja em UTC−2.
+    const DAY_1 = '2001-03-03';
+    const DAY_2 = '2001-03-04';
 
     async function registerSale(
       product: Product,
@@ -383,6 +384,104 @@ describe('SalesController (e2e)', () => {
       await request(app.getHttpServer()).get('/api/v1/sales').expect(401);
       await request(app.getHttpServer())
         .get('/api/v1/sales/top-products')
+        .expect(401);
+    });
+  });
+
+  describe('GET /api/v1/sales/summary', () => {
+    // Dias só deste bloco: o resumo soma todas as vendas do período, e as
+    // suítes rodam em paralelo no mesmo banco.
+    const DAY = '2001-03-10';
+    const EMPTY = { from: '1990-02-01', to: '1990-02-28' };
+
+    function summary(query: Record<string, string>) {
+      return request(app.getHttpServer())
+        .get('/api/v1/sales/summary')
+        .query(query)
+        .set('Authorization', authorization);
+    }
+
+    async function registerSale(
+      product: Product,
+      quantity: number,
+      soldAt: string,
+      discount = 0,
+    ) {
+      await request(app.getHttpServer())
+        .post('/api/v1/sales')
+        .send({ ...buildSale(product, quantity), soldAt, discount })
+        .expect(201);
+    }
+
+    it('3 vendas no dia, uma com desconto: contagem, totais e ticket médio em centavos (200)', async () => {
+      const product = await createProduct(50);
+      await registerSale(product, 2, `${DAY}T13:00:00.000Z`);
+      await registerSale(product, 1, `${DAY}T15:00:00.000Z`);
+      await registerSale(product, 3, `${DAY}T18:00:00.000Z`, 200);
+
+      const response = await summary({ from: DAY, to: DAY }).expect(200);
+
+      // 500 por unidade: 1000 + 500 + 1500 = 3000, menos 200 de desconto.
+      expect(response.body).toEqual({
+        from: DAY,
+        to: DAY,
+        salesCount: 3,
+        grossTotal: 3000,
+        discountTotal: 200,
+        netTotal: 2800,
+        averageTicket: 933,
+        byPaymentMethod: [
+          { paymentMethod: 'cash', salesCount: 3, total: 2800 },
+        ],
+        topProducts: [
+          {
+            productId: product.id,
+            name: 'Pilha AA 2un',
+            quantity: 6,
+            total: 3000,
+          },
+        ],
+        lastSoldAt: `${DAY}T18:00:00.000Z`,
+      });
+    });
+
+    it('a venda das 22h da loja conta no dia dela (200)', async () => {
+      const product = await createProduct(50);
+      // 22h de 11/03 em São Paulo é 01h de 12/03 no UTC.
+      await registerSale(product, 1, '2001-03-12T01:00:00.000Z');
+
+      const day11 = await summary({ from: '2001-03-11' }).expect(200);
+      expect(day11.body).toMatchObject({ salesCount: 1, netTotal: 500 });
+      const day12 = await summary({ from: '2001-03-12' }).expect(200);
+      expect(day12.body).toMatchObject({ salesCount: 0, netTotal: 0 });
+    });
+
+    it('período sem vendas devolve zeros e listas vazias (200)', async () => {
+      const response = await summary(EMPTY).expect(200);
+      expect(response.body).toEqual({
+        ...EMPTY,
+        salesCount: 0,
+        grossTotal: 0,
+        discountTotal: 0,
+        netTotal: 0,
+        averageTicket: 0,
+        byPaymentMethod: [],
+        topProducts: [],
+        lastSoldAt: null,
+      });
+    });
+
+    it.each([
+      ['from depois de to', { from: '2026-11-10', to: '2026-11-01' }],
+      ['data inválida', { from: '2026-02-30' }],
+      ['filtro que o resumo não tem', { paymentMethod: 'cash' }],
+    ])('recusa %s com 400', async (_case, query) => {
+      await summary(query).expect(400);
+    });
+
+    it('sem login responde 401', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/sales/summary')
         .expect(401);
     });
   });

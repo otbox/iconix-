@@ -3,13 +3,17 @@ import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import {
   FindSalesQueryDto,
+  SalesDateRangeQueryDto,
   TopProductsQueryDto,
 } from './find-sales-query.dto.js';
 
 // Mesmas opções do ValidationPipe global (app.config.ts). A query chega
 // sempre como texto.
 async function invalidFields(
-  dtoClass: typeof FindSalesQueryDto | typeof TopProductsQueryDto,
+  dtoClass:
+    | typeof FindSalesQueryDto
+    | typeof TopProductsQueryDto
+    | typeof SalesDateRangeQueryDto,
   query: Record<string, string>,
 ): Promise<string[]> {
   const dto = plainToInstance(dtoClass, query);
@@ -73,5 +77,31 @@ describe('TopProductsQueryDto', () => {
         productId: '11111111-1111-4111-8111-111111111111',
       }),
     ).resolves.toEqual(expect.arrayContaining(['limit', 'productId']));
+  });
+});
+
+describe('SalesDateRangeQueryDto', () => {
+  it('aceita a query sem nada (hoje) e um período válido', async () => {
+    await expect(invalidFields(SalesDateRangeQueryDto, {})).resolves.toEqual(
+      [],
+    );
+    await expect(
+      invalidFields(SalesDateRangeQueryDto, {
+        from: '2026-11-12',
+        to: '2026-11-18',
+      }),
+    ).resolves.toEqual([]);
+  });
+
+  it('recusa data inválida e filtros que o resumo não tem', async () => {
+    await expect(
+      invalidFields(SalesDateRangeQueryDto, {
+        to: '2026-02-30',
+        paymentMethod: 'cash',
+        limit: '5',
+      }),
+    ).resolves.toEqual(
+      expect.arrayContaining(['to', 'paymentMethod', 'limit']),
+    );
   });
 });

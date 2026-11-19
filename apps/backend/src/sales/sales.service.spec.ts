@@ -518,4 +518,145 @@ describe('SalesService', () => {
       ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
+  describe('getSummary', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('sem datas, resume as vendas de hoje da loja: contagem, totais e ticket médio', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-11-17T15:00:00Z'));
+      // Três vendas hoje (R$ 100, R$ 50 e R$ 150 com R$ 10 de desconto).
+      salesBuilder.result.raw = [
+        {
+          paymentMethod: 'cash',
+          salesCount: '3',
+          grossTotal: '30000',
+          discountTotal: '1000',
+          netTotal: '29000',
+          lastSoldAt: new Date('2026-11-17T19:42:00Z'),
+        },
+      ];
+      itemsBuilder.result.raw = [
+        {
+          productId: COFFEE_ID,
+          name: 'Café 500g',
+          unitsSold: '4',
+          revenue: '6000',
+        },
+      ];
+
+      const summary = await service.getSummary({});
+
+      expect(summary).toEqual({
+        from: '2026-11-17',
+        to: '2026-11-17',
+        salesCount: 3,
+        grossTotal: 30000,
+        discountTotal: 1000,
+        netTotal: 29000,
+        // 29000 / 3 = 9666,67, arredondado para o centavo.
+        averageTicket: 9667,
+        byPaymentMethod: [
+          { paymentMethod: 'cash', salesCount: 3, total: 29000 },
+        ],
+        topProducts: [
+          { productId: COFFEE_ID, name: 'Café 500g', quantity: 4, total: 6000 },
+        ],
+        lastSoldAt: new Date('2026-11-17T19:42:00Z'),
+      });
+      const todayWindow = {
+        start: new Date('2026-11-17T03:00:00Z'),
+        end: new Date('2026-11-18T03:00:00Z'),
+      };
+      expect(whereParams(salesBuilder)).toEqual(todayWindow);
+      expect(salesBuilder.groupBy).toHaveBeenCalledWith('sale.paymentMethod');
+      // Os mais vendidos respondem ao mesmo período, com o top 5 padrão.
+      expect(whereParams(itemsBuilder)).toEqual(todayWindow);
+      expect(itemsBuilder.limit).toHaveBeenCalledWith(5);
+    });
+
+    it('soma as formas de pagamento, da de maior total, e pega a última venda entre elas', async () => {
+      salesBuilder.result.raw = [
+        {
+          paymentMethod: 'cash',
+          salesCount: 1,
+          grossTotal: 5000,
+          discountTotal: 0,
+          netTotal: 5000,
+          lastSoldAt: '2026-11-10T13:00:00.000Z',
+        },
+        {
+          // Forma que o caixa ainda não tem: o resumo só repassa o que achar.
+          paymentMethod: 'pix',
+          salesCount: 2,
+          grossTotal: 20000,
+          discountTotal: 500,
+          netTotal: 19500,
+          lastSoldAt: '2026-11-12T21:00:00.000Z',
+        },
+      ];
+
+      const summary = await service.getSummary({
+        from: '2026-11-06',
+        to: '2026-11-12',
+      });
+
+      expect(summary).toMatchObject({
+        from: '2026-11-06',
+        to: '2026-11-12',
+        salesCount: 3,
+        grossTotal: 25000,
+        discountTotal: 500,
+        netTotal: 24500,
+        averageTicket: 8167,
+        byPaymentMethod: [
+          { paymentMethod: 'pix', salesCount: 2, total: 19500 },
+          { paymentMethod: 'cash', salesCount: 1, total: 5000 },
+        ],
+        lastSoldAt: new Date('2026-11-12T21:00:00.000Z'),
+      });
+      expect(whereParams(salesBuilder)).toEqual({
+        start: new Date('2026-11-06T03:00:00Z'),
+        end: new Date('2026-11-13T03:00:00Z'),
+      });
+    });
+
+    it('período sem vendas devolve zeros, listas vazias e lastSoldAt null', async () => {
+      await expect(
+        service.getSummary({ from: '1990-01-01', to: '1990-01-31' }),
+      ).resolves.toEqual({
+        from: '1990-01-01',
+        to: '1990-01-31',
+        salesCount: 0,
+        grossTotal: 0,
+        discountTotal: 0,
+        netTotal: 0,
+        averageTicket: 0,
+        byPaymentMethod: [],
+        topProducts: [],
+        lastSoldAt: null,
+      });
+    });
+
+    it('a venda das 22h da loja entra no dia dela, não no seguinte do UTC', async () => {
+      await service.getSummary({ from: '2026-11-17', to: '2026-11-17' });
+
+      const { start, end } = whereParams(salesBuilder) as {
+        start: Date;
+        end: Date;
+      };
+      // 22h de 17/11 em São Paulo é 01h de 18/11 no UTC.
+      const tenPm = new Date('2026-11-18T01:00:00Z');
+      expect(tenPm >= start && tenPm < end).toBe(true);
+    });
+
+    it('rejeita from depois de to com 400, sem consultar o banco', async () => {
+      await expect(
+        service.getSummary({ from: '2026-11-10', to: '2026-11-01' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(salesBuilder.getRawMany).not.toHaveBeenCalled();
+      expect(itemsBuilder.getRawMany).not.toHaveBeenCalled();
+    });
+  });
 });

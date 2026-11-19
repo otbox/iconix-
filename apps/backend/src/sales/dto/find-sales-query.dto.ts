@@ -21,8 +21,8 @@ const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_KEY_MESSAGE =
   '$property deve ser uma data válida no formato AAAA-MM-DD.';
 
-/** Período e filtros comuns à listagem e aos mais vendidos. */
-export class SalesPeriodQueryDto {
+/** Só o período (dias da loja), sem outros filtros: é o do resumo. */
+export class SalesDateRangeQueryDto {
   @ApiPropertyOptional({
     format: 'date',
     example: '2026-11-01',
@@ -43,7 +43,10 @@ export class SalesPeriodQueryDto {
   @Matches(DATE_KEY, { message: DATE_KEY_MESSAGE })
   @IsISO8601({ strict: true }, { message: DATE_KEY_MESSAGE })
   to?: string;
+}
 
+/** Período e filtros comuns à listagem e aos mais vendidos. */
+export class SalesPeriodQueryDto extends SalesDateRangeQueryDto {
   @ApiPropertyOptional({
     enum: PAYMENT_METHODS,
     description: 'Só as vendas pagas desta forma.',

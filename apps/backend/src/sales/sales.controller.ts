@@ -25,10 +25,12 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
 import {
   FindSalesQueryDto,
+  SalesDateRangeQueryDto,
   TopProductsQueryDto,
 } from './dto/find-sales-query.dto.js';
 import { SaleListDto, TopProductDto } from './dto/sale-list-response.dto.js';
 import { RegisteredSaleDto, SaleDto } from './dto/sale-response.dto.js';
+import { SalesSummaryDto } from './dto/sales-summary.dto.js';
 import { SalesService } from './sales.service.js';
 
 @ApiTags('sales')
@@ -71,8 +73,8 @@ export class SalesController {
     return sale;
   }
 
-  // As duas leituras do histórico ficam antes de :id, senão o Nest tentaria
-  // ler "top-products" como o id de uma venda.
+  // As leituras do histórico e do painel ficam antes de :id, senão o Nest
+  // tentaria ler "top-products" ou "summary" como o id de uma venda.
   @Get()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -109,6 +111,27 @@ export class SalesController {
     @Query() query: TopProductsQueryDto,
   ): Promise<TopProductDto[]> {
     return this.salesService.findTopProducts(query);
+  }
+
+  @Get('summary')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Sem login ou token expirado.' })
+  @ApiOperation({
+    summary: 'Resumo de vendas do período, para o painel',
+    description:
+      'Contagem, totais bruto/desconto/líquido, ticket médio, divisão por ' +
+      'forma de pagamento, os 5 mais vendidos e a hora da última venda. ' +
+      'Filtra por soldAt, com from e to (AAAA-MM-DD, inclusivos) no fuso ' +
+      'America/Sao_Paulo; sem datas, vale hoje. Valores em centavos. ' +
+      'Período sem vendas devolve zeros e listas vazias.',
+  })
+  @ApiOkResponse({ description: 'Resumo do período.', type: SalesSummaryDto })
+  @ApiBadRequestResponse({
+    description: 'Data inválida ou from depois de to.',
+  })
+  getSummary(@Query() query: SalesDateRangeQueryDto): Promise<SalesSummaryDto> {
+    return this.salesService.getSummary(query);
   }
 
   @Get(':id')

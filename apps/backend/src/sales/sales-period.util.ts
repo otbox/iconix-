@@ -33,23 +33,36 @@ function nextDateKey(dateKey: string): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Primeiro e último dia (AAAA-MM-DD, inclusivos) pedidos. */
+export type SalesDays = { from: string; to: string };
+
 /**
- * Período do histórico de vendas: from e to são dias da loja (AAAA-MM-DD),
- * os dois inclusivos. Sem um deles, vale o outro; sem os dois, hoje.
+ * Dias do período: from e to são dias da loja (AAAA-MM-DD), os dois
+ * inclusivos. Sem um deles, vale o outro; sem os dois, hoje.
  */
-export function resolveSalesPeriod(
+export function resolveSalesDays(
   from?: string,
   to?: string,
   now: Date = new Date(),
-): SalesPeriod {
+): SalesDays {
   const today = storeDateKey(now);
   const first = from ?? to ?? today;
   const last = to ?? from ?? today;
   if (first > last) {
     throw new BadRequestException('from não pode ser depois de to.');
   }
+  return { from: first, to: last };
+}
+
+/** Período do histórico de vendas, como intervalo de soldAt (ver acima). */
+export function resolveSalesPeriod(
+  from?: string,
+  to?: string,
+  now: Date = new Date(),
+): SalesPeriod {
+  const days = resolveSalesDays(from, to, now);
   return {
-    start: storeDayStart(first),
-    end: storeDayStart(nextDateKey(last)),
+    start: storeDayStart(days.from),
+    end: storeDayStart(nextDateKey(days.to)),
   };
 }
