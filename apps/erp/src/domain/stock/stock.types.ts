@@ -92,6 +92,17 @@ export interface StockMovementInput {
   reason?: string | null;
 }
 
+/**
+ * Corpo do POST /api/v1/stock/movements/batch (#308): a entrada por leitura,
+ * vários produtos de uma vez, cada um como uma compra, numa transação. Sem
+ * fornecedor, cada produto usa o seu.
+ */
+export interface StockEntryBatchInput {
+  /** "AAAA-MM-DD". */
+  date: string;
+  items: { productId: string; quantity: number }[];
+}
+
 /** Movimentação registrada (GET /api/v1/stock/movements). */
 export interface StockMovement extends Omit<
   StockMovementInput,

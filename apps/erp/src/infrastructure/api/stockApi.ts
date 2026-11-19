@@ -1,4 +1,5 @@
 import type {
+  StockEntryBatchInput,
   StockItem,
   StockLocation,
   StockMovement,
@@ -11,6 +12,7 @@ import { requestBackend } from './backendApi.js';
 
 const STOCK_PATH = '/api/v1/stock';
 const STOCK_MOVEMENTS_PATH = '/api/v1/stock/movements';
+const STOCK_ENTRY_BATCH_PATH = '/api/v1/stock/movements/batch';
 const STOCK_IMPACT_PATH = '/api/v1/stock/movements/impact';
 const STOCK_SUMMARY_PATH = '/api/v1/stock/summary';
 const STOCK_LOCATIONS_PATH = '/api/v1/stock/locations';
@@ -85,6 +87,22 @@ export async function registerStockMovement(
     body: JSON.stringify(input),
   });
   return (await res.json()) as StockItem;
+}
+
+/**
+ * Entrada por leitura (#308): todos os produtos numa transação. Devolve o
+ * estoque de cada produto atualizado; um produto que não existe dá 404 e
+ * nada é gravado.
+ */
+export async function registerStockEntryBatch(
+  input: StockEntryBatchInput,
+): Promise<StockItem[]> {
+  const res = await requestBackend(STOCK_ENTRY_BATCH_PATH, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return (await res.json()) as StockItem[];
 }
 
 /** Grava o mínimo do produto e devolve o estoque dele atualizado. */

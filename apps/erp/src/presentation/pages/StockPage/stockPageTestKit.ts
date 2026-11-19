@@ -128,6 +128,25 @@ export function mockBackend(
       if (method === 'GET' && path === '/api/v1/products') {
         return Response.json(products);
       }
+      // Busca da entrada por leitura (#308): EAN exato ou código interno,
+      // com ou sem "#", em qualquer caixa.
+      const byCode = /^\/api\/v1\/products\/by-code\/(.+)$/.exec(path)?.[1];
+      if (method === 'GET' && byCode) {
+        const code = decodeURIComponent(byCode);
+        const internal = code.replace(/^#/, '').toUpperCase();
+        const found = products.find(
+          (product) => product.barcode === code || product.code === internal,
+        );
+        return found
+          ? Response.json(found)
+          : Response.json(
+              {
+                statusCode: 404,
+                message: `Nenhum produto com o código ${code}.`,
+              },
+              { status: 404 },
+            );
+      }
       if (path === '/api/v1/auth/refresh') {
         return Response.json({
           accessToken: 'at-1',
