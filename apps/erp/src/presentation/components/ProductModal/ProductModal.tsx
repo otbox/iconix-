@@ -10,6 +10,7 @@ import { useUpdateProduct } from '../../../application/product/useUpdateProduct.
 import type { Product } from '../../../domain/product/product.types.js';
 import { isValidGtin } from '../../../domain/product/gtin.js';
 import { formatCode } from '../../../domain/product/productCodes.js';
+import { regularPrices } from '../../../domain/product/promotion.js';
 import {
   BRAND_MAX_LENGTH,
   COLLECTION_MAX_LENGTH,
@@ -23,6 +24,7 @@ import { isTypingTarget } from '../../hooks/keyboardContext.js';
 import { CategoryField } from './CategoryField.js';
 import { CountedTextField } from './CountedTextField.js';
 import { ExtraPhotos } from './ExtraPhotos.js';
+import { PromotionFields } from './PromotionFields.js';
 import { HighlightsField } from './HighlightsField.js';
 import { highlightInputId } from './highlightInputId.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
@@ -79,6 +81,9 @@ interface ProductModalProps {
   // Uma foto adicional entrou ou saiu (elas são salvas na hora, sem esperar
   // o "Salvar alterações"): a página recarrega a lista.
   onPhotosChange?: () => void;
+  // A promoção foi gravada ou encerrada (também na hora, pelo bloco
+  // Promoção): a página recarrega a lista.
+  onPromotionChange?: () => void;
 }
 
 // Ids dos campos de preço, que o bloco de precificação desenha.
@@ -178,6 +183,7 @@ export function ProductModal({
   existingProducts,
   onOpenProduct,
   onPhotosChange,
+  onPromotionChange,
 }: ProductModalProps) {
   const isEditing = product !== undefined;
   const creation = useCreateProduct();
@@ -220,12 +226,13 @@ export function ProductModal({
   const [imageStatus, setImageStatus] = useState<ImageStatus>('idle');
   const preparingImage = imageStatus === 'preparing';
   const [fieldErrors, setFieldErrors] = useState<ProductFormErrors>({});
-  // O que o bloco de precificação abre mostrando: o produto, na edição.
+  // O que o bloco de precificação abre mostrando: o produto, na edição, com
+  // o preço normal (em promoção, o backend manda o promocional em basePrice).
   const [pricingSource] = useState<PricingSource | undefined>(() =>
     product
       ? {
           costPrice: product.costPrice,
-          basePrice: product.basePrice,
+          basePrice: regularPrices(product).basePrice,
           pixDiscountPercent: product.pixDiscountPercent,
         }
       : undefined,
@@ -913,6 +920,17 @@ export function ProductModal({
             costLabel="Preço de custo"
             costHint="Opcional — não aparece no catálogo"
           />
+
+          {/* Promoção (#244): só na edição, porque é salva na hora e precisa
+              do produto já cadastrado, como as fotos adicionais. */}
+          {product ? (
+            <PromotionFields product={product} onChange={onPromotionChange} />
+          ) : (
+            <p className={styles.fieldHint}>
+              Promoção: depois de salvar, abra o produto em Editar para criar
+              uma promoção com período.
+            </p>
+          )}
 
           <div className={styles.row}>
             {(

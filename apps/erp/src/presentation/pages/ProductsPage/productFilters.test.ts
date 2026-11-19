@@ -41,7 +41,6 @@ function product(id: string, changes: Partial<Product> = {}): Product {
 
 function extras(changes: Partial<ProductExtras> = {}): ProductExtras {
   return {
-    originalPrice: null,
     isBestSeller: false,
     ...changes,
   };
@@ -79,6 +78,8 @@ const CAIXINHA = product('caixinha', {
   pixDiscountPercent: 9.09,
   pixDiscountAmount: 999,
   pixPrice: 9990,
+  originalPrice: 12088,
+  originalPixPrice: 11990,
 });
 const CAFE = product('cafe', {
   name: 'Café Especial',
@@ -93,7 +94,7 @@ const items = buildProductListItems(
   [PILHA, CAIXINHA, CAFE, VELA, ZERADO, NOVO],
   new Map([
     ['pilha', extras()],
-    ['caixinha', extras({ originalPrice: 11990 })],
+    ['caixinha', extras()],
     ['cafe', extras({ isBestSeller: true })],
     ['vela', extras()],
     ['zerado', extras()],

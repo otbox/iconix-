@@ -1,9 +1,13 @@
-import type { Product } from '../../../domain/product/product.types.js';
+import type {
+  Product,
+  ProductPromotion,
+} from '../../../domain/product/product.types.js';
 import {
   getDiscountPercent,
   getProductBadge,
   type ProductBadge,
 } from '../../../domain/product/productBadge.js';
+import { formatDayMonth } from '../../../domain/product/promotion.js';
 import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
 import type { StockItem } from '../../../domain/stock/stock.types.js';
 import {
@@ -13,8 +17,8 @@ import {
 
 /**
  * Uma linha de Produtos & Preços: o produto do backend (com o código, o EAN,
- * a marca e o detalhe) com os campos que vêm dos dados provisórios (promoção
- * e Mais Vendido), o estoque e o que sai deles (situação do estoque, desconto
+ * a marca, o detalhe e a promoção) com o campo que vem dos dados provisórios
+ * (Mais Vendido), o estoque e o que sai deles (situação do estoque, desconto
  * e selo).
  */
 export interface ProductListItem {
@@ -24,8 +28,10 @@ export interface ProductListItem {
    *  cadastrado depois da carga: a coluna mostra "—". */
   stock: StockItem | null;
   stockSituation: StockSituation | null;
-  /** Desconto da promoção (17 = -17%); null fora de promoção. */
+  /** Desconto da promoção vigente (17 = -17%); null fora de promoção. */
   discountPercent: number | null;
+  /** A promoção que ainda vai começar; null quando não há. */
+  scheduledPromotion: ProductPromotion | null;
   badge: ProductBadge;
 }
 
@@ -46,12 +52,15 @@ export function buildProductListItems(
         stock,
         stockSituation,
         discountPercent: getDiscountPercent(
-          extras.originalPrice,
+          product.originalPixPrice ?? null,
           product.pixPrice,
         ),
+        scheduledPromotion:
+          product.promotion?.status === 'scheduled' ? product.promotion : null,
         badge: getProductBadge({
           isActiveInCatalog: product.isActiveInCatalog,
           pixPrice: product.pixPrice,
+          originalPixPrice: product.originalPixPrice ?? null,
           extras,
           stockSituation,
         }),
@@ -74,4 +83,21 @@ export function describeBadge(badge: ProductBadge): string {
     case 'active':
       return 'Ativo';
   }
+}
+
+/**
+ * O período da promoção, embaixo do selo: "até 10/11" na vigente e
+ * "Agendada: 01/11 a 10/11" na que ainda vai começar. Null sem promoção ou
+ * com ela encerrada.
+ */
+export function describePromotionPeriod(item: ProductListItem): string | null {
+  const { promotion } = item.product;
+  if (!promotion) return null;
+  if (item.scheduledPromotion) {
+    return `Agendada: ${formatDayMonth(promotion.startsOn)} a ${formatDayMonth(promotion.endsOn)}`;
+  }
+  if (item.discountPercent !== null) {
+    return `até ${formatDayMonth(promotion.endsOn)}`;
+  }
+  return null;
 }

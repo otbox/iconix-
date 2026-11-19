@@ -2,6 +2,7 @@ import type {
   Product,
   UpdateProductPayload,
 } from '../../../domain/product/product.types.js';
+import { regularPrices } from '../../../domain/product/promotion.js';
 
 // O que os campos do formulário mostram ao abrir.
 export interface ProductFormText {
@@ -96,7 +97,9 @@ export function buildProductChanges(
   // A lista vai inteira quando muda algo nela, inclusive a ordem.
   if (!sameHighlights(edited.highlights, product.highlights))
     changes.highlights = edited.highlights;
-  if (edited.basePrice !== product.basePrice)
+  // Compara com o preço normal: em promoção, o basePrice do backend é o
+  // promocional (#243), que não é o que o formulário edita.
+  if (edited.basePrice !== regularPrices(product).basePrice)
     changes.basePrice = edited.basePrice;
   if (edited.pixDiscountPercent !== product.pixDiscountPercent)
     changes.pixDiscountPercent = edited.pixDiscountPercent;

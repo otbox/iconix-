@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { Product } from '../../domain/product/product.types.js';
-import { getDiscountPercent } from '../../domain/product/productBadge.js';
 import { getProductExtras } from './productExtrasApi.js';
 
 function makeProduct(overrides: Partial<Product>): Product {
@@ -42,7 +41,6 @@ const PILHA = makeProduct({
 });
 
 const NO_EXTRAS = {
-  originalPrice: null,
   isBestSeller: false,
 };
 
@@ -68,39 +66,21 @@ describe('campos extras provisórios', () => {
     expect(getProductExtras(caneta)).toEqual(NO_EXTRAS);
   });
 
-  it('o preço "de" do backend acima do preço à vista é promoção', () => {
-    const caixinha = {
-      ...makeProduct({ name: 'Caixinha de Som BT Portátil', pixPrice: 9990 }),
-      originalPrice: 11990,
-    } as Product;
-    const extras = getProductExtras(caixinha);
+  it('não traz mais o preço "de", que é do produto (#243)', () => {
+    const caixinha = makeProduct({
+      name: 'Caixinha de Som BT Portátil',
+      pixPrice: 9990,
+      originalPrice: 12490,
+      originalPixPrice: 11990,
+    });
 
-    expect(extras.originalPrice).toBe(11990);
-    expect(getDiscountPercent(extras.originalPrice, caixinha.pixPrice)).toBe(
-      17,
-    );
+    expect(getProductExtras(caixinha)).not.toHaveProperty('originalPrice');
   });
 
-  it('não vira promoção se o preço à vista passou do preço "de"', () => {
-    const caixinha = {
-      ...makeProduct({ name: 'Caixinha de Som BT', pixPrice: 12990 }),
-      originalPrice: 11990,
-    } as Product;
+  it('Mais Vendido do backend vale no lugar do provisório', () => {
+    const fromBackend = { ...PILHA, isBestSeller: true } as Product;
 
-    expect(getProductExtras(caixinha).originalPrice).toBeNull();
-  });
-
-  it('o preço "de" null do backend vale no lugar do provisório', () => {
-    const fromBackend = {
-      ...PILHA,
-      originalPrice: null,
-      isBestSeller: true,
-    } as Product;
-
-    const extras = getProductExtras(fromBackend);
-
-    expect(extras.originalPrice).toBeNull();
-    expect(extras.isBestSeller).toBe(true);
+    expect(getProductExtras(fromBackend).isBestSeller).toBe(true);
   });
 
   it('não traz mais a marca nem o detalhe, que são do produto (#216)', () => {

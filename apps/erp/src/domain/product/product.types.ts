@@ -6,6 +6,28 @@ export interface ProductImage {
   isMain: boolean;
 }
 
+/** percent: desconto em %; fixed: desconto em centavos. */
+export type PromotionType = 'percent' | 'fixed';
+
+/** Agendada (ainda não começou), vigente ou encerrada (já passou o fim). */
+export type PromotionStatus = 'scheduled' | 'active' | 'expired';
+
+/** A promoção gravada no produto (#243): uma por produto. */
+export interface ProductPromotion {
+  type: PromotionType;
+  /** % inteiro (1 a 99) ou centavos, conforme o tipo. */
+  value: number;
+  /** Primeiro dia, AAAA-MM-DD (horário da loja). */
+  startsOn: string;
+  /** Último dia, inclusive, AAAA-MM-DD (horário da loja). */
+  endsOn: string;
+  /** Situação no dia de hoje, calculada pelo backend. */
+  status: PromotionStatus;
+}
+
+/** O corpo do PUT /products/:id/promotion. */
+export type PromotionPayload = Omit<ProductPromotion, 'status'>;
+
 export interface Product {
   id: string;
   /** Código interno sem o "#", gerado pelo backend, ex.: "Y5ZQC". */
@@ -20,11 +42,27 @@ export interface Product {
   collection: string | null;
   /** Características da página do produto no catálogo, na ordem de exibição. */
   highlights: string[];
-  /** Centavos; preço base, sem desconto: o que o cliente paga no cartão. */
+  /**
+   * Centavos; preço base em vigor (o do cartão): o promocional enquanto a
+   * promoção vale, senão o normal. Para editar o preço, use o normal
+   * (regularPrices em domain/product/promotion.ts).
+   */
   basePrice: number;
+  /**
+   * Centavos; preço base normal, só enquanto a promoção vale (o "de" no
+   * cartão); null fora dela. O backend sempre manda: ausente conta como sem
+   * promoção.
+   */
+  originalPrice?: number | null;
+  /** Centavos; preço Pix normal, só enquanto a promoção vale; senão null. */
+  originalPixPrice?: number | null;
+  /** Fim da promoção vigente (ISO 8601); null fora dela. */
+  promotionEndsAt?: string | null;
+  /** A promoção gravada (vigente, agendada ou encerrada); null sem ela. */
+  promotion?: ProductPromotion | null;
   /** Desconto do Pix sobre o preço base, em % (0 = sem desconto). */
   pixDiscountPercent: number;
-  /** Centavos; preço no Pix/dinheiro, calculado pelo backend (não é enviado). */
+  /** Centavos; preço no Pix/dinheiro em vigor, calculado pelo backend (não é enviado). */
   pixPrice: number;
   /** Centavos; desconto do Pix (preço base − preço Pix), calculado pelo backend. */
   pixDiscountAmount: number;

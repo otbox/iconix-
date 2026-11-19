@@ -48,7 +48,6 @@ describe('useProductExtras', () => {
     const { result } = renderHook(() => useProductExtras([CAFE]));
 
     expect(result.current.extrasById.get('cafe')).toEqual({
-      originalPrice: null,
       isBestSeller: false,
     });
   });

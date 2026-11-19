@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getDiscountPercent, getProductBadge } from './productBadge.js';
 import { formatBarcode, formatCode } from './productCodes.js';
 
-const NO_EXTRAS = { originalPrice: null, isBestSeller: false };
+const NO_EXTRAS = { isBestSeller: false };
 
 describe('selo da linha', () => {
   it('Inativo vem antes de tudo', () => {
@@ -10,7 +10,8 @@ describe('selo da linha', () => {
       getProductBadge({
         isActiveInCatalog: false,
         pixPrice: 9990,
-        extras: { originalPrice: 11990, isBestSeller: true },
+        originalPixPrice: 11990,
+        extras: { isBestSeller: true },
         stockSituation: 'critical',
       }),
     ).toEqual({ kind: 'inactive' });
@@ -21,7 +22,8 @@ describe('selo da linha', () => {
       getProductBadge({
         isActiveInCatalog: true,
         pixPrice: 9990,
-        extras: { originalPrice: 11990, isBestSeller: true },
+        originalPixPrice: 11990,
+        extras: { isBestSeller: true },
         stockSituation: 'critical',
       }),
     ).toEqual({ kind: 'restock' });
@@ -32,7 +34,8 @@ describe('selo da linha', () => {
       getProductBadge({
         isActiveInCatalog: true,
         pixPrice: 9990,
-        extras: { originalPrice: 11990, isBestSeller: true },
+        originalPixPrice: 11990,
+        extras: { isBestSeller: true },
         stockSituation: 'warning',
       }),
     ).toEqual({ kind: 'promotion', discountPercent: 17 });
@@ -43,7 +46,8 @@ describe('selo da linha', () => {
       getProductBadge({
         isActiveInCatalog: true,
         pixPrice: 3250,
-        extras: { originalPrice: null, isBestSeller: true },
+        originalPixPrice: null,
+        extras: { isBestSeller: true },
         stockSituation: 'normal',
       }),
     ).toEqual({ kind: 'bestSeller' });
@@ -54,6 +58,7 @@ describe('selo da linha', () => {
       getProductBadge({
         isActiveInCatalog: true,
         pixPrice: 1000,
+        originalPixPrice: null,
         extras: NO_EXTRAS,
         stockSituation: null,
       }),
@@ -64,6 +69,11 @@ describe('selo da linha', () => {
 describe('desconto da promoção', () => {
   it('é calculado pelos preços: de R$ 119,90 por R$ 99,90 dá 17%', () => {
     expect(getDiscountPercent(11990, 9990)).toBe(17);
+  });
+
+  it('R$ 100 com 20%: -20%, também com desconto do Pix', () => {
+    expect(getDiscountPercent(10000, 8000)).toBe(20);
+    expect(getDiscountPercent(9500, 7600)).toBe(20);
   });
 
   it('não existe quando o preço "de" não é maior que o à vista', () => {
