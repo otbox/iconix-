@@ -7,6 +7,8 @@ function product(id: string, createdAt: string): Product {
     id,
     name: id,
     category: 'Alimentos',
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 110,
     pixDiscountPercent: 9.09,
     pixDiscountAmount: 10,

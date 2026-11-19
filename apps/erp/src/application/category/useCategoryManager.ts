@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Category } from '../../domain/category/category.types.js';
+import type {
+  Category,
+  Subcategory,
+} from '../../domain/category/category.types.js';
 import {
   cleanCategoryName,
   findSimilarCategory,
@@ -10,8 +13,11 @@ import {
 } from '../../infrastructure/api/backendApi.js';
 import {
   createCategoryRecord,
+  createSubcategory,
   deleteCategory,
+  deleteSubcategory,
   fetchCategoryList,
+  renameSubcategory,
 } from '../../infrastructure/api/categoryApi.js';
 import {
   isNetworkError,
@@ -28,6 +34,12 @@ export type RemoveCategoryResult =
   | { status: 'in-use'; message: string }
   | { status: 'error'; message: string };
 
+export type SaveSubcategoryResult =
+  | { status: 'saved'; subcategory: Subcategory }
+  // Já existe uma subcategoria com esse nome (outra grafia) nesta categoria.
+  | { status: 'duplicate'; existing: string }
+  | { status: 'error'; message: string };
+
 interface UseCategoryManagerResult {
   categories: Category[];
   loading: boolean;
@@ -38,10 +50,28 @@ interface UseCategoryManagerResult {
   remove: (category: Category) => Promise<RemoveCategoryResult>;
   /** A categoria sendo excluída agora, se houver. */
   removingId: string | null;
+  /** Cria (sem subcategory) ou renomeia a subcategoria da categoria. */
+  saveSubcategory: (
+    category: Category,
+    name: string,
+    subcategory?: Subcategory,
+  ) => Promise<SaveSubcategoryResult>;
+  removeSubcategory: (
+    category: Category,
+    subcategory: Subcategory,
+  ) => Promise<RemoveCategoryResult>;
+  /** A subcategoria sendo gravada ou excluída agora, ou "new" na criação. */
+  busySubcategoryId: string | null;
 }
 
 function sortByName(categories: Category[]): Category[] {
   return [...categories].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+function sortSubcategories(subcategories: Subcategory[]): Subcategory[] {
+  return [...subcategories].sort((a, b) =>
+    a.name.localeCompare(b.name, 'pt-BR'),
+  );
 }
 
 function describeRemoveError(error: unknown): string {
@@ -57,6 +87,9 @@ export function useCategoryManager(): UseCategoryManagerResult {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [busySubcategoryId, setBusySubcategoryId] = useState<string | null>(
+    null,
+  );
 
   const load = useCallback(() => {
     fetchCategoryList()
@@ -133,6 +166,97 @@ export function useCategoryManager(): UseCategoryManagerResult {
     }
   };
 
+  // Troca as subcategorias de uma categoria sem recarregar a lista.
+  const updateSubcategories = (
+    categoryId: string,
+    change: (subcategories: Subcategory[]) => Subcategory[],
+  ) =>
+    setCategories((prev) =>
+      prev.map((item) =>
+        item.id === categoryId
+          ? {
+              ...item,
+              subcategories: sortSubcategories(change(item.subcategories)),
+            }
+          : item,
+      ),
+    );
+
+  const saveSubcategory = async (
+    category: Category,
+    rawName: string,
+    subcategory?: Subcategory,
+  ): Promise<SaveSubcategoryResult> => {
+    const name = cleanCategoryName(rawName);
+    if (!name) {
+      return { status: 'error', message: 'Informe o nome da subcategoria' };
+    }
+    // Mesma regra de grafia do backend, só entre as irmãs da categoria.
+    const siblings = category.subcategories
+      .filter((item) => item.id !== subcategory?.id)
+      .map((item) => item.name);
+    const existing = findSimilarCategory(name, siblings);
+    if (existing) return { status: 'duplicate', existing };
+
+    setBusySubcategoryId(subcategory?.id ?? 'new');
+    try {
+      const saved = subcategory
+        ? await renameSubcategory(category.id, subcategory.id, name)
+        : await createSubcategory(category.id, name);
+      updateSubcategories(category.id, (list) => [
+        ...list.filter((item) => item.id !== saved.id),
+        saved,
+      ]);
+      return { status: 'saved', subcategory: saved };
+    } catch (err) {
+      if (hasBackendStatus(err, HTTP_STATUS.CONFLICT)) {
+        return { status: 'error', message: err.message };
+      }
+      if (isNetworkError(err)) {
+        return { status: 'error', message: NETWORK_ERROR_MESSAGE };
+      }
+      return {
+        status: 'error',
+        message: 'Não foi possível salvar a subcategoria. Tente novamente.',
+      };
+    } finally {
+      setBusySubcategoryId(null);
+    }
+  };
+
+  const removeSubcategory = async (
+    category: Category,
+    subcategory: Subcategory,
+  ): Promise<RemoveCategoryResult> => {
+    setBusySubcategoryId(subcategory.id);
+    const dropFromList = () =>
+      updateSubcategories(category.id, (list) =>
+        list.filter((item) => item.id !== subcategory.id),
+      );
+    try {
+      await deleteSubcategory(category.id, subcategory.id);
+      dropFromList();
+      return { status: 'removed' };
+    } catch (err) {
+      if (hasBackendStatus(err, HTTP_STATUS.NOT_FOUND)) {
+        dropFromList();
+        return { status: 'removed' };
+      }
+      if (hasBackendStatus(err, HTTP_STATUS.CONFLICT)) {
+        return { status: 'in-use', message: err.message };
+      }
+      if (isNetworkError(err)) {
+        return { status: 'error', message: NETWORK_ERROR_MESSAGE };
+      }
+      return {
+        status: 'error',
+        message: 'Não foi possível excluir a subcategoria. Tente novamente.',
+      };
+    } finally {
+      setBusySubcategoryId(null);
+    }
+  };
+
   return {
     categories,
     loading,
@@ -142,5 +266,8 @@ export function useCategoryManager(): UseCategoryManagerResult {
     saving,
     remove,
     removingId,
+    saveSubcategory,
+    removeSubcategory,
+    busySubcategoryId,
   };
 }

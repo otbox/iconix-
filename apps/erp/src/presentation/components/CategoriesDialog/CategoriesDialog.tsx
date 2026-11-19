@@ -4,6 +4,7 @@ import type { Category } from '../../../domain/category/category.types.js';
 import { Button } from '../Button/Button.js';
 import { Dialog } from '../Dialog/Dialog.js';
 import styles from './CategoriesDialog.module.css';
+import { SubcategoriesPanel } from './SubcategoriesPanel.js';
 
 // O produto guarda o nome da categoria numa coluna de até 100 caracteres
 // (apps/backend/src/products/entities/product.entity.ts).
@@ -17,6 +18,7 @@ type CreationFeedback =
   { kind: 'error'; message: string } | { kind: 'duplicate'; existing: string };
 
 // Gestão das categorias, aberta pelo "Nova Categoria" do topo de Produtos.
+// Cada categoria abre as subcategorias dela pelo "Subcategorias (N)".
 // O Figma não desenha esta tela: é o Dialog simples, com o campo de criar em
 // cima e a lista embaixo. O backend recusa excluir a categoria que algum
 // produto usa, e a mensagem dele diz quantos.
@@ -30,7 +32,12 @@ export function CategoriesDialog({ onClose }: CategoriesDialogProps) {
     saving,
     remove,
     removingId,
+    saveSubcategory,
+    removeSubcategory,
+    busySubcategoryId,
   } = useCategoryManager();
+  // Uma categoria aberta por vez, para a lista não crescer demais.
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const inputId = useId();
   const feedbackId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -74,9 +81,9 @@ export function CategoriesDialog({ onClose }: CategoriesDialogProps) {
   return (
     <Dialog
       title="Categorias"
-      description="Crie categorias para os produtos ou exclua as que nenhum produto usa."
+      description="Crie categorias e subcategorias para os produtos ou exclua as que nenhum produto usa."
       onClose={onClose}
-      busy={saving || removingId !== null}
+      busy={saving || removingId !== null || busySubcategoryId !== null}
       initialFocusRef={inputRef}
       footer={
         <Button variant="outline" onClick={onClose}>
@@ -150,9 +157,20 @@ export function CategoriesDialog({ onClose }: CategoriesDialogProps) {
         <ul className={styles.list} aria-label="Categorias cadastradas">
           {categories.map((category) => {
             const removing = removingId === category.id;
+            const expanded = expandedId === category.id;
+            const panelId = `subcategorias-${category.id}`;
             return (
               <li key={category.id} className={styles.item}>
                 <span className={styles.name}>{category.name}</span>
+                <button
+                  type="button"
+                  className={styles.textBtn}
+                  aria-expanded={expanded}
+                  aria-controls={panelId}
+                  onClick={() => setExpandedId(expanded ? null : category.id)}
+                >
+                  Subcategorias ({category.subcategories.length})
+                </button>
                 {/* aria-disabled em vez de disabled: o botão continua
                     focável enquanto exclui, então o foco não se perde se a
                     exclusão for recusada. */}
@@ -165,6 +183,17 @@ export function CategoriesDialog({ onClose }: CategoriesDialogProps) {
                 >
                   {removing ? 'Excluindo...' : 'Excluir'}
                 </button>
+                {expanded && (
+                  <div id={panelId} className={styles.subPanelWrap}>
+                    <SubcategoriesPanel
+                      category={category}
+                      busyId={busySubcategoryId}
+                      onSave={saveSubcategory}
+                      onRemove={removeSubcategory}
+                      onStatus={setStatusText}
+                    />
+                  </div>
+                )}
               </li>
             );
           })}

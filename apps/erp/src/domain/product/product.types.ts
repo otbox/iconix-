@@ -4,6 +4,10 @@ export interface Product {
   code: string;
   name: string;
   category: string; // nome da categoria
+  /** Subcategoria (da mesma categoria) ou null quando o produto não tem. */
+  subcategoryId: string | null;
+  /** Nome da subcategoria, que o backend devolve junto. */
+  subcategory: string | null;
   /** Centavos; preço base, sem desconto: o que o cliente paga no cartão. */
   basePrice: number;
   /** Desconto do Pix sobre o preço base, em % (0 = sem desconto). */
@@ -28,6 +32,7 @@ export interface Product {
 export interface CreateProductPayload {
   name: string;
   category: string; // nome da categoria
+  subcategoryId?: string; // sem ele, o produto fica só com a categoria
   basePrice: number; // centavos; preço base (o do cartão), sem desconto
   pixDiscountPercent?: number; // % de desconto no Pix; o backend grava 0 sem ele
   costPrice?: number; // centavos
@@ -43,6 +48,7 @@ export interface CreateProductPayload {
 export interface UpdateProductPayload {
   name?: string;
   category?: string; // nome da categoria
+  subcategoryId?: string; // texto vazio tira a subcategoria
   basePrice?: number; // centavos; preço base (o do cartão), sem desconto
   pixDiscountPercent?: number; // % de desconto no Pix; 0 tira o desconto
   costPrice?: number; // centavos

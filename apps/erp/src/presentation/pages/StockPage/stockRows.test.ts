@@ -20,6 +20,8 @@ function product(
     id,
     name,
     category,
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 1100,
     pixDiscountPercent: 9.09,
     pixDiscountAmount: 100,

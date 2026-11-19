@@ -12,6 +12,7 @@ import { formatCode } from '../../../domain/product/productCodes.js';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import { isTypingTarget } from '../../hooks/keyboardContext.js';
 import { CategoryField } from './CategoryField.js';
+import { SubcategoryField } from './SubcategoryField.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
 import { buildProductChanges, toProductFormText } from './productEdit.js';
@@ -157,6 +158,15 @@ export function ProductModal({
   });
   const [name, setName] = useState(initial.name);
   const [category, setCategory] = useState(initial.category);
+  // A subcategoria vale só para a categoria em que foi escolhida: trocar a
+  // categoria a tira, e voltar para ela (como ao desistir de criar uma
+  // categoria nova) a traz de volta.
+  const [subcategoryChoice, setSubcategoryChoice] = useState({
+    category: initial.category,
+    id: initial.subcategoryId,
+  });
+  const subcategoryId =
+    subcategoryChoice.category === category ? subcategoryChoice.id : '';
   // Só no cadastro: o saldo de um produto existente muda pela tela de Estoque.
   const [stockQuantity, setStockQuantity] = useState('');
   const [minStock, setMinStock] = useState(initial.minStock);
@@ -226,6 +236,7 @@ export function ProductModal({
   const hasUnsavedData = Boolean(
     name.trim() !== initial.name.trim() ||
     category !== initial.category ||
+    subcategoryId !== initial.subcategoryId ||
     pricing.edited ||
     stockQuantity.trim() !== '' ||
     minStock.trim() !== initial.minStock ||
@@ -521,6 +532,7 @@ export function ProductModal({
       const changes = buildProductChanges(product, {
         name: name.trim(),
         category,
+        subcategoryId,
         basePrice: prices.basePrice,
         pixDiscountPercent: prices.pixDiscountPercent,
         costPrice: prices.costPrice,
@@ -541,6 +553,7 @@ export function ProductModal({
       result = await creation.create({
         name: name.trim(),
         category,
+        subcategoryId: subcategoryId || undefined,
         basePrice: prices.basePrice,
         pixDiscountPercent: prices.pixDiscountPercent || undefined,
         costPrice: prices.costPrice || undefined,
@@ -772,6 +785,14 @@ export function ProductModal({
               errorId={errorIdOf('category')}
             />
           </div>
+
+          <SubcategoryField
+            id="product-subcategory"
+            category={category}
+            value={subcategoryId}
+            currentName={product?.subcategory}
+            onChange={(id) => setSubcategoryChoice({ category, id })}
+          />
 
           {/* Preços: o cadastro guarda o custo, o preço base (o do cartão) e o
               desconto do Pix; o preço Pix, o markup e os lucros são

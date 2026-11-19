@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Link, useLocation } from 'react-router';
 import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
+import { subcategoryOptionsOf } from '../../../domain/category/subcategoryFilter.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
 import { ROUTE_PATHS } from '../../../routePaths.js';
@@ -119,6 +120,14 @@ export function StockPage() {
           ),
         ),
       ).sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    [rows, filters.category],
+  );
+  const subcategories = useMemo(
+    () =>
+      subcategoryOptionsOf(
+        rows.map((row) => row.product),
+        filters.category,
+      ),
     [rows, filters.category],
   );
   const filtered = useMemo(
@@ -403,6 +412,7 @@ export function StockPage() {
         filters={filters}
         onChange={updateFilters}
         categories={categories}
+        subcategories={subcategories}
         locations={stock.locations}
         criticalCount={criticalRows.length}
         onRefresh={refresh}

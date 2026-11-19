@@ -7,6 +7,8 @@ const CAFE: Product = {
   id: 'cafe',
   name: 'Café Especial Moído 500g',
   category: 'Alimentos',
+  subcategoryId: null,
+  subcategory: null,
   basePrice: 3575,
   pixDiscountPercent: 9.09,
   pixDiscountAmount: 325,
