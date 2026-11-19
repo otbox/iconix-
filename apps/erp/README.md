@@ -27,7 +27,7 @@ pnpm dev:backend
 
 Antes de iniciar, confira as credenciais nos arquivos locais: `DB_USERNAME`, `DB_PASSWORD` e `DB_NAME` do backend precisam coincidir com `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB` do Docker, e `STORAGE_ACCESS_KEY_ID` e `STORAGE_SECRET_ACCESS_KEY` com `MINIO_ROOT_USER` e `MINIO_ROOT_PASSWORD`. O Compose fornece Postgres e MinIO e já cria o bucket das fotos (`MINIO_BUCKET`, padrão `iconix-product-images`) com leitura pública; a API NestJS roda separadamente. Use somente uma instância dos serviços nas portas 5432, 9000 e 9001. As credenciais e os endereços de armazenamento pertencem ao backend e nunca devem ser colocados no frontend.
 
-Confira a API em http://localhost:3000/docs. `apps/erp/.env` usa `VITE_API_URL=http://localhost:3000` (sem `/api/v1` no final). Reinicie o Vite após alterar esse arquivo. A página inicial do ERP mostra o estado da conexão.
+Confira a API em http://localhost:3000/docs. `apps/erp/.env` usa `VITE_API_URL=http://localhost:3000` (sem `/api/v1` no final). Reinicie o Vite após alterar esse arquivo. Sem backend, o Início mostra o aviso de falha com "Tentar novamente".
 
 ## Moldura e design system
 
@@ -54,7 +54,7 @@ O ERP é o painel de gestão da loja (produtos, preços e estoque). Ele segue as
 
 ### Login e sessão
 
-Todas as páginas do ERP exigem login. Sem sessão, qualquer endereço leva a `/login` e, depois de entrar, volta para a página pedida. "Sair", no menu da conta (nome e avatar no topo), encerra a sessão e mostra o login de novo.
+Todas as páginas do ERP exigem login. Sem sessão, qualquer endereço leva a `/login` e, depois de entrar, volta para a página pedida (ou para o Início, quando se abriu o próprio `/login`). "Sair", no menu da conta (nome e avatar no topo), encerra a sessão e mostra o login de novo.
 
 O backend cria o administrador no primeiro boot a partir de `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL` e `ERP_ADMIN_PASSWORD` (veja `apps/backend/.env.example`), só se ainda não houver usuários. Ainda não existe cadastro de usuários nem "esqueci a senha".
 
@@ -71,7 +71,7 @@ Como funciona (`src/infrastructure/api/backendApi.ts` e `sessionApi.ts`, `src/ap
 - **Refresh token:** vale 7 dias e fica num cookie httpOnly (`iconix_refresh`, `SameSite=Strict`, `Path=/api/v1/auth`), que a página não lê. Cada refresh troca o token por outro. Por 10 segundos, o token recém-trocado ainda vale (duas abas renovando juntas, mesmo sem a trava). Depois disso, um token já trocado que volta (cookie copiado) derruba todas as sessões do usuário.
 - **Ao abrir o ERP:** "Carregando…" enquanto o refresh confere o cookie. Recarregar a página mantém a sessão. Com o backend fora do ar, o login aparece com o aviso "Não foi possível conectar ao servidor".
 
-Protegidas no backend: `POST`, `PATCH` e `DELETE /api/v1/products` e `POST /api/v1/categories`. `GET /api/v1/products`, as vendas e o catálogo continuam abertos, porque o PDV ainda não tem login. As rotas que o ERP vai ganhar (estoque, histórico de preço) devem usar o mesmo `JwtAuthGuard` quando existirem.
+Protegidas no backend: `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/categories`, o estoque e as leituras do histórico de vendas (`GET /api/v1/sales` e `/sales/top-products`). `GET /api/v1/products`, o registro e a consulta de uma venda (`POST /api/v1/sales` e `GET /api/v1/sales/:id`) e o catálogo continuam abertos, porque o PDV ainda não tem login. As rotas que o ERP vai ganhar (estoque, histórico de preço) devem usar o mesmo `JwtAuthGuard` quando existirem.
 
 O cookie só volta ao backend se o ERP falar com ele pelo mesmo site. Em dev, o proxy `/backend` do Vite cuida disso e reescreve o `Path` do cookie (`cookiePathRewrite` em `vite.config.ts`). Veja "Backend hospedado futuramente" para a produção.
 
@@ -253,7 +253,7 @@ O build fica em `apps/erp/dist`. Configure o servidor web para servir `index.htm
 
 Para o login funcionar, o cookie de refresh (`SameSite=Strict`, `Secure` em produção) precisa voltar ao backend:
 
-- **Com o proxy `/backend`:** reescreva também o `Path` do cookie de `/api/v1/auth` para `/backend/api/v1/auth` (no nginx, `proxy_cookie_path /api/v1/auth /backend/api/v1/auth;`).
+- **Com o proxy `/backend` (o deploy atual):** defina `REFRESH_COOKIE_PATH=/backend/api/v1/auth` no ambiente do backend, para o cookie ser gravado e apagado com o `Path` que o navegador chama. Sem isso o navegador não devolve o cookie, o refresh responde 401 e a sessão cai a cada recarga. Alternativa, sem mexer no backend: `proxy_cookie_path /api/v1/auth /backend/api/v1/auth;` no nginx-gateway (use só uma das duas).
 - **Com `VITE_API_URL`:** o backend precisa estar no mesmo site do ERP (por exemplo, `erp.loja.com.br` e `api.loja.com.br`), e a origem do ERP precisa estar em `CORS_ORIGINS`.
 - **Em produção:** defina `JWT_SECRET` no backend.
 

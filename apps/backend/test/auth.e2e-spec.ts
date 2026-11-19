@@ -226,7 +226,7 @@ describe('Auth (e2e)', () => {
 
       expect(
         ([] as string[]).concat(response.headers['set-cookie'])[0],
-      ).toMatch(/^iconix_refresh=;/);
+      ).toMatch(/^iconix_refresh=;.*Path=\/api\/v1\/auth;/);
       await request(app.getHttpServer())
         .post('/api/v1/auth/refresh')
         .set('Cookie', cookie)
@@ -267,5 +267,52 @@ describe('Auth (e2e)', () => {
     ])('GET %s continua aberto para o PDV e o catálogo', async (path) => {
       await request(app.getHttpServer()).get(path).expect(200);
     });
+  });
+});
+
+// No deploy, o navegador chama /backend/api/v1/auth/*: o Path do cookie, na
+// gravação e na limpeza, precisa vir de REFRESH_COOKIE_PATH.
+describe('Auth com REFRESH_COOKIE_PATH (e2e)', () => {
+  const deployPath = '/backend/api/v1/auth';
+  let app: INestApplication<App>;
+  let moduleFixture: TestingModule;
+  let user: TestUser;
+
+  beforeAll(async () => {
+    vi.stubEnv('REFRESH_COOKIE_PATH', deployPath);
+    moduleFixture = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleFixture.createNestApplication();
+    configureApp(app);
+    await app.init();
+    user = await createTestUser(moduleFixture);
+  });
+
+  afterAll(async () => {
+    await deleteTestUser(moduleFixture, user);
+    await app.close();
+    vi.unstubAllEnvs();
+  });
+
+  it('grava o cookie no login e apaga no logout com o Path configurado', async () => {
+    const loginResponse = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: user.email, password: user.password })
+      .expect(200);
+    const [setCookie] = ([] as string[]).concat(
+      loginResponse.headers['set-cookie'],
+    );
+    expect(setCookie).toContain(`Path=${deployPath};`);
+
+    const logoutResponse = await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .set('Cookie', readRefreshCookie(loginResponse))
+      .expect(204);
+    const [cleared] = ([] as string[]).concat(
+      logoutResponse.headers['set-cookie'],
+    );
+    expect(cleared).toMatch(/^iconix_refresh=;/);
+    expect(cleared).toContain(`Path=${deployPath};`);
   });
 });

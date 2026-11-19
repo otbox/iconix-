@@ -6,6 +6,7 @@ import { FiadoPage } from './presentation/pages/FiadoPage/FiadoPage.js';
 import { LoginPage } from './presentation/pages/LoginPage/LoginPage.js';
 import { NotFoundPage } from './presentation/pages/NotFoundPage/NotFoundPage.js';
 import { ProductsPage } from './presentation/pages/ProductsPage/ProductsPage.js';
+import { SalesHistoryPage } from './presentation/pages/SalesHistoryPage/SalesHistoryPage.js';
 import { StockPage } from './presentation/pages/StockPage/StockPage.js';
 import { REMOVED_CASHIER_PATHS, ROUTE_PATHS } from './routePaths.js';
 
@@ -27,11 +28,8 @@ export const routes: RouteObject[] = [
           </RequireAuth>
         ),
         children: [
-          // O ERP abre direto em Produtos & Preços: não há painel inicial.
-          {
-            index: true,
-            element: <Navigate to={ROUTE_PATHS.products} replace />,
-          },
+          // O ERP abre no Início, o painel de vendas (US-11).
+          { index: true, element: <DashboardPage /> },
           { path: ROUTE_PATHS.products, element: <ProductsPage /> },
           { path: ROUTE_PATHS.stock, element: <StockPage /> },
           { path: ROUTE_PATHS.fiado, element: <FiadoPage /> },
