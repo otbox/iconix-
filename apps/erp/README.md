@@ -27,14 +27,14 @@ pnpm dev:backend
 
 Antes de iniciar, confira as credenciais nos arquivos locais: `DB_USERNAME`, `DB_PASSWORD` e `DB_NAME` do backend precisam coincidir com `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB` do Docker, e `STORAGE_ACCESS_KEY_ID` e `STORAGE_SECRET_ACCESS_KEY` com `MINIO_ROOT_USER` e `MINIO_ROOT_PASSWORD`. O Compose fornece Postgres e MinIO e já cria o bucket das fotos (`MINIO_BUCKET`, padrão `iconix-product-images`) com leitura pública; a API NestJS roda separadamente. Use somente uma instância dos serviços nas portas 5432, 9000 e 9001. As credenciais e os endereços de armazenamento pertencem ao backend e nunca devem ser colocados no frontend.
 
-Confira a API em http://localhost:3000/docs. `apps/erp/.env` usa `VITE_API_URL=http://localhost:3000` (sem `/api/v1` no final). Reinicie o Vite após alterar esse arquivo. A página inicial do ERP mostra o estado da conexão.
+Confira a API em http://localhost:3000/docs. `apps/erp/.env` usa `VITE_API_URL=http://localhost:3000` (sem `/api/v1` no final). Reinicie o Vite após alterar esse arquivo. Sem backend, o Início mostra o aviso de falha com "Tentar novamente".
 
 ## Moldura e design system
 
 O ERP é o painel de gestão da loja (produtos, preços e estoque). Ele segue as telas desktop do Figma Loja ES de Produtos & Preços e Gestão & Estoque e o design system delas, o mesmo do catálogo. Essas telas usam a moldura do caixa; o que é de caixa (terminal, turno, atalhos de venda, pagamento e vendas pendentes) fica só no app PDV e saiu do ERP na #138.
 
 - **Tokens:** `src/index.css` tem as cores, a escala de texto, os espaços (4 a 64px), os raios (4, 8, 12 e 16px e redondo) e as sombras, com os mesmos nomes do catálogo (papéis de cor do Material 3). Atenção: `--color-primary` é o oliva (#705d00); o amarelo da marca é `--color-primary-container` (#ffd700). Os módulos CSS usam só esses tokens. A fonte é a Plus Jakarta Sans (`@fontsource-variable/plus-jakarta-sans`, a mesma versão do catálogo), e `--font-family-mono` fica para código, EAN, valores e teclas.
-- **Menu lateral (256px):** bloco "Loja ES / GESTÃO DA LOJA" e as telas de gestão: Produtos & Preços e Gestão & Estoque. Os atalhos ficam na barra de cada página. No celular o menu vira gaveta.
+- **Menu lateral (256px):** bloco "Loja ES / GESTÃO DA LOJA" e as telas de gestão: Início, Produtos & Preços, Gestão & Estoque e Histórico de Vendas. Os atalhos ficam na barra de cada página. No celular o menu vira gaveta.
 - **Topo (64px):** "F2 Catálogo" e o usuário logado (nome e perfil, como "Sergio / Administrador") com o avatar oliva. Nome e avatar abrem o menu da conta, com "Sair". Entre 768 e 899px (tablet ou janela estreita), o nome do usuário sai da tela; no celular fica só o avatar. O seletor de lojas fictícias saiu na #274: o Sergio tem uma loja só.
 - **F2:** é da moldura. Leva o foco ao campo da página marcado com `data-page-search`; numa página sem busca, abre Produtos & Preços e foca a busca de lá. Uma página nova só precisa marcar a sua busca, sem registrar o F2.
 
@@ -54,7 +54,7 @@ O ERP é o painel de gestão da loja (produtos, preços e estoque). Ele segue as
 
 ### Login e sessão
 
-Todas as páginas do ERP exigem login. Sem sessão, qualquer endereço leva a `/login` e, depois de entrar, volta para a página pedida. "Sair", no menu da conta (nome e avatar no topo), encerra a sessão e mostra o login de novo.
+Todas as páginas do ERP exigem login. Sem sessão, qualquer endereço leva a `/login` e, depois de entrar, volta para a página pedida (ou para o Início, quando se abriu o próprio `/login`). "Sair", no menu da conta (nome e avatar no topo), encerra a sessão e mostra o login de novo.
 
 O backend cria o administrador no primeiro boot a partir de `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL` e `ERP_ADMIN_PASSWORD` (veja `apps/backend/.env.example`), só se ainda não houver usuários. Ainda não existe cadastro de usuários nem "esqueci a senha".
 
@@ -71,7 +71,7 @@ Como funciona (`src/infrastructure/api/backendApi.ts` e `sessionApi.ts`, `src/ap
 - **Refresh token:** vale 7 dias e fica num cookie httpOnly (`iconix_refresh`, `SameSite=Strict`, `Path=/api/v1/auth`), que a página não lê. Cada refresh troca o token por outro. Por 10 segundos, o token recém-trocado ainda vale (duas abas renovando juntas, mesmo sem a trava). Depois disso, um token já trocado que volta (cookie copiado) derruba todas as sessões do usuário.
 - **Ao abrir o ERP:** "Carregando…" enquanto o refresh confere o cookie. Recarregar a página mantém a sessão. Com o backend fora do ar, o login aparece com o aviso "Não foi possível conectar ao servidor".
 
-Protegidas no backend: `POST`, `PATCH` e `DELETE /api/v1/products` e `POST /api/v1/categories`. `GET /api/v1/products`, as vendas e o catálogo continuam abertos, porque o PDV ainda não tem login. As rotas que o ERP vai ganhar (estoque, histórico de preço) devem usar o mesmo `JwtAuthGuard` quando existirem.
+Protegidas no backend: `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/categories`, o estoque e as leituras do histórico de vendas (`GET /api/v1/sales` e `/sales/top-products`). `GET /api/v1/products`, o registro e a consulta de uma venda (`POST /api/v1/sales` e `GET /api/v1/sales/:id`) e o catálogo continuam abertos, porque o PDV ainda não tem login. As rotas que o ERP vai ganhar (estoque, histórico de preço) devem usar o mesmo `JwtAuthGuard` quando existirem.
 
 O cookie só volta ao backend se o ERP falar com ele pelo mesmo site. Em dev, o proxy `/backend` do Vite cuida disso e reescreve o `Path` do cookie (`cookiePathRewrite` em `vite.config.ts`). Veja "Backend hospedado futuramente" para a produção.
 
@@ -231,6 +231,43 @@ A página `/estoque` segue o Figma "Gestão & Cadastro de Estoque": o que está 
 
 Na tela de Estoque: F6 e "Nova Entrada / Ajuste" abrem sem produto; "Repor" passa o produto e a quantidade até o ideal; "Movimentar" passa o produto. Com o painel aberto, os atalhos da página ficam quietos (ele é um diálogo modal), o F6 de dentro dele confirma e o L leva ao código do painel, e não à busca da página.
 
+## Início (painel de vendas)
+
+A página inicial `/` (US-11, #201) é o painel de vendas para o Sergio acompanhar o dia pelo celular. Não há frame da UX para ela: segue a tela mobile do Histórico de Vendas (cartões de números, últimas vendas e mais vendidos) e reaproveita as peças dele.
+
+- **Período:** Hoje (padrão), 7 dias (com hoje) ou Mês (do dia 1 até hoje). Trocar o período busca de novo os números e a lista juntos.
+- **Números:** total vendido (com os descontos do período), nº de vendas (com a hora da última) e ticket médio, lidos de `GET /api/v1/sales/summary`.
+- **Últimas vendas:** as 10 mais recentes do período, com a hora (e o dia, fora de "Hoje") e o total; tocar numa venda abre os itens (`GET /api/v1/sales/:id`), no celular cobrindo a tela. "Ver todas no Histórico de Vendas" abre o histórico no mesmo período.
+- **Mais vendidos:** os 5 do período, que vêm no próprio resumo.
+- **Atualização:** "Atualizado às HH:MM" e o botão "Atualizar", que busca de novo; o painel não se atualiza sozinho.
+- **Estados:** barras cinzas enquanto carrega; dia sem vendas mostra os números zerados e "Nenhuma venda hoje ainda"; com o backend fora do ar, o aviso de erro com "Tentar novamente", sem números nem lista. Um aviso lembra que a venda feita com o caixa sem internet só aparece depois que o PDV a reenviar.
+- **Celular primeiro:** cabe em 360px; o total ocupa a linha toda e vendas e ticket dividem a de baixo; botões, períodos e vendas têm 44px de toque.
+
+| Rota do backend | Uso |
+| --- | --- |
+| `GET /api/v1/sales/summary?from=&to=` | `{ salesCount, grossTotal, discountTotal, netTotal, averageTicket, byPaymentMethod, topProducts, lastSoldAt }`, em centavos |
+| `GET /api/v1/sales?from=&to=&page=1&limit=10` | Últimas vendas do período |
+
+## Histórico de Vendas
+
+A página `/historico-de-vendas` (US-13) mostra as vendas que o PDV enviou ao backend, seguindo as telas da UX (#205):
+
+- **Período:** Hoje (padrão), 7 dias (com hoje), Mês (do dia 1 até hoje) ou Datas customizadas (De/Até, inclusivos). Trocar o período busca de novo a lista e os mais vendidos juntos.
+- **Filtros:** produto (lista do cadastro) e forma de pagamento, travada em "Dinheiro" com o aviso "Disponível quando houver Pix/cartão" enquanto o caixa só aceita dinheiro. Não há filtro de operador: a venda ainda não guarda quem a fez.
+- **Endereço:** os filtros ficam na URL (`?de=AAAA-MM-DD&ate=AAAA-MM-DD&produto=<id>&pagina=N`, e `venda=<id>` com o detalhe aberto). Sem nada, vale hoje; data inválida ou período invertido também voltam para hoje.
+- **Lista:** "Vendas Realizadas", da mais recente, com horário (e o dia, quando o período tem mais de um), total, desconto, forma de pagamento e unidades; 20 por página. No celular, cada venda vira um cartão.
+- **Mais vendidos:** os 5 produtos do período com mais unidades, com o valor vendido e a barra relativa ao primeiro.
+- **Detalhe:** "Ver itens" (ou o cartão, no celular) abre o fechamento (subtotal, desconto, total pago, recebido e troco) e os itens com quantidade e preço unitário, lidos de `GET /api/v1/sales/:id`. No computador fica ao lado da lista; no celular cobre a tela. Esc ou "Fechar" fecham.
+- **Estados:** linhas cinzas enquanto carrega; "Nenhuma venda no período" com "Exibir vendas de hoje" e "Limpar filtros"; com o backend fora do ar, o aviso de erro com "Tentar novamente", sem lista nem ranking. Um aviso lembra que a venda feita com o caixa sem internet só aparece depois que o PDV a reenviar.
+
+Valores chegam em centavos e viram R$ na tela; o horário é o local do navegador. O adaptador (`src/infrastructure/api/salesApi.ts`) não tem dados de exemplo.
+
+| Rota do backend                                         | Uso                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------ |
+| `GET /api/v1/sales?from=&to=&productId=&page=&limit=20` | Lista paginada `{ items, totalCount, page, limit }`    |
+| `GET /api/v1/sales/top-products?from=&to=&limit=5`      | Mais vendidos `[{ productId, name, quantity, total }]` |
+| `GET /api/v1/sales/:id`                                 | Venda com os itens                                     |
+
 ## Backend hospedado futuramente
 
 Troque `VITE_API_URL` pela URL HTTPS do backend. Em desenvolvimento, o proxy do Vite encaminha `/backend/*` para esse endereço. O build web usa a URL diretamente; a equipe do backend deve permitir a origem do ERP em `CORS_ORIGINS`.
@@ -244,19 +281,20 @@ O build fica em `apps/erp/dist`. Configure o servidor web para servir `index.htm
 
 Para o login funcionar, o cookie de refresh (`SameSite=Strict`, `Secure` em produção) precisa voltar ao backend:
 
-- **Com o proxy `/backend`:** reescreva também o `Path` do cookie de `/api/v1/auth` para `/backend/api/v1/auth` (no nginx, `proxy_cookie_path /api/v1/auth /backend/api/v1/auth;`).
+- **Com o proxy `/backend` (o deploy atual):** defina `REFRESH_COOKIE_PATH=/backend/api/v1/auth` no ambiente do backend, para o cookie ser gravado e apagado com o `Path` que o navegador chama. Sem isso o navegador não devolve o cookie, o refresh responde 401 e a sessão cai a cada recarga. Alternativa, sem mexer no backend: `proxy_cookie_path /api/v1/auth /backend/api/v1/auth;` no nginx-gateway (use só uma das duas).
 - **Com `VITE_API_URL`:** o backend precisa estar no mesmo site do ERP (por exemplo, `erp.loja.com.br` e `api.loja.com.br`), e a origem do ERP precisa estar em `CORS_ORIGINS`.
 - **Em produção:** defina `JWT_SECRET` no backend.
 
 ## Rotas e validação
 
-| Caminho                                                       | Página                                                                                                                         |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `/login`                                                      | Login do ERP, fora da moldura; todas as outras rotas exigem a sessão                                                           |
-| `/`                                                           | Abre `/produtos`: o ERP não tem painel inicial                                                                                 |
-| `/produtos`                                                   | Listagem, cadastro, edição e exclusão de produtos                                                                              |
-| `/estoque`                                                    | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão, planilha e o painel Nova Entrada & Movimentação |
-| `/caixa-pdv`, `/historico-de-vendas` e `/fechamento-de-caixa` | Telas de caixa que saíram do ERP (o caixa é o app PDV): o link antigo abre `/produtos`                                         |
+| Caminho                               | Página                                                                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `/login`                              | Login do ERP, fora da moldura; todas as outras rotas exigem a sessão                                                           |
+| `/` | Início: painel de vendas do período (total, nº de vendas, ticket médio, últimas vendas e mais vendidos) |
+| `/produtos`                           | Listagem, cadastro, edição e exclusão de produtos                                                                              |
+| `/estoque`                            | Gestão & Movimentação de Estoque: estoque de cada produto, filtros, impressão, planilha e o painel Nova Entrada & Movimentação |
+| `/historico-de-vendas`                | Histórico de Vendas: vendas do período, mais vendidos e detalhe de cada venda                                                  |
+| `/caixa-pdv` e `/fechamento-de-caixa` | Telas de caixa que saíram do ERP (o caixa é o app PDV): o link antigo abre `/produtos`                                         |
 
 Configurações (dados das lojas, usuários do ERP com perfil e permissões, impressora de etiquetas e leitor de código de barras) não aparece no menu até ter tela; depende do cadastro de usuários e de lojas no backend. Quando ela entrar, a rota vai em `src/routes.tsx` e o item, em `NAV_ITEMS` do `Sidebar`. O endereço antigo `/configuracoes` cai na página 404.
 

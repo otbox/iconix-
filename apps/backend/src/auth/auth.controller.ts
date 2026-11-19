@@ -32,19 +32,26 @@ import { JwtAuthGuard } from './jwt-auth.guard.js';
 import {
   clearRefreshCookie,
   readRefreshCookie,
+  resolveRefreshCookiePath,
   setRefreshCookie,
+  type RefreshCookieConfig,
 } from './refresh-cookie.js';
 
 @ApiTags('auth')
 @Controller()
 export class AuthController {
-  private readonly secureCookies: boolean;
+  private readonly cookieConfig: RefreshCookieConfig;
 
   constructor(
     private readonly authService: AuthService,
     configService: ConfigService,
   ) {
-    this.secureCookies = configService.get<string>('NODE_ENV') === 'production';
+    this.cookieConfig = {
+      secure: configService.get<string>('NODE_ENV') === 'production',
+      path: resolveRefreshCookiePath(
+        configService.get<string>('REFRESH_COOKIE_PATH'),
+      ),
+    };
   }
 
   @Post('auth/login')
@@ -83,7 +90,7 @@ export class AuthController {
       );
       return this.respondWithSession(session, response);
     } catch (error) {
-      clearRefreshCookie(response, this.secureCookies);
+      clearRefreshCookie(response, this.cookieConfig);
       throw error;
     }
   }
@@ -98,7 +105,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     await this.authService.logout(readRefreshCookie(request));
-    clearRefreshCookie(response, this.secureCookies);
+    clearRefreshCookie(response, this.cookieConfig);
   }
 
   @Get('me')
@@ -116,7 +123,7 @@ export class AuthController {
     session: IssuedSession,
     response: Response,
   ): AuthResponseDto {
-    setRefreshCookie(response, session.refreshToken, this.secureCookies);
+    setRefreshCookie(response, session.refreshToken, this.cookieConfig);
     return { accessToken: session.accessToken, user: session.user };
   }
 }

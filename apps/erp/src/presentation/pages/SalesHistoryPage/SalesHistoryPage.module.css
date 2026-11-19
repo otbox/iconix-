@@ -1,0 +1,714 @@
+/* Tela "Histórico de Vendas" da UX (#205): filtros, vendas realizadas e
+   mais vendidos numa coluna, e o detalhe da venda aberta à direita (no
+   celular, cobrindo a tela). */
+.page {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-lg);
+  min-height: 100%;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+/* ── Cabeçalho ── */
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.eyebrow {
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
+}
+
+.title {
+  font: var(--font-headline-lg);
+  letter-spacing: var(--tracking-headline);
+  color: var(--color-on-surface);
+}
+
+.subtitle {
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+/* Aviso das vendas pendentes no caixa. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+  font: var(--font-body-md);
+}
+
+.notice svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ── Filtros ── */
+.filtersCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-low);
+}
+
+.periodRow,
+.selectRow {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.periodChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: var(--button-height);
+  padding: 0 var(--space-sm);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: none;
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
+}
+
+.chip:hover {
+  background: var(--color-surface-container);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-primary-container);
+  color: var(--color-on-promotion-container);
+}
+
+.dateFields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.field {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  max-width: 22rem;
+}
+
+.fieldLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-label-md);
+  color: var(--color-on-surface-variant);
+}
+
+.fieldHint {
+  font: var(--font-body-sm);
+  font-style: italic;
+  color: var(--color-on-surface-variant);
+}
+
+.fieldError {
+  flex-basis: 100%;
+  font: var(--font-body-sm);
+  color: var(--color-error);
+}
+
+.input {
+  min-height: var(--control-height);
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.input:disabled {
+  background: var(--color-surface-container);
+  color: var(--color-on-surface-variant);
+  cursor: not-allowed;
+}
+
+/* ── Cartões ── */
+.card {
+  /* Prende os textos escondidos (.visually-hidden) ao cartão. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-headline-sm);
+  color: var(--color-on-surface);
+}
+
+.cardCaption {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.cardEmpty {
+  padding: 0 var(--space-md) var(--space-lg);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+/* ── Tabela ── */
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-md);
+}
+
+.table th {
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-surface-container-low);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-caps);
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
+}
+
+.table td {
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--color-surface-container);
+  color: var(--color-on-surface);
+  white-space: nowrap;
+}
+
+.selectedRow td {
+  background: var(--color-attention-container);
+}
+
+.timeCell {
+  font-weight: 600;
+}
+
+.saleDay {
+  font-weight: 400;
+  color: var(--color-on-surface-variant);
+}
+
+.money {
+  font-weight: 600;
+}
+
+.mutedMoney {
+  color: var(--color-on-surface-variant);
+}
+
+.paymentTag {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tag-height);
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  font: var(--font-label-md);
+  color: var(--color-on-surface);
+}
+
+.actionCell {
+  text-align: right;
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  font: var(--font-label-lg);
+  color: var(--color-primary);
+}
+
+.linkButton:hover {
+  text-decoration: underline;
+}
+
+.pagination {
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--color-surface-container);
+}
+
+/* ── Cartões de venda (celular) ── */
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0 var(--space-md) var(--space-md);
+  list-style: none;
+}
+
+.saleCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: var(--touch-target-min);
+  padding: var(--space-md);
+  border: 1px solid var(--color-surface-container);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  text-align: left;
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.selectedCard {
+  border-color: var(--color-primary-container);
+}
+
+.cardMain,
+.cardAmounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.cardMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.cardTime {
+  font-weight: 600;
+}
+
+.cardMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  color: var(--color-on-surface-variant);
+}
+
+.cardAmounts {
+  align-items: flex-end;
+}
+
+.cardTotal {
+  font: var(--font-headline-sm);
+}
+
+.cardDiscount {
+  font: var(--font-body-sm);
+  color: var(--color-error);
+}
+
+.cardNoDiscount {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.cardChevron {
+  display: flex;
+  color: var(--color-on-surface-variant);
+}
+
+/* ── Carregando, vazio e erro ── */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+}
+
+.skeletonRow {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: var(--space-md);
+}
+
+.skeletonBlock,
+.skeletonBar {
+  height: 1rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.skeletonBar {
+  height: 1.5rem;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonBlock,
+  .skeletonBar {
+    animation: none;
+  }
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-2xl) var(--space-md);
+  text-align: center;
+}
+
+.emptyIcon {
+  display: flex;
+  padding: var(--space-md);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container-low);
+  color: var(--color-primary);
+}
+
+.emptyTitle {
+  font: var(--font-headline-md);
+  color: var(--color-on-surface);
+}
+
+.emptyText {
+  max-width: var(--measure-wide);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-sm);
+}
+
+.errorState {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin: 0 var(--space-md) var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-error-container);
+  font: var(--font-body-md);
+  color: var(--color-on-error-container);
+}
+
+.errorTitle {
+  font: var(--font-label-lg);
+}
+
+/* ── Mais vendidos ── */
+.ranking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0 var(--space-md) var(--space-lg);
+  list-style: none;
+}
+
+.rankItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.rankLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-body-md);
+}
+
+.rankPosition {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  font: var(--font-label-sm);
+}
+
+.rankItem:first-child .rankPosition {
+  background: var(--color-primary-container);
+}
+
+.rankName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rankUnits {
+  color: var(--color-on-surface-variant);
+}
+
+.rankTotal {
+  font-weight: 600;
+}
+
+.rankTrack {
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container);
+}
+
+.rankBar {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+}
+
+/* ── Detalhe da venda ── */
+.detailPanel {
+  position: sticky;
+  top: var(--space-md);
+  display: flex;
+  flex: 0 0 22rem;
+  flex-direction: column;
+  max-height: calc(100vh - var(--navbar-height) - var(--space-xl));
+  overflow-y: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.detailHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--color-surface-container);
+}
+
+.detailTitle {
+  font: var(--font-headline-sm);
+}
+
+.detailTitle:focus {
+  outline: none;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--button-height);
+  height: var(--button-height);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface);
+}
+
+.detailStatus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  font: var(--font-body-md);
+}
+
+.detailBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+}
+
+.detailMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  font: var(--font-body-md);
+}
+
+.closing {
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+
+.sectionLabel {
+  margin-bottom: var(--space-xs);
+  font: var(--font-label-md);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
+}
+
+.closingList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  font: var(--font-body-md);
+}
+
+.closingList div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.closingList dd {
+  margin: 0;
+}
+
+.discountLine {
+  color: var(--color-error);
+}
+
+.totalLine {
+  padding: var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-primary-container);
+  font: var(--font-label-lg);
+  color: var(--color-on-promotion-container);
+}
+
+.itemsHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.itemsTitle {
+  font: var(--font-label-lg);
+}
+
+.itemList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2xs) var(--space-sm);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--color-surface-container);
+  font: var(--font-body-md);
+}
+
+.itemPrice {
+  font-weight: 600;
+  text-align: right;
+}
+
+.itemQty,
+.itemTotal {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.itemTotal {
+  text-align: right;
+}
+
+.detailFooter {
+  margin-top: auto;
+  padding: var(--space-md);
+}
+
+.detailFooter > * {
+  width: 100%;
+}
+
+/* ── Celular ── */
+@media (max-width: 767px) {
+  .title {
+    font: var(--font-headline-md);
+  }
+
+  .header > button {
+    width: 100%;
+  }
+
+  .field {
+    max-width: none;
+  }
+
+  .chip {
+    min-height: var(--touch-target-min);
+  }
+
+  .input {
+    min-height: var(--touch-target-min);
+  }
+
+  .table td,
+  .table th {
+    padding: var(--space-xs);
+  }
+
+  /* O detalhe cobre a tela, por cima da moldura. */
+  .detailFullScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    max-height: none;
+    border-radius: 0;
+  }
+}

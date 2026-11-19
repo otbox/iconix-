@@ -45,6 +45,22 @@
   font: var(--font-label-md);
 }
 
+/* Endereço de retirada: link para o mapa, com o pin do Google Maps antes do
+   texto, que é sublinhado para parecer clicável. */
+.tileLink {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  color: var(--color-primary);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.tileLink svg {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
 /* Do tamanho do conteúdo, e não da largura toda (Figma). */
 .warrantyCard {
   display: inline-flex;
