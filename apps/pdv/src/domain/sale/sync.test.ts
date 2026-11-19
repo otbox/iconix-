@@ -20,6 +20,8 @@ describe('describeResendSummary', () => {
         refused: [{ number: 'OFF-0003', reason: 'Produto não encontrado' }],
         withExampleProducts: ['OFF-0001'],
         stockWarnings: [pilha],
+        keptInBrowser: 0,
+        localApiDown: false,
       }),
     ).toBe(
       '2 vendas enviadas ao sistema central. OFF-0003 recusada pelo sistema central: Produto não encontrado. OFF-0001 fica só no caixa: venda com produto de exemplo, que o sistema central não conhece. Estoque ficou negativo: Pilha AA (−1 un.).',
@@ -34,7 +36,25 @@ describe('describeResendSummary', () => {
         refused: [],
         withExampleProducts: [],
         stockWarnings: [],
+        keptInBrowser: 0,
+        localApiDown: false,
       }),
     ).toBe('Sistema central fora do ar: 1 venda continua pendente.');
+  });
+
+  it('avisa quando a API local não respondeu e as vendas seguem no navegador', () => {
+    expect(
+      describeResendSummary({
+        sent: 0,
+        notSent: 0,
+        refused: [],
+        withExampleProducts: [],
+        stockWarnings: [],
+        keptInBrowser: 2,
+        localApiDown: true,
+      }),
+    ).toBe(
+      'Serviço local do caixa fora do ar: 2 vendas continuam só neste navegador.',
+    );
   });
 });

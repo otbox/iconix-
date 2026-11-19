@@ -15,12 +15,17 @@ import {
   describeBagCount,
   describeLineCount,
 } from '../../../domain/sale/cart.js';
+import {
+  acceptsReceivedAmount,
+  priceLinesFor,
+} from '../../../domain/sale/payment.js';
 import type { PdvProduct } from '../../../domain/sale/product.types.js';
 import type { RegisteredSale } from '../../../domain/sale/sale.types.js';
 import {
   describeStockCheck,
   type StockCheck,
 } from '../../../domain/sale/stockRule.js';
+import type { Operator } from '../../../domain/terminal/operator.types.js';
 import type { TerminalSession } from '../../../domain/terminal/terminalSession.types.js';
 import { Button } from '../../components/Button/Button.js';
 import { IconArrowRight } from '../../components/icons.js';
@@ -47,7 +52,13 @@ type SalePageProps = {
   ref?: Ref<SalePageHandle>;
   /** Escondida (não desmontada) quando o menu mostra outra página: a sacola não se perde. */
   hidden: boolean;
+  /** Outra janela (a lista de operadores) por cima: o caixa não reage. */
+  blocked?: boolean;
   session: TerminalSession;
+  /** Quem vende. Sem operador, o F4 não abre o pagamento. */
+  operator: Operator | null;
+  /** F4 sem operador: pede a identificação (abre a lista de operadores). */
+  onOperatorRequired: () => void;
   onSaleRegistered: () => void;
 };
 
@@ -71,7 +82,10 @@ function isInteractiveTarget(target: EventTarget | null | undefined) {
 export function SalePage({
   ref,
   hidden,
+  blocked = false,
   session,
+  operator,
+  onOperatorRequired,
   onSaleRegistered,
 }: SalePageProps) {
   const {
@@ -170,7 +184,7 @@ export function SalePage({
   // ou só abriria a venda nova, e o código se perderia: a leitura vai para
   // a busca. Na busca, quem trata a leitura é ela; no pagamento, o diálogo.
   useBarcodeScanner({
-    enabled: !hidden && stage.kind !== 'payment',
+    enabled: !hidden && !blocked && stage.kind !== 'payment',
     onScan: (code, event) => {
       if (event.target === searchRef.current) return false;
       if (stage.kind === 'success') {
@@ -202,6 +216,11 @@ export function SalePage({
       focusSearch();
       return;
     }
+    if (!operator) {
+      showNotice('Identifique o operador (F10) antes de finalizar a venda.');
+      onOperatorRequired();
+      return;
+    }
     pendingFocus.current = returnFocusTo;
     clearError();
     setNotice(null);
@@ -214,19 +233,25 @@ export function SalePage({
   }
 
   async function confirmPayment({
+    paymentMethod,
+    subtotalInCents,
     discountInCents,
     receivedInCents,
     result,
   }: PaymentConfirmation) {
+    if (!operator) return;
+    const cash = acceptsReceivedAmount(paymentMethod);
     const sale = await register({
-      lines: cart.lines,
-      subtotalInCents: cart.summary.subtotalInCents,
+      // Cada linha com o preço que a forma cobra.
+      lines: priceLinesFor(cart.lines, paymentMethod),
+      subtotalInCents,
       discountInCents,
       totalInCents: result.totalInCents,
-      paymentMethod: 'cash',
-      receivedInCents,
-      changeInCents: result.changeInCents,
-      operatorName: session.operatorName,
+      paymentMethod,
+      receivedInCents: cash ? receivedInCents : null,
+      changeInCents: cash ? result.changeInCents : null,
+      operatorId: operator.id,
+      operatorName: operator.name,
     });
     if (!sale) return;
     cart.clear();
@@ -274,7 +299,8 @@ export function SalePage({
           closePayment();
           return true;
         }
-        // As teclas F não fazem nada com o pagamento aberto.
+        // As teclas F (e o F10 do operador) não fazem nada com o pagamento
+        // aberto.
         return key !== 'Enter';
       case 'success':
         if (key === 'F2') {
@@ -325,7 +351,7 @@ export function SalePage({
     <div className={styles.page} hidden={hidden}>
       <div
         className={styles.saleArea}
-        inert={paymentOpen}
+        inert={paymentOpen || blocked}
         onClick={handleSaleAreaClick}
       >
         <section className={styles.card} aria-labelledby="sale-title">
@@ -413,8 +439,7 @@ export function SalePage({
 
       {paymentOpen && (
         <PaymentDialog
-          lineCount={cart.summary.lineCount}
-          subtotalInCents={cart.summary.subtotalInCents}
+          lines={cart.lines}
           saving={saving}
           saveError={saveError}
           onConfirm={confirmPayment}

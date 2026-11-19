@@ -33,6 +33,13 @@ export type ResendSummary = {
    */
   withExampleProducts: string[];
   stockWarnings: StockWarning[];
+  /**
+   * Vendas que continuam só no navegador porque a API local não respondeu
+   * (ela é quem as manda ao sistema central).
+   */
+  keptInBrowser: number;
+  /** A API local não respondeu: nada foi enviado ao sistema central agora. */
+  localApiDown: boolean;
 };
 
 function sales(count: number, singular: string, plural: string) {
@@ -45,6 +52,17 @@ function sales(count: number, singular: string, plural: string) {
  */
 export function describeResendSummary(summary: ResendSummary): string {
   const parts: string[] = [];
+  if (summary.localApiDown) {
+    parts.push(
+      summary.keptInBrowser > 0
+        ? `Serviço local do caixa fora do ar: ${sales(
+            summary.keptInBrowser,
+            'venda continua só neste navegador',
+            'vendas continuam só neste navegador',
+          )}.`
+        : 'Serviço local do caixa fora do ar: as vendas pendentes continuam guardadas.',
+    );
+  }
   if (summary.sent > 0) {
     parts.push(
       `${sales(summary.sent, 'venda enviada', 'vendas enviadas')} ao sistema central.`,
