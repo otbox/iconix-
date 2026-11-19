@@ -1,15 +1,23 @@
 import type { CartLine } from './cart.js';
 import type { PaymentMethod } from './payment.js';
 
-/** Venda pronta para gravar: a sacola fechada e o pagamento recebido. */
+/**
+ * Venda pronta para gravar: a sacola fechada, já com o preço que a forma de
+ * pagamento cobra em cada linha, e o pagamento recebido.
+ */
 export type SaleDraft = {
   lines: CartLine[];
   subtotalInCents: number;
   discountInCents: number;
   totalInCents: number;
   paymentMethod: PaymentMethod;
-  receivedInCents: number;
-  changeInCents: number;
+  /** Só no dinheiro; null no Pix e no cartão. */
+  receivedInCents: number | null;
+  /** Só no dinheiro; null no Pix e no cartão. */
+  changeInCents: number | null;
+  /** Operador do GET /api/v1/operators (#169). */
+  operatorId: string;
+  /** Nome do operador na hora da venda: o comprovante e o cupom mostram este. */
   operatorName: string;
 };
 
@@ -24,8 +32,8 @@ export type StockWarning = {
 /** Venda gravada no terminal, como a tela de "Registrada com Sucesso!" mostra. */
 export type RegisteredSale = SaleDraft & {
   /**
-   * id (UUID) gerado no terminal. É o id da venda no backend principal, que
-   * aceita o reenvio do mesmo id sem duplicar a venda.
+   * id (UUID) gerado no terminal. É o id da venda na API local e no backend
+   * principal, que aceitam o reenvio do mesmo id sem duplicar a venda.
    */
   id: string;
   /** Número temporário do terminal, ex.: "OFF-1042". */

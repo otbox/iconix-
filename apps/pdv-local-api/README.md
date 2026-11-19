@@ -1,114 +1,85 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# PDV local API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API HTTP que roda no computador do caixa (NestJS + TypeORM + SQLite com `better-sqlite3`). O PDV grava cada venda aqui, o que funciona mesmo sem internet, e é esta API que manda as vendas ao backend principal (`apps/backend`). Na janela do Tauri ela sobe sozinha como sidecar (veja o README da raiz).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Como rodar
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ pnpm install
+```sh
+pnpm install
+cp apps/pdv-local-api/.env.example apps/pdv-local-api/.env   # opcional
+pnpm --filter pdv-local-api dev       # ou `pnpm dev:pdv`, que sobe o caixa junto
 ```
 
-## Compile and run the project
+| Variável | Padrão | Uso |
+| --- | --- | --- |
+| `PORT` | `3001` | Porta da API |
+| `LOCAL_DB_PATH` | `pdv-local.sqlite` | Arquivo do SQLite (o Tauri aponta para a pasta de dados do app) |
+| `BACKEND_URL` | `http://localhost:3000` | Backend principal, sem o `/api/v1` |
+| `SYNC_INTERVAL_MS` | `15000` | Intervalo do envio automático das vendas; `0` desliga |
 
-```bash
-# development
-$ pnpm run start
+## Rotas
 
-# watch mode
-$ pnpm run start:dev
+| Rota | O que faz |
+| --- | --- |
+| `GET /` | `{ "message": "Hello from PDV local API" }` |
+| `POST /sales` | Grava a venda e tenta mandá-la ao backend na hora |
+| `GET /sales` | Vendas gravadas, da mais nova para a mais antiga. `?synced=false`: as que ainda vão para o backend (o "N pendente" do caixa) |
+| `POST /sales/sync` | "Reenviar pendentes": manda agora todas as pendentes, inclusive as recusadas antes, e devolve o resumo |
 
-# production mode
-$ pnpm run start:prod
+### `POST /sales` (#170)
+
+Os mesmos campos do `POST /api/v1/sales` do backend, em centavos, mais o que só o caixa usa (número, nome do produto e do operador):
+
+```json
+{
+  "id": "3f0c…",
+  "number": "OFF-0042",
+  "items": [{ "productId": "8d0c…", "name": "Caixinha de Som BT", "quantity": 2, "unitPrice": 10000 }],
+  "paymentMethod": "cash",
+  "receivedAmount": 25000,
+  "discount": 1000,
+  "soldAt": "2026-11-18T13:00:00.000Z",
+  "operatorId": "cccc…",
+  "operatorName": "Esposa do Sergio"
+}
 ```
 
-## Run tests
+- O `ValidationPipe` recusa com 400 campo a mais, valor que não é inteiro e forma de pagamento fora de `cash`, `pix` e `card`. Desconto maior que o subtotal também dá 400.
+- O `id` é o UUID gerado pelo caixa e é o mesmo no backend: gravar o mesmo id de novo devolve a venda já gravada, com 200, e não duplica nada.
+- `subtotal`, `total` e `changeAmount` (troco) são calculados aqui. Recebido e troco só existem no dinheiro: no Pix e no cartão ficam `null`.
+- `name` dos itens, `operatorId` e `operatorName` são opcionais só por causa das vendas antigas que estavam pendentes no navegador do caixa.
+- A resposta é a venda gravada com `synced` e `stockWarnings`. A API tenta mandar a venda ao backend na hora, com 3 s de tempo-limite (o caixa espera até 4 s); sem resposta, a venda volta `synced: false` e fica para a fila.
 
-```bash
-# unit tests
-$ pnpm run test
+### Sincronização com o backend
 
-# e2e tests
-$ pnpm run test:e2e
+A cada `SYNC_INTERVAL_MS`, as vendas com `synced = false` vão da mais antiga para a mais nova ao `POST /api/v1/sales`, só com os campos que o backend aceita (`id`, `items` com `productId`, `quantity` e `unitPrice`, `paymentMethod`, `receivedAmount` no dinheiro, `discount` quando há, `soldAt` e `operatorId` quando há).
 
-# test coverage
-$ pnpm run test:cov
+| Resposta do backend | O que acontece |
+| --- | --- |
+| 2xx | `synced = true` e `syncedAt` |
+| 4xx (menos 408 e 429) | O motivo fica em `lastSyncError` e a venda sai do envio automático; volta só pelo `POST /sales/sync`. As outras seguem |
+| Sem resposta, 5xx, 408 ou 429 | Fica pendente; a rodada para (as seguintes também não iam passar) e a próxima tenta de novo |
+
+O backend não baixa o estoque duas vezes da mesma venda (o id é a chave), então reenviar é seguro. Uma rodada roda por vez.
+
+Venda com produto de exemplo (id que não é UUID, vendido pelo caixa quando ele abre sem o backend) nunca vai ao backend, que não conhece o produto: ela fica marcada `localOnly`, com o motivo em `lastSyncError`, e sai do `GET /sales?synced=false`.
+
+### Banco local
+
+As vendas ficam na tabela `pdv_sales`. A tabela `sale` da versão anterior (total em reais, itens em texto, sem forma de pagamento) não é alterada nem lida: mudar aquela tabela faria o `synchronize` do SQLite recriá-la e esbarrar nas colunas novas obrigatórias. As vendas dela ficam no arquivo só para consulta; o caixa reenviava ao backend as que estavam pendentes pelo navegador, e essas o PDV passa para cá (veja o README do PDV).
+
+## Validação
+
+```sh
+pnpm --filter pdv-local-api lint
+pnpm --filter pdv-local-api test       # serviço com SQLite em memória e backend simulado
+pnpm --filter pdv-local-api test:e2e   # rotas com SQLite em memória e um backend HTTP simulado
+pnpm --filter pdv-local-api build
 ```
 
-## Deployment
+O `better-sqlite3` usa o binário pré-compilado que vem no pacote (`prebuilds/`), então os testes rodam sem compilar nada nem precisar do Visual Studio no Windows.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Limitações
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observer](https://observer.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- Na janela do Tauri, o sidecar recebe só o `LOCAL_DB_PATH` (`apps/pdv/src-tauri/src/lib.rs`): sem `BACKEND_URL` no ambiente, ele envia para `http://localhost:3000`. Passar a URL do backend do build ao sidecar fica para uma task do Tauri.
+- Os avisos de estoque das vendas enviadas pela fila não chegam ao caixa; só os do envio na hora (`stockWarnings` da resposta) e os do `POST /sales/sync`.

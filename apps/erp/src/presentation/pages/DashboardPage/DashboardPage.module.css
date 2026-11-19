@@ -1,0 +1,136 @@
+/* Início: o painel de vendas. Cabeçalho, filtros de período, cartões e
+   listas vêm do módulo do Histórico de Vendas; aqui ficam só a barra de
+   atualização e os cartões de números, pensados primeiro para o celular
+   (360px, como a tela mobile do Histórico na UX). */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.refresh {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.updatedAt {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+/* O aviso de erro fica fora de um cartão, sem a margem de dentro dele. */
+.errorState {
+  margin: 0;
+}
+
+/* ── Números do período ── */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+/* O total vendido é o número que o Sergio procura primeiro. */
+.kpiHighlight {
+  border-left: 4px solid var(--color-primary-container);
+}
+
+.kpiLabel {
+  font: var(--font-label-md);
+  color: var(--color-on-surface-variant);
+}
+
+.kpiValue {
+  font: var(--font-headline-lg);
+  letter-spacing: var(--tracking-headline);
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.kpiHint {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.kpiSkeleton {
+  display: block;
+  height: 2.25rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpiSkeleton {
+    animation: none;
+  }
+}
+
+/* "Ver todas no Histórico de Vendas", no pé das últimas vendas. */
+.historyLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  margin: 0 var(--space-md) var(--space-md);
+  border-radius: var(--radius-sm);
+  font: var(--font-label-lg);
+  color: var(--color-primary);
+}
+
+.historyLink:hover {
+  background: var(--color-surface-container-low);
+}
+
+@media (max-width: 767px) {
+  .toolbar,
+  .refresh {
+    align-items: stretch;
+  }
+
+  .refresh {
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+  }
+
+  /* No celular o total ocupa a linha toda; vendas e ticket dividem a de
+     baixo. */
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-sm);
+  }
+
+  .kpiHighlight {
+    grid-column: 1 / -1;
+  }
+
+  .kpiValue {
+    font: var(--font-headline-md);
+  }
+
+  .kpiHighlight .kpiValue {
+    font: var(--font-headline-lg);
+  }
+}
