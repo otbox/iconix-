@@ -1,11 +1,16 @@
+import { describeExceedsStock } from '../../../application/stock/useStock.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { formatCode } from '../../../domain/product/productCodes.js';
 import type {
   StockItem,
+  StockMovementDirection,
   StockMovementInput,
   StockMovementType,
 } from '../../../domain/stock/stock.types.js';
-import { validateStockMovement } from '../../../domain/stock/stockRules.js';
+import {
+  isOutflow,
+  validateStockMovement,
+} from '../../../domain/stock/stockRules.js';
 import { toComparableText } from '../../../domain/text/comparableText.js';
 import {
   validatePricing,
@@ -23,49 +28,74 @@ import {
  */
 export type PanelOperation = Exclude<StockMovementType, 'inventory'>;
 
-/** Ordem da grade do Figma, que também é a ordem das setas. */
+/**
+ * Ordem da grade, que também é a ordem das setas. Quebra e devolução para
+ * o fornecedor são tipos próprios, e o ajuste soma ou tira (#180, telas da
+ * UX na #176).
+ */
 export const OPERATIONS: readonly PanelOperation[] = [
   'purchase',
   'return',
+  'supplier_return',
   'adjustment',
+  'breakage',
 ];
 
 export const OPERATION_LABELS: Record<PanelOperation, string> = {
   purchase: 'Compra',
-  return: 'Devolução',
-  adjustment: 'Ajuste / Quebra',
+  return: 'Devolução de cliente',
+  supplier_return: 'Devolução p/ fornecedor',
+  adjustment: 'Ajuste manual',
+  breakage: 'Quebra / Avaria',
 };
 
-export const QUANTITY_LABELS: Record<PanelOperation, string> = {
-  purchase: 'Quantidade a Adicionar',
-  return: 'Quantidade a Adicionar',
-  adjustment: 'Quantidade a Remover',
+/** Sentido do ajuste manual, nos botões "Somar" e "Tirar". */
+export const DIRECTION_LABELS: Record<StockMovementDirection, string> = {
+  in: 'Somar',
+  out: 'Tirar',
 };
+
+export function getQuantityLabel(
+  operation: PanelOperation,
+  direction: StockMovementDirection,
+): string {
+  return isOutflow(operation, direction)
+    ? 'Quantidade a Remover'
+    : 'Quantidade a Adicionar';
+}
 
 export const DATE_LABELS: Record<PanelOperation, string> = {
   purchase: 'Data de Entrada',
   return: 'Data de Entrada',
+  supplier_return: 'Data da Devolução',
   adjustment: 'Data do Ajuste',
+  breakage: 'Data da Quebra',
 };
 
-// No ajuste, o custo é o da mercadoria que saiu.
+// Na saída, o custo é o da mercadoria que saiu.
 export const TOTAL_COST_LABELS: Record<PanelOperation, string> = {
   purchase: 'Custo Total do Lote',
   return: 'Custo Total do Lote',
+  supplier_return: 'Custo da Devolução',
   adjustment: 'Custo do Ajuste',
+  breakage: 'Custo da Perda',
 };
 
 export const CONFIRM_LABELS: Record<PanelOperation, string> = {
   purchase: 'Confirmar Entrada',
   return: 'Confirmar Devolução',
+  supplier_return: 'Confirmar Devolução',
   adjustment: 'Confirmar Ajuste',
+  breakage: 'Confirmar Quebra',
 };
 
 /** O aviso que a página mostra depois de gravar. */
 export const SAVED_MESSAGES: Record<PanelOperation, string> = {
   purchase: 'Entrada registrada',
   return: 'Devolução registrada',
+  supplier_return: 'Devolução ao fornecedor registrada',
   adjustment: 'Ajuste registrado',
+  breakage: 'Quebra registrada',
 };
 
 /** O que o painel entrega à página depois de gravar. */
@@ -210,6 +240,8 @@ export type MovementFormErrors = Partial<Record<MovementFormField, string>>;
 
 export interface MovementFormValues {
   operation: PanelOperation;
+  /** Só conta no ajuste manual. */
+  direction?: StockMovementDirection;
   /** O estoque do produto escolhido; null sem produto. */
   stock: StockItem | null;
   invoiceNumber: string;
@@ -225,19 +257,20 @@ export interface MovementFormValues {
 const INVOICE_NUMBER = /^\d{1,9}$/;
 
 function validateQuantity(values: MovementFormValues): string | undefined {
-  const { operation, stock } = values;
+  const { operation, stock, direction } = values;
   const quantity = parseQuantity(values.quantityText);
   const problem = validateStockMovement(
     stock?.currentStock ?? 0,
     operation,
     quantity ?? Number.NaN,
+    direction,
   );
   if (problem === 'invalidQuantity') {
     return 'Informe uma quantidade inteira maior que zero.';
   }
   // Sem produto, o aviso do produto já basta.
   if (problem === 'exceedsStock' && stock) {
-    return `O ajuste não pode tirar mais do que o estoque atual (${stock.currentStock} ${stock.unit}).`;
+    return describeExceedsStock(operation, stock);
   }
   return undefined;
 }
