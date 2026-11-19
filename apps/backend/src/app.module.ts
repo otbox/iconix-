@@ -5,6 +5,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
+import { FiadosModule } from './fiados/fiados.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { SalesModule } from './sales/sales.module.js';
 import { StockModule } from './stock/stock.module.js';
@@ -27,6 +28,7 @@ import { StockModule } from './stock/stock.module.js';
     }),
     AuthModule,
     CategoriesModule,
+    FiadosModule,
     ProductsModule,
     SalesModule,
     StockModule,
