@@ -7,7 +7,10 @@ import {
   describeLineCount,
   summarizeCart,
 } from '../../../domain/sale/cart.js';
-import { PAYMENT_METHOD_LABELS } from '../../../domain/sale/payment.js';
+import {
+  PAYMENT_METHOD_LABELS,
+  type PaymentMethod,
+} from '../../../domain/sale/payment.js';
 import {
   formatDiscount,
   formatSaleDateTime,
@@ -20,7 +23,9 @@ import {
   IconBanknote,
   IconCashRegister,
   IconCheckCircle,
+  IconCreditCard,
   IconPrinter,
+  IconQrCode,
   IconReceipt,
   IconShare,
 } from '../../components/icons.js';
@@ -28,6 +33,12 @@ import { Kbd } from '../../components/Kbd/Kbd.js';
 import { PrintableReceipt } from './PrintableReceipt.js';
 import { RegisteredLines } from './SaleLines.js';
 import styles from './SaleSuccess.module.css';
+
+const METHOD_ICONS: Record<PaymentMethod, typeof IconBanknote> = {
+  cash: IconBanknote,
+  pix: IconQrCode,
+  card: IconCreditCard,
+};
 
 type SaleSuccessProps = {
   sale: RegisteredSale;
@@ -57,6 +68,7 @@ export function SaleSuccess({
 }: SaleSuccessProps) {
   const summary = summarizeCart(sale.lines);
   const syncLabel = sale.synced ? 'Enviada' : 'Pendente de Envio';
+  const MethodIcon = METHOD_ICONS[sale.paymentMethod];
 
   return (
     <>
@@ -133,9 +145,10 @@ export function SaleSuccess({
               <div>
                 <dt>Tipo de Pagamento:</dt>
                 <dd className={styles.payment}>
-                  <IconBanknote size={16} />
-                  {PAYMENT_METHOD_LABELS[sale.paymentMethod]} (Recebido{' '}
-                  {formatPriceInCents(sale.receivedInCents)})
+                  <MethodIcon size={16} />
+                  {PAYMENT_METHOD_LABELS[sale.paymentMethod]}
+                  {sale.receivedInCents !== null &&
+                    ` (Recebido ${formatPriceInCents(sale.receivedInCents)})`}
                 </dd>
               </div>
               <div>
@@ -166,11 +179,16 @@ export function SaleSuccess({
                 {formatPriceInCents(sale.totalInCents)}
               </p>
               <p className={styles.change}>
-                Troco devolvido:{' '}
-                <strong className={styles.mono}>
-                  {formatPriceInCents(sale.changeInCents)}
-                </strong>{' '}
-                • Sem pendência financeira
+                {sale.changeInCents !== null && (
+                  <>
+                    Troco devolvido:{' '}
+                    <strong className={styles.mono}>
+                      {formatPriceInCents(sale.changeInCents)}
+                    </strong>{' '}
+                    •{' '}
+                  </>
+                )}
+                Sem pendência financeira
               </p>
             </div>
           </section>

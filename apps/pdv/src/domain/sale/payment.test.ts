@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { calculatePayment } from './payment.js';
+import type { CartLine } from './cart.js';
+import {
+  calculatePayment,
+  priceLinesFor,
+  subtotalFor,
+  unitPriceFor,
+} from './payment.js';
+import type { PdvProduct } from './product.types.js';
+
+// R$ 100 no Pix e no dinheiro, R$ 110 no cartão (o critério da #235).
+const caixinha: PdvProduct = {
+  id: 'p-1',
+  name: 'Caixinha de Som',
+  code: 'EL-890',
+  barcode: null,
+  detail: '',
+  priceInCents: 10000,
+  cardPriceInCents: 11000,
+  stockQuantity: null,
+};
+const lines: CartLine[] = [{ product: caixinha, quantity: 2 }];
 
 describe('calculatePayment', () => {
   it('confere o caso do Figma: 351,50 − 21,50 = 330,00 e troco de 20,00', () => {
@@ -74,5 +94,53 @@ describe('calculatePayment', () => {
         receivedInCents: 0,
       }).canConfirm,
     ).toBe(false);
+  });
+});
+
+describe('preço por forma de pagamento', () => {
+  it('dinheiro e Pix cobram o preço Pix; cartão, o preço base', () => {
+    expect(unitPriceFor('cash', caixinha)).toBe(10000);
+    expect(unitPriceFor('pix', caixinha)).toBe(10000);
+    expect(unitPriceFor('card', caixinha)).toBe(11000);
+    expect(subtotalFor(lines, 'pix')).toBe(20000);
+    expect(subtotalFor(lines, 'card')).toBe(22000);
+  });
+
+  it('as linhas da venda gravada levam o preço cobrado', () => {
+    const [line] = priceLinesFor(lines, 'card');
+
+    expect(line.product.priceInCents).toBe(11000);
+    expect(line.quantity).toBe(2);
+    // A sacola não muda: o preço da forma só vale na venda fechada.
+    expect(lines[0].product.priceInCents).toBe(10000);
+  });
+
+  it('Pix e cartão fecham sem recebido nem troco', () => {
+    expect(
+      calculatePayment({
+        subtotalInCents: 11000,
+        discountInCents: 1000,
+        receivedInCents: null,
+        paymentMethod: 'card',
+      }),
+    ).toEqual({
+      totalInCents: 10000,
+      changeInCents: 0,
+      missingInCents: 0,
+      discountError: null,
+      canConfirm: true,
+    });
+  });
+
+  it('no Pix, desconto maior que o subtotal continua bloqueando', () => {
+    const result = calculatePayment({
+      subtotalInCents: 10000,
+      discountInCents: 20000,
+      receivedInCents: null,
+      paymentMethod: 'pix',
+    });
+
+    expect(result.canConfirm).toBe(false);
+    expect(result.discountError).not.toBeNull();
   });
 });
