@@ -32,14 +32,22 @@ export type StockLevels = Pick<
 >;
 
 /**
- * Tipos de operação do painel Nova Entrada & Movimentação:
+ * Tipos de movimentação que o ERP registra (#180, telas da UX na #176):
  * - purchase: Compra, com ou sem NF-e (soma)
- * - return: Devolução (soma)
- * - adjustment: Ajuste / Quebra (tira)
- * - inventory: Inventário Geral (a quantidade contada vira o estoque)
+ * - return: Devolução de cliente (soma)
+ * - supplier_return: Devolução para fornecedor (tira)
+ * - adjustment: Ajuste manual (soma ou tira, pelo `direction`)
+ * - breakage: Quebra / Avaria (tira)
+ * - inventory: Inventário (a quantidade contada vira o estoque); o painel
+ *   não registra mais, mas o histórico ainda traz
  */
 export type StockMovementType =
-  'purchase' | 'return' | 'adjustment' | 'inventory';
+  | 'purchase'
+  | 'return'
+  | 'supplier_return'
+  | 'adjustment'
+  | 'breakage'
+  | 'inventory';
 
 /**
  * No histórico, além das do painel, entram a baixa que cada venda grava
@@ -47,15 +55,20 @@ export type StockMovementType =
  */
 export type StockMovementRecordType = StockMovementType | 'sale' | 'initial';
 
+/** Sentido do ajuste manual: `in` soma e `out` tira (o padrão). */
+export type StockMovementDirection = 'in' | 'out';
+
 /** Corpo do POST /api/v1/stock/movements. */
 export interface StockMovementInput {
   productId: string;
   type: StockMovementType;
   /**
-   * Unidades que entram (compra e devolução) ou saem (ajuste), sempre
-   * positivas. No inventário, é a quantidade contada.
+   * Unidades que entram ou saem, sempre positivas; o sentido vem do tipo e,
+   * no ajuste, do `direction`. No inventário, é a quantidade contada.
    */
   quantity: number;
+  /** Só no ajuste. */
+  direction?: StockMovementDirection;
   /** Dia da movimentação, "AAAA-MM-DD" (campo "Data de Entrada"). */
   date: string;
   /** Fornecedor digitado (texto livre e opcional, #258). */
@@ -77,7 +90,7 @@ export interface StockMovementInput {
 /** Movimentação registrada (GET /api/v1/stock/movements). */
 export interface StockMovement extends Omit<
   StockMovementInput,
-  'type' | 'basePrice' | 'pixDiscountPercent'
+  'type' | 'direction' | 'basePrice' | 'pixDiscountPercent'
 > {
   id: string;
   type: StockMovementRecordType;
@@ -103,4 +116,47 @@ export interface StockSummary {
   lastCountAt: string | null;
   /** "Último balanço físico há 3 dias". */
   lastInventoryAt: string | null;
+}
+
+/** Filtros da lista de movimentações (GET /api/v1/stock/movements). */
+export interface StockMovementsQuery {
+  productId?: string;
+  type?: StockMovementRecordType;
+  /** AAAA-MM-DD, dia da movimentação, com as duas pontas. */
+  from?: string;
+  to?: string;
+  limit?: number;
+}
+
+/**
+ * Card do "Impacto no Balanço" em que a movimentação entra (#180):
+ * entradas, perdas / quebras, vendas e devoluções ao fornecedor.
+ */
+export type BalanceGroup = 'entries' | 'losses' | 'sales' | 'supplierReturns';
+
+/** Uma linha do resumo: quantas movimentações, unidades e valor ao custo. */
+export interface BalanceLine {
+  count: number;
+  units: number;
+  /** Centavos, só das movimentações com custo conhecido. */
+  value: number;
+}
+
+export interface BalanceTypeLine extends BalanceLine {
+  type: StockMovementRecordType;
+  direction: StockMovementDirection;
+  group: BalanceGroup;
+}
+
+/** Impacto no balanço do período (GET /api/v1/stock/movements/impact). */
+export interface StockBalanceImpact {
+  from: string | null;
+  to: string | null;
+  entries: BalanceLine;
+  losses: BalanceLine;
+  sales: BalanceLine;
+  supplierReturns: BalanceLine;
+  byType: BalanceTypeLine[];
+  /** Movimentações sem custo conhecido, fora dos valores. */
+  withoutCost: number;
 }
