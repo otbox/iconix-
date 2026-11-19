@@ -1,0 +1,56 @@
+/* Chips das subcategorias, abaixo da faixa das categorias. Mais discretos
+   que os das categorias (contorno em vez de fundo), para a hierarquia ficar
+   clara. No celular rolam na horizontal; no computador quebram a linha. */
+.chips {
+  display: flex;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+  /* Espaço para a área de toque ampliada, que o overflow cortaria. */
+  padding: var(--space-2xs) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  position: relative;
+  flex-shrink: 0;
+  min-height: var(--chip-height);
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Área de toque de 44px sem mudar o tamanho visual. */
+.chip::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--chip-height) - var(--touch-target-min)) / 2) 0;
+}
+
+.chip:focus-visible {
+  outline-offset: -2px;
+}
+
+.chip:hover {
+  background: var(--color-surface-container-low);
+}
+
+.chip.selected {
+  border-color: var(--color-primary-container);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+@media (min-width: 768px) {
+  .chips {
+    flex-wrap: wrap;
+    gap: var(--space-md) var(--space-xs);
+    overflow-x: visible;
+  }
+}

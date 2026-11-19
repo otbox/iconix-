@@ -7,6 +7,11 @@ export type CatalogProduct = {
   code: string;
   name: string;
   category: string;
+  /** Subcategoria dentro da categoria (ex.: "Type-C" em "Cabos"), ou null.
+   * Opcional porque a vitrine trata a resposta sem ela como produto sem
+   * subcategoria. */
+  subcategoryId?: string | null;
+  subcategory?: string | null;
   /** Preço no Pix/dinheiro em centavos, com o desconto já aplicado (ex.: 4990 = R$ 49,90). */
   pixPrice: number;
   /** Preço base (sem desconto, o do cartão) em centavos, exibido com menos destaque. */

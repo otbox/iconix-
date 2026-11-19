@@ -49,3 +49,32 @@ export function groupByCategory(
     products: filterByCategory(products, category),
   }));
 }
+
+/**
+ * Subcategorias dos produtos de uma categoria, cada uma uma vez e em ordem
+ * alfabética (a mesma de GET /api/v1/categories). Só entram as que têm
+ * produto no catálogo: nenhuma subcategoria leva a uma lista vazia.
+ */
+export function listSubcategories(
+  products: CatalogProduct[],
+  category: string | null,
+): string[] {
+  if (!category) return [];
+  const subcategories = new Set<string>();
+  for (const product of products) {
+    if (product.category === category && product.subcategory) {
+      subcategories.add(product.subcategory);
+    }
+  }
+  return [...subcategories].sort(compareAlphabetically);
+}
+
+// O nome da subcategoria é único dentro da categoria, então basta ele (o
+// filtro por categoria vem antes).
+export function filterBySubcategory(
+  products: CatalogProduct[],
+  subcategory: string | null,
+): CatalogProduct[] {
+  if (!subcategory) return products;
+  return products.filter((product) => product.subcategory === subcategory);
+}
