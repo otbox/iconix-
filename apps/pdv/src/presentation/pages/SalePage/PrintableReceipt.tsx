@@ -68,13 +68,21 @@ export function PrintableReceipt({ sale, session }: PrintableReceiptProps) {
           <dd>{formatPriceInCents(sale.totalInCents)}</dd>
         </div>
         <div>
-          <dt>{PAYMENT_METHOD_LABELS[sale.paymentMethod]} recebido</dt>
-          <dd>{formatPriceInCents(sale.receivedInCents)}</dd>
+          <dt>Pagamento</dt>
+          <dd>{PAYMENT_METHOD_LABELS[sale.paymentMethod]}</dd>
         </div>
-        <div>
-          <dt>Troco</dt>
-          <dd>{formatPriceInCents(sale.changeInCents)}</dd>
-        </div>
+        {sale.receivedInCents !== null && (
+          <div>
+            <dt>Recebido</dt>
+            <dd>{formatPriceInCents(sale.receivedInCents)}</dd>
+          </div>
+        )}
+        {sale.changeInCents !== null && (
+          <div>
+            <dt>Troco</dt>
+            <dd>{formatPriceInCents(sale.changeInCents)}</dd>
+          </div>
+        )}
       </dl>
       <p className={styles.center}>
         {sale.synced ? 'Venda enviada' : 'Pendente de envio'} • Obrigado pela

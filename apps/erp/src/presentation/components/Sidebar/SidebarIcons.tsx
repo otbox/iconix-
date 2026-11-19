@@ -32,6 +32,17 @@ export function IconStorefront({ size = 28 }: { size?: number }) {
   );
 }
 
+// Casa: o Início, o painel de vendas.
+export function IconHome() {
+  return (
+    <Icon>
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9v12h14V9" />
+      <path d="M10 21v-6h4v6" />
+    </Icon>
+  );
+}
+
 export function IconArchive() {
   return (
     <Icon>
@@ -49,6 +60,17 @@ export function IconWarehouse() {
       <path d="M6 18h12" />
       <path d="M6 14h12" />
       <rect x="6" y="10" width="12" height="12" />
+    </Icon>
+  );
+}
+
+// Relógio com a seta de voltar: o histórico de vendas.
+export function IconHistory() {
+  return (
+    <Icon>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M12 7v5l4 2" />
     </Icon>
   );
 }

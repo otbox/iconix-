@@ -1,6 +1,7 @@
-import { MapPin, Zap } from 'lucide-react';
+import { Zap } from 'lucide-react';
 import { ShareButton } from '../../../../components/ShareButton/ShareButton.js';
 import { getProductDetailsPath } from '../../../../routePaths.js';
+import { StoreStatusBanner } from '../../../store/components/StoreStatusBanner/StoreStatusBanner.js';
 import { formatPriceInCents } from '../../formatPrice.js';
 import {
   getProductExtras,
@@ -11,7 +12,6 @@ import { getProductPromotion, type ProductPromotion } from '../../promotion.js';
 import type { CatalogProduct } from '../../types.js';
 import { BackToShowcaseLink } from '../BackToShowcaseLink/BackToShowcaseLink.js';
 import { AddToCartButton } from './AddToCartButton.js';
-import { DeliveryStrip } from './DeliveryStrip.js';
 import styles from './ProductDetails.module.css';
 import { ProductGallery } from './ProductGallery.js';
 import { ProductHighlights } from './ProductHighlights.js';
@@ -40,7 +40,8 @@ export function ProductDetails({ product }: ProductDetailsProps) {
       {/* O React 19 move este <title> para o <head>: a aba mostra o produto. */}
       <title>{pageTitle}</title>
 
-      <DeliveryStrip variant={isOnSale ? 'band' : 'pill'} />
+      {/* Mesma faixa de horário da vitrine, colada no header. */}
+      <StoreStatusBanner className={styles.storeBanner} />
 
       <div className={styles.topRow}>
         <BackToShowcaseLink />
@@ -78,8 +79,7 @@ type ProductLayoutProps = {
 };
 
 // Tela do Relógio Simples: um card com a foto, as informações e os cards de
-// garantia e retirada, o card "Falar sobre este produto" e o rodapé de
-// atendimento fora deles.
+// garantia e retirada e o card "Falar sobre este produto" fora dele.
 function RegularProductLayout({ product, extras }: ProductLayoutProps) {
   return (
     <>
@@ -139,11 +139,6 @@ function RegularProductLayout({ product, extras }: ProductLayoutProps) {
         variant="regular"
         className={`${styles.card} ${styles.regularInquiryCard}`}
       />
-
-      <p className={styles.serviceNote}>
-        <MapPin size={16} className={styles.serviceNoteIcon} />
-        Atendimento humanizado • Ateliê Loja ES
-      </p>
     </>
   );
 }
@@ -275,7 +270,7 @@ export function ProductDetailsSkeleton() {
         Carregando produto…
       </p>
       <div
-        className={`${styles.skeletonStrip} ${styles.skeletonBlock}`}
+        className={`${styles.skeletonStrip} ${styles.skeletonBlock} full-bleed`}
         aria-hidden="true"
       />
       <div className={styles.topRow}>

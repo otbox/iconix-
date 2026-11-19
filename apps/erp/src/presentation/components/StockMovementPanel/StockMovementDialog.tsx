@@ -284,6 +284,7 @@ export function StockMovementDialog({
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
   const isPurchase = operation === 'purchase';
+  const isAdjustment = operation === 'adjustment';
   const selected = panelProducts.find(
     (candidate) => candidate.product.id === selectedId,
   );
@@ -304,9 +305,11 @@ export function StockMovementDialog({
     supplierText ?? selectedStock?.lastEntry?.supplierName ?? '';
   const supplierName = supplierValue.trim();
 
-  // Custo, preço e desconto do Pix recomeçam do produto escolhido. Só a compra
-  // grava o preço e o desconto; nas outras operações o bloco só mostra o que o
-  // produto tem, e o custo serve para o custo total da movimentação.
+  // Custo, preço e desconto do Pix recomeçam do produto escolhido e também ao
+  // entrar ou sair da compra, para o que foi digitado lá não ficar na tela das
+  // outras operações. Só a compra grava o custo, o preço e o desconto do Pix; nas
+  // outras o bloco só mostra o que o produto tem. No ajuste (saída) o custo é
+  // fixo, o do produto; na devolução ele só serve para o custo total.
   const pricingSource = selected
     ? {
         costPrice: selected.product.costPrice,
@@ -317,7 +320,7 @@ export function StockMovementDialog({
     : undefined;
   const pricing = usePricing({
     source: pricingSource,
-    sourceKey: selected?.product.id ?? '',
+    sourceKey: `${selected?.product.id ?? ''}:${isPurchase ? 'purchase' : 'other'}`,
     onChange: clearPricingErrors,
   });
   const unitCostCents = pricing.resolved.costCents;
@@ -975,8 +978,8 @@ export function StockMovementDialog({
                   </label>
                   <div
                     className={`${styles.moneyBox}${
-                      fieldErrors.costPrice ? ` ${styles.invalid}` : ''
-                    }`}
+                      isAdjustment ? ` ${styles.readOnlyBox}` : ''
+                    }${fieldErrors.costPrice ? ` ${styles.invalid}` : ''}`}
                   >
                     <span className={styles.moneyPrefix}>R$</span>
                     <input
@@ -986,6 +989,7 @@ export function StockMovementDialog({
                       autoComplete="off"
                       className={styles.moneyInput}
                       placeholder="0,00"
+                      readOnly={isAdjustment}
                       value={pricing.state.costText}
                       onChange={(e) => pricing.setCost(e.target.value)}
                       {...errorAttributes('costPrice')}

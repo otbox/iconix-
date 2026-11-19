@@ -11,6 +11,8 @@ type BackendProduct = {
   category: string;
   /** Preço no Pix/dinheiro, com o desconto já aplicado, em centavos. */
   pixPrice: number;
+  /** Preço base, que o cartão paga, em centavos. */
+  basePrice?: number;
   stockQuantity?: number;
   /** Código interno, gerado pelo backend. */
   code: string;
@@ -26,6 +28,11 @@ function toPdvProduct(product: BackendProduct): PdvProduct {
     barcode: product.barcode,
     detail: getProvisionalDetail(product),
     priceInCents: product.pixPrice,
+    // Sem o preço base (backend antigo), o cartão paga o mesmo do Pix.
+    cardPriceInCents:
+      typeof product.basePrice === 'number'
+        ? product.basePrice
+        : product.pixPrice,
     stockQuantity:
       typeof product.stockQuantity === 'number' ? product.stockQuantity : null,
   };
