@@ -13,8 +13,15 @@ const COFFEE_ID = '11111111-1111-4111-8111-111111111111';
 const SUGAR_ID = '22222222-2222-4222-8222-222222222222';
 const SALE_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const OPERATOR_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const SPEAKER_ID = '33333333-3333-4333-8333-333333333333';
 
-type StoredProduct = { id: string; name: string; stockQuantity: number };
+type StoredProduct = {
+  id: string;
+  name: string;
+  stockQuantity: number;
+  basePrice: number;
+  pixDiscountPercent: number;
+};
 type FindOptions = {
   where: { id: FindOperator<string[]>; stockQuantity?: unknown };
 };
@@ -40,8 +47,37 @@ describe('SalesService', () => {
 
   beforeEach(async () => {
     products = new Map([
-      [COFFEE_ID, { id: COFFEE_ID, name: 'Café 500g', stockQuantity: 10 }],
-      [SUGAR_ID, { id: SUGAR_ID, name: 'Açúcar 1kg', stockQuantity: 0 }],
+      [
+        COFFEE_ID,
+        {
+          id: COFFEE_ID,
+          name: 'Café 500g',
+          stockQuantity: 10,
+          basePrice: 1500,
+          pixDiscountPercent: 0,
+        },
+      ],
+      [
+        SUGAR_ID,
+        {
+          id: SUGAR_ID,
+          name: 'Açúcar 1kg',
+          stockQuantity: 0,
+          basePrice: 600,
+          pixDiscountPercent: 0,
+        },
+      ],
+      // R$ 110,00 no cartão e R$ 100,00 no Pix/dinheiro.
+      [
+        SPEAKER_ID,
+        {
+          id: SPEAKER_ID,
+          name: 'Caixinha de Som BT',
+          stockQuantity: 5,
+          basePrice: 11000,
+          pixDiscountPercent: 9.09,
+        },
+      ],
     ]);
     sales = new Map();
     movements = [];
@@ -287,6 +323,71 @@ describe('SalesService', () => {
         BadRequestException,
       );
       expect(dataSource.transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Pix e cartão (#234)', () => {
+    function speakerSale(
+      paymentMethod: CreateSaleDto['paymentMethod'],
+      unitPrice: number,
+      receivedAmount?: number,
+    ) {
+      return buildSale({
+        items: [{ productId: SPEAKER_ID, quantity: 1, unitPrice }],
+        paymentMethod,
+        receivedAmount,
+      });
+    }
+
+    it('grava a venda no Pix pelo preço Pix, sem valor recebido', async () => {
+      const { sale } = await service.register(speakerSale('pix', 10000, 10000));
+
+      expect(sale).toMatchObject({
+        paymentMethod: 'pix',
+        total: 10000,
+        receivedAmount: null,
+        priceMismatch: false,
+      });
+    });
+
+    it('grava a venda no cartão pelo preço base', async () => {
+      const { sale } = await service.register(speakerSale('card', 11000));
+
+      expect(sale).toMatchObject({
+        paymentMethod: 'card',
+        total: 11000,
+        receivedAmount: null,
+        priceMismatch: false,
+      });
+      expect(products.get(SPEAKER_ID)?.stockQuantity).toBe(4);
+    });
+
+    it('aceita o cartão cobrado pelo preço Pix e marca a diferença de preço', async () => {
+      const { sale, created } = await service.register(
+        speakerSale('card', 10000),
+      );
+
+      expect(created).toBe(true);
+      expect(sale).toMatchObject({ total: 10000, priceMismatch: true });
+      expect(products.get(SPEAKER_ID)?.stockQuantity).toBe(4);
+    });
+
+    it('aceita a venda antiga em dinheiro, com recebido e sem diferença de preço', async () => {
+      const { sale } = await service.register(
+        speakerSale('cash', 10000, 15000),
+      );
+
+      expect(sale).toMatchObject({
+        paymentMethod: 'cash',
+        receivedAmount: 15000,
+        priceMismatch: false,
+      });
+    });
+
+    it('marca a venda em dinheiro cobrada pelo preço do cartão', async () => {
+      const { sale } = await service.register(speakerSale('cash', 11000));
+
+      expect(sale.priceMismatch).toBe(true);
     });
   });
 

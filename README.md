@@ -99,8 +99,9 @@ Cada produto também tem um `code`, o código interno que o ERP, o PDV e o catá
 ```
 
 - Valores em centavos. O `id` é gerado pelo terminal; `receivedAmount`, `discount` (padrão 0) e `soldAt` (padrão: o momento do envio) são opcionais
+- `paymentMethod` (#234): `cash` (dinheiro), `pix` ou `card` (cartão; PROVISÓRIO: sem separar crédito e débito). Cada `unitPrice` é conferido com o preço da forma de pagamento: dinheiro e Pix = `pixPrice`, cartão = `basePrice`. PROVISÓRIO: preço diferente não recusa a venda (uma venda feita sem internet pode chegar com o preço de antes de um reajuste); ela é gravada como foi cobrada e volta com `priceMismatch: true`. `receivedAmount` só vale no dinheiro: no Pix e no cartão ele fica `null`. Forma fora da lista dá 400, sem baixar o estoque
 - A venda nunca é bloqueada por falta de saldo: o estoque pode ficar negativo, e os produtos da venda que estão abaixo de zero voltam em `stockWarnings` (`productId`, `name`, `stockQuantity`)
-- Resposta 201: `id`, `subtotal`, `discount`, `total`, `paymentMethod`, `receivedAmount`, `soldAt`, `operatorId`, `operatorName`, `items` e `stockWarnings`
+- Resposta 201: `id`, `subtotal`, `discount`, `total`, `paymentMethod`, `receivedAmount`, `priceMismatch`, `soldAt`, `operatorId`, `operatorName`, `items` e `stockWarnings`
 - Reenviar o mesmo `id` (retry da sincronização offline) devolve a venda já gravada com 200, sem descontar o estoque de novo
 - 400 para quantidade que não é inteira e positiva ou desconto maior que o subtotal; 404, com o id, para produto que não existe
 - `operatorId` (#169) é o operador do caixa, da lista do `GET /api/v1/operators` (só os ativos, aberta como o `GET /products`, porque o PDV não tem login). O nome dele é copiado para a venda (`operatorName`), então renomear o operador depois não muda as vendas antigas. É opcional só para as vendas pendentes de antes do operador existir; um id que não existe dá 400, sem gravar nem baixar o estoque. PROVISÓRIO: escolha numa lista, sem senha; a tabela `operators` começa com "Sergio" e "Esposa do Sergio" e, sem tela de cadastro, é mantida direto no banco (`active = false` tira da lista)

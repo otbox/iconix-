@@ -61,7 +61,11 @@ export class CreateSaleDto {
   @Type(() => CreateSaleItemDto)
   items!: CreateSaleItemDto[];
 
-  @ApiProperty({ enum: PAYMENT_METHODS })
+  @ApiProperty({
+    enum: PAYMENT_METHODS,
+    description:
+      'cash (dinheiro) e pix cobram o pixPrice; card (cartão, sem separar crédito e débito) cobra o basePrice. Preço diferente não recusa a venda: ela volta com priceMismatch.',
+  })
   @IsIn(PAYMENT_METHODS)
   paymentMethod!: PaymentMethod;
 
@@ -69,7 +73,8 @@ export class CreateSaleDto {
     type: 'integer',
     minimum: 0,
     maximum: INT4_MAX,
-    description: 'Valor recebido do cliente, em centavos',
+    description:
+      'Valor recebido do cliente, em centavos. Só no dinheiro: no Pix e no cartão é ignorado.',
     example: 5000,
   })
   @IsOptional()

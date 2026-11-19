@@ -16,6 +16,7 @@ type SaleFields = Pick<
   | 'total'
   | 'paymentMethod'
   | 'receivedAmount'
+  | 'priceMismatch'
   | 'soldAt'
   | 'operatorId'
   | 'operatorName'
@@ -78,6 +79,12 @@ export class SaleDto {
   })
   receivedAmount!: number | null;
 
+  @ApiProperty({
+    description:
+      'true quando algum item foi cobrado por um preço diferente do da forma de pagamento (dinheiro e Pix = pixPrice, cartão = basePrice). A venda é aceita mesmo assim.',
+  })
+  priceMismatch!: boolean;
+
   @ApiProperty()
   soldAt!: Date;
 
@@ -108,6 +115,7 @@ export class SaleDto {
       total: sale.total,
       paymentMethod: sale.paymentMethod,
       receivedAmount: sale.receivedAmount,
+      priceMismatch: sale.priceMismatch,
       soldAt: sale.soldAt,
       operatorId: sale.operatorId,
       operatorName: sale.operatorName,

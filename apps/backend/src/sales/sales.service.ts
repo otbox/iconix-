@@ -16,6 +16,7 @@ import { INT4_MAX } from '../common/constants/int4.constant.js';
 import { Operator } from '../operators/entities/operator.entity.js';
 import { Product } from '../products/entities/product.entity.js';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
+import { acceptsReceivedAmount, unitPriceFor } from './payment-methods.js';
 import {
   RegisteredSaleDto,
   SaleDto,
@@ -136,13 +137,31 @@ export class SalesService {
           );
         }
 
+        // PROVISÓRIO (#234): o preço cobrado é conferido com o da forma de
+        // pagamento, mas a venda não é recusada por isso. Uma venda feita
+        // sem internet pode chegar com o preço de antes de um reajuste: ela
+        // é aceita como foi cobrada no balcão e fica marcada.
+        const productById = new Map(products.map((p) => [p.id, p]));
+        const priceMismatch = dto.items.some(
+          (item) =>
+            item.unitPrice !==
+            unitPriceFor(
+              dto.paymentMethod,
+              productById.get(item.productId) as Product,
+            ),
+        );
+
         const sale = {
           id: dto.id,
           subtotal,
           discount,
           total: subtotal - discount,
           paymentMethod: dto.paymentMethod,
-          receivedAmount: dto.receivedAmount ?? null,
+          // Recebido e troco só existem no dinheiro.
+          receivedAmount: acceptsReceivedAmount(dto.paymentMethod)
+            ? (dto.receivedAmount ?? null)
+            : null,
+          priceMismatch,
           soldAt: dto.soldAt ? new Date(dto.soldAt) : new Date(),
           operatorId: operator?.id ?? null,
           operatorName: operator?.name ?? null,

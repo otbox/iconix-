@@ -32,6 +32,12 @@ export class Sale {
   @Column({ type: 'varchar', length: 20 })
   paymentMethod!: PaymentMethod;
 
+  // true quando algum item foi cobrado por um preço diferente do da forma de
+  // pagamento (Pix/dinheiro = preço Pix, cartão = preço base), como a venda
+  // feita sem internet com o preço de antes de um reajuste (#234).
+  @Column({ type: 'boolean', default: false })
+  priceMismatch!: boolean;
+
   // Quando a venda aconteceu no balcão; pode ser bem antes do createdAt se
   // o terminal ficou offline.
   @Column({ type: 'timestamptz' })
