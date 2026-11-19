@@ -11,6 +11,8 @@ export interface ProductFormText {
   barcode: string;
   description: string;
   isActiveInCatalog: boolean;
+  /** Id do fornecedor; vazio é sem fornecedor. */
+  supplierId: string;
 }
 
 /**
@@ -26,6 +28,7 @@ export function toProductFormText(product?: Product): ProductFormText {
       barcode: '',
       description: '',
       isActiveInCatalog: true,
+      supplierId: '',
     };
   }
   return {
@@ -36,6 +39,7 @@ export function toProductFormText(product?: Product): ProductFormText {
     barcode: product.barcode ?? '',
     description: product.description ?? '',
     isActiveInCatalog: product.isActiveInCatalog,
+    supplierId: product.supplierId ?? '',
   };
 }
 
@@ -50,6 +54,7 @@ export interface EditedProduct {
   barcode: string; // vazio é sem código de barras
   description: string;
   isActiveInCatalog: boolean;
+  supplierId: string; // vazio é sem fornecedor
   image: File | null; // só a foto nova
 }
 
@@ -81,6 +86,9 @@ export function buildProductChanges(
     changes.barcode = edited.barcode;
   if (edited.isActiveInCatalog !== product.isActiveInCatalog)
     changes.isActiveInCatalog = edited.isActiveInCatalog;
+  // Fornecedor tirado vai como texto vazio, e o backend grava null.
+  if (edited.supplierId !== (product.supplierId ?? ''))
+    changes.supplierId = edited.supplierId;
   if (edited.image) changes.image = edited.image;
   return changes;
 }

@@ -73,6 +73,11 @@ export interface StockMovementInput {
   date: string;
   /** Fornecedor digitado (texto livre e opcional, #258). */
   supplierName?: string | null;
+  /**
+   * Fornecedor cadastrado (#306), só na compra e na devolução ao fornecedor.
+   * Sem ele e sem supplierName, o backend usa o fornecedor do produto.
+   */
+  supplierId?: string | null;
   invoiceNumber?: string | null;
   unitCost?: number | null; // centavos
   /**

@@ -297,7 +297,7 @@ export function StockMovementDialog({
   );
   const [initialTypedQuantity] = useState(typedQuantity);
   const [invoiceNumber, setInvoiceNumber] = useState('');
-  // Null segue o fornecedor da última entrada do produto.
+  // Null segue o fornecedor do produto (ou o da última entrada).
   const [supplierText, setSupplierText] = useState<string | null>(null);
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
@@ -323,10 +323,20 @@ export function StockMovementDialog({
       ? getMovementOutcome(selectedStock, operation, quantity, direction)
       : null;
 
-  // O fornecedor é texto livre e opcional (#258): não há lista de exemplo.
+  // O fornecedor continua texto livre e opcional (#258). O padrão é o
+  // fornecedor cadastrado do produto (#299) e, sem ele, o da última entrada.
+  const productSupplierName = selected?.product.supplierName ?? null;
   const supplierValue =
-    supplierText ?? selectedStock?.lastEntry?.supplierName ?? '';
+    supplierText ??
+    productSupplierName ??
+    selectedStock?.lastEntry?.supplierName ??
+    '';
   const supplierName = supplierValue.trim();
+  // Com o nome do fornecedor do produto, a movimentação fica ligada a ele.
+  const supplierId =
+    productSupplierName && supplierName === productSupplierName
+      ? (selected?.product.supplierId ?? null)
+      : null;
 
   // Custo, preço e desconto do Pix recomeçam do produto escolhido. Só a compra
   // grava o preço e o desconto; nas outras operações o bloco só mostra o que o
@@ -563,6 +573,7 @@ export function StockMovementDialog({
       ...(operation === 'adjustment' ? { direction } : {}),
       date,
       supplierName: isPurchase ? supplierName || null : null,
+      ...(isPurchase && supplierId ? { supplierId } : {}),
       invoiceNumber: isPurchase ? invoiceNumber.trim() || null : null,
       // Sem custo digitado, a movimentação fica sem custo e o do produto não muda.
       unitCost: pricing.state.costText.trim() ? (unitCostCents ?? null) : null,
