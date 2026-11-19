@@ -159,4 +159,92 @@ describe('CategoriesController (e2e)', () => {
       .set('Authorization', authorization)
       .expect(400);
   });
+
+  describe('ordem de exibição', () => {
+    async function createCategory(name: string, position: number | null) {
+      const created = await categoriesRepository.save(
+        categoriesRepository.create({ name, position }),
+      );
+      createdCategoryIds.push(created.id);
+      return created;
+    }
+
+    async function listNames(): Promise<string[]> {
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/categories')
+        .expect(200);
+      return response.body.map((category: Category) => category.name);
+    }
+
+    it('lista pela posição e, depois, as sem posição em ordem alfabética (200)', async () => {
+      await createCategory('E2E Zeta Sem Posição', null);
+      await createCategory('E2E Segunda', 1);
+      await createCategory('E2E Alfa Sem Posição', null);
+      await createCategory('E2E Primeira', 0);
+
+      const names = await listNames();
+      const created = names.filter((name) => name.startsWith('E2E '));
+
+      expect(created).toEqual([
+        'E2E Primeira',
+        'E2E Segunda',
+        'E2E Alfa Sem Posição',
+        'E2E Zeta Sem Posição',
+      ]);
+      // Toda categoria sem posição (inclusive a seed) vem depois das posicionadas.
+      expect(names.indexOf('E2E Segunda')).toBeLessThan(
+        names.indexOf('Bebidas'),
+      );
+    });
+
+    it('muda a posição de uma categoria (200)', async () => {
+      const created = await createCategory('E2E Reordenada', null);
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/categories/${created.id}`)
+        .set('Authorization', authorization)
+        .send({ position: 2 })
+        .expect(200);
+
+      expect(response.body).toMatchObject({ id: created.id, position: 2 });
+      await expect(
+        categoriesRepository.findOneBy({ id: created.id }),
+      ).resolves.toMatchObject({ position: 2 });
+    });
+
+    it.each([
+      ['negativa', -1],
+      ['não inteira', 1.5],
+      ['ausente', undefined],
+    ])('recusa posição %s sem mudar nada (400)', async (_, position) => {
+      const created = await createCategory('E2E Posição Inválida', 4);
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/categories/${created.id}`)
+        .set('Authorization', authorization)
+        .send(position === undefined ? {} : { position })
+        .expect(400);
+
+      await expect(
+        categoriesRepository.findOneBy({ id: created.id }),
+      ).resolves.toMatchObject({ position: 4 });
+    });
+
+    it('exige login para mudar a posição (401)', async () => {
+      const created = await createCategory('E2E Sem Login', null);
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/categories/${created.id}`)
+        .send({ position: 0 })
+        .expect(401);
+    });
+
+    it('responde 404 para categoria inexistente', async () => {
+      await request(app.getHttpServer())
+        .patch('/api/v1/categories/00000000-0000-4000-8000-000000000000')
+        .set('Authorization', authorization)
+        .send({ position: 0 })
+        .expect(404);
+    });
+  });
 });

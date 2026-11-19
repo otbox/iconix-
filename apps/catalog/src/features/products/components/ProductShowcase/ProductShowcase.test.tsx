@@ -1,9 +1,10 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { CartProvider } from '../../../cart/CartProvider.js';
 import { loadCartItems, saveCartItems } from '../../../cart/cartStorage.js';
+import { getRequestedUrls, mockBackend } from '../../../../test/mockBackend.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductShowcase } from './ProductShowcase.js';
 
@@ -35,9 +36,7 @@ const catalogProducts = [
 ];
 
 function mockCatalogResponse(products: CatalogProduct[]) {
-  return vi
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(new Response(JSON.stringify(products)));
+  return mockBackend({ products });
 }
 
 function renderShowcase(initialPath = '/') {
@@ -158,6 +157,85 @@ describe('ProductShowcase', () => {
     expect(
       within(filter).getByRole('button', { name: 'Todos' }),
     ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  describe('order of the category chips', () => {
+    function getChipNames(filter: HTMLElement): string[] {
+      return within(filter)
+        .getAllByRole('button')
+        .map((chip) => chip.textContent ?? '');
+    }
+
+    async function findFilter(): Promise<HTMLElement> {
+      return screen.findByRole('group', { name: 'Filtrar por categoria' });
+    }
+
+    it('follows the order of the categories API, skipping categories without products', async () => {
+      // "Bebidas" está cadastrada, mas nenhum produto do catálogo a usa.
+      mockBackend({
+        products: catalogProducts,
+        categories: ['Vestuário', 'Bebidas', 'Outros', 'Eletrônicos'],
+      });
+      renderShowcase();
+
+      const filter = await findFilter();
+
+      await waitFor(() =>
+        expect(getChipNames(filter)).toEqual([
+          'Todos',
+          'Vestuário',
+          'Outros',
+          'Eletrônicos',
+        ]),
+      );
+    });
+
+    it('puts the categories missing from the API at the end, alphabetically', async () => {
+      mockBackend({
+        products: [
+          ...catalogProducts,
+          createProduct(5, 'Batom', 'Higiene e Beleza'),
+        ],
+        categories: ['Vestuário', 'Eletrônicos'],
+      });
+      renderShowcase();
+
+      const filter = await findFilter();
+
+      await waitFor(() =>
+        expect(getChipNames(filter)).toEqual([
+          'Todos',
+          'Vestuário',
+          'Eletrônicos',
+          'Higiene e Beleza',
+          'Outros',
+        ]),
+      );
+    });
+
+    it('shows the chips alphabetically, with the products, when the categories cannot be read', async () => {
+      const fetchSpy = mockBackend({
+        products: catalogProducts,
+        categories: new TypeError('Failed to fetch'),
+      });
+      renderShowcase();
+
+      const filter = await findFilter();
+      await waitFor(() =>
+        expect(getRequestedUrls(fetchSpy)).toContain(
+          '/backend/api/v1/categories',
+        ),
+      );
+
+      expect(getChipNames(filter)).toEqual([
+        'Todos',
+        'Eletrônicos',
+        'Outros',
+        'Vestuário',
+      ]);
+      expect(getProductNames()).toHaveLength(4);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
   });
 
   it('shows only the products of the chosen category and how many were found', async () => {
@@ -385,11 +463,13 @@ describe('ProductShowcase', () => {
     });
   });
 
-  it('shows the empty panel, both buttons and 4 "Confira também" products when the search finds nothing', async () => {
-    mockCatalogResponse([
-      ...catalogProducts,
-      createProduct(5, 'Relógio Simples', 'Outros'),
-    ]);
+  it('shows the empty panel, both buttons and the most searched products when the search finds nothing', async () => {
+    const watch = createProduct(5, 'Relógio Simples', 'Outros');
+    // O ranking vem da API, numa ordem diferente da do catálogo.
+    const fetchSpy = mockBackend({
+      products: [...catalogProducts, watch],
+      mostSearched: [watch, catalogProducts[2], catalogProducts[0]],
+    });
     renderShowcase('/?busca=perfume');
 
     const title = await screen.findByText('Nenhum produto disponível');
@@ -414,22 +494,62 @@ describe('ProductShowcase', () => {
       screen.queryByRole('button', { name: /Remover busca/ }),
     ).not.toBeInTheDocument();
 
-    // Os 4 primeiros produtos do catálogo, na ordem do backend.
-    const seeAlso = screen.getByRole('region', { name: 'Confira também' });
-    expect(within(seeAlso).getByText('Sugestões rápidas')).toBeVisible();
+    // Os produtos do ranking, na ordem da API.
+    const mostSearched = await screen.findByRole('region', {
+      name: 'Mais buscados na semana',
+    });
+    expect(within(mostSearched).getByText('Sugestões rápidas')).toBeVisible();
     expect(
-      within(seeAlso)
+      within(mostSearched)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual([
-      'Casaco de Lã',
-      'Mouse Simples com Fio',
-      'Caixinha de Som BT',
-      'Anel Dourado',
-    ]);
+    ).toEqual(['Relógio Simples', 'Caixinha de Som BT', 'Casaco de Lã']);
     expect(
-      within(seeAlso).getByRole('link', { name: 'Casaco de Lã' }),
+      within(mostSearched).getByRole('link', { name: 'Casaco de Lã' }),
     ).toHaveAttribute('href', `/produtos/${catalogProducts[0].id}`);
+    expect(getRequestedUrls(fetchSpy)).toContain(
+      '/backend/api/v1/catalog/products/most-searched?limit=4',
+    );
+  });
+
+  it.each([
+    ['fails', new TypeError('Failed to fetch')],
+    ['is empty', []],
+  ])(
+    'hides the most searched section when the ranking %s',
+    async (_, mostSearched) => {
+      const fetchSpy = mockBackend({ products: catalogProducts, mostSearched });
+      renderShowcase('/?busca=perfume');
+
+      expect(
+        await screen.findByText('Nenhum produto disponível'),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(getRequestedUrls(fetchSpy)).toContain(
+          '/backend/api/v1/catalog/products/most-searched?limit=4',
+        ),
+      );
+      expect(
+        screen.queryByRole('region', { name: 'Mais buscados na semana' }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it('hides the most searched section while the ranking loads', async () => {
+    mockBackend({ products: catalogProducts });
+    vi.mocked(globalThis.fetch).mockImplementation((input) =>
+      String(input).includes('most-searched')
+        ? new Promise(() => {})
+        : Promise.resolve(new Response(JSON.stringify(catalogProducts))),
+    );
+    renderShowcase('/?busca=perfume');
+
+    expect(
+      await screen.findByText('Nenhum produto disponível'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Mais buscados na semana' }),
+    ).not.toBeInTheDocument();
   });
 
   it('clears only the search with "Limpar busca"', async () => {
@@ -449,7 +569,7 @@ describe('ProductShowcase', () => {
       'Caixinha de Som BT',
     ]);
     expect(
-      screen.queryByRole('region', { name: 'Confira também' }),
+      screen.queryByRole('region', { name: 'Mais buscados na semana' }),
     ).not.toBeInTheDocument();
   });
 
@@ -548,9 +668,10 @@ describe('ProductShowcase', () => {
   it('shows an error with a retry button when the backend cannot be reached', async () => {
     const user = userEvent.setup();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(globalThis, 'fetch')
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce(new Response(JSON.stringify(catalogProducts)));
+    // A primeira chamada é a dos produtos (o primeiro efeito da vitrine).
+    mockBackend({ products: catalogProducts }).mockRejectedValueOnce(
+      new TypeError('Failed to fetch'),
+    );
 
     renderShowcase();
 

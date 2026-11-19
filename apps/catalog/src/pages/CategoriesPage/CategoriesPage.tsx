@@ -6,6 +6,7 @@ import { ProductGridSkeleton } from '../../features/products/components/ProductG
 import { ShowcaseMessage } from '../../features/products/components/ShowcaseMessage/ShowcaseMessage.js';
 import { groupByCategory } from '../../features/products/filterByCategory.js';
 import { useCatalogProducts } from '../../features/products/hooks/useCatalogProducts.js';
+import { useCategoryOrder } from '../../features/products/hooks/useCategoryOrder.js';
 import styles from './CategoriesPage.module.css';
 
 // Um carrossel por categoria, com os mesmos produtos da vitrine. As
@@ -14,6 +15,8 @@ export function CategoriesPage() {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const { state, retry } = useCatalogProducts();
+  // Mesma ordem dos chips da vitrine (API; alfabética sem ela).
+  const categoryOrder = useCategoryOrder();
 
   // O "Tentar novamente" some no clique: o foco vai para o título, que
   // continua na tela, em vez de cair no começo da página.
@@ -40,7 +43,7 @@ export function CategoriesPage() {
       );
     }
 
-    const groups = groupByCategory(state.products);
+    const groups = groupByCategory(state.products, categoryOrder);
     if (groups.length === 0) {
       return (
         <ShowcaseMessage

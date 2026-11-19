@@ -1,5 +1,6 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ROUTE_PATHS } from '../../../routePaths.js';
+import { recordCatalogSearch } from '../api/catalogSearchesApi.js';
 
 // Os filtros da vitrine ficam na URL (/?categoria=Vestuário&busca=casaco) para o
 // botão "voltar" do celular funcionar e para dar para compartilhar o link.
@@ -78,8 +79,14 @@ export function useCatalogFilters() {
     searchTerm,
     selectCategory: (nextCategory: string | null) =>
       updateFilters({ category: nextCategory }),
-    search: (nextSearchTerm: string) =>
-      updateFilters({ searchTerm: nextSearchTerm.trim() }),
+    search: (nextSearchTerm: string) => {
+      const trimmedTerm = nextSearchTerm.trim();
+      // A busca é registrada aqui, quando o cliente a confirma, e não ao ler
+      // a URL: abrir um link com ?busca= ou voltar pelo histórico não conta
+      // de novo, e cada confirmação envia o termo uma vez só.
+      if (trimmedTerm) recordCatalogSearch(trimmedTerm);
+      updateFilters({ searchTerm: trimmedTerm });
+    },
     // Tira categoria e busca de uma vez, numa entrada só do histórico.
     clearFilters: () => updateFilters({ category: null, searchTerm: '' }),
   };

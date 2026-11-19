@@ -59,10 +59,10 @@ describe('FindSalesQueryDto', () => {
     ).resolves.toEqual(expect.arrayContaining(['limit', 'page']));
   });
 
-  it('recusa forma de pagamento que o caixa não tem e produto sem uuid', async () => {
+  it('recusa forma de pagamento que o caixa não aceita e produto sem uuid', async () => {
     await expect(
       invalidFields(FindSalesQueryDto, {
-        paymentMethod: 'pix',
+        paymentMethod: 'boleto',
         productId: '1',
       }),
     ).resolves.toEqual(expect.arrayContaining(['paymentMethod', 'productId']));

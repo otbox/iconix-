@@ -39,9 +39,26 @@ O módulo `src/auth` cuida do login do ERP:
 | --- | --- |
 | `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout` | Abertas (refresh e logout leem o cookie) |
 | `GET /api/v1/me` | `JwtAuthGuard` |
+<<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> f495f2373b468744c9ebf95daad4f9bf90bc2b75
+| `POST`, `PATCH` e `DELETE /api/v1/products` e `POST`, `PATCH` e `DELETE /api/v1/categories` | `JwtAuthGuard` |
+| `GET /api/v1/products`, `/categories`, `/catalog/*` e `/sales`, e `POST /api/v1/catalog/searches` | Abertas: o PDV e o catálogo ainda não têm login |
+
+## Catálogo: mais buscados e ordem das categorias
+
+- **Buscas:** `POST /api/v1/catalog/searches` `{ term }` (204) grava, na tabela `catalog_searches`, só o termo normalizado (sem acento, em minúsculas, espaços colapsados, igual ao `normalizeForSearch` do catálogo) e a data. Nada do cliente, nem IP. Termo vazio ou com mais de 100 caracteres dá 400.
+- **Mais buscados:** `GET /api/v1/catalog/products/most-searched?limit=4` (1 a 10, padrão 4) devolve `CatalogProductDto[]` com as buscas dos últimos 7 dias, só de produtos ativos no catálogo. Regra provisória (`catalog-search.util.ts`): a busca conta para todo produto cujo nome normalizado contém o termo; do mais para o menos buscado, e o empate (inclusive quem não foi buscado, que completa a lista) vai para o produto mais recente.
+- **Ordem das categorias:** `GET /api/v1/categories` devolve pela coluna `position` (menor primeiro) e, depois, as categorias sem posição em ordem alfabética. `PATCH /api/v1/categories/:id` `{ position }` muda a posição (inteiro a partir de 0; `null` tira a posição). Regra provisória: ordem manual, ainda sem tela no ERP (#218).
+<<<<<<< HEAD
+=======
 | `POST`, `PATCH` e `DELETE /api/v1/products` e `POST /api/v1/categories` | `JwtAuthGuard` |
 | `GET /api/v1/sales`, `/sales/top-products` (histórico de vendas do ERP) e `/sales/summary` (painel de vendas) | `JwtAuthGuard` |
 | `GET /api/v1/products`, `/categories`, `/catalog/*`, `POST /api/v1/sales` e `GET /api/v1/sales/:id` | Abertas: o PDV e o catálogo ainda não têm login |
+>>>>>>> 656ae2b520736c12d2a628a33471771bfbdb429d
+=======
+>>>>>>> f495f2373b468744c9ebf95daad4f9bf90bc2b75
 
 Uma rota nova do ERP fica protegida com `@UseGuards(JwtAuthGuard)` e `@ApiBearerAuth()`, e o módulo dela importa o `AuthModule`. No Swagger (`/docs`), o botão "Authorize" recebe o `accessToken` do login.
 
