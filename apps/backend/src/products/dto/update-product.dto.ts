@@ -12,6 +12,7 @@ import {
   Min,
 } from 'class-validator';
 import { INT4_MAX } from '../../common/constants/int4.constant.js';
+import { toMinStockValue } from '../../common/validators/min-stock.transform.js';
 import { IsGtin } from '../gtin.util.js';
 import { MAX_PIX_DISCOUNT_PERCENT } from '../pricing.util.js';
 
@@ -65,17 +66,18 @@ export class UpdateProductDto {
 
   @ApiPropertyOptional({
     description:
-      'Estoque mínimo, em unidades: abaixo dele o produto é "estoque baixo". O saldo não muda aqui, só por /stock/movements ou venda.',
+      'Estoque mínimo do produto, em unidades: com o saldo nele ou abaixo, o produto é crítico. Vazio volta ao mínimo padrão da loja. O saldo não muda aqui, só por /stock/movements ou venda.',
     example: 5,
     minimum: 0,
     maximum: INT4_MAX,
+    nullable: true,
   })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(toMinStockValue)
   @IsInt()
   @Min(0)
   @Max(INT4_MAX)
-  minStock?: number;
+  minStock?: number | null;
 
   @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()

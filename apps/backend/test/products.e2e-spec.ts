@@ -156,6 +156,41 @@ describe('ProductsController (e2e)', () => {
     );
   });
 
+  it('cadastra sem estoque mínimo, e o produto usa o padrão da loja (201)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/products')
+      .set('Authorization', authorization)
+      .field('name', 'Refrigerante 2L')
+      .field('category', 'Bebidas')
+      .field('basePrice', '1090')
+      .attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+    createdProductIds.push(response.body.id);
+
+    const settings = await request(app.getHttpServer())
+      .get('/api/v1/stock/settings')
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(response.body).toMatchObject({
+      minStock: settings.body.defaultMinStock,
+      productMinStock: null,
+    });
+    const stock = await request(app.getHttpServer())
+      .get('/api/v1/stock')
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(stock.body).toContainEqual(
+      expect.objectContaining({
+        productId: response.body.id,
+        minStock: settings.body.defaultMinStock,
+        productMinStock: null,
+      }),
+    );
+  });
+
   it.each(['-1', '1.5'])(
     'rejeita minStock inválido "%s" no cadastro (400)',
     async (minStock) => {
@@ -700,6 +735,19 @@ describe('ProductsController (e2e)', () => {
       expect(stock.body).toContainEqual(
         expect.objectContaining({ productId: product.id, minStock: 7 }),
       );
+    });
+
+    it('mínimo vazio volta o produto ao padrão da loja (200)', async () => {
+      const product = await createProduct();
+      await productsRepository.update(product.id, { minStock: 7 });
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
+        .field('minStock', '')
+        .expect(200);
+
+      expect(response.body.productMinStock).toBeNull();
     });
 
     it.each(['-1', '1.5'])(

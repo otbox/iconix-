@@ -149,13 +149,17 @@ describe('ProductsService', () => {
     expect(repository.manager.transaction).not.toHaveBeenCalled();
   });
 
-  it('grava o estoque mínimo informado no cadastro, e 0 quando não vem', async () => {
+  it('grava o estoque mínimo informado no cadastro, e null (padrão da loja) quando não vem', async () => {
     await service.create({ ...dto, minStock: 5 }, buildFile());
     expect(rows.get('generated-id')?.minStock).toBe(5);
 
     rows.clear();
-    await service.create(dto, buildFile());
+    await service.create({ ...dto, minStock: 0 }, buildFile());
     expect(rows.get('generated-id')?.minStock).toBe(0);
+
+    rows.clear();
+    await service.create(dto, buildFile());
+    expect(rows.get('generated-id')?.minStock).toBeNull();
   });
 
   it('com quantidade inicial, grava o saldo e a movimentação initial juntos', async () => {

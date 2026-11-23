@@ -96,7 +96,8 @@ export class ProductsService implements OnApplicationBootstrap {
       pixDiscountPercent,
       costPrice: dto.costPrice ?? 0,
       stockQuantity: initialStock,
-      minStock: dto.minStock ?? 0,
+      // Sem mínimo no cadastro, o produto usa o mínimo padrão da loja.
+      minStock: dto.minStock ?? null,
       description: dto.description ?? null,
       barcode: dto.barcode ?? null,
       imageUrl: url,
