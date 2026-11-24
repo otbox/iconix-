@@ -419,6 +419,61 @@ describe('ProductsController (e2e)', () => {
       .expect(400);
   });
 
+  describe('limite dos preços (int do banco)', () => {
+    const MAX_MESSAGE = 'não pode passar de R$ 21.474.836,47.';
+
+    function postProduct(fields: Record<string, string>) {
+      const req = request(app.getHttpServer())
+        .post('/api/v1/products')
+        .set('Authorization', authorization)
+        .field('name', 'Produto de preço alto')
+        .field('category', 'Bebidas');
+      for (const [key, value] of Object.entries(fields)) {
+        req.field(key, value);
+      }
+      return req.attach('image', VALID_PNG, {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      });
+    }
+
+    it('rejeita basePrice acima do limite e não grava nada (400)', async () => {
+      const before = await productsRepository.count();
+
+      const response = await postProduct({ basePrice: '2147483648' }).expect(
+        400,
+      );
+
+      expect(JSON.stringify(response.body.message)).toContain(MAX_MESSAGE);
+      expect(await productsRepository.count()).toBe(before);
+    });
+
+    it('rejeita costPrice acima do limite e não grava nada (400)', async () => {
+      const before = await productsRepository.count();
+
+      const response = await postProduct({
+        basePrice: '1090',
+        costPrice: '2147483648',
+      }).expect(400);
+
+      expect(JSON.stringify(response.body.message)).toContain(MAX_MESSAGE);
+      expect(await productsRepository.count()).toBe(before);
+    });
+
+    it('salva basePrice no limite, com desconto do Pix (201)', async () => {
+      const response = await postProduct({
+        basePrice: '2147483647',
+        pixDiscountPercent: '5',
+        costPrice: '2147483647',
+      }).expect(201);
+      createdProductIds.push(response.body.id);
+
+      expect(response.body.basePrice).toBe(2147483647);
+      expect(response.body.costPrice).toBe(2147483647);
+      expect(response.body.pixPrice).toBeLessThan(2147483647);
+    });
+  });
+
   it('rejeita categoria inválida (400)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/products')
@@ -774,6 +829,40 @@ describe('ProductsController (e2e)', () => {
 
       expect(response.body.costPrice).toBe(350);
       expect(response.body.basePrice).toBe(979);
+    });
+
+    it.each(['basePrice', 'costPrice'])(
+      'rejeita %s acima do limite e mantém o produto (400)',
+      async (field) => {
+        const product = await createProduct();
+
+        const response = await request(app.getHttpServer())
+          .patch(`/api/v1/products/${product.id}`)
+          .set('Authorization', authorization)
+          .field(field, '2147483648')
+          .expect(400);
+
+        expect(JSON.stringify(response.body.message)).toContain(
+          `${field} não pode passar de R$ 21.474.836,47.`,
+        );
+        const stored = await productsRepository.findOneByOrFail({
+          id: product.id,
+        });
+        expect(stored.basePrice).toBe(979);
+        expect(stored.costPrice).toBe(300);
+      },
+    );
+
+    it('aceita costPrice no limite (200)', async () => {
+      const product = await createProduct();
+
+      const response = await request(app.getHttpServer())
+        .patch(`/api/v1/products/${product.id}`)
+        .set('Authorization', authorization)
+        .field('costPrice', '2147483647')
+        .expect(200);
+
+      expect(response.body.costPrice).toBe(2147483647);
     });
 
     it('atualiza só o desconto do Pix e recalcula o preço Pix sobre o preço base (200)', async () => {
