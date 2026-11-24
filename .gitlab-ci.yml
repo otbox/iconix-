@@ -79,6 +79,31 @@ build:
   script:
     - pnpm build
 
+# Migrations contra um Postgres vazio: aplica do zero, confere que nenhuma
+# entidade mudou sem migration (migration:check) e que o down de cada uma
+# funciona (desfaz tudo e aplica de novo). Ver apps/backend/scripts/verify-migrations.sh.
+migrations:
+  stage: verify
+  <<: *pnpm_setup
+  cache:
+    <<: *pnpm_cache
+    policy: pull
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
+  variables:
+    POSTGRES_USER: iconix
+    POSTGRES_PASSWORD: iconix
+    POSTGRES_DB: iconix_ci
+    DB_HOST: postgres
+    DB_PORT: '5432'
+    DB_USERNAME: iconix
+    DB_PASSWORD: iconix
+    DB_NAME: iconix_ci
+    NODE_ENV: test
+  script:
+    - pnpm --filter backend migration:verify
+
 # ============================ BUILD (imagens Docker) ============================
 # Usa Kaniko: builda imagens OCI sem daemon Docker nem runner privilegiado,
 # o que funciona em runners compartilhados (como os da Unicamp).

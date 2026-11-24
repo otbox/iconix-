@@ -28,6 +28,7 @@
     "migration:run": "nest build && typeorm migration:run --dataSource dist/database/data-source.js",
     "migration:revert": "nest build && typeorm migration:revert --dataSource dist/database/data-source.js",
     "migration:baseline": "nest build && node dist/database/baseline.js",
+    "migration:verify": "bash scripts/verify-migrations.sh",
     "migration:show": "nest build && typeorm migration:show --dataSource dist/database/data-source.js",
     "migration:check": "nest build && typeorm migration:generate src/database/migrations/check --dataSource dist/database/data-source.js --check"
   },
