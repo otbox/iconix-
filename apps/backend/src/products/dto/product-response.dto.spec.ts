@@ -29,7 +29,7 @@ function buildProduct(overrides: Partial<Product> = {}): Product {
 
 describe('ProductResponseDto.fromProduct', () => {
   it('devolve o que está guardado e o que é calculado: preço Pix e desconto', () => {
-    expect(ProductResponseDto.fromProduct(buildProduct())).toMatchObject({
+    expect(ProductResponseDto.fromProduct(buildProduct(), 3)).toMatchObject({
       costPrice: 990,
       basePrice: 2090,
       pixDiscountPercent: 5,
@@ -40,12 +40,28 @@ describe('ProductResponseDto.fromProduct', () => {
 
   it('sem desconto, o preço Pix é o preço base e o desconto é zero', () => {
     expect(
-      ProductResponseDto.fromProduct(buildProduct({ pixDiscountPercent: 0 })),
+      ProductResponseDto.fromProduct(
+        buildProduct({ pixDiscountPercent: 0 }),
+        3,
+      ),
     ).toMatchObject({ pixPrice: 2090, pixDiscountAmount: 0 });
   });
 
+  it('com mínimo próprio, devolve o dele nos dois campos', () => {
+    expect(ProductResponseDto.fromProduct(buildProduct(), 3)).toMatchObject({
+      minStock: 10,
+      productMinStock: 10,
+    });
+  });
+
+  it('sem mínimo próprio, o minStock é o padrão da loja', () => {
+    expect(
+      ProductResponseDto.fromProduct(buildProduct({ minStock: null }), 3),
+    ).toMatchObject({ minStock: 3, productMinStock: null });
+  });
+
   it('não devolve os nomes antigos de preço', () => {
-    const dto = ProductResponseDto.fromProduct(buildProduct());
+    const dto = ProductResponseDto.fromProduct(buildProduct(), 3);
     expect(dto).not.toHaveProperty('cashPrice');
     expect(dto).not.toHaveProperty('cardPrice');
   });

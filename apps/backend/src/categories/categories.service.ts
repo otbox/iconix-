@@ -14,6 +14,15 @@ import {
 import { DEFAULT_CATEGORIES } from './default-categories.constant.js';
 import { Category } from './entities/category.entity.js';
 
+function compareCategories(first: Category, second: Category): number {
+  const firstPosition = first.position ?? Number.POSITIVE_INFINITY;
+  const secondPosition = second.position ?? Number.POSITIVE_INFINITY;
+  if (firstPosition !== secondPosition) {
+    return firstPosition < secondPosition ? -1 : 1;
+  }
+  return first.name.localeCompare(second.name, 'pt-BR');
+}
+
 @Injectable()
 export class CategoriesService implements OnModuleInit {
   constructor(
@@ -36,8 +45,23 @@ export class CategoriesService implements OnModuleInit {
     );
   }
 
+  // PROVISÓRIO (a confirmar com o PO): ordem manual. Primeiro as categorias
+  // com posição (menor primeiro), depois as sem posição em ordem alfabética.
+  // A ordenação fica aqui, e não no ORDER BY, para o alfabético seguir o
+  // português ("Áudio" antes de "Bebidas") qualquer que seja a collation do banco.
   async findAll(): Promise<Category[]> {
-    return this.categoriesRepository.find();
+    const categories = await this.categoriesRepository.find();
+    return [...categories].sort(compareCategories);
+  }
+
+  async updatePosition(id: string, position: number | null): Promise<Category> {
+    const category = await this.categoriesRepository.findOneBy({ id });
+    if (!category) {
+      throw new NotFoundException('Categoria não encontrada.');
+    }
+
+    category.position = position;
+    return this.categoriesRepository.save(category);
   }
 
   async create(rawName: string): Promise<Category> {

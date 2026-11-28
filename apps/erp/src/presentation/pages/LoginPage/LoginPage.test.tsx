@@ -86,7 +86,7 @@ describe('tela de login', () => {
     expect(router.state.location.pathname).toBe(ROUTE_PATHS.login);
   });
 
-  it('desabilita o botão enquanto entra e, depois, abre Produtos & Preços', async () => {
+  it('desabilita o botão enquanto entra e, depois, abre o Início', async () => {
     let finishLogin: (response: Response) => void = () => {};
     const fetchSpy = mockBackend(
       () =>
@@ -110,7 +110,7 @@ describe('tela de login', () => {
     finishLogin(Response.json({ accessToken: 'at-2', user: SERGIO }));
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe(ROUTE_PATHS.products),
+      expect(router.state.location.pathname).toBe(ROUTE_PATHS.home),
     );
     expect(await screen.findByText('Sergio')).toBeInTheDocument();
   });
@@ -128,7 +128,7 @@ describe('tela de login', () => {
     );
   });
 
-  it('com a sessão já aberta, /login vai direto para Produtos & Preços', async () => {
+  it('com a sessão já aberta, /login vai direto para o Início', async () => {
     mockBackend(() => Response.json({}), { loggedIn: true });
     const router = createMemoryRouter(routes, {
       initialEntries: [ROUTE_PATHS.login],
@@ -136,7 +136,7 @@ describe('tela de login', () => {
     render(<RouterProvider router={router} />);
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe(ROUTE_PATHS.products),
+      expect(router.state.location.pathname).toBe(ROUTE_PATHS.home),
     );
     expect(
       screen.queryByRole('heading', { level: 1, name: 'Entrar' }),
