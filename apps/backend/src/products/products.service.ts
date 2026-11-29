@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
@@ -38,6 +39,8 @@ function isUniqueViolation(error: unknown): boolean {
 
 @Injectable()
 export class ProductsService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(ProductsService.name);
+
   constructor(
     @InjectRepository(Product)
     private readonly productsRepository: Repository<Product>,
@@ -136,7 +139,8 @@ export class ProductsService implements OnApplicationBootstrap {
     }
 
     await this.productsRepository.delete(id);
-    await this.storageService.deleteFile(product.imageKey);
+    // O produto já saiu: uma falha no storage só deixa a foto órfã.
+    await this.deleteImageQuietly(product.imageKey);
   }
 
   async update(
@@ -177,15 +181,23 @@ export class ProductsService implements OnApplicationBootstrap {
       product.category = category;
     }
 
-    if (file) {
-      const oldImageKey = product.imageKey;
-      const { key, url } = await this.uploadProductImage(file);
-      product.imageUrl = url;
-      product.imageKey = key;
-      await this.storageService.deleteFile(oldImageKey);
-    }
+    if (!file) return this.saveProduct(product);
 
-    return this.saveProduct(product);
+    // A foto antiga só sai depois do save: se ele falhar, o produto continua
+    // apontando para ela, e a nova, que ninguém usa, é apagada.
+    const oldImageKey = product.imageKey;
+    const { key, url } = await this.uploadProductImage(file);
+    product.imageUrl = url;
+    product.imageKey = key;
+    let saved: Product;
+    try {
+      saved = await this.saveProduct(product);
+    } catch (error) {
+      await this.deleteImageQuietly(key);
+      throw error;
+    }
+    await this.deleteImageQuietly(oldImageKey);
+    return saved;
   }
 
   // O mesmo código de barras em dois produtos faria o leitor achar o
@@ -249,6 +261,20 @@ export class ProductsService implements OnApplicationBootstrap {
         throw new ConflictException(DUPLICATE_BARCODE_MESSAGE);
       }
       throw error;
+    }
+  }
+
+  // Apagar uma foto que ninguém mais usa não pode derrubar a operação: a
+  // falha vai para o log e a foto fica órfã no storage.
+  private async deleteImageQuietly(key: string): Promise<void> {
+    try {
+      await this.storageService.deleteFile(key);
+    } catch (error) {
+      this.logger.warn(
+        `Não foi possível apagar a foto ${key} do storage: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     }
   }
 
