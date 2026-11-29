@@ -47,7 +47,10 @@ import { ProductsService } from './products.service.js';
 @ApiTags('products')
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly stockSettings: StockSettingsService,
+  ) {}
 
   @Post()
   @UseGuards(JwtAuthGuard)
@@ -144,6 +147,7 @@ export class ProductsController {
   ): Promise<ProductResponseDto> {
     return ProductResponseDto.fromProduct(
       await this.productsService.create(dto, file),
+      await this.stockSettings.getDefaultMinStock(),
     );
   }
 
@@ -154,8 +158,13 @@ export class ProductsController {
     type: [ProductResponseDto],
   })
   async findAll(): Promise<ProductResponseDto[]> {
-    const products = await this.productsService.findAll();
-    return products.map(ProductResponseDto.fromProduct);
+    const [products, defaultMinStock] = await Promise.all([
+      this.productsService.findAll(),
+      this.stockSettings.getDefaultMinStock(),
+    ]);
+    return products.map((product) =>
+      ProductResponseDto.fromProduct(product, defaultMinStock),
+    );
   }
 
   @Delete(':id')
@@ -284,6 +293,7 @@ export class ProductsController {
   ): Promise<ProductResponseDto> {
     return ProductResponseDto.fromProduct(
       await this.productsService.update(id, dto, file),
+      await this.stockSettings.getDefaultMinStock(),
     );
   }
 

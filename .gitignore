@@ -11,6 +11,11 @@ build/
 # Turborepo
 .turbo/
 
+# Cobertura (pnpm test:cov) e análise do SonarQube
+coverage/
+coverage-reports/
+.scannerwork/
+
 # SQLite local (pdv-local-api)
 *.sqlite
 *.sqlite3

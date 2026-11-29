@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +6,7 @@ import { REMOVED_PATHS, ROUTE_PATHS } from './routePaths.js';
 import { routes } from './routes.js';
 import { saveCartItems } from './features/cart/cartStorage.js';
 import type { CatalogProduct } from './features/products/types.js';
+import { getRecordedSearches, mockBackend } from './test/mockBackend.js';
 
 // Ids no formato UUID e categorias do enum do backend (PRODUCT_CATEGORIES).
 const coat: CatalogProduct = {
@@ -39,9 +40,7 @@ const speaker: CatalogProduct = {
 };
 
 function mockCatalog(products: CatalogProduct[]) {
-  vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-    Promise.resolve(new Response(JSON.stringify(products))),
-  );
+  return mockBackend({ products });
 }
 
 function renderAt(path: string) {
@@ -54,9 +53,24 @@ describe('routes', () => {
   beforeEach(() => {
     // A vitrine e a página do produto buscam o catálogo ao montar; cada
     // chamada recebe uma resposta nova (o corpo de um Response só é lido uma vez).
-    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-      Promise.resolve(new Response('[]')),
+    mockBackend();
+  });
+
+  it('records the search typed in the header once, and not again when going back', async () => {
+    const user = userEvent.setup();
+    const fetchSpy = mockCatalog([coat, speaker]);
+    const router = renderAt(ROUTE_PATHS.cart);
+
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Buscar produto' }),
+      'casaco{Enter}',
     );
+    await screen.findByRole('link', { name: coat.name });
+    await act(() => router.navigate(-1));
+    await act(() => router.navigate(1));
+
+    expect(router.state.location.search).toBe('?busca=casaco');
+    expect(getRecordedSearches(fetchSpy)).toEqual(['casaco']);
   });
 
   it('searching from another page opens the showcase with the results', async () => {

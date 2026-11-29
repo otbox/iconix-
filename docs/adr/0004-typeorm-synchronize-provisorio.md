@@ -1,7 +1,7 @@
 # ADR-0004: TypeORM synchronize:true provisório — migrar para migrations antes do prod
 
 **Data:** 2026-09-22
-**Status:** Aceito — com prazo de substituição
+**Status:** Substituído pelo [ADR-0006](0006-migrations-typeorm.md) no `apps/backend`. Segue valendo para o `apps/pdv-local-api` até ser avaliado.
 
 ## Contexto
 

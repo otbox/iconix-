@@ -121,9 +121,9 @@
   }
 }
 
-/* "Confira também" 24px abaixo do painel no celular (12px do espaço da
+/* "Mais buscados na semana" 24px abaixo do painel no celular (12px do espaço da
    vitrine + 12px). */
-.seeAlso {
+.mostSearched {
   margin-top: var(--space-sm);
 }
 

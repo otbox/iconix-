@@ -23,7 +23,10 @@
     "lint": "turbo run lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "test:cov": "turbo run test:cov",
+    "sonar:lcov": "node scripts/sonar-merge-lcov.mjs",
+    "sonar:local": "node scripts/sonar-local.mjs --check-token && pnpm test:cov --concurrency=1 && pnpm sonar:lcov && node scripts/sonar-local.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.0.5",

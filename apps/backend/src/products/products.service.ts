@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
@@ -42,6 +43,8 @@ function isUniqueViolation(error: unknown): boolean {
 
 @Injectable()
 export class ProductsService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(ProductsService.name);
+
   constructor(
     @InjectRepository(Product)
     private readonly productsRepository: Repository<Product>,
@@ -106,7 +109,8 @@ export class ProductsService implements OnApplicationBootstrap {
       pixDiscountPercent,
       costPrice: dto.costPrice ?? 0,
       stockQuantity: initialStock,
-      minStock: dto.minStock ?? 0,
+      // Sem mínimo no cadastro, o produto usa o mínimo padrão da loja.
+      minStock: dto.minStock ?? null,
       description: dto.description ?? null,
       barcode: dto.barcode ?? null,
       imageUrl: url,
@@ -258,13 +262,7 @@ export class ProductsService implements OnApplicationBootstrap {
       product.category = category;
     }
 
-    if (file) {
-      const oldImageKey = product.imageKey;
-      const { key, url } = await this.uploadProductImage(file);
-      product.imageUrl = url;
-      product.imageKey = key;
-      await this.storageService.deleteFile(oldImageKey);
-    }
+    if (!file) return this.saveProduct(product);
 
     const saved = await this.saveProduct(product);
     // A resposta do PATCH traz as fotos, como o GET.
@@ -333,6 +331,20 @@ export class ProductsService implements OnApplicationBootstrap {
         throw new ConflictException(DUPLICATE_BARCODE_MESSAGE);
       }
       throw error;
+    }
+  }
+
+  // Apagar uma foto que ninguém mais usa não pode derrubar a operação: a
+  // falha vai para o log e a foto fica órfã no storage.
+  private async deleteImageQuietly(key: string): Promise<void> {
+    try {
+      await this.storageService.deleteFile(key);
+    } catch (error) {
+      this.logger.warn(
+        `Não foi possível apagar a foto ${key} do storage: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     }
   }
 

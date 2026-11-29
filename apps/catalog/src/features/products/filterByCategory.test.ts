@@ -36,17 +36,42 @@ const products = [
 ];
 
 describe('listCategories', () => {
-  // A ordem em si é testada em placeholders/categoryOrder.test.ts.
-  it('lists each category once, in the order of the Figma chips', () => {
-    expect(listCategories(products)).toEqual([
+  it('lists each category once, alphabetically, without the API order', () => {
+    expect(listCategories(products, null)).toEqual([
       'Eletrônicos',
       'Higiene e Beleza',
       'Vestuário',
     ]);
   });
 
+  it('follows the API order, skipping categories without products', () => {
+    expect(
+      listCategories(products, [
+        'Vestuário',
+        'Bebidas',
+        'Higiene e Beleza',
+        'Eletrônicos',
+      ]),
+    ).toEqual(['Vestuário', 'Higiene e Beleza', 'Eletrônicos']);
+  });
+
+  it('puts the categories missing from the API order at the end, alphabetically', () => {
+    expect(
+      listCategories(
+        [...products, createProduct(5, 'Alimentos')],
+        ['Vestuário'],
+      ),
+    ).toEqual(['Vestuário', 'Alimentos', 'Eletrônicos', 'Higiene e Beleza']);
+  });
+
+  it('ignores a category repeated in the API order', () => {
+    expect(
+      listCategories(products, ['Vestuário', 'Vestuário', 'Eletrônicos']),
+    ).toEqual(['Vestuário', 'Eletrônicos', 'Higiene e Beleza']);
+  });
+
   it('returns an empty list when there are no products', () => {
-    expect(listCategories([])).toEqual([]);
+    expect(listCategories([], ['Vestuário'])).toEqual([]);
   });
 });
 
@@ -64,10 +89,10 @@ describe('filterByCategory', () => {
 
 describe('groupByCategory', () => {
   it('agrupa os produtos por categoria, na ordem dos chips', () => {
-    const groups = groupByCategory(products);
+    const groups = groupByCategory(products, ['Vestuário']);
 
     expect(groups.map(({ category }) => category)).toEqual(
-      listCategories(products),
+      listCategories(products, ['Vestuário']),
     );
     expect(
       groups.find(({ category }) => category === 'Vestuário')?.products,
@@ -75,9 +100,11 @@ describe('groupByCategory', () => {
   });
 
   it('não cria grupo sem produto', () => {
-    expect(groupByCategory([])).toEqual([]);
+    expect(groupByCategory([], null)).toEqual([]);
     expect(
-      groupByCategory(products).every((group) => group.products.length > 0),
+      groupByCategory(products, null).every(
+        (group) => group.products.length > 0,
+      ),
     ).toBe(true);
   });
 });
