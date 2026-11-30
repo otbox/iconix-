@@ -5,6 +5,8 @@ import styles from './Sidebar.module.css';
 import {
   IconArchive,
   IconClose,
+  IconHistory,
+  IconHome,
   IconNotebook,
   IconStorefront,
   IconWarehouse,
@@ -25,6 +27,11 @@ const NAV_ITEMS: { to: string; label: string; icon: ReactNode }[] = [
     icon: <IconArchive />,
   },
   { to: ROUTE_PATHS.stock, label: 'Gestão & Estoque', icon: <IconWarehouse /> },
+  {
+    to: ROUTE_PATHS.salesHistory,
+    label: 'Histórico de Vendas',
+    icon: <IconHistory />,
+  },
   { to: ROUTE_PATHS.fiado, label: 'Fiado', icon: <IconNotebook /> },
 ];
 

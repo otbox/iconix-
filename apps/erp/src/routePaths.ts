@@ -4,6 +4,7 @@ export const ROUTE_PATHS = {
   home: '/',
   products: '/produtos',
   stock: '/estoque',
+  salesHistory: '/historico-de-vendas',
   fiado: '/fiado',
   // Fora da moldura e do menu lateral.
   login: '/login',
