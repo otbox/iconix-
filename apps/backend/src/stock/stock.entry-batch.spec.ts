@@ -9,6 +9,7 @@ import { Product } from '../products/entities/product.entity.js';
 import { SuppliersService } from '../suppliers/suppliers.service.js';
 import { CreateStockEntryBatchDto } from './dto/create-stock-entry-batch.dto.js';
 import { StockMovement } from './entities/stock-movement.entity.js';
+import { StockSettingsService } from './stock-settings.service.js';
 import { StockService } from './stock.service.js';
 
 const PILHA_ID = '11111111-1111-4111-8111-111111111111';
@@ -144,6 +145,11 @@ describe('StockService.registerEntryBatch', () => {
                 ),
             ),
           },
+        },
+        // Mínimo padrão da loja (#183): 3 unidades.
+        {
+          provide: StockSettingsService,
+          useValue: { getDefaultMinStock: vi.fn(async () => 3) },
         },
       ],
     }).compile();
