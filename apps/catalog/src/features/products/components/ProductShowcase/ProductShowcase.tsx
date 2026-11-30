@@ -225,7 +225,7 @@ export function ProductShowcase() {
   function renderProducts(products: CatalogProduct[]) {
     // Os chips usam todas as categorias do catálogo (e não só as do
     // resultado da busca), para não sumirem enquanto o cliente pesquisa.
-    const categories = listCategories(products);
+    const categories = listCategories(products, categoryOrder);
     // Sem filtro, a vitrine mostra só os destaques; sem nenhum destaque, em
     // vez de um bloco vazio, mostra todos os produtos.
     const featuredProducts = isFiltered ? [] : listFeatured(products);

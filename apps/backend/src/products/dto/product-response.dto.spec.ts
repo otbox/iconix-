@@ -51,7 +51,7 @@ describe('ProductResponseDto.fromProduct', () => {
   });
 
   it('devolve a marca e o detalhe, com null quando não há', () => {
-    expect(ProductResponseDto.fromProduct(buildProduct())).toMatchObject({
+    expect(ProductResponseDto.fromProduct(buildProduct(), 3)).toMatchObject({
       brand: 'Fazenda Caparaó',
       variant: null,
     });
@@ -65,6 +65,7 @@ describe('ProductResponseDto.fromProduct', () => {
           { id: 'a', url: 'http://x/a.png', position: 1 },
         ] as Product['extraImages'],
       }),
+      3,
     );
     expect(dto.images).toEqual([
       {
@@ -78,16 +79,16 @@ describe('ProductResponseDto.fromProduct', () => {
   });
 
   it('sem fotos adicionais, devolve só a principal', () => {
-    expect(ProductResponseDto.fromProduct(buildProduct()).images).toHaveLength(
-      1,
-    );
+    expect(
+      ProductResponseDto.fromProduct(buildProduct(), 3).images,
+    ).toHaveLength(1);
   });
 
   it('devolve o destaque na vitrine', () => {
     expect(
-      ProductResponseDto.fromProduct(buildProduct({ isFeatured: true })),
+      ProductResponseDto.fromProduct(buildProduct({ isFeatured: true }), 3),
     ).toMatchObject({ isFeatured: true });
-    expect(ProductResponseDto.fromProduct(buildProduct())).toMatchObject({
+    expect(ProductResponseDto.fromProduct(buildProduct(), 3)).toMatchObject({
       isFeatured: false,
     });
   });

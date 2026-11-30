@@ -42,6 +42,7 @@ import {
   PRODUCT_IMAGES_MAX_TOTAL,
   PRODUCT_VARIANT_MAX_LENGTH,
 } from './product-limits.js';
+import { StockSettingsService } from '../stock/stock-settings.service.js';
 import { ProductsService } from './products.service.js';
 
 @ApiTags('products')
@@ -336,6 +337,7 @@ export class ProductsController {
   ): Promise<ProductResponseDto> {
     return ProductResponseDto.fromProduct(
       await this.productsService.addImage(id, file),
+      await this.stockSettings.getDefaultMinStock(),
     );
   }
 

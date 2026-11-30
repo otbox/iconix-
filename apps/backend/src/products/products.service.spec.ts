@@ -513,6 +513,42 @@ describe('ProductsService', () => {
         ['products/extra-2.jpg'],
       ]);
     });
+
+    it('se gravar a foto falhar, apaga o arquivo novo do storage', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      imagesRepository.save.mockRejectedValueOnce(new Error('banco fora'));
+
+      await expect(
+        service.addImage('existing-id', buildFile()),
+      ).rejects.toThrow('banco fora');
+
+      const [{ key: newKey }] = storageService.uploadFile.mock.calls[0];
+      expect(storageService.deleteFile).toHaveBeenCalledWith(newKey);
+    });
+
+    it('remove a foto mesmo quando o storage falha ao apagar o arquivo', async () => {
+      addExtra(1);
+      storageService.deleteFile.mockRejectedValueOnce(new Error('MinIO fora'));
+
+      await expect(
+        service.removeImage('existing-id', 'extra-1'),
+      ).resolves.toBeUndefined();
+      expect(images).toEqual([]);
+    });
+
+    it('excluir o produto apaga as outras fotos mesmo se o storage falhar numa', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      addExtra(1);
+      addExtra(2);
+      storageService.deleteFile.mockRejectedValueOnce(new Error('MinIO fora'));
+
+      await expect(service.remove('existing-id')).resolves.toBeUndefined();
+      expect(storageService.deleteFile.mock.calls).toEqual([
+        ['products/main.jpg'],
+        ['products/extra-1.jpg'],
+        ['products/extra-2.jpg'],
+      ]);
+    });
   });
 
   describe('remove', () => {
