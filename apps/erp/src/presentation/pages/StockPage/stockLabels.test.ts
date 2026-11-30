@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { StockMovementRecordType } from '../../../domain/stock/stock.types.js';
 import {
+  formatCurrency,
+  formatDateKey,
   formatDayAndTime,
   formatDaysAgo,
   formatEntrySource,
-  formatMovementQuantity,
+  formatRecordedQuantity,
   formatPercent,
   formatReceivedInvoices,
   formatStockQuantity,
@@ -94,15 +97,38 @@ describe('textos dos cards e da última entrada', () => {
   });
 });
 
-describe('quantidade da movimentação', () => {
-  it('soma na entrada, tira no ajuste e mostra a contagem no inventário', () => {
-    expect(formatMovementQuantity('purchase', 56, 'un')).toBe('+56 un');
-    expect(formatMovementQuantity('return', 1, 'un')).toBe('+1 un');
-    expect(formatMovementQuantity('adjustment', 2, 'un')).toBe('-2 un');
-    expect(formatMovementQuantity('sale', 3, 'un')).toBe('-3 un');
-    expect(formatMovementQuantity('initial', 12, 'un')).toBe('+12 un');
-    expect(formatMovementQuantity('inventory', 30, 'un')).toBe(
-      'Contagem: 30 un',
+describe('quantidade da movimentação gravada (#180)', () => {
+  const recorded = (
+    type: StockMovementRecordType,
+    previousStock: number,
+    resultingStock: number,
+  ) => ({ type, previousStock, resultingStock, quantity: 0 });
+
+  it('mostra a entrada com "+" e a saída com "-", pelo saldo antes e depois', () => {
+    expect(formatRecordedQuantity(recorded('purchase', 4, 60), 'un')).toBe(
+      '+56 un',
     );
+    expect(formatRecordedQuantity(recorded('breakage', 5, 3), 'un')).toBe(
+      '-2 un',
+    );
+    // O ajuste que somou aparece como entrada.
+    expect(formatRecordedQuantity(recorded('adjustment', 5, 8), 'un')).toBe(
+      '+3 un',
+    );
+  });
+
+  it('no inventário, mostra a contagem e a diferença', () => {
+    expect(formatRecordedQuantity(recorded('inventory', 37, 34), 'un')).toBe(
+      '= 34 un (ajuste de -3 un)',
+    );
+    expect(formatRecordedQuantity(recorded('inventory', 4, 4), 'un')).toBe(
+      '= 4 un (sem diferença)',
+    );
+  });
+
+  it('escreve centavos em reais e o dia sem fuso', () => {
+    expect(formatCurrency(1640)).toBe('R$ 16,40');
+    expect(formatCurrency(1482050)).toBe('R$ 14.820,50');
+    expect(formatDateKey('2026-10-24')).toBe('24/10/2026');
   });
 });

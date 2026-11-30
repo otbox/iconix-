@@ -15,14 +15,21 @@ import {
 } from 'class-validator';
 import { INT4_MAX } from '../../common/constants/int4.constant.js';
 import { MAX_PIX_DISCOUNT_PERCENT } from '../../products/pricing.util.js';
-import type { ManualStockMovementType } from '../stock.types.js';
+import type {
+  ManualStockMovementType,
+  StockMovementDirection,
+} from '../stock.types.js';
 
 const MOVEMENT_TYPES: ManualStockMovementType[] = [
   'purchase',
   'return',
+  'supplier_return',
   'adjustment',
+  'breakage',
   'inventory',
 ];
+
+const DIRECTIONS: StockMovementDirection[] = ['in', 'out'];
 
 export class CreateStockMovementDto {
   @ApiProperty({ format: 'uuid' })
@@ -32,10 +39,20 @@ export class CreateStockMovementDto {
   @ApiProperty({
     enum: MOVEMENT_TYPES,
     description:
-      'purchase (compra com NF-e) e return (devolução) somam; adjustment (ajuste/quebra) tira; inventory (contagem) substitui o estoque pela quantidade.',
+      'purchase (compra) e return (devolução de cliente) somam; supplier_return (devolução para o fornecedor) e breakage (quebra / avaria) tiram; adjustment (ajuste manual) soma ou tira conforme direction; inventory (contagem) substitui o estoque pela quantidade.',
   })
   @IsIn(MOVEMENT_TYPES)
   type!: ManualStockMovementType;
+
+  @ApiPropertyOptional({
+    enum: DIRECTIONS,
+    default: 'out',
+    description:
+      'Só no ajuste: in soma e out tira. Nos outros tipos o sentido vem do tipo e o campo é recusado.',
+  })
+  @IsOptional()
+  @IsIn(DIRECTIONS)
+  direction?: StockMovementDirection;
 
   @ApiProperty({
     description:
@@ -64,7 +81,8 @@ export class CreateStockMovementDto {
   invoiceNumber?: string | null;
 
   @ApiPropertyOptional({
-    description: 'Custo unitário em centavos.',
+    description:
+      'Custo unitário em centavos. Sem ele, a movimentação guarda o custo atual do produto (o valor dela no balanço).',
     nullable: true,
   })
   @IsOptional()

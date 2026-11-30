@@ -422,6 +422,29 @@ Merge
 
 Evite Merge Requests que misturem diversas mudanças não relacionadas.
 
+### Mudanças no schema do banco (migrations)
+
+O schema do Postgres do backend muda **só por migration** (`apps/backend/src/database/migrations`). O TypeORM não sincroniza as tabelas em nenhum ambiente ([ADR-0006](adr/0006-migrations-typeorm.md)).
+
+Quem altera uma entidade (`*.entity.ts`) entrega a migration no mesmo MR:
+
+```bash
+# na pasta apps/backend, com o Postgres local no ar
+pnpm migration:generate src/database/migrations/NomeDaMudanca
+pnpm migration:run      # aplica
+pnpm migration:revert   # desfaz a última (confira o down)
+```
+
+No MR:
+
+* inclua o arquivo gerado e revise o SQL: o gerador não entende rename (vira `DROP` mais `ADD` e apaga os dados) nem converte dados existentes, então esses casos são escritos à mão;
+* na descrição, diga o que a migration faz e se ela é reversível (o que o `down` perde, se perder algo);
+* gere a migration **depois** do rebase na `qa`; dois MRs que geram migration da mesma base conflitam;
+* nunca edite uma migration que já foi mergeada: crie outra;
+* a migration precisa funcionar com o código anterior, que continua atendendo durante o deploy: adicione antes, remova depois (tabela e exemplos no [runbook](runbook-migrations-producao.md#5-regra-para-escrever-migrations-adicionar-antes-remover-depois)).
+
+O revisor confere o `up` e o `down`. O job `migrations` do CI aplica do zero, falha se uma entidade mudou sem migration e desfaz e reaplica tudo para provar o `down`. Em produção, o job `deploy` faz backup e aplica as pendentes antes de trocar os containers.
+
 ---
 
 ## 17. Code Review

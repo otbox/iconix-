@@ -3,6 +3,7 @@ import type {
   StockItem,
   StockLocation,
   StockMovementInput,
+  StockMovementType,
   StockSummary,
 } from '../../domain/stock/stock.types.js';
 import {
@@ -60,13 +61,31 @@ interface UseStockResult {
 // nova, e um efeito que dependa dela rodaria de novo à toa.
 const NO_LOCATIONS: StockLocation[] = [];
 
+// Quem tira do estoque, para o aviso de saída maior que o saldo.
+const OUTFLOW_SUBJECTS: Record<StockMovementType, string> = {
+  purchase: 'A compra',
+  return: 'A devolução',
+  supplier_return: 'A devolução ao fornecedor',
+  adjustment: 'O ajuste',
+  breakage: 'A quebra',
+  inventory: 'O inventário',
+};
+
+/** "A quebra não pode tirar mais do que o estoque atual (4 un)." */
+export function describeExceedsStock(
+  type: StockMovementType,
+  item: Pick<StockItem, 'currentStock' | 'unit'>,
+): string {
+  return `${OUTFLOW_SUBJECTS[type]} não pode tirar mais do que o estoque atual (${item.currentStock} ${item.unit}).`;
+}
+
 function describeProblem(
   problem: StockMovementProblem,
   input: StockMovementInput,
   item: StockItem,
 ): string {
   if (problem === 'exceedsStock') {
-    return `O ajuste não pode tirar mais do que o estoque atual (${item.currentStock} ${item.unit}).`;
+    return describeExceedsStock(input.type, item);
   }
   return input.type === 'inventory'
     ? 'Informe a quantidade contada, um número inteiro a partir de zero.'
@@ -152,7 +171,12 @@ export function useStock(): UseStockResult {
     const item = itemsByProductId.get(input.productId);
     const problem =
       item &&
-      validateStockMovement(item.currentStock, input.type, input.quantity);
+      validateStockMovement(
+        item.currentStock,
+        input.type,
+        input.quantity,
+        input.direction,
+      );
     if (item && problem) {
       return {
         status: 'error',

@@ -10,6 +10,14 @@ export function readStoredJson<T>(key: string, fallback: T): T {
   }
 }
 
+export function removeStored(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Sem o localStorage, não há o que apagar.
+  }
+}
+
 /** Devolve false quando o navegador não deixou guardar. */
 export function writeStoredJson(key: string, value: unknown): boolean {
   try {

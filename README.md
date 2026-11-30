@@ -31,7 +31,7 @@ Quando pedir credenciais: use seu RA como `username` e sua senha da DAC como `pa
 
 ## Configuração do banco de dados e armazenamento de objetos
 
-O Postgres e o MinIO são provisionados via Docker Compose. O Postgres sobe um servidor puro — não cria o banco de dados da aplicação nem nenhuma tabela (isso é responsabilidade do código, ex: via ORM/migrations do backend). O MinIO é um servidor de armazenamento de objetos compatível com S3, usado localmente como stand-in do Google Cloud Storage (usado em produção pelo backend para as imagens de produtos) — sem precisar de credenciais reais de GCP para desenvolver.
+O Postgres e o MinIO são provisionados via Docker Compose. O Postgres sobe um servidor puro — não cria o banco de dados da aplicação nem nenhuma tabela (isso é responsabilidade das migrations do backend, aplicadas quando ele sobe em desenvolvimento). O MinIO é um servidor de armazenamento de objetos compatível com S3, usado localmente como stand-in do Google Cloud Storage (usado em produção pelo backend para as imagens de produtos) — sem precisar de credenciais reais de GCP para desenvolver.
 
 1. Copie o arquivo de env de exemplo e ajuste as credenciais se necessário:
 
@@ -70,13 +70,17 @@ Cada app tem seu próprio `.env.example` — copie para `.env` no diretório do 
 |---|---|---|
 | raiz | `.env.example` | Credenciais do Postgres e do MinIO para o `docker-compose.yml` |
 | `apps/backend` | `.env.example` | `PORT`, `NODE_ENV`, `DB_*` — bate com a instância Postgres da raiz por padrão |
-| `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (o app PDV sobrescreve `LOCAL_DB_PATH` ao subir a API como sidecar) |
+| `apps/pdv-local-api` | `.env.example` | `PORT`, `LOCAL_DB_PATH` (o app PDV sobrescreve `LOCAL_DB_PATH` ao subir a API como sidecar), `BACKEND_URL` e `SYNC_INTERVAL_MS` (envio das vendas ao backend) |
 | `apps/pdv` | `.env.example` | `VITE_API_URL` (backend principal, como no ERP) e `VITE_LOCAL_API_URL` — onde encontrar o `pdv-local-api` |
 | `apps/erp`, `apps/catalog` | `.env.example` | `VITE_API_URL` — URL base da API (`apps/backend`); para o ERP, veja apps/erp/README.md |
 
 ## Banco de dados do backend
 
-`apps/backend` conecta ao Postgres via TypeORM (`@nestjs/typeorm`), configurado através do `ConfigModule`/variáveis de ambiente (ver tabela acima). O `synchronize` fica ativo fora de `NODE_ENV=production` — tranquilo por enquanto já que ainda não há entidades; troque para migrations antes de adicionar dados reais que importem.
+`apps/backend` conecta ao Postgres via TypeORM (`@nestjs/typeorm`), configurado através do `ConfigModule`/variáveis de ambiente (ver tabela acima). O schema muda só por migration (`apps/backend/src/database/migrations`); o `synchronize` fica desligado em todos os ambientes ([ADR-0006](docs/adr/0006-migrations-typeorm.md)).
+
+- Em desenvolvimento (`NODE_ENV=development`) o backend aplica as migrations pendentes ao subir. Um banco local criado antes das migrations precisa ser recriado (ver [QA.md](QA.md)).
+- Em produção quem aplica é o job `deploy`, com backup antes e antes de trocar os containers ([runbook](docs/runbook-migrations-producao.md)).
+- Comandos, na pasta `apps/backend`: `pnpm migration:generate src/database/migrations/<Nome>`, `migration:run`, `migration:revert`, `migration:show` e `migration:verify` (o que o CI roda). Regras de MR no [guia de contribuição](docs/guia-de-contribuicao.md).
 
 ## Vendas e estoque no backend
 
@@ -93,17 +97,20 @@ Cada produto também tem um `code`, o código interno que o ERP, o PDV e o catá
   "paymentMethod": "cash",
   "receivedAmount": 5000,
   "discount": 0,
-  "soldAt": "2026-10-05T14:30:00.000Z"
+  "soldAt": "2026-10-05T14:30:00.000Z",
+  "operatorId": "uuid do operador"
 }
 ```
 
 - Valores em centavos. O `id` é gerado pelo terminal; `receivedAmount`, `discount` (padrão 0) e `soldAt` (padrão: o momento do envio) são opcionais
+- `paymentMethod` (#234): `cash` (dinheiro), `pix` ou `card` (cartão; PROVISÓRIO: sem separar crédito e débito). Cada `unitPrice` é conferido com o preço da forma de pagamento: dinheiro e Pix = `pixPrice`, cartão = `basePrice`. PROVISÓRIO: preço diferente não recusa a venda (uma venda feita sem internet pode chegar com o preço de antes de um reajuste); ela é gravada como foi cobrada e volta com `priceMismatch: true`. `receivedAmount` só vale no dinheiro: no Pix e no cartão ele fica `null`. Forma fora da lista dá 400, sem baixar o estoque
 - A venda nunca é bloqueada por falta de saldo: o estoque pode ficar negativo, e os produtos da venda que estão abaixo de zero voltam em `stockWarnings` (`productId`, `name`, `stockQuantity`)
-- Resposta 201: `id`, `subtotal`, `discount`, `total`, `paymentMethod`, `receivedAmount`, `soldAt`, `items` e `stockWarnings`
+- Resposta 201: `id`, `subtotal`, `discount`, `total`, `paymentMethod`, `receivedAmount`, `priceMismatch`, `soldAt`, `operatorId`, `operatorName`, `items` e `stockWarnings`
 - Reenviar o mesmo `id` (retry da sincronização offline) devolve a venda já gravada com 200, sem descontar o estoque de novo
 - 400 para quantidade que não é inteira e positiva ou desconto maior que o subtotal; 404, com o id, para produto que não existe
+- `operatorId` (#169) é o operador do caixa, da lista do `GET /api/v1/operators` (só os ativos, aberta como o `GET /products`, porque o PDV não tem login). O nome dele é copiado para a venda (`operatorName`), então renomear o operador depois não muda as vendas antigas. É opcional só para as vendas pendentes de antes do operador existir; um id que não existe dá 400, sem gravar nem baixar o estoque. PROVISÓRIO: escolha numa lista, sem senha; a tabela `operators` começa com "Sergio" e "Esposa do Sergio" e, sem tela de cadastro, é mantida direto no banco (`active = false` tira da lista)
 
-`GET /api/v1/sales/:id` devolve uma venda gravada. As duas rotas estão no Swagger (`/docs`). Fora de produção, o `synchronize` cria as tabelas `sales` e `sale_items` e a coluna `stockQuantity`.
+`GET /api/v1/sales/:id` devolve uma venda gravada. As duas rotas estão no Swagger (`/docs`). As tabelas `sales` e `sale_items` e a coluna `stockQuantity` vêm das migrations.
 
 ## Frontends web (ERP e Catálogo)
 
@@ -113,10 +120,10 @@ Chamadas ao backend passam pelo prefixo `/backend`, que o dev server do Vite rep
 
 ## PDV local API
 
-`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). Atualmente implementado: `GET /` (hello world) e um recurso `sales` (`POST /sales`, `GET /sales`) para registrar transações localmente. O caixa do PDV grava cada venda pelo `POST /sales` e usa o `GET /sales` para saber se a API local está no ar; a mesma venda também vai para o `POST /api/v1/sales` do backend principal (detalhes em [apps/pdv/README.md](apps/pdv/README.md)).
+`apps/pdv-local-api` expõe uma pequena API HTTP local (porta padrão `3001`, CORS habilitado) apoiada em um arquivo SQLite local (variável de ambiente `LOCAL_DB_PATH`). O caixa do PDV grava cada venda só nela (`POST /sales`, com os mesmos campos do backend, em centavos), e é ela que manda as vendas ao `POST /api/v1/sales` do backend principal (`BACKEND_URL`): na hora, com tempo curto, e depois por uma fila a cada `SYNC_INTERVAL_MS`, da mais antiga para a mais nova. `GET /sales?synced=false` dá o "N pendente" do caixa e `POST /sales/sync` é o "Reenviar pendentes". Detalhes em [apps/pdv-local-api/README.md](apps/pdv-local-api/README.md) e [apps/pdv/README.md](apps/pdv/README.md).
 
 **Ainda não implementado / decisões em aberto:**
-- Lógica de sincronização com o backend principal (enviar vendas locais, buscar atualizações de catálogo/preço). O backend já recebe as vendas pelo `POST /api/v1/sales` (ver [Vendas e estoque no backend](#vendas-e-estoque-no-backend)); falta a API local enviar as pendentes. A busca de catálogo/preço ainda precisa ser projetada no backend.
+- Busca de catálogo/preço pela API local (cópia do catálogo para vender sem internet). Ainda precisa ser projetada no backend.
 
 ### Como é empacotado como sidecar do Tauri
 
@@ -197,6 +204,54 @@ Lint (**oxlint**) e formatação (**Prettier**) são padronizados em todos os ap
 - **Lint/formatação**: os mesmos `oxlint`/Prettier do CI, mas só nos arquivos que você alterou
 
 Implementação: [.githooks/pre-commit](.githooks/pre-commit) + [scripts/precommit.mjs](scripts/precommit.mjs) — puro Node, sem dependência extra. O hook **checa, não corrige automaticamente**: se bloquear por formatação/lint, rode `pnpm format` / `pnpm lint` e adicione de novo. `git commit --no-verify` pula o hook — evite, é exatamente a checagem que o guia (§12, §13) pede.
+
+### Análise de qualidade com SonarQube (local)
+
+A análise de cobertura e qualidade roda na sua máquina, contra um SonarQube local (sem job no CI). Requer **Docker** em execução.
+
+#### 1. Subir o SonarQube
+
+```bash
+docker run -d --name sonarqube -p 9100:9000 sonarqube:community
+```
+
+Acesse **http://localhost:9100** e entre com `admin` / `admin`. Na primeira vez, o SonarQube pede para trocar a senha. Se o container já existir e estiver parado, use `docker start sonarqube`.
+
+#### 2. Criar o projeto e gerar o token
+
+1. Em **Projects → Create project → Manually**, use a chave `iconix` e o nome `iconix`.
+2. Na etapa de método de análise, escolha **Locally** e gere um **Project Analysis Token** (o valor começa com `sqp_`). Ele só dá acesso ao projeto `iconix`.
+3. Defina uma validade para o token. Copie o valor na hora, porque ele não aparece de novo.
+
+Não use um token de usuário ou de administrador para isso. Não grave o token em arquivos do repositório.
+
+#### 3. Rodar a análise
+
+A partir da raiz do repositório:
+
+```bash
+SONAR_TOKEN=sqp_... pnpm sonar:local
+```
+
+O comando:
+
+1. Confere se `SONAR_TOKEN` está definida (falha antes de rodar os testes se não estiver).
+2. Roda os testes de todos os apps com cobertura (`pnpm test:cov`). Isso leva vários minutos.
+3. Junta os relatórios lcov dos apps em `coverage-reports/lcov.info` (`scripts/sonar-merge-lcov.mjs`).
+4. Envia a análise pelo sonar-scanner via Docker (`scripts/sonar-local.mjs`), para `http://localhost:9100` por padrão. Para outro endereço, defina `SONAR_HOST_URL`.
+
+Ao final, o log mostra `ANALYSIS SUCCESSFUL` com o link do dashboard. O servidor leva alguns instantes para processar o relatório.
+
+Para enviar só a análise, sem rodar os testes de novo, use `node scripts/sonar-local.mjs` depois de já ter rodado `pnpm test:cov` e `pnpm sonar:lcov`.
+
+#### Problemas comuns
+
+- **`401 Unauthorized`:** o token está errado, foi revogado ou expirou. Gere outro.
+- **`Docker` não encontrado ou daemon parado:** inicie o Docker e rode de novo.
+- **Projeto não encontrado:** confira se a chave do projeto é exatamente `iconix`.
+- **Cobertura em 0%:** o `coverage-reports/lcov.info` não foi gerado ou os testes falharam. Rode `pnpm test:cov` e veja o erro.
+
+A configuração da análise (fontes, exclusões e caminhos de cobertura) fica em [sonar-project.properties](sonar-project.properties).
 
 ## Estrutura do projeto
 

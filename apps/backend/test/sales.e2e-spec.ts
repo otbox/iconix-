@@ -514,4 +514,91 @@ describe('SalesController (e2e)', () => {
         .expect(404);
     });
   });
+  describe('Pix e cartão (#234)', () => {
+    // R$ 110,00 no cartão e R$ 100,00 no Pix/dinheiro.
+    async function createSpeaker(): Promise<Product> {
+      const product = await productsRepository.save(
+        productsRepository.create({
+          name: 'Caixinha de Som BT',
+          category: 'Eletrônicos',
+          basePrice: 11000,
+          pixDiscountPercent: 9.09,
+          description: null,
+          imageUrl: 'http://localhost:9000/iconix-product-images/fake.png',
+          imageKey: 'products/fake.png',
+          stockQuantity: 5,
+        }),
+      );
+      createdProductIds.push(product.id);
+      return product;
+    }
+
+    function speakerSale(
+      product: Product,
+      paymentMethod: string,
+      unitPrice: number,
+    ) {
+      const id = randomUUID();
+      createdSaleIds.push(id);
+      return {
+        id,
+        items: [{ productId: product.id, quantity: 1, unitPrice }],
+        paymentMethod,
+      };
+    }
+
+    it('grava a venda no Pix pelo preço Pix (201)', async () => {
+      const product = await createSpeaker();
+
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/sales')
+        .send(speakerSale(product, 'pix', 10000))
+        .expect(201);
+
+      expect(response.body).toMatchObject({
+        paymentMethod: 'pix',
+        total: 10000,
+        receivedAmount: null,
+        priceMismatch: false,
+      });
+    });
+
+    it('grava a venda no cartão pelo preço base (201)', async () => {
+      const product = await createSpeaker();
+
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/sales')
+        .send(speakerSale(product, 'card', 11000))
+        .expect(201);
+
+      expect(response.body).toMatchObject({
+        paymentMethod: 'card',
+        total: 11000,
+        priceMismatch: false,
+      });
+      await expect(stockOf(product)).resolves.toBe(4);
+    });
+
+    it('aceita o cartão cobrado pelo preço Pix e marca a diferença (201)', async () => {
+      const product = await createSpeaker();
+
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/sales')
+        .send(speakerSale(product, 'card', 10000))
+        .expect(201);
+
+      expect(response.body).toMatchObject({ priceMismatch: true });
+    });
+
+    it('recusa forma de pagamento desconhecida sem baixar o estoque (400)', async () => {
+      const product = await createSpeaker();
+
+      await request(app.getHttpServer())
+        .post('/api/v1/sales')
+        .send(speakerSale(product, 'boleto', 10000))
+        .expect(400);
+
+      await expect(stockOf(product)).resolves.toBe(5);
+    });
+  });
 });

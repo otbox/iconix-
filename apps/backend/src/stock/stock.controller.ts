@@ -21,11 +21,22 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
-import { FindMovementsQueryDto } from './dto/find-movements-query.dto.js';
+import {
+  FindMovementsQueryDto,
+  MovementsPeriodQueryDto,
+} from './dto/find-movements-query.dto.js';
+import { UpdateStockSettingsDto } from './dto/update-stock-settings.dto.js';
 import { UpdateStockDto } from './dto/update-stock.dto.js';
 import { StockMovement } from './entities/stock-movement.entity.js';
+import { StockSettingsService } from './stock-settings.service.js';
 import { StockService } from './stock.service.js';
-import type { StockItem, StockLocation, StockSummary } from './stock.types.js';
+import type {
+  StockBalanceImpact,
+  StockItem,
+  StockLocation,
+  StockSettingsView,
+  StockSummary,
+} from './stock.types.js';
 
 @ApiTags('stock')
 @ApiBearerAuth()
@@ -33,7 +44,10 @@ import type { StockItem, StockLocation, StockSummary } from './stock.types.js';
 @UseGuards(JwtAuthGuard)
 @Controller('stock')
 export class StockController {
-  constructor(private readonly stockService: StockService) {}
+  constructor(
+    private readonly stockService: StockService,
+    private readonly settingsService: StockSettingsService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Estoque de todos os produtos' })
@@ -49,6 +63,28 @@ export class StockController {
     return this.stockService.getSummary();
   }
 
+  @Get('settings')
+  @ApiOperation({ summary: 'Configuração de estoque da loja' })
+  @ApiOkResponse({ description: 'Mínimo padrão da loja.' })
+  getSettings(): Promise<StockSettingsView> {
+    return this.settingsService.get();
+  }
+
+  // Antes do PATCH :productId, para "settings" não ser lido como um id.
+  @Patch('settings')
+  @ApiOperation({
+    summary: 'Altera o mínimo padrão da loja',
+    description:
+      'Vale para os produtos sem mínimo próprio: os críticos passam a ser contados com ele.',
+  })
+  @ApiOkResponse({ description: 'Configuração atualizada.' })
+  @ApiBadRequestResponse({ description: 'Mínimo negativo, decimal ou vazio.' })
+  updateSettings(
+    @Body() dto: UpdateStockSettingsDto,
+  ): Promise<StockSettingsView> {
+    return this.settingsService.update(dto.defaultMinStock);
+  }
+
   @Get('locations')
   @ApiOperation({ summary: 'Locais de estoque (filtro "Local")' })
   @ApiOkResponse({ description: 'Locais usados pelos produtos.' })
@@ -56,10 +92,28 @@ export class StockController {
     return this.stockService.findLocations();
   }
 
+  @Get('movements/impact')
+  @ApiOperation({
+    summary: 'Impacto das movimentações no balanço, no período',
+    description:
+      'Entradas, perdas / quebras, vendas e devoluções ao fornecedor ao custo, ' +
+      'com o detalhe por tipo. O inventário conta pela diferença.',
+  })
+  @ApiOkResponse({ description: 'Resumo do período, valores em centavos.' })
+  @ApiBadRequestResponse({ description: 'Data inválida ou from depois de to.' })
+  getBalanceImpact(
+    @Query() query: MovementsPeriodQueryDto,
+  ): Promise<StockBalanceImpact> {
+    return this.stockService.getBalanceImpact(query);
+  }
+
   @Get('movements')
   @ApiOperation({ summary: 'Movimentações registradas, da mais nova' })
   @ApiOkResponse({ description: 'Lista de movimentações.' })
-  @ApiBadRequestResponse({ description: 'productId ou limit inválido.' })
+  @ApiBadRequestResponse({
+    description:
+      'productId, type, limit ou data inválidos, ou from depois de to.',
+  })
   findMovements(
     @Query() query: FindMovementsQueryDto,
   ): Promise<StockMovement[]> {
@@ -84,7 +138,10 @@ export class StockController {
   }
 
   @Patch(':productId')
-  @ApiOperation({ summary: 'Altera mínimo, ideal ou endereço do produto' })
+  @ApiOperation({
+    summary: 'Altera mínimo, ideal ou endereço do produto',
+    description: 'minStock null faz o produto voltar ao mínimo padrão da loja.',
+  })
   @ApiOkResponse({ description: 'Estoque do produto atualizado.' })
   @ApiBadRequestResponse({ description: 'Mínimo negativo, decimal ou vazio.' })
   @ApiNotFoundResponse({ description: 'Produto não encontrado.' })

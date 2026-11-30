@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePendingSales } from './application/sale/usePendingSales.js';
 import { useOnlineStatus } from './application/terminal/useOnlineStatus.js';
+import { useOperator } from './application/terminal/useOperator.js';
 import { useTerminalSession } from './application/terminal/useTerminalSession.js';
 import { Sidebar } from './presentation/components/Sidebar/Sidebar.js';
 import { Topbar } from './presentation/components/Topbar/Topbar.js';
+import { OperatorDialog } from './presentation/components/OperatorDialog/OperatorDialog.js';
 import { ResendResult } from './presentation/components/ResendResult/ResendResult.js';
 import { PdvLayout } from './presentation/layouts/PdvLayout/PdvLayout.js';
 import {
@@ -25,9 +27,46 @@ function App() {
   const pendingSales = usePendingSales();
   const online = useOnlineStatus();
   const session = useTerminalSession();
+  const operatorState = useOperator();
+  // Sem operador lembrado, o caixa abre pedindo a identificação.
+  const [operatorDialogOpen, setOperatorDialogOpen] = useState(
+    () => operatorState.operator === null,
+  );
+
+  const operatorDialogOpenRef = useRef(operatorDialogOpen);
+  useEffect(() => {
+    operatorDialogOpenRef.current = operatorDialogOpen;
+  });
+
+  const openOperatorDialog = useCallback(() => {
+    setOperatorDialogOpen(true);
+  }, []);
+
+  function closeOperatorDialog() {
+    setOperatorDialogOpen(false);
+  }
+
+  // Ao fechar a lista, o foco volta para o caixa (a busca, na sacola). Só
+  // depois de renderizar: antes disso, a área da venda ainda está inerte.
+  const operatorDialogWasOpen = useRef(operatorDialogOpen);
+  useEffect(() => {
+    const closed = operatorDialogWasOpen.current && !operatorDialogOpen;
+    operatorDialogWasOpen.current = operatorDialogOpen;
+    if (closed && section === 'sale') salePageRef.current?.focusStage();
+  }, [operatorDialogOpen, section]);
 
   const requestShortcut = useCallback(
     (key: ShortcutKey, event?: KeyboardEvent): boolean => {
+      // Com a lista de operadores aberta, ela é quem trata as teclas.
+      if (operatorDialogOpen) return false;
+      if (key === 'F10') {
+        // Com o pagamento aberto, o caixa segura a tecla.
+        if (section === 'sale' && salePageRef.current?.handleShortcut(key)) {
+          return true;
+        }
+        openOperatorDialog();
+        return true;
+      }
       if (section === 'sale') {
         return salePageRef.current?.handleShortcut(key, event) ?? false;
       }
@@ -38,14 +77,15 @@ function App() {
       }
       return false;
     },
-    [section],
+    [section, operatorDialogOpen, openOperatorDialog],
   );
 
   // Ao voltar para o caixa, o foco vai para a busca: o leitor de código de
   // barras digita onde estiver o foco, e o Enter dele apertaria o botão do
   // menu que ficou com o foco.
   useEffect(() => {
-    if (section !== 'sale') return;
+    // A lista de operadores aberta na abertura do caixa fica com o foco.
+    if (section !== 'sale' || operatorDialogOpenRef.current) return;
     const key = queuedShortcut.current;
     queuedShortcut.current = null;
     if (key) {
@@ -88,6 +128,8 @@ function App() {
       topbar={
         <Topbar
           session={session}
+          operator={operatorState.operator}
+          onChangeOperator={openOperatorDialog}
           pendingCount={pendingSales.count}
           localApiAvailable={pendingSales.localApiAvailable}
           onShortcut={(key) => requestShortcut(key)}
@@ -103,13 +145,28 @@ function App() {
       <SalePage
         ref={salePageRef}
         hidden={section !== 'sale'}
+        blocked={operatorDialogOpen}
         session={session}
-        onSaleRegistered={pendingSales.refresh}
+        operator={operatorState.operator}
+        onOperatorRequired={openOperatorDialog}
+        onSaleRegistered={() => void pendingSales.refresh()}
       />
       {section !== 'sale' && (
         <UnderConstructionPage
           section={section}
           onBackToSale={() => selectSection('sale')}
+        />
+      )}
+      {operatorDialogOpen && (
+        <OperatorDialog
+          list={operatorState.list}
+          current={operatorState.operator}
+          onSelect={(operator) => {
+            operatorState.select(operator);
+            closeOperatorDialog();
+          }}
+          onRetry={() => void operatorState.reload()}
+          onClose={closeOperatorDialog}
         />
       )}
     </PdvLayout>

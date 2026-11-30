@@ -31,6 +31,7 @@ describe('listProducts', () => {
           name: 'Garrafa Térmica',
           category: 'Casa',
           pixPrice: 5990,
+          basePrice: 6590,
           imageUrl: 'https://cdn/garrafa.png',
           stockQuantity: 0,
         },
@@ -53,6 +54,7 @@ describe('listProducts', () => {
       barcode: '7891033481026',
       detail: 'Duracell / Loja ES',
       priceInCents: 1690,
+      cardPriceInCents: 1690,
       stockQuantity: 3,
     });
     expect(garrafa).toMatchObject({
@@ -60,6 +62,7 @@ describe('listProducts', () => {
       barcode: null,
       detail: 'Casa',
       priceInCents: 5990,
+      cardPriceInCents: 6590,
       stockQuantity: 0,
     });
   });

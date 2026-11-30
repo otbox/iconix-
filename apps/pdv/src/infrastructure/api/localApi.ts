@@ -25,6 +25,17 @@ function timeoutSignal(): AbortSignal | undefined {
     : undefined;
 }
 
+async function readErrorDetail(
+  response: Response,
+): Promise<string | undefined> {
+  try {
+    const body = (await response.json()) as { message?: string | string[] };
+    return Array.isArray(body.message) ? body.message.join(' ') : body.message;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function requestLocalApi(
   path: string,
   init?: RequestInit,
@@ -41,7 +52,8 @@ export async function requestLocalApi(
 
   if (!response.ok) {
     throw new LocalApiError(
-      `A API local respondeu ${response.status} em ${path}`,
+      (await readErrorDetail(response)) ??
+        `A API local respondeu ${response.status} em ${path}`,
       response.status,
     );
   }
