@@ -357,6 +357,9 @@ export class SalesService {
         // pagamento, mas a venda não é recusada por isso. Uma venda feita
         // sem internet pode chegar com o preço de antes de um reajuste: ela
         // é aceita como foi cobrada no balcão e fica marcada.
+        // O preço conferido é o em vigor na hora da venda (com a promoção
+        // do dia, #243), não o de agora.
+        const soldAt = dto.soldAt ? new Date(dto.soldAt) : new Date();
         const productById = new Map(products.map((p) => [p.id, p]));
         const priceMismatch = dto.items.some(
           (item) =>
@@ -364,6 +367,7 @@ export class SalesService {
             unitPriceFor(
               dto.paymentMethod,
               productById.get(item.productId) as Product,
+              soldAt,
             ),
         );
 
@@ -378,7 +382,7 @@ export class SalesService {
             ? (dto.receivedAmount ?? null)
             : null,
           priceMismatch,
-          soldAt: dto.soldAt ? new Date(dto.soldAt) : new Date(),
+          soldAt,
           operatorId: operator?.id ?? null,
           operatorName: operator?.name ?? null,
         };

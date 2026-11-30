@@ -82,6 +82,8 @@ Uma promoção por produto (#243), gravada no próprio produto (`promotionType`,
 
 Não há job: o preço em vigor sai na leitura (`src/products/promotion.util.ts`). Dentro do período, o `GET /api/v1/products` e o `GET /api/v1/catalog/products` devolvem em `basePrice` e `pixPrice` os preços promocionais, com o normal em `originalPrice` (e `originalPixPrice`) e o fim em `promotionEndsAt`; fora dele, esses três vêm `null`. O desconto incide sobre o preço base, e o preço Pix é recalculado sobre o promocional com o mesmo desconto do Pix. O ERP recebe também `promotion` (`{ type, value, startsOn, endsOn, status }`, com `status` `scheduled`, `active` ou `expired`). Um preço novo (PATCH ou entrada por compra) em que o desconto fixo da promoção vigente ou agendada não cabe responde 400.
 
+As quatro colunas vêm da migration `1796074352191-ProdutoPromocao`. Na venda (`POST /api/v1/sales`, #234), o preço cobrado é conferido com o em vigor no `soldAt` (com a promoção daquele dia), o mesmo que o PDV recebe; um preço diferente continua aceito e a venda fica com `priceMismatch`.
+
 ## Project setup
 
 ```bash

@@ -1,4 +1,7 @@
-import { calculatePixPricing } from '../products/pricing.util.js';
+import {
+  calculateEffectivePricing,
+  type PromotionColumns,
+} from '../products/promotion.util.js';
 
 // Formas de pagamento do caixa (#234). PROVISÓRIO: o cartão não separa
 // crédito de débito até o PO decidir; os dois pagam o preço base.
@@ -13,13 +16,15 @@ export function acceptsReceivedAmount(method: PaymentMethod): boolean {
 
 /**
  * Preço unitário que a forma de pagamento cobra, em centavos: dinheiro e Pix
- * pagam o preço Pix (com o desconto), cartão paga o preço base.
+ * pagam o preço Pix (com o desconto), cartão paga o preço base. Os dois são
+ * os em vigor no instante da venda (`soldAt`): dentro do período de uma
+ * promoção (#243), os promocionais, os mesmos que o GET /products manda ao PDV.
  */
 export function unitPriceFor(
   method: PaymentMethod,
-  product: { basePrice: number; pixDiscountPercent: number },
+  product: PromotionColumns & { basePrice: number; pixDiscountPercent: number },
+  soldAt: Date,
 ): number {
-  if (method === 'card') return product.basePrice;
-  return calculatePixPricing(product.basePrice, product.pixDiscountPercent)
-    .pixPrice;
+  const pricing = calculateEffectivePricing(product, soldAt);
+  return method === 'card' ? pricing.basePrice : pricing.pixPrice;
 }
