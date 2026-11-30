@@ -55,6 +55,9 @@ export class CatalogProductsController {
     const products = await this.catalogSearchesService.findMostSearched(
       query.limit,
     );
-    return products.map(CatalogProductDto.fromProduct);
+    const now = new Date();
+    return products.map((product) =>
+      CatalogProductDto.fromProduct(product, now),
+    );
   }
 }

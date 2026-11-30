@@ -33,7 +33,6 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   // do produto.
   const extras = getProductExtras(product);
   const promotion = getProductPromotion(product);
-  const isOnSale = promotion !== null;
 
   return (
     <article className={styles.details}>
