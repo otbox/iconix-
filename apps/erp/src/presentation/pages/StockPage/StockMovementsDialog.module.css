@@ -15,7 +15,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 36rem;
+  max-width: 64rem;
   max-height: 85vh;
   overflow: hidden;
   border-radius: var(--radius-md);
@@ -146,7 +146,243 @@
   margin-right: var(--space-xs);
 }
 
+/* Filtros de período e tipo, numa linha que quebra no celular. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 10rem;
+  font: var(--font-label-md);
+  color: var(--color-on-surface-variant);
+}
+
+.filter input,
+.filter select,
+.pageSize select {
+  min-height: var(--button-height);
+  padding: 0 var(--space-xs);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.periodError {
+  font: var(--font-body-sm);
+  color: var(--color-error);
+}
+
+/* "Impacto no Balanço": quatro cards com o valor ao custo do período. */
+.impact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding-bottom: var(--space-sm);
+}
+
+.impactGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.impactCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-sm);
+  border: 1px solid var(--color-surface-container);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+
+.impactCard.in {
+  border-left-color: var(--color-primary);
+}
+
+.impactCard.out {
+  border-left-color: var(--color-error);
+}
+
+.impactCard.neutral {
+  border-left-color: var(--color-outline-variant);
+}
+
+.impactTitle,
+.impactNote {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.impactValue {
+  font: var(--font-headline-sm);
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+.byType {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.impactWarning {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+/* Tabela do computador. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface);
+}
+
+.table th {
+  padding: var(--space-xs);
+  border-bottom: 1px solid var(--color-surface-container-high);
+  font: var(--font-label-md);
+  color: var(--color-on-surface-variant);
+  text-align: left;
+}
+
+.table td {
+  padding: var(--space-xs);
+  border-bottom: 1px solid var(--color-surface-container);
+  vertical-align: top;
+}
+
+.flowCaption {
+  display: block;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.quantity.in {
+  color: var(--color-primary);
+}
+
+.quantity.out {
+  color: var(--color-error);
+}
+
+.quantity.none {
+  color: var(--color-on-surface-variant);
+}
+
+/* Carregando: linhas cinzas no lugar da lista. */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+}
+
+.skeletonRow {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: var(--space-sm);
+}
+
+.skeletonBlock {
+  height: 1rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-high);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonBlock {
+    animation: none;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.emptyTitle {
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
+}
+
+.retry,
+.pageButton {
+  min-height: var(--button-height);
+  margin-top: var(--space-sm);
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-lowest);
+  font: var(--font-label-lg);
+  color: var(--color-primary);
+}
+
+.pageButton {
+  margin-top: 0;
+}
+
+.pageButton:disabled {
+  color: var(--color-on-surface-variant);
+  opacity: 0.6;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.pageSize,
+.pageButtons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+@media (max-width: 1023px) {
+  .impactGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 767px) {
+  .filter {
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+
   .overlay {
     align-items: stretch;
     padding: 0;

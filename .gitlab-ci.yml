@@ -79,6 +79,31 @@ build:
   script:
     - pnpm build
 
+# Migrations contra um Postgres vazio: aplica do zero, confere que nenhuma
+# entidade mudou sem migration (migration:check) e que o down de cada uma
+# funciona (desfaz tudo e aplica de novo). Ver apps/backend/scripts/verify-migrations.sh.
+migrations:
+  stage: verify
+  <<: *pnpm_setup
+  cache:
+    <<: *pnpm_cache
+    policy: pull
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
+  variables:
+    POSTGRES_USER: iconix
+    POSTGRES_PASSWORD: iconix
+    POSTGRES_DB: iconix_ci
+    DB_HOST: postgres
+    DB_PORT: '5432'
+    DB_USERNAME: iconix
+    DB_PASSWORD: iconix
+    DB_NAME: iconix_ci
+    NODE_ENV: test
+  script:
+    - pnpm --filter backend migration:verify
+
 # ============================ BUILD (imagens Docker) ============================
 # Usa Kaniko: builda imagens OCI sem daemon Docker nem runner privilegiado,
 # o que funciona em runners compartilhados (como os da Unicamp).
@@ -132,8 +157,11 @@ build:erp:
     APP: erp
 
 # ============================ DEPLOY ============================
-# Copia por SCP as imagens buildadas (artefatos do stage build), carrega no
-# Docker do servidor e recria os servicos via docker compose. As imagens ficam
+# Copia por SCP as imagens buildadas (artefatos do stage build) e roda
+# scripts/deploy-remote.sh no servidor: carrega as imagens, faz backup do
+# banco, aplica as migrations pendentes ANTES de trocar os containers (se uma
+# falhar, o job falha e o backend atual segue no ar), recria os servicos via
+# docker compose e confere que o backend respondeu. As imagens ficam
 # fixadas no SHA do commit, garantindo que o servidor suba exatamente o que
 # foi buildado. Tambem ganham a tag `latest`, usada num `docker compose up`
 # manual (IMAGE_TAG=latest no .env do servidor).
@@ -154,6 +182,11 @@ deploy:
     - build:backend
     - build:catalog
     - build:erp
+  variables:
+    # Nomes dos serviços no docker-compose.yml do servidor (que não está no
+    # repositório). Ajuste aqui ou nas variáveis de CI/CD se forem outros.
+    DEPLOY_BACKEND_SERVICE: backend
+    DEPLOY_DB_SERVICE: db
   before_script:
     - apk add --no-cache openssh-client
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
@@ -171,23 +204,13 @@ deploy:
   script:
     - ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${DEPLOY_PATH}/images'"
     - scp -i ~/.ssh/id_deploy images/*.tar.gz "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/images/"
-    - |
-      ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<SSH
-        set -e
-        cd "${DEPLOY_PATH}"
-        for app in backend catalog erp; do
-          docker load -i "images/\${app}.tar.gz"
-          docker tag "${IMAGE_PREFIX}/\${app}:${CI_COMMIT_SHORT_SHA}" "${IMAGE_PREFIX}/\${app}:latest"
-        done
-        rm -f images/*.tar.gz
-        # aponta o compose para as imagens carregadas acima (sem isso ele usa
-        # o REGISTRY_IMAGE do .env do servidor e tenta baixar do registry),
-        # fixa a tag desta pipeline e recria os servicos
-        export REGISTRY_IMAGE="${IMAGE_PREFIX}"
-        export IMAGE_TAG="${CI_COMMIT_SHORT_SHA}"
-        docker compose up -d
-        docker image prune -f
-      SSH
+    # A lógica do deploy (carregar imagens, backup, migrations, recriar e
+    # conferir o backend) fica em scripts/deploy-remote.sh, que segue por
+    # stdin: sem escapes de heredoc e testável fora do pipeline.
+    - >-
+      ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}"
+      "bash -s -- '${DEPLOY_PATH}' '${IMAGE_PREFIX}' '${CI_COMMIT_SHORT_SHA}' '${DEPLOY_BACKEND_SERVICE}' '${DEPLOY_DB_SERVICE}'"
+      < scripts/deploy-remote.sh
   environment:
     name: $CI_COMMIT_REF_SLUG
     url: https://lojaes.run.place

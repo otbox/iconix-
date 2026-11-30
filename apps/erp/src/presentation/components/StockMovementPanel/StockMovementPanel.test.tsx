@@ -335,7 +335,7 @@ describe('StockMovementPanel — Repor e custos', () => {
     await user.clear(price);
     await user.type(price, '20,90');
     await user.click(
-      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
+      within(dialog).getByRole('radio', { name: 'Ajuste manual' }),
     );
 
     expect(within(dialog).getByLabelText('Custo Unitário')).toHaveValue('8,20');
@@ -582,7 +582,7 @@ describe('StockMovementPanel — ajuste', () => {
     );
 
     expect(
-      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
+      within(dialog).getByRole('radio', { name: 'Ajuste manual' }),
     ).toBeChecked();
     const quantity = within(dialog).getByLabelText('Quantidade a Remover');
     await user.clear(quantity);
@@ -606,6 +606,81 @@ describe('StockMovementPanel — ajuste', () => {
           invoiceNumber: null,
         }),
       }),
+    );
+  });
+
+  it('registra a quebra como tipo próprio, que tira do estoque (#180)', async () => {
+    backendWithStock();
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialOperation: 'breakage', initialProductId: 'pilha' },
+      { onSaved },
+    );
+
+    const quantity = within(dialog).getByLabelText('Quantidade a Remover');
+    await user.clear(quantity);
+    await user.type(quantity, '2');
+    expect(getResultText()).toBe('Estoque: 04 un − 2 un = 02 un');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Quebra' }),
+    );
+
+    await waitFor(() =>
+      expect(onSaved).toHaveBeenCalledWith(
+        expect.objectContaining({
+          movement: expect.objectContaining({ type: 'breakage', quantity: 2 }),
+          message: 'Quebra registrada',
+        }),
+      ),
+    );
+  });
+
+  it('o ajuste manual também soma, com "Somar" (#180)', async () => {
+    backendWithStock();
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialOperation: 'adjustment', initialProductId: 'pilha' },
+      { onSaved },
+    );
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Somar' }));
+    const quantity = within(dialog).getByLabelText('Quantidade a Adicionar');
+    await user.clear(quantity);
+    await user.type(quantity, '3');
+    expect(getResultText()).toBe('Estoque: 04 un + 3 un = 07 un');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Ajuste' }),
+    );
+
+    await waitFor(() =>
+      expect(onSaved).toHaveBeenCalledWith(
+        expect.objectContaining({
+          movement: expect.objectContaining({
+            type: 'adjustment',
+            direction: 'in',
+            quantity: 3,
+          }),
+        }),
+      ),
+    );
+  });
+
+  it('não deixa a devolução ao fornecedor tirar mais do que o estoque', async () => {
+    backendWithStock();
+    const { user, dialog } = await openPanel({
+      initialOperation: 'supplier_return',
+      initialProductId: 'pilha',
+    });
+
+    const quantity = within(dialog).getByLabelText('Quantidade a Remover');
+    await user.clear(quantity);
+    await user.type(quantity, '5');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Devolução' }),
+    );
+
+    expect(quantity).toHaveAccessibleDescription(
+      'A devolução ao fornecedor não pode tirar mais do que o estoque atual (4 un).',
     );
   });
 
@@ -653,7 +728,7 @@ describe('StockMovementPanel — ajuste', () => {
     ).toBeInTheDocument();
 
     await user.click(
-      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
+      within(dialog).getByRole('radio', { name: 'Ajuste manual' }),
     );
     expect(
       within(dialog).getByRole('button', { name: 'Confirmar Ajuste' }),
@@ -667,7 +742,9 @@ describe('StockMovementPanel — ajuste', () => {
       within(dialog).queryByRole('radio', { name: 'Inventário Geral' }),
     ).not.toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole('radio', { name: 'Devolução' }));
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Devolução de cliente' }),
+    );
     expect(
       within(dialog).getByRole('button', { name: 'Confirmar Devolução' }),
     ).toBeInTheDocument();
@@ -676,7 +753,7 @@ describe('StockMovementPanel — ajuste', () => {
     // As setas andam pelos tipos, como em qualquer grupo de rádios.
     await user.keyboard('{ArrowRight}');
     expect(
-      within(dialog).getByRole('radio', { name: 'Ajuste / Quebra' }),
+      within(dialog).getByRole('radio', { name: 'Devolução p/ fornecedor' }),
     ).toBeChecked();
   });
 });
@@ -740,7 +817,9 @@ describe('StockMovementPanel — produto pelo código', () => {
       name: 'Código de Barras (EAN) ou Código Interno',
     });
 
-    await user.click(within(dialog).getByRole('radio', { name: 'Devolução' }));
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Devolução de cliente' }),
+    );
     await user.keyboard('l');
     expect(code).toHaveFocus();
 

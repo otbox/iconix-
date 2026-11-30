@@ -2,13 +2,16 @@ import type {
   StockItem,
   StockLocation,
   StockMovement,
+  StockBalanceImpact,
   StockMovementInput,
+  StockMovementsQuery,
   StockSummary,
 } from '../../domain/stock/stock.types.js';
 import { requestBackend } from './backendApi.js';
 
 const STOCK_PATH = '/api/v1/stock';
 const STOCK_MOVEMENTS_PATH = '/api/v1/stock/movements';
+const STOCK_IMPACT_PATH = '/api/v1/stock/movements/impact';
 const STOCK_SUMMARY_PATH = '/api/v1/stock/summary';
 const STOCK_LOCATIONS_PATH = '/api/v1/stock/locations';
 
@@ -32,8 +35,31 @@ export function fetchStockLocations(): Promise<StockLocation[]> {
   return getJson(STOCK_LOCATIONS_PATH);
 }
 
-export function fetchStockMovements(): Promise<StockMovement[]> {
-  return getJson(STOCK_MOVEMENTS_PATH);
+// Só os filtros preenchidos vão na URL.
+function withQuery(path: string, query: object): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== '') {
+      params.set(key, String(value));
+    }
+  }
+  const text = params.toString();
+  return text ? `${path}?${text}` : path;
+}
+
+/** Movimentações da mais nova para a mais antiga, com os filtros dados. */
+export function fetchStockMovements(
+  query: StockMovementsQuery = {},
+): Promise<StockMovement[]> {
+  return getJson(withQuery(STOCK_MOVEMENTS_PATH, query));
+}
+
+/** "Impacto no Balanço" do período, valores em centavos (#180). */
+export function fetchBalanceImpact(period: {
+  from?: string;
+  to?: string;
+}): Promise<StockBalanceImpact> {
+  return getJson(withQuery(STOCK_IMPACT_PATH, period));
 }
 
 export function fetchStockSummary(): Promise<StockSummary> {

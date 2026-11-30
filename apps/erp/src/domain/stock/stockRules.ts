@@ -1,4 +1,8 @@
-import type { StockLevels, StockMovementType } from './stock.types.js';
+import type {
+  StockLevels,
+  StockMovementDirection,
+  StockMovementType,
+} from './stock.types.js';
 
 /** Selo da tela de estoque: CRÍTICO, ATENÇÃO ou NORMAL. */
 export type StockSituation = 'critical' | 'warning' | 'normal';
@@ -66,13 +70,18 @@ export function getMovementDelta(
   currentStock: number,
   type: StockMovementType,
   quantity: number,
+  direction?: StockMovementDirection,
 ): number {
   switch (type) {
     case 'purchase':
     case 'return':
       return quantity;
-    case 'adjustment':
+    case 'supplier_return':
+    case 'breakage':
       return -quantity;
+    case 'adjustment':
+      // O ajuste soma ou tira; sem sentido, tira (como antes da #180).
+      return direction === 'in' ? quantity : -quantity;
     case 'inventory':
       // No inventário a quantidade é a contada: ela substitui o estoque.
       return quantity - currentStock;
@@ -90,19 +99,31 @@ export function isValidMinStock(value: number): boolean {
 export type StockMovementProblem =
   // Quantidade vazia, quebrada, negativa ou zero (no inventário, zero vale).
   | 'invalidQuantity'
-  // O ajuste tiraria mais do que existe.
+  // A saída (ajuste que tira, quebra, devolução ao fornecedor) tiraria mais
+  // do que existe.
   | 'exceedsStock';
+
+/** A movimentação tira do estoque (o inventário não conta: substitui). */
+export function isOutflow(
+  type: StockMovementType,
+  direction?: StockMovementDirection,
+): boolean {
+  return type !== 'inventory' && getMovementDelta(0, type, 1, direction) < 0;
+}
 
 export function validateStockMovement(
   currentStock: number,
   type: StockMovementType,
   quantity: number,
+  direction?: StockMovementDirection,
 ): StockMovementProblem | null {
   const smallest = type === 'inventory' ? 0 : 1;
   if (!Number.isInteger(quantity) || quantity < smallest) {
     return 'invalidQuantity';
   }
-  if (type === 'adjustment' && quantity > currentStock) return 'exceedsStock';
+  if (isOutflow(type, direction) && quantity > currentStock) {
+    return 'exceedsStock';
+  }
   return null;
 }
 
@@ -125,8 +146,14 @@ export function getMovementOutcome(
   levels: StockLevels,
   type: StockMovementType,
   quantity: number,
+  direction?: StockMovementDirection,
 ): StockMovementOutcome {
-  const delta = getMovementDelta(levels.currentStock, type, quantity);
+  const delta = getMovementDelta(
+    levels.currentStock,
+    type,
+    quantity,
+    direction,
+  );
   const resultingStock = levels.currentStock + delta;
   return {
     previousStock: levels.currentStock,

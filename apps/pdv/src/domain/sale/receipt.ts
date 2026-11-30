@@ -61,10 +61,25 @@ export function buildReceiptText(
     `Subtotal (${describeLineCount(sale.lines.length)}): ${formatPriceInCents(sale.subtotalInCents)}`,
     `Desconto: ${formatDiscount(sale.discountInCents)}`,
     `Total pago: ${formatPriceInCents(sale.totalInCents)}`,
-    `${PAYMENT_METHOD_LABELS[sale.paymentMethod]}: recebido ${formatPriceInCents(
-      sale.receivedInCents,
-    )} • troco ${formatPriceInCents(sale.changeInCents)}`,
+    describePayment(sale),
   ].join('\n');
+}
+
+/**
+ * "Dinheiro: recebido R$ 50,00 • troco R$ 20,00" no dinheiro; no Pix e no
+ * cartão, só a forma ("Pagamento: Pix").
+ */
+export function describePayment(
+  sale: Pick<
+    RegisteredSale,
+    'paymentMethod' | 'receivedInCents' | 'changeInCents'
+  >,
+): string {
+  const label = PAYMENT_METHOD_LABELS[sale.paymentMethod];
+  if (sale.receivedInCents === null) return `Pagamento: ${label}`;
+  return `${label}: recebido ${formatPriceInCents(
+    sale.receivedInCents,
+  )} • troco ${formatPriceInCents(sale.changeInCents ?? 0)}`;
 }
 
 /**

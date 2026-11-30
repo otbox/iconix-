@@ -9,7 +9,10 @@ export type PdvProduct = {
   barcode: string | null;
   /** Marca ou variação mostrada depois do código (ex.: "Tam: M • Cor: Areia"). */
   detail: string;
+  /** Preço no dinheiro e no Pix (o `pixPrice`, com o desconto), em centavos. */
   priceInCents: number;
+  /** Preço no cartão (o `basePrice`), em centavos. */
+  cardPriceInCents: number;
   /**
    * Unidades na loja quando os produtos foram carregados (o estoque do
    * backend). null quando não conferido: produto de exemplo ou backend fora.
