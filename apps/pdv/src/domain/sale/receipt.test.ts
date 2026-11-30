@@ -27,7 +27,8 @@ const sale: RegisteredSale = {
   paymentMethod: 'cash',
   receivedInCents: 5000,
   changeInCents: 2000,
-  operatorName: 'Carlos',
+  operatorId: '5a1f0c3e-0000-4000-8000-000000000002',
+  operatorName: 'Esposa do Sergio',
 };
 
 describe('formatSaleNumber', () => {
@@ -65,7 +66,33 @@ describe('cupom para o WhatsApp', () => {
     expect(text).toContain('2x Pilha AA Alcalina 4un — R$ 31,80');
     expect(text).toContain('Desconto: - R$ 1,80');
     expect(text).toContain('Total pago: R$ 30,00');
+    expect(text).toContain('Operador: Esposa do Sergio');
     expect(text).toContain('Dinheiro: recebido R$ 50,00 • troco R$ 20,00');
+  });
+
+  it('no Pix e no cartão, mostra a forma sem recebido nem troco', () => {
+    const pix = buildReceiptText(
+      {
+        ...sale,
+        paymentMethod: 'pix',
+        receivedInCents: null,
+        changeInCents: null,
+      },
+      'Loja ES',
+    );
+    const card = buildReceiptText(
+      {
+        ...sale,
+        paymentMethod: 'card',
+        receivedInCents: null,
+        changeInCents: null,
+      },
+      'Loja ES',
+    );
+
+    expect(pix).toContain('Pagamento: Pix');
+    expect(pix).not.toContain('troco');
+    expect(card).toContain('Pagamento: Cartão');
   });
 
   it('codifica o texto no link do WhatsApp', () => {

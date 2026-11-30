@@ -10,6 +10,10 @@ import { AppModule } from '../src/app.module.js';
 import { Product } from '../src/products/entities/product.entity.js';
 import { StockMovement } from '../src/stock/entities/stock-movement.entity.js';
 import {
+  STOCK_SETTINGS_ID,
+  StockSettings,
+} from '../src/stock/entities/stock-settings.entity.js';
+import {
   createTestUser,
   deleteTestUser,
   loginAs,
@@ -23,6 +27,9 @@ describe('StockController (e2e)', () => {
   let authorization: string;
   let productsRepository: Repository<Product>;
   let movementsRepository: Repository<StockMovement>;
+  let settingsRepository: Repository<StockSettings>;
+  // O mínimo da loja de antes dos testes, que volta no fim de cada um.
+  let originalDefaultMinStock: number;
   const createdProductIds: string[] = [];
 
   beforeAll(async () => {
@@ -39,9 +46,17 @@ describe('StockController (e2e)', () => {
 
     productsRepository = moduleFixture.get(getRepositoryToken(Product));
     movementsRepository = moduleFixture.get(getRepositoryToken(StockMovement));
+    settingsRepository = moduleFixture.get(getRepositoryToken(StockSettings));
+    const settings = await settingsRepository.findOneByOrFail({
+      id: STOCK_SETTINGS_ID,
+    });
+    originalDefaultMinStock = settings.defaultMinStock;
   });
 
   afterEach(async () => {
+    await settingsRepository.update(STOCK_SETTINGS_ID, {
+      defaultMinStock: originalDefaultMinStock,
+    });
     if (createdProductIds.length > 0) {
       // O histórico não tem FK para o produto, então sai à parte.
       await movementsRepository.delete({ productId: In(createdProductIds) });
@@ -83,6 +98,7 @@ describe('StockController (e2e)', () => {
     ['GET', '/api/v1/stock'],
     ['GET', '/api/v1/stock/summary'],
     ['GET', '/api/v1/stock/locations'],
+    ['GET', '/api/v1/stock/settings'],
     ['GET', '/api/v1/stock/movements'],
     ['POST', '/api/v1/stock/movements'],
   ])('%s %s exige login (401)', async (method, path) => {
@@ -109,6 +125,7 @@ describe('StockController (e2e)', () => {
         productId: product.id,
         currentStock: 7,
         minStock: 3,
+        productMinStock: 3,
         idealStock: 20,
       }),
     );
@@ -284,6 +301,55 @@ describe('StockController (e2e)', () => {
       .expect(400);
   });
 
+  it('quebra entra no período e no impacto ao custo; período invertido dá 400 (#180)', async () => {
+    const product = await createProduct(0);
+    await postMovement({
+      productId: product.id,
+      type: 'purchase',
+      quantity: 10,
+      unitCost: 820,
+      date: '2020-01-10',
+    }).expect(201);
+    await postMovement({
+      productId: product.id,
+      type: 'breakage',
+      quantity: 2,
+      date: '2020-01-11',
+    }).expect(201);
+
+    const list = await request(app.getHttpServer())
+      .get('/api/v1/stock/movements')
+      .query({ productId: product.id, type: 'breakage', from: '2020-01-11' })
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(list.body).toEqual([
+      expect.objectContaining({
+        quantity: 2,
+        unitCost: 820,
+        resultingStock: 8,
+      }),
+    ]);
+
+    const impact = await request(app.getHttpServer())
+      .get('/api/v1/stock/movements/impact')
+      .query({ from: '2020-01-10', to: '2020-01-11' })
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(impact.body.entries.value).toBeGreaterThanOrEqual(8200);
+    expect(impact.body.losses.value).toBeGreaterThanOrEqual(1640);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/stock/movements/impact')
+      .query({ from: '2020-01-12', to: '2020-01-11' })
+      .set('Authorization', authorization)
+      .expect(400);
+    await request(app.getHttpServer())
+      .get('/api/v1/stock/movements')
+      .query({ from: '2020-02-30' })
+      .set('Authorization', authorization)
+      .expect(400);
+  });
+
   it('altera o mínimo do produto (200) e rejeita negativo (400)', async () => {
     const product = await createProduct();
 
@@ -299,4 +365,61 @@ describe('StockController (e2e)', () => {
       .send({ minStock: -1 })
       .expect(400);
   });
+
+  it('mínimo null volta o produto ao padrão da loja (200)', async () => {
+    const product = await createProduct();
+    await productsRepository.update(product.id, { minStock: 4 });
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/stock/${product.id}`)
+      .set('Authorization', authorization)
+      .send({ minStock: null })
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({
+          minStock: originalDefaultMinStock,
+          productMinStock: null,
+        }),
+      );
+  });
+
+  it('altera o mínimo padrão da loja (200), que vale para quem não tem o próprio', async () => {
+    const product = await createProduct();
+    await productsRepository.update(product.id, { minStock: null });
+
+    await request(app.getHttpServer())
+      .patch('/api/v1/stock/settings')
+      .set('Authorization', authorization)
+      .send({ defaultMinStock: 6 })
+      .expect(200)
+      .expect(({ body }) => expect(body).toEqual({ defaultMinStock: 6 }));
+
+    await request(app.getHttpServer())
+      .get('/api/v1/stock/settings')
+      .set('Authorization', authorization)
+      .expect(200)
+      .expect(({ body }) => expect(body).toEqual({ defaultMinStock: 6 }));
+    const stock = await request(app.getHttpServer())
+      .get('/api/v1/stock')
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(stock.body).toContainEqual(
+      expect.objectContaining({
+        productId: product.id,
+        minStock: 6,
+        productMinStock: null,
+      }),
+    );
+  });
+
+  it.each([-1, 1.5, ''])(
+    'rejeita mínimo padrão da loja inválido "%s" (400)',
+    async (defaultMinStock) => {
+      await request(app.getHttpServer())
+        .patch('/api/v1/stock/settings')
+        .set('Authorization', authorization)
+        .send({ defaultMinStock })
+        .expect(400);
+    },
+  );
 });

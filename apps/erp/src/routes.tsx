@@ -3,6 +3,7 @@ import { AuthProvider } from './application/session/AuthProvider.js';
 import { AppLayout } from './presentation/layouts/AppLayout/AppLayout.js';
 import { RequireAuth } from './presentation/layouts/RequireAuth/RequireAuth.js';
 import { CategoryOrderPage } from './presentation/pages/CategoryOrderPage/CategoryOrderPage.js';
+import { DashboardPage } from './presentation/pages/DashboardPage/DashboardPage.js';
 import { LoginPage } from './presentation/pages/LoginPage/LoginPage.js';
 import { NotFoundPage } from './presentation/pages/NotFoundPage/NotFoundPage.js';
 import { ProductsPage } from './presentation/pages/ProductsPage/ProductsPage.js';
@@ -32,6 +33,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <DashboardPage /> },
           { path: ROUTE_PATHS.products, element: <ProductsPage /> },
           { path: ROUTE_PATHS.stock, element: <StockPage /> },
+          { path: ROUTE_PATHS.salesHistory, element: <SalesHistoryPage /> },
           {
             path: ROUTE_PATHS.categoryOrder,
             element: <CategoryOrderPage />,

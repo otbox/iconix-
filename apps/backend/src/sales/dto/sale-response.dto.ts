@@ -16,7 +16,10 @@ type SaleFields = Pick<
   | 'total'
   | 'paymentMethod'
   | 'receivedAmount'
+  | 'priceMismatch'
   | 'soldAt'
+  | 'operatorId'
+  | 'operatorName'
 > & { items: SaleItemFields[] };
 
 export class SaleItemDto {
@@ -76,8 +79,30 @@ export class SaleDto {
   })
   receivedAmount!: number | null;
 
+  @ApiProperty({
+    description:
+      'true quando algum item foi cobrado por um preço diferente do da forma de pagamento (dinheiro e Pix = pixPrice, cartão = basePrice). A venda é aceita mesmo assim.',
+  })
+  priceMismatch!: boolean;
+
   @ApiProperty()
   soldAt!: Date;
+
+  @ApiProperty({
+    format: 'uuid',
+    type: String,
+    nullable: true,
+    description: 'Operador do caixa; null nas vendas de antes do operador',
+  })
+  operatorId!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Nome do operador no momento da venda',
+    example: 'Sergio',
+  })
+  operatorName!: string | null;
 
   @ApiProperty({ type: [SaleItemDto] })
   items!: SaleItemDto[];
@@ -90,7 +115,10 @@ export class SaleDto {
       total: sale.total,
       paymentMethod: sale.paymentMethod,
       receivedAmount: sale.receivedAmount,
+      priceMismatch: sale.priceMismatch,
       soldAt: sale.soldAt,
+      operatorId: sale.operatorId,
+      operatorName: sale.operatorName,
       items: sale.items.map((item) =>
         Object.assign(new SaleItemDto(), {
           productId: item.productId,

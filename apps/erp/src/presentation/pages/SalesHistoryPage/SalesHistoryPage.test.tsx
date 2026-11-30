@@ -196,10 +196,18 @@ describe('Histórico de Vendas', () => {
   });
 
   it('mostra o carregando enquanto o backend não responde', async () => {
-    mockSalesBackend();
+    // A resposta só sai quando o teste liberar: sem isso, em máquina lenta o
+    // carregando some antes da primeira checagem.
+    let release!: () => void;
+    mockSalesBackend({
+      gate: new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    });
     renderSalesHistory();
 
     expect(await screen.findByText('Carregando vendas…')).toBeInTheDocument();
+    release();
     await waitForSales();
     expect(screen.queryByText('Carregando vendas…')).not.toBeInTheDocument();
   });

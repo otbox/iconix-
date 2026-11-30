@@ -32,6 +32,7 @@ const QUICK_SHORTCUTS = [
   { key: 'F2', label: 'F2 Buscar Item' },
   { key: 'F4', label: 'F4 Finalizar Venda' },
   { key: 'ESC', label: 'ESC Cancelar Item' },
+  { key: 'F10', label: 'F10 Trocar Operador' },
 ];
 
 type SidebarProps = {

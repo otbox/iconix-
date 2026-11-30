@@ -69,6 +69,10 @@ Algum outro processo ocupa a porta (5432, 9000, 3000, 3001, 5174, 5175 ou 1420).
 - Parar os containers, mantendo os dados: `docker compose stop`.
 - Subir de novo: `pnpm qa`.
 
+### Banco criado antes das migrations
+
+O backend não sincroniza mais o schema: as tabelas vêm das migrations (`apps/backend/src/database/migrations`), aplicadas ao subir em desenvolvimento. Um banco local criado antes disso já tem as tabelas, e a primeira migration falha com `relation "users" already exists`. Recomece o banco com o comando abaixo ("Reiniciar do zero").
+
 ### Reiniciar do zero
 
 Este comando apaga os dados do Postgres e do MinIO. Use somente quando quiser recomeçar:

@@ -149,13 +149,17 @@ describe('ProductsService', () => {
     expect(repository.manager.transaction).not.toHaveBeenCalled();
   });
 
-  it('grava o estoque mínimo informado no cadastro, e 0 quando não vem', async () => {
+  it('grava o estoque mínimo informado no cadastro, e null (padrão da loja) quando não vem', async () => {
     await service.create({ ...dto, minStock: 5 }, buildFile());
     expect(rows.get('generated-id')?.minStock).toBe(5);
 
     rows.clear();
-    await service.create(dto, buildFile());
+    await service.create({ ...dto, minStock: 0 }, buildFile());
     expect(rows.get('generated-id')?.minStock).toBe(0);
+
+    rows.clear();
+    await service.create(dto, buildFile());
+    expect(rows.get('generated-id')?.minStock).toBeNull();
   });
 
   it('com quantidade inicial, grava o saldo e a movimentação initial juntos', async () => {
@@ -347,6 +351,15 @@ describe('ProductsService', () => {
       expect(repository.delete).not.toHaveBeenCalled();
       expect(storageService.deleteFile).not.toHaveBeenCalled();
     });
+
+    it('exclui o produto mesmo quando o storage falha ao apagar a foto', async () => {
+      repository.findOneBy.mockResolvedValueOnce(existingProduct);
+      storageService.deleteFile.mockRejectedValueOnce(new Error('MinIO fora'));
+
+      await expect(service.remove('existing-id')).resolves.toBeUndefined();
+
+      expect(repository.delete).toHaveBeenCalledWith('existing-id');
+    });
   });
 
   describe('update', () => {
@@ -485,6 +498,79 @@ describe('ProductsService', () => {
       );
       expect(result.imageKey).not.toBe('products/old.jpg');
       expect(result.imageUrl).toEqual(expect.stringContaining('http'));
+    });
+
+    it('só apaga a foto antiga depois de gravar o produto', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      await service.update('existing-id', {}, buildFile());
+
+      expect(repository.save.mock.invocationCallOrder[0]).toBeLessThan(
+        storageService.deleteFile.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('se o save falhar, mantém a foto antiga e apaga a nova', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+      const saveError = new Error('banco fora');
+      repository.save.mockRejectedValueOnce(saveError);
+
+      await expect(service.update('existing-id', {}, buildFile())).rejects.toBe(
+        saveError,
+      );
+
+      const newKey = storageService.uploadFile.mock.calls[0][0].key;
+      expect(storageService.deleteFile).toHaveBeenCalledOnce();
+      expect(storageService.deleteFile).toHaveBeenCalledWith(newKey);
+      expect(storageService.deleteFile).not.toHaveBeenCalledWith(
+        'products/old.jpg',
+      );
+    });
+
+    it('se o save falhar e o storage também, devolve o erro do save', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+      const saveError = new Error('banco fora');
+      repository.save.mockRejectedValueOnce(saveError);
+      storageService.deleteFile.mockRejectedValueOnce(new Error('MinIO fora'));
+
+      await expect(service.update('existing-id', {}, buildFile())).rejects.toBe(
+        saveError,
+      );
+    });
+
+    it('código de barras repetido na corrida também apaga a foto nova', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+      repository.save.mockRejectedValueOnce(
+        new QueryFailedError(
+          'UPDATE',
+          [],
+          Object.assign(new Error('duplicate key'), { code: '23505' }),
+        ),
+      );
+
+      await expect(
+        service.update('existing-id', {}, buildFile()),
+      ).rejects.toBeInstanceOf(ConflictException);
+
+      const newKey = storageService.uploadFile.mock.calls[0][0].key;
+      expect(storageService.deleteFile).toHaveBeenCalledWith(newKey);
+      expect(storageService.deleteFile).not.toHaveBeenCalledWith(
+        'products/old.jpg',
+      );
+    });
+
+    it('grava a foto nova mesmo quando o storage falha ao apagar a antiga', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+      storageService.deleteFile.mockRejectedValueOnce(new Error('MinIO fora'));
+
+      const result = await service.update('existing-id', {}, buildFile());
+
+      expect(result.imageKey).toBe(
+        storageService.uploadFile.mock.calls[0][0].key,
+      );
+      expect(storageService.deleteFile).toHaveBeenCalledWith(
+        'products/old.jpg',
+      );
     });
 
     it('rejeita quando o produto não existe', async () => {

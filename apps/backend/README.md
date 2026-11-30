@@ -40,7 +40,8 @@ O módulo `src/auth` cuida do login do ERP:
 | `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout` | Abertas (refresh e logout leem o cookie) |
 | `GET /api/v1/me` | `JwtAuthGuard` |
 | `POST`, `PATCH` e `DELETE /api/v1/products`, `POST`, `PATCH` e `DELETE /api/v1/categories` e `PATCH /api/v1/store` | `JwtAuthGuard` |
-| `GET /api/v1/products`, `/categories`, `/catalog/*`, `/sales` e `/store`, e `POST /api/v1/catalog/searches` | Abertas: o PDV e o catálogo ainda não têm login |
+| `GET /api/v1/sales`, `/sales/top-products` (histórico de vendas do ERP) e `/sales/summary` (painel de vendas) | `JwtAuthGuard` |
+| `GET /api/v1/products`, `/categories`, `/catalog/*` e `/store`, `POST /api/v1/sales`, `GET /api/v1/sales/:id` e `POST /api/v1/catalog/searches` | Abertas: o PDV e o catálogo ainda não têm login |
 
 ## Catálogo: mais buscados e ordem das categorias
 
