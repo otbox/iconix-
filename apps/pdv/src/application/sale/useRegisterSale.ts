@@ -18,7 +18,7 @@ export function useRegisterSale() {
         return await registerSale(draft);
       } catch {
         setError(
-          'Não foi possível gravar a venda: a API local e o sistema central não responderam e o navegador não deixou guardar. Tente de novo.',
+          'Não foi possível gravar a venda: o serviço local do caixa não respondeu e o navegador não deixou guardar. Tente de novo.',
         );
         return null;
       } finally {

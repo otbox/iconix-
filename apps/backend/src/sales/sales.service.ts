@@ -15,8 +15,10 @@ import {
   type SelectQueryBuilder,
 } from 'typeorm';
 import { INT4_MAX } from '../common/constants/int4.constant.js';
+import { Operator } from '../operators/entities/operator.entity.js';
 import { Product } from '../products/entities/product.entity.js';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
+import { acceptsReceivedAmount, unitPriceFor } from './payment-methods.js';
 import {
   DEFAULT_SALES_LIMIT,
   DEFAULT_TOP_PRODUCTS_LIMIT,
@@ -306,6 +308,21 @@ export class SalesService {
 
     try {
       return await this.dataSource.transaction(async (manager) => {
+        // O nome do operador é copiado para a venda: renomeá-lo depois não
+        // muda as vendas antigas. Um id que não existe recusa a venda antes
+        // de gravar ou baixar qualquer coisa.
+        const operator = dto.operatorId
+          ? await manager.findOne(Operator, {
+              select: { id: true, name: true },
+              where: { id: dto.operatorId },
+            })
+          : null;
+        if (dto.operatorId && !operator) {
+          throw new BadRequestException(
+            `Operador não encontrado: ${dto.operatorId}.`,
+          );
+        }
+
         const quantityByProduct = new Map<string, number>();
         for (const item of dto.items) {
           quantityByProduct.set(
@@ -336,14 +353,34 @@ export class SalesService {
           );
         }
 
+        // PROVISÓRIO (#234): o preço cobrado é conferido com o da forma de
+        // pagamento, mas a venda não é recusada por isso. Uma venda feita
+        // sem internet pode chegar com o preço de antes de um reajuste: ela
+        // é aceita como foi cobrada no balcão e fica marcada.
+        const productById = new Map(products.map((p) => [p.id, p]));
+        const priceMismatch = dto.items.some(
+          (item) =>
+            item.unitPrice !==
+            unitPriceFor(
+              dto.paymentMethod,
+              productById.get(item.productId) as Product,
+            ),
+        );
+
         const sale = {
           id: dto.id,
           subtotal,
           discount,
           total: subtotal - discount,
           paymentMethod: dto.paymentMethod,
-          receivedAmount: dto.receivedAmount ?? null,
+          // Recebido e troco só existem no dinheiro.
+          receivedAmount: acceptsReceivedAmount(dto.paymentMethod)
+            ? (dto.receivedAmount ?? null)
+            : null,
+          priceMismatch,
           soldAt: dto.soldAt ? new Date(dto.soldAt) : new Date(),
+          operatorId: operator?.id ?? null,
+          operatorName: operator?.name ?? null,
         };
         const items = dto.items.map((item) => ({
           saleId: dto.id,

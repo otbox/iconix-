@@ -26,13 +26,16 @@ import {
   FindMovementsQueryDto,
   MovementsPeriodQueryDto,
 } from './dto/find-movements-query.dto.js';
+import { UpdateStockSettingsDto } from './dto/update-stock-settings.dto.js';
 import { UpdateStockDto } from './dto/update-stock.dto.js';
 import { StockMovement } from './entities/stock-movement.entity.js';
+import { StockSettingsService } from './stock-settings.service.js';
 import { StockService } from './stock.service.js';
 import type {
   StockBalanceImpact,
   StockItem,
   StockLocation,
+  StockSettingsView,
   StockSummary,
 } from './stock.types.js';
 
@@ -42,7 +45,10 @@ import type {
 @UseGuards(JwtAuthGuard)
 @Controller('stock')
 export class StockController {
-  constructor(private readonly stockService: StockService) {}
+  constructor(
+    private readonly stockService: StockService,
+    private readonly settingsService: StockSettingsService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Estoque de todos os produtos' })
@@ -56,6 +62,28 @@ export class StockController {
   @ApiOkResponse({ description: 'Críticos, entradas do dia e contagens.' })
   getSummary(): Promise<StockSummary> {
     return this.stockService.getSummary();
+  }
+
+  @Get('settings')
+  @ApiOperation({ summary: 'Configuração de estoque da loja' })
+  @ApiOkResponse({ description: 'Mínimo padrão da loja.' })
+  getSettings(): Promise<StockSettingsView> {
+    return this.settingsService.get();
+  }
+
+  // Antes do PATCH :productId, para "settings" não ser lido como um id.
+  @Patch('settings')
+  @ApiOperation({
+    summary: 'Altera o mínimo padrão da loja',
+    description:
+      'Vale para os produtos sem mínimo próprio: os críticos passam a ser contados com ele.',
+  })
+  @ApiOkResponse({ description: 'Configuração atualizada.' })
+  @ApiBadRequestResponse({ description: 'Mínimo negativo, decimal ou vazio.' })
+  updateSettings(
+    @Body() dto: UpdateStockSettingsDto,
+  ): Promise<StockSettingsView> {
+    return this.settingsService.update(dto.defaultMinStock);
   }
 
   @Get('locations')
@@ -134,7 +162,10 @@ export class StockController {
   }
 
   @Patch(':productId')
-  @ApiOperation({ summary: 'Altera mínimo, ideal ou endereço do produto' })
+  @ApiOperation({
+    summary: 'Altera mínimo, ideal ou endereço do produto',
+    description: 'minStock null faz o produto voltar ao mínimo padrão da loja.',
+  })
   @ApiOkResponse({ description: 'Estoque do produto atualizado.' })
   @ApiBadRequestResponse({ description: 'Mínimo negativo, decimal ou vazio.' })
   @ApiNotFoundResponse({ description: 'Produto não encontrado.' })

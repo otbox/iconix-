@@ -13,12 +13,9 @@ export type LayoutOptions = {
    * ainda não existe sessão de caixa e o texto é o provisório do Figma.
    */
   showRegisterAndShift: boolean;
-  /** "Matrícula: #4409" abaixo do operador, no topo. */
-  showOperatorRegistration: boolean;
 };
 
 export const LAYOUT_OPTIONS: LayoutOptions = {
   showSectionsUnderConstruction: false,
   showRegisterAndShift: false,
-  showOperatorRegistration: false,
 };

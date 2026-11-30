@@ -78,7 +78,13 @@ export interface StockEntry {
 export interface StockItem {
   productId: string;
   currentStock: number;
+  /**
+   * O mínimo que vale para o produto: o dele ou, sem um, o padrão da loja.
+   * Com o saldo nele ou abaixo, o produto é crítico.
+   */
   minStock: number;
+  /** O mínimo do próprio produto; null quando ele usa o padrão da loja. */
+  productMinStock: number | null;
   idealStock: number;
   unit: string;
   locationId: string | null;
@@ -92,7 +98,14 @@ export interface StockLocation {
   name: string;
 }
 
+/** GET e PATCH /api/v1/stock/settings: a configuração de estoque da loja. */
+export interface StockSettingsView {
+  /** Mínimo dos produtos que não definem o próprio. */
+  defaultMinStock: number;
+}
+
 export interface StockSummary {
+  /** Produtos com o saldo no mínimo deles ou abaixo. */
   critical: number;
   todayEntries: { units: number; invoiceNumbers: string[] };
   /** Null enquanto o inventário não tem como ser medido pelo sistema. */

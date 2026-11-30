@@ -1,0 +1,150 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  background: var(--color-scrim);
+}
+
+.dialog {
+  width: min(40rem, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-overlay);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--color-surface-container);
+}
+
+.title {
+  font: var(--font-headline-sm);
+  letter-spacing: var(--tracking-headline);
+}
+
+.subtitle {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-on-surface-variant);
+}
+
+.close:hover {
+  background: var(--color-surface-container-low);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 11rem;
+  padding: var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
+  font: inherit;
+  cursor: pointer;
+}
+
+.card:hover {
+  background: var(--color-surface-container-low);
+}
+
+.selected {
+  border: var(--border-width-focus) solid var(--color-primary);
+}
+
+.key {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-sm);
+  text-transform: uppercase;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: var(--font-headline-md);
+}
+
+.name {
+  font: var(--font-headline-sm);
+  text-align: center;
+}
+
+.enter {
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-lg);
+}
+
+.cacheNote {
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+/* Celular: os cartões em uma coluna, com alvo grande para o toque. */
+@media (max-width: 767px) {
+  .list {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    min-height: 0;
+  }
+}

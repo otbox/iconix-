@@ -34,12 +34,16 @@ import { CreateProductDto } from './dto/create-product.dto.js';
 import { ProductResponseDto } from './dto/product-response.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { productImageMulterOptions } from './multer-options.js';
+import { StockSettingsService } from '../stock/stock-settings.service.js';
 import { ProductsService } from './products.service.js';
 
 @ApiTags('products')
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly stockSettings: StockSettingsService,
+  ) {}
 
   @Post()
   @UseGuards(JwtAuthGuard)
@@ -115,9 +119,10 @@ export class ProductsController {
     @Body() dto: CreateProductDto,
     @UploadedFile() file: Express.Multer.File | undefined,
   ): Promise<ProductResponseDto> {
-    const [created] = await this.productsService.toResponses([
-      await this.productsService.create(dto, file),
-    ]);
+    const [created] = await this.productsService.toResponses(
+      [await this.productsService.create(dto, file)],
+      await this.stockSettings.getDefaultMinStock(),
+    );
     return created;
   }
 
@@ -128,9 +133,11 @@ export class ProductsController {
     type: [ProductResponseDto],
   })
   async findAll(): Promise<ProductResponseDto[]> {
-    return this.productsService.toResponses(
-      await this.productsService.findAll(),
-    );
+    const [products, defaultMinStock] = await Promise.all([
+      this.productsService.findAll(),
+      this.stockSettings.getDefaultMinStock(),
+    ]);
+    return this.productsService.toResponses(products, defaultMinStock);
   }
 
   // Antes das rotas com :id. Aberta como o GET /products: o PDV, sem login,
@@ -151,9 +158,10 @@ export class ProductsController {
       'Nenhum produto com esse código ("Nenhum produto com o código X.").',
   })
   async findByCode(@Param('code') code: string): Promise<ProductResponseDto> {
-    const [product] = await this.productsService.toResponses([
-      await this.productsService.findByCode(code),
-    ]);
+    const [product] = await this.productsService.toResponses(
+      [await this.productsService.findByCode(code)],
+      await this.stockSettings.getDefaultMinStock(),
+    );
     return product;
   }
 
@@ -262,9 +270,10 @@ export class ProductsController {
     @Body() dto: UpdateProductDto,
     @UploadedFile() file: Express.Multer.File | undefined,
   ): Promise<ProductResponseDto> {
-    const [updated] = await this.productsService.toResponses([
-      await this.productsService.update(id, dto, file),
-    ]);
+    const [updated] = await this.productsService.toResponses(
+      [await this.productsService.update(id, dto, file)],
+      await this.stockSettings.getDefaultMinStock(),
+    );
     return updated;
   }
 }

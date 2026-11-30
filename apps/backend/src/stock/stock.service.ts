@@ -32,6 +32,7 @@ import {
   toBalanceImpact,
   validateStockMovement,
 } from './stock.rules.js';
+import { StockSettingsService } from './stock-settings.service.js';
 import { storeDateKey } from './store-date.util.js';
 import type {
   StockBalanceImpact,
@@ -61,11 +62,13 @@ function periodCondition({ from, to }: MovementsPeriodQueryDto) {
 function toStockItem(
   product: Product,
   lastEntry: StockEntry | null,
+  defaultMinStock: number,
 ): StockItem {
   return {
     productId: product.id,
     currentStock: product.stockQuantity,
-    minStock: product.minStock,
+    minStock: product.minStock ?? defaultMinStock,
+    productMinStock: product.minStock,
     idealStock: product.idealStock,
     unit: 'un',
     locationId: product.location,
@@ -84,24 +87,37 @@ export class StockService {
     @InjectRepository(StockMovement)
     private readonly movements: Repository<StockMovement>,
     private readonly suppliers: SuppliersService,
+    private readonly settings: StockSettingsService,
   ) {}
 
   /** Estoque de todos os produtos, com a última compra de cada um. */
   async findAll(): Promise<StockItem[]> {
-    const [products, lastEntries] = await Promise.all([
+    const [products, lastEntries, defaultMinStock] = await Promise.all([
       this.products.find({ order: { name: 'ASC' } }),
       this.lastEntriesByProduct(),
+      this.settings.getDefaultMinStock(),
     ]);
     return products.map((product) =>
-      toStockItem(product, lastEntries.get(product.id) ?? null),
+      toStockItem(
+        product,
+        lastEntries.get(product.id) ?? null,
+        defaultMinStock,
+      ),
     );
   }
 
   async findOne(productId: string): Promise<StockItem> {
     const product = await this.products.findOneBy({ id: productId });
     if (!product) throw new NotFoundException('Produto não encontrado.');
-    const lastEntries = await this.lastEntriesByProduct(productId);
-    return toStockItem(product, lastEntries.get(productId) ?? null);
+    const [lastEntries, defaultMinStock] = await Promise.all([
+      this.lastEntriesByProduct(productId),
+      this.settings.getDefaultMinStock(),
+    ]);
+    return toStockItem(
+      product,
+      lastEntries.get(productId) ?? null,
+      defaultMinStock,
+    );
   }
 
   /** Última compra (tipo purchase) de cada produto: a coluna "Última entrada". */
@@ -400,7 +416,10 @@ export class StockService {
     );
   }
 
-  /** Grava mínimo, ideal e endereço do produto. Só o que vier no corpo muda. */
+  /**
+   * Grava mínimo, ideal e endereço do produto. Só o que vier no corpo muda;
+   * o mínimo null volta ao padrão da loja.
+   */
   async updateStock(
     productId: string,
     dto: UpdateStockDto,
@@ -432,9 +451,14 @@ export class StockService {
   async getSummary(): Promise<StockSummary> {
     const today = storeDateKey(new Date());
 
+    // Crítico: saldo no mínimo ou abaixo. Sem mínimo próprio, vale o da
+    // loja. Com mínimo 0, só o zerado (ou negativo) entra.
+    const defaultMinStock = await this.settings.getDefaultMinStock();
     const critical = await this.products
       .createQueryBuilder('p')
-      .where('p.stockQuantity <= 0 OR p.stockQuantity < p.minStock')
+      .where('p.stockQuantity <= COALESCE(p.minStock, :defaultMinStock)', {
+        defaultMinStock,
+      })
       .getCount();
 
     const todayEntries = await this.movements

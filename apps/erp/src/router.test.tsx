@@ -38,10 +38,10 @@ describe('getRouterBasename', () => {
 });
 
 describe('roteador do ERP publicado sob /erp', () => {
-  it('leva /erp/ para /erp/produtos, sem cair na 404', async () => {
+  it('abre o Início em /erp/, sem cair na 404', async () => {
     const router = renderAt('/erp/', '/erp');
     await screen.findByText('Sergio');
-    expect(router.state.location.pathname).toBe('/erp/produtos');
+    expect(router.state.location.pathname).toBe('/erp/');
     expect(screen.queryByText(/Página não encontrada/i)).toBeNull();
   });
 
