@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
@@ -47,6 +48,8 @@ function isUniqueViolation(error: unknown): boolean {
 
 @Injectable()
 export class ProductsService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(ProductsService.name);
+
   constructor(
     @InjectRepository(Product)
     private readonly productsRepository: Repository<Product>,
@@ -111,7 +114,8 @@ export class ProductsService implements OnApplicationBootstrap {
       pixDiscountPercent,
       costPrice: dto.costPrice ?? 0,
       stockQuantity: initialStock,
-      minStock: dto.minStock ?? 0,
+      // Sem mínimo no cadastro, o produto usa o mínimo padrão da loja.
+      minStock: dto.minStock ?? null,
       description: dto.description ?? null,
       barcode: dto.barcode ?? null,
       imageUrl: url,
@@ -156,9 +160,10 @@ export class ProductsService implements OnApplicationBootstrap {
     const extraImages = await this.imagesRepository.findBy({ productId: id });
 
     await this.productsRepository.delete(id);
-    await this.storageService.deleteFile(product.imageKey);
+    // O produto já saiu: uma falha no storage só deixa a foto órfã.
+    await this.deleteImageQuietly(product.imageKey);
     for (const image of extraImages) {
-      await this.storageService.deleteFile(image.key);
+      await this.deleteImageQuietly(image.key);
     }
   }
 
@@ -185,14 +190,21 @@ export class ProductsService implements OnApplicationBootstrap {
 
     const { key, url } = await this.uploadProductImage(file);
     const lastPosition = extraImages.at(-1)?.position ?? 0;
-    const image = await this.imagesRepository.save(
-      this.imagesRepository.create({
-        productId: id,
-        url,
-        key,
-        position: lastPosition + 1,
-      }),
-    );
+    let image: ProductImage;
+    try {
+      image = await this.imagesRepository.save(
+        this.imagesRepository.create({
+          productId: id,
+          url,
+          key,
+          position: lastPosition + 1,
+        }),
+      );
+    } catch (error) {
+      // Sem a linha, ninguém usa o arquivo novo.
+      await this.deleteImageQuietly(key);
+      throw error;
+    }
     product.extraImages = [...extraImages, image];
     return product;
   }
@@ -209,7 +221,8 @@ export class ProductsService implements OnApplicationBootstrap {
       );
     }
     await this.imagesRepository.delete(image.id);
-    await this.storageService.deleteFile(image.key);
+    // A foto já saiu do produto: uma falha no storage só a deixa órfã.
+    await this.deleteImageQuietly(image.key);
   }
 
   private findExtraImages(productId: string): Promise<ProductImage[]> {
@@ -270,15 +283,24 @@ export class ProductsService implements OnApplicationBootstrap {
       product.category = category;
     }
 
-    if (file) {
+    let saved: Product;
+    if (!file) {
+      saved = await this.saveProduct(product);
+    } else {
+      // A foto antiga só sai depois do save: se ele falhar, o produto
+      // continua apontando para ela, e a nova, que ninguém usa, é apagada.
       const oldImageKey = product.imageKey;
       const { key, url } = await this.uploadProductImage(file);
       product.imageUrl = url;
       product.imageKey = key;
-      await this.storageService.deleteFile(oldImageKey);
+      try {
+        saved = await this.saveProduct(product);
+      } catch (error) {
+        await this.deleteImageQuietly(key);
+        throw error;
+      }
+      await this.deleteImageQuietly(oldImageKey);
     }
-
-    const saved = await this.saveProduct(product);
     // A resposta do PATCH traz as fotos, como o GET.
     saved.extraImages = await this.findExtraImages(id);
     return saved;
@@ -388,6 +410,20 @@ export class ProductsService implements OnApplicationBootstrap {
         throw new ConflictException(DUPLICATE_BARCODE_MESSAGE);
       }
       throw error;
+    }
+  }
+
+  // Apagar uma foto que ninguém mais usa não pode derrubar a operação: a
+  // falha vai para o log e a foto fica órfã no storage.
+  private async deleteImageQuietly(key: string): Promise<void> {
+    try {
+      await this.storageService.deleteFile(key);
+    } catch (error) {
+      this.logger.warn(
+        `Não foi possível apagar a foto ${key} do storage: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     }
   }
 

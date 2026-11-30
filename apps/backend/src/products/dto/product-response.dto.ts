@@ -180,8 +180,20 @@ export class ProductResponseDto {
   })
   stockQuantity!: number;
 
-  @ApiProperty({ description: 'Estoque mínimo, em unidades.', example: 10 })
+  @ApiProperty({
+    description:
+      'Estoque mínimo que vale para o produto, em unidades: o dele ou, sem um, o padrão da loja. No mínimo ou abaixo, o produto é crítico.',
+    example: 10,
+  })
   minStock!: number;
+
+  @ApiProperty({
+    description:
+      'Estoque mínimo do próprio produto; null quando ele usa o padrão da loja.',
+    example: 10,
+    nullable: true,
+  })
+  productMinStock!: number | null;
 
   @ApiProperty({ description: 'Estoque ideal, em unidades.', example: 40 })
   idealStock!: number;
@@ -224,8 +236,13 @@ export class ProductResponseDto {
   @ApiProperty()
   updatedAt!: Date;
 
+  /**
+   * `defaultMinStock`: o mínimo padrão da loja, para quem não tem o próprio.
+   * `now`: o instante em que a promoção é avaliada.
+   */
   static fromProduct(
     product: Product,
+    defaultMinStock: number,
     now: Date = new Date(),
   ): ProductResponseDto {
     const pricing = calculateEffectivePricing(product, now);
@@ -252,7 +269,8 @@ export class ProductResponseDto {
     dto.pixDiscountAmount = pricing.pixDiscountAmount;
     dto.pixPrice = pricing.pixPrice;
     dto.stockQuantity = product.stockQuantity;
-    dto.minStock = product.minStock;
+    dto.minStock = product.minStock ?? defaultMinStock;
+    dto.productMinStock = product.minStock;
     dto.idealStock = product.idealStock;
     dto.location = product.location;
     dto.sublocation = product.sublocation;

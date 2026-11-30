@@ -32,7 +32,7 @@ function buildProduct(overrides: Partial<Product> = {}): Product {
 
 describe('ProductResponseDto.fromProduct', () => {
   it('devolve o que está guardado e o que é calculado: preço Pix e desconto', () => {
-    expect(ProductResponseDto.fromProduct(buildProduct())).toMatchObject({
+    expect(ProductResponseDto.fromProduct(buildProduct(), 3)).toMatchObject({
       costPrice: 990,
       basePrice: 2090,
       pixDiscountPercent: 5,
@@ -43,12 +43,15 @@ describe('ProductResponseDto.fromProduct', () => {
 
   it('sem desconto, o preço Pix é o preço base e o desconto é zero', () => {
     expect(
-      ProductResponseDto.fromProduct(buildProduct({ pixDiscountPercent: 0 })),
+      ProductResponseDto.fromProduct(
+        buildProduct({ pixDiscountPercent: 0 }),
+        3,
+      ),
     ).toMatchObject({ pixPrice: 2090, pixDiscountAmount: 0 });
   });
 
   it('devolve a marca e o detalhe, com null quando não há', () => {
-    expect(ProductResponseDto.fromProduct(buildProduct())).toMatchObject({
+    expect(ProductResponseDto.fromProduct(buildProduct(), 3)).toMatchObject({
       brand: 'Fazenda Caparaó',
       variant: null,
     });
@@ -62,6 +65,7 @@ describe('ProductResponseDto.fromProduct', () => {
           { id: 'a', url: 'http://x/a.png', position: 1 },
         ] as Product['extraImages'],
       }),
+      3,
     );
     expect(dto.images).toEqual([
       {
@@ -75,22 +79,22 @@ describe('ProductResponseDto.fromProduct', () => {
   });
 
   it('sem fotos adicionais, devolve só a principal', () => {
-    expect(ProductResponseDto.fromProduct(buildProduct()).images).toHaveLength(
-      1,
-    );
+    expect(
+      ProductResponseDto.fromProduct(buildProduct(), 3).images,
+    ).toHaveLength(1);
   });
 
   it('devolve o destaque na vitrine', () => {
     expect(
-      ProductResponseDto.fromProduct(buildProduct({ isFeatured: true })),
+      ProductResponseDto.fromProduct(buildProduct({ isFeatured: true }), 3),
     ).toMatchObject({ isFeatured: true });
-    expect(ProductResponseDto.fromProduct(buildProduct())).toMatchObject({
+    expect(ProductResponseDto.fromProduct(buildProduct(), 3)).toMatchObject({
       isFeatured: false,
     });
   });
 
   it('não devolve os nomes antigos de preço', () => {
-    const dto = ProductResponseDto.fromProduct(buildProduct());
+    const dto = ProductResponseDto.fromProduct(buildProduct(), 3);
     expect(dto).not.toHaveProperty('cashPrice');
     expect(dto).not.toHaveProperty('cardPrice');
   });

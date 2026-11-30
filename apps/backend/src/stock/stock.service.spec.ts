@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Product } from '../products/entities/product.entity.js';
 import type { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
 import { StockMovement } from './entities/stock-movement.entity.js';
+import { StockSettingsService } from './stock-settings.service.js';
 import { StockService } from './stock.service.js';
 
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111';
@@ -14,7 +15,7 @@ type StoredProduct = {
   id: string;
   stockQuantity: number;
   costPrice: number;
-  minStock: number;
+  minStock: number | null;
   idealStock: number;
   location: string | null;
   sublocation: string | null;
@@ -26,6 +27,15 @@ describe('StockService', () => {
   let product: StoredProduct;
   let movements: Array<Record<string, unknown>>;
   let movementsRepository: { find: ReturnType<typeof vi.fn> };
+  let productsRepository: {
+    findOneBy: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+    createQueryBuilder: ReturnType<typeof vi.fn>;
+  };
+  let criticalQuery: {
+    where: ReturnType<typeof vi.fn>;
+    getCount: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     product = {
@@ -53,10 +63,20 @@ describe('StockService', () => {
     const dataSource = {
       transaction: vi.fn(async (work) => work(manager)),
     };
-    const productsRepository = {
+    criticalQuery = {
+      where: vi.fn(() => criticalQuery),
+      getCount: vi.fn(async () => 2),
+    };
+    productsRepository = {
       findOneBy: vi.fn(async ({ id }) =>
         id === product.id ? { ...product } : null,
       ),
+      update: vi.fn(async ({ id }, changes) => {
+        if (id !== product.id) return { affected: 0 };
+        Object.assign(product, changes);
+        return { affected: 1 };
+      }),
+      createQueryBuilder: vi.fn(() => criticalQuery),
     };
     // Sem compras anteriores: a "última entrada" não importa aqui.
     const lastEntriesQuery = {
@@ -65,12 +85,18 @@ describe('StockService', () => {
       andWhere: () => lastEntriesQuery,
       orderBy: () => lastEntriesQuery,
       addOrderBy: () => lastEntriesQuery,
+      select: () => lastEntriesQuery,
+      addSelect: () => lastEntriesQuery,
       getMany: async () => [],
+      getRawOne: async () => ({ units: '0', invoiceNumbers: null }),
     };
     movementsRepository = {
       find: vi.fn(async () => []),
+      findOne: vi.fn(async () => null),
       createQueryBuilder: vi.fn(() => lastEntriesQuery),
     } as typeof movementsRepository;
+    // Mínimo padrão da loja: 3 unidades.
+    const settingsService = { getDefaultMinStock: vi.fn(async () => 3) };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -81,6 +107,7 @@ describe('StockService', () => {
           provide: getRepositoryToken(StockMovement),
           useValue: movementsRepository,
         },
+        { provide: StockSettingsService, useValue: settingsService },
       ],
     }).compile();
     service = moduleRef.get(StockService);
@@ -268,6 +295,42 @@ describe('StockService', () => {
       await expect(
         service.findMovements({ from: '2026-11-02', to: '2026-11-01' }),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('mínimo do produto e da loja', () => {
+    it('o produto com mínimo próprio usa o dele', async () => {
+      const item = await service.findOne(PRODUCT_ID);
+
+      expect(item).toMatchObject({ minStock: 5, productMinStock: 5 });
+    });
+
+    it('o produto sem mínimo próprio usa o padrão da loja', async () => {
+      product.minStock = null;
+
+      const item = await service.findOne(PRODUCT_ID);
+
+      expect(item).toMatchObject({ minStock: 3, productMinStock: null });
+    });
+
+    it('o mínimo null volta o produto ao padrão da loja', async () => {
+      const item = await service.updateStock(PRODUCT_ID, { minStock: null });
+
+      expect(productsRepository.update).toHaveBeenCalledWith(
+        { id: PRODUCT_ID },
+        { minStock: null },
+      );
+      expect(item).toMatchObject({ minStock: 3, productMinStock: null });
+    });
+
+    it('conta como crítico o saldo no mínimo ou abaixo, com o da loja quando o produto não tem', async () => {
+      const summary = await service.getSummary();
+
+      expect(summary.critical).toBe(2);
+      expect(criticalQuery.where).toHaveBeenCalledWith(
+        'p.stockQuantity <= COALESCE(p.minStock, :defaultMinStock)',
+        { defaultMinStock: 3 },
+      );
     });
   });
 

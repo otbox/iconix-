@@ -194,11 +194,18 @@ export class Product {
   @Column({ type: 'int', default: 0 })
   stockQuantity!: number;
 
-  // Mínimo e ideal de estoque, em unidades: o produto fica crítico abaixo do
-  // mínimo. Zero enquanto o cadastro não define (ver PATCH /stock/:productId).
-  @ApiProperty({ description: 'Estoque mínimo, em unidades.', example: 10 })
-  @Column({ type: 'int', default: 0 })
-  minStock!: number;
+  // Mínimo e ideal de estoque, em unidades: o produto fica crítico com o
+  // saldo no mínimo ou abaixo dele. Null é "usa o mínimo padrão da loja"
+  // (stock_settings), o que vale enquanto o cadastro não define um próprio
+  // (ver PATCH /stock/:productId).
+  @ApiProperty({
+    description:
+      'Estoque mínimo do próprio produto, em unidades. Null: usa o mínimo padrão da loja.',
+    example: 10,
+    nullable: true,
+  })
+  @Column({ type: 'int', nullable: true, default: null })
+  minStock!: number | null;
 
   @ApiProperty({ description: 'Estoque ideal, em unidades.', example: 40 })
   @Column({ type: 'int', default: 0 })

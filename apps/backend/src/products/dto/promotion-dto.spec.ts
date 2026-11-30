@@ -104,7 +104,7 @@ describe('preços em vigor nos DTOs', () => {
 
   it('ERP: preço em vigor, o normal e a promoção com a situação de hoje', () => {
     expect(
-      ProductResponseDto.fromProduct(buildProduct(), DURING),
+      ProductResponseDto.fromProduct(buildProduct(), 3, DURING),
     ).toMatchObject({
       basePrice: 8000,
       pixPrice: 8000,
@@ -122,7 +122,7 @@ describe('preços em vigor nos DTOs', () => {
 
   it('ERP: promoção agendada aparece, mas o preço ainda é o normal', () => {
     expect(
-      ProductResponseDto.fromProduct(buildProduct(), BEFORE),
+      ProductResponseDto.fromProduct(buildProduct(), 3, BEFORE),
     ).toMatchObject({
       basePrice: 10000,
       originalPrice: null,
@@ -138,7 +138,7 @@ describe('preços em vigor nos DTOs', () => {
       promotionStartsOn: null,
       promotionEndsOn: null,
     });
-    expect(ProductResponseDto.fromProduct(product, DURING)).toMatchObject({
+    expect(ProductResponseDto.fromProduct(product, 3, DURING)).toMatchObject({
       basePrice: 10000,
       originalPrice: null,
       promotion: null,

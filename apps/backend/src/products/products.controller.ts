@@ -44,12 +44,16 @@ import {
   PRODUCT_IMAGES_MAX_TOTAL,
   PRODUCT_VARIANT_MAX_LENGTH,
 } from './product-limits.js';
+import { StockSettingsService } from '../stock/stock-settings.service.js';
 import { ProductsService } from './products.service.js';
 
 @ApiTags('products')
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly stockSettings: StockSettingsService,
+  ) {}
 
   @Post()
   @UseGuards(JwtAuthGuard)
@@ -146,6 +150,7 @@ export class ProductsController {
   ): Promise<ProductResponseDto> {
     return ProductResponseDto.fromProduct(
       await this.productsService.create(dto, file),
+      await this.stockSettings.getDefaultMinStock(),
     );
   }
 
@@ -160,11 +165,14 @@ export class ProductsController {
     type: [ProductResponseDto],
   })
   async findAll(): Promise<ProductResponseDto[]> {
-    const products = await this.productsService.findAll();
+    const [products, defaultMinStock] = await Promise.all([
+      this.productsService.findAll(),
+      this.stockSettings.getDefaultMinStock(),
+    ]);
     // O mesmo instante para a lista toda: a promoção vale ou não para todos.
     const now = new Date();
     return products.map((product) =>
-      ProductResponseDto.fromProduct(product, now),
+      ProductResponseDto.fromProduct(product, defaultMinStock, now),
     );
   }
 
@@ -294,6 +302,7 @@ export class ProductsController {
   ): Promise<ProductResponseDto> {
     return ProductResponseDto.fromProduct(
       await this.productsService.update(id, dto, file),
+      await this.stockSettings.getDefaultMinStock(),
     );
   }
 
@@ -323,6 +332,7 @@ export class ProductsController {
   ): Promise<ProductResponseDto> {
     return ProductResponseDto.fromProduct(
       await this.productsService.setPromotion(id, dto),
+      await this.stockSettings.getDefaultMinStock(),
     );
   }
 
@@ -345,6 +355,7 @@ export class ProductsController {
   ): Promise<ProductResponseDto> {
     return ProductResponseDto.fromProduct(
       await this.productsService.endPromotion(id),
+      await this.stockSettings.getDefaultMinStock(),
     );
   }
 
@@ -387,6 +398,7 @@ export class ProductsController {
   ): Promise<ProductResponseDto> {
     return ProductResponseDto.fromProduct(
       await this.productsService.addImage(id, file),
+      await this.stockSettings.getDefaultMinStock(),
     );
   }
 
