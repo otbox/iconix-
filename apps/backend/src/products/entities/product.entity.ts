@@ -105,7 +105,8 @@ export class Product {
     type: [String],
     maxItems: PRODUCT_HIGHLIGHTS_MAX_ITEMS,
   })
-  @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
+  // Sem o '::jsonb': o TypeORM lê o default do banco sem o cast, e o job de migrations compara os dois.
+  @Column({ type: 'jsonb', default: () => "'[]'" })
   highlights!: string[];
 
   // Armazenado em centavos (ex: 2090 = R$20,90) pra evitar imprecisão de ponto flutuante.
