@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Link, useLocation } from 'react-router';
 import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
+import { useStockEntry } from '../../../application/stock/useStockEntry.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
 import { ROUTE_PATHS } from '../../../routePaths.js';
@@ -17,6 +18,7 @@ import {
   type ToastMessage,
 } from '../../components/StatusToast/StatusToast.js';
 import { StockMovementPanel } from '../../components/StockMovementPanel/StockMovementPanel.js';
+import { getTodayKey } from '../../components/StockMovementPanel/stockMovementForm.js';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { useRowSelection } from '../../hooks/useRowSelection.js';
@@ -29,9 +31,15 @@ import {
   restockRequest,
 } from './movementRequest.js';
 import { StockCardList } from './StockCardList.js';
+import { StockEntryMode } from './StockEntryMode.js';
 import { buildStockCsv, getStockCsvFileName } from './stockCsv.js';
 import { StockFilters } from './StockFilters.js';
-import { IconChevronRight, IconHistory, IconPlusCircle } from './StockIcons.js';
+import {
+  IconBarcode,
+  IconChevronRight,
+  IconHistory,
+  IconPlusCircle,
+} from './StockIcons.js';
 import { StockKpiCards } from './StockKpiCards.js';
 import { formatDayAndTime, pluralize } from './stockLabels.js';
 import { StockMovementsDialog } from './StockMovementsDialog.js';
@@ -84,6 +92,10 @@ export function StockPage() {
   const [minStockOf, setMinStockOf] = useState<string | null>(null);
   const [printRows, setPrintRows] = useState<StockRow[] | null>(null);
   const [notice, setNotice] = useState<ToastMessage | null>(null);
+  // "Modo entrada" (#300): a leitura do leitor soma na lista da entrada.
+  const [entryMode, setEntryMode] = useState(false);
+  const [today] = useState(() => getTodayKey());
+  const entry = useStockEntry(today);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // A última linha da tabela que teve foco, para o chip "Espaço Selecionar".
@@ -288,8 +300,18 @@ export function StockPage() {
     L: focusReader,
   });
 
-  // Leitura do leitor fora de um campo: o código vai para a busca.
-  useBarcodeScanner({ onScan: (code) => updateFilters({ search: code }) });
+  // Leitura do leitor fora de um campo: o código vai para a busca. No Modo
+  // entrada (#300), a leitura é da entrada; ao sair, volta para cá.
+  useBarcodeScanner({
+    onScan: (code) => updateFilters({ search: code }),
+    enabled: !entryMode,
+  });
+  // Com outro diálogo da página aberto, a leitura não vai para a entrada.
+  const pageDialogOpen =
+    editingProduct !== null ||
+    movementsOf !== null ||
+    movementRequest !== null ||
+    minStockOf !== null;
 
   // No celular os produtos viram cartões; a tabela continua mostrando os
   // avisos de carregando, erro e lista vazia.
@@ -372,6 +394,15 @@ export function StockPage() {
         </div>
 
         <div className={styles.headerActions}>
+          {!entryMode && (
+            <Button
+              variant="outline"
+              icon={<IconBarcode />}
+              onClick={() => setEntryMode(true)}
+            >
+              Modo entrada
+            </Button>
+          )}
           <Button
             variant="outline"
             icon={<IconHistory />}
@@ -391,6 +422,23 @@ export function StockPage() {
           </Button>
         </div>
       </header>
+
+      {entryMode && (
+        <StockEntryMode
+          entry={entry}
+          scannerEnabled={!pageDialogOpen}
+          existingProducts={products}
+          onProductCreated={refetchProducts}
+          onExit={() => {
+            setEntryMode(false);
+            titleRef.current?.focus();
+          }}
+          onSaved={(message) => {
+            stock.reload();
+            showNotice(message);
+          }}
+        />
+      )}
 
       <StockKpiCards
         criticalNames={criticalRows.map((row) => row.product.name)}
