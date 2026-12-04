@@ -10,6 +10,7 @@ import {
   MIGRATIONS_GLOB,
   shouldRunMigrationsOnBoot,
 } from './database/database.config.js';
+import { FiadosModule } from './fiados/fiados.module.js';
 import { OperatorsModule } from './operators/operators.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { SalesModule } from './sales/sales.module.js';
@@ -48,6 +49,7 @@ import { SuppliersModule } from './suppliers/suppliers.module.js';
     }),
     AuthModule,
     CategoriesModule,
+    FiadosModule,
     OperatorsModule,
     ProductsModule,
     SalesModule,

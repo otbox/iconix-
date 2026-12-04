@@ -72,12 +72,14 @@ describe('menu lateral', () => {
       'Produtos & Preços',
       'Gestão & Estoque',
       'Histórico de Vendas',
+      'Fiado',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/',
       '/produtos',
       '/estoque',
       '/historico-de-vendas',
+      '/fiado',
     ]);
     expect(
       within(getMenu()).getByRole('link', { name: 'Produtos & Preços' }),
@@ -109,7 +111,7 @@ describe('menu lateral', () => {
     const { router, user } = await renderApp(PAGE_WITHOUT_SEARCH);
 
     await user.click(screen.getByRole('button', { name: 'Abrir menu' }));
-    expect(within(getMenu()).getAllByRole('link')).toHaveLength(4);
+    expect(within(getMenu()).getAllByRole('link')).toHaveLength(5);
 
     await user.keyboard('{F2}');
     expect(router.state.location.pathname).toBe(PAGE_WITHOUT_SEARCH);

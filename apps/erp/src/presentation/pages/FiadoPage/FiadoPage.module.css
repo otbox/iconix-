@@ -1,0 +1,258 @@
+/* Tela "Fiado": sem frame da UX, segue o design system das outras telas do
+   ERP (título com o ponto amarelo, cards brancos com sombra, campos cinza
+   sem borda e selos de Gestão & Estoque). */
+.page {
+  --field-height: 2.5rem;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-height: 100%;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.title {
+  font: var(--font-headline-md);
+  font-weight: 700;
+  letter-spacing: var(--tracking-headline);
+  color: var(--color-on-surface);
+}
+
+.titleDot {
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-left: var(--space-xs);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-xs);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.overdueText {
+  color: var(--color-error);
+}
+
+/* Formulário à esquerda e lista à direita; no celular, um embaixo do outro. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-md);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.cardTitle {
+  font: var(--font-headline-sm);
+  color: var(--color-on-surface);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-md);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.label {
+  font: var(--font-body-md);
+  font-weight: 500;
+  color: var(--color-on-surface);
+}
+
+.labelNote {
+  font-weight: 400;
+  color: var(--color-on-surface-variant);
+}
+
+.input {
+  width: 100%;
+  min-height: var(--field-height);
+  padding: 0 var(--space-sm);
+  border: var(--border-width-focus) solid transparent;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--color-on-surface);
+}
+
+.invalid,
+.invalid:focus-visible {
+  border-color: var(--color-error);
+}
+
+.money {
+  font-family: var(--font-family-mono);
+}
+
+.textarea {
+  padding: var(--space-xs) var(--space-sm);
+  resize: vertical;
+}
+
+.fieldError {
+  font: var(--font-body-sm);
+  color: var(--color-error);
+}
+
+.formError {
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-error-container);
+  font: var(--font-body-md);
+  color: var(--color-on-error-container);
+}
+
+.submit {
+  align-self: flex-start;
+}
+
+/* Carregando, vazio e erro. */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-top: 1px solid var(--color-surface-container-high);
+}
+
+.item:first-child {
+  border-top: none;
+}
+
+/* Atrasado: um traço vermelho à esquerda, além do selo. */
+.itemOverdue {
+  margin-left: calc(-1 * var(--space-sm));
+  padding-left: var(--space-sm);
+  box-shadow: inset 3px 0 0 var(--color-error);
+}
+
+.itemMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.itemName {
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.itemDate {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.itemNote {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.itemSide {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-md);
+}
+
+.itemAmount {
+  font-family: var(--font-family-mono);
+  font-weight: 700;
+  color: var(--color-on-surface);
+  white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Celular: campos e botões com a área mínima de toque; o valor e o botão
+   descem para baixo do nome. */
+@media (max-width: 767px) {
+  .page {
+    --field-height: var(--touch-target-min);
+  }
+
+  .card {
+    padding: var(--space-md);
+  }
+
+  .submit {
+    align-self: stretch;
+  }
+
+  .item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-xs);
+  }
+
+  .itemSide {
+    justify-content: space-between;
+  }
+}

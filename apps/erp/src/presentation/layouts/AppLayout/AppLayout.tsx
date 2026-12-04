@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../../application/session/authContext.js';
+import { ROUTE_PATHS } from '../../../routePaths.js';
+import { FiadoDueAlert } from '../../components/FiadoDueAlert/FiadoDueAlert.js';
 import { Navbar } from '../../components/Navbar/Navbar.js';
 import { Sidebar } from '../../components/Sidebar/Sidebar.js';
 import styles from './AppLayout.module.css';
@@ -13,6 +15,14 @@ export function AppLayout() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasMenuOpen = useRef(false);
   const { user, logout } = useAuth();
+  // Destaque do fiado (#296): aparece ao abrir o ERP, em qualquer tela, até
+  // ser fechado. Na própria tela Fiado ele sai, e volta (buscado de novo)
+  // ao sair dela, já sem os que foram pagos.
+  const [fiadoAlertDismissed, setFiadoAlertDismissed] = useState(false);
+  const { pathname } = useLocation();
+  const showFiadoAlert =
+    !fiadoAlertDismissed && !pathname.startsWith(ROUTE_PATHS.fiado);
+  const dismissFiadoAlert = useCallback(() => setFiadoAlertDismissed(true), []);
 
   const openMenu = useCallback(() => setMenuOpen(true), []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -51,6 +61,7 @@ export function AppLayout() {
           onLogout={logout}
         />
         <main className={styles.main}>
+          {showFiadoAlert && <FiadoDueAlert onDismiss={dismissFiadoAlert} />}
           <Outlet />
         </main>
       </div>
