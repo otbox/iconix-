@@ -1,0 +1,202 @@
+/* Quadro do Modo entrada: o mesmo card branco dos indicadores, com a borda
+   amarela da marca para lembrar que o leitor está indo para a entrada. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-md);
+  border: 2px solid var(--color-primary-container);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.title {
+  font: var(--font-headline-sm);
+  color: var(--color-on-surface);
+}
+
+.hint {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.codeForm {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.label {
+  font: var(--font-label-md);
+  color: var(--color-on-surface-variant);
+}
+
+.codeRow {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.input,
+.quantity {
+  min-height: var(--control-height);
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-xs);
+  outline: var(--border-width-focus) solid transparent;
+  outline-offset: -1px;
+  background: var(--color-surface-container-lowest);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+}
+
+.input:focus,
+.quantity:focus {
+  border-color: var(--color-on-surface);
+  outline-color: var(--color-on-surface);
+}
+
+.quantity {
+  width: 4.5rem;
+  text-align: right;
+}
+
+.quantity[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-error-container);
+  font: var(--font-body-md);
+  color: var(--color-on-error-container);
+}
+
+.alertActions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+/* Vazia, a região de status sai do fluxo, mas continua anunciando. */
+.status {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.status:empty {
+  position: absolute;
+}
+
+.empty {
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-xs) 0;
+  border-bottom: 1px solid var(--color-surface-container);
+}
+
+.lineText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.code {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.lineControls {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.unit {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.removeBtn {
+  min-height: var(--button-height);
+  padding: 0 var(--space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font: var(--font-label-md);
+  color: var(--color-error);
+}
+
+.removeBtn:hover {
+  background: var(--color-error-container);
+}
+
+.fieldError {
+  font: var(--font-body-sm);
+  color: var(--color-error);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.total {
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
+}
+
+/* Celular (abaixo de 768px): botões embaixo do texto e alvos de 44px. */
+@media (max-width: 767px) {
+  .header,
+  .footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .removeBtn,
+  .quantity,
+  .input {
+    min-height: var(--touch-target-min);
+  }
+}

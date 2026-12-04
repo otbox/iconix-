@@ -21,3 +21,12 @@ const sqids = new Sqids({
 export function encodeProductCode(codeNumber: number): string {
   return sqids.encode([codeNumber]);
 }
+
+/**
+ * O código interno como está gravado, a partir do que foi digitado ou lido:
+ * sem espaços, sem o "#" que a tela mostra e em maiúsculas ("#k7p2q" vira
+ * "K7P2Q"). Vazio quando não sobra nada.
+ */
+export function normalizeProductCode(text: string): string {
+  return text.trim().replace(/^#/, '').trim().toUpperCase();
+}

@@ -68,11 +68,26 @@ export class CreateStockMovementDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   date!: string;
 
-  @ApiPropertyOptional({ maxLength: 150, nullable: true })
+  @ApiPropertyOptional({
+    maxLength: 150,
+    nullable: true,
+    description:
+      'Fornecedor em texto livre (#258). Continua aceito; com supplierId, vale o texto quando vier.',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(150)
   supplierName?: string | null;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description:
+      'Fornecedor cadastrado (#306), só na compra e na devolução ao fornecedor. Sem ele e sem supplierName, a compra usa o fornecedor do produto.',
+  })
+  @IsOptional()
+  @IsUUID()
+  supplierId?: string | null;
 
   @ApiPropertyOptional({ maxLength: 50, nullable: true })
   @IsOptional()
