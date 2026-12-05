@@ -17,6 +17,8 @@ export interface ProductFormText {
   description: string;
   isActiveInCatalog: boolean;
   isFeatured: boolean;
+  /** Id do fornecedor; vazio é sem fornecedor. */
+  supplierId: string;
 }
 
 /**
@@ -37,6 +39,7 @@ export function toProductFormText(product?: Product): ProductFormText {
       description: '',
       isActiveInCatalog: true,
       isFeatured: false,
+      supplierId: '',
     };
   }
   return {
@@ -52,6 +55,7 @@ export function toProductFormText(product?: Product): ProductFormText {
     description: product.description ?? '',
     isActiveInCatalog: product.isActiveInCatalog,
     isFeatured: product.isFeatured,
+    supplierId: product.supplierId ?? '',
   };
 }
 
@@ -71,6 +75,7 @@ export interface EditedProduct {
   description: string;
   isActiveInCatalog: boolean;
   isFeatured: boolean;
+  supplierId: string; // vazio é sem fornecedor
   image: File | null; // só a foto nova
 }
 
@@ -113,6 +118,9 @@ export function buildProductChanges(
     changes.isActiveInCatalog = edited.isActiveInCatalog;
   if (edited.isFeatured !== product.isFeatured)
     changes.isFeatured = edited.isFeatured;
+  // Fornecedor tirado vai como texto vazio, e o backend grava null.
+  if (edited.supplierId !== (product.supplierId ?? ''))
+    changes.supplierId = edited.supplierId;
   if (edited.image) changes.image = edited.image;
   return changes;
 }

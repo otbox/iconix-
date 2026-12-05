@@ -13,12 +13,18 @@ import { CategoriesService } from '../categories/categories.service.js';
 import { StockMovement } from '../stock/entities/stock-movement.entity.js';
 import { storeDateKey } from '../stock/store-date.util.js';
 import { StorageService } from '../storage/storage.service.js';
+import { SuppliersService } from '../suppliers/suppliers.service.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
+import { ProductResponseDto } from './dto/product-response.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { ProductImage } from './entities/product-image.entity.js';
 import { Product } from './entities/product.entity.js';
 import { PRODUCT_IMAGES_MAX_TOTAL } from './product-limits.js';
 import { encodeProductCode } from './product-code.util.js';
+import {
+  describeUnknownCodes,
+  findProductByCode,
+} from './product-lookup.util.js';
 import { assertPayablePixPrice } from './pricing.util.js';
 
 const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
@@ -52,6 +58,7 @@ export class ProductsService implements OnApplicationBootstrap {
     private readonly imagesRepository: Repository<ProductImage>,
     private readonly storageService: StorageService,
     private readonly categoriesService: CategoriesService,
+    private readonly suppliersService: SuppliersService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -91,6 +98,7 @@ export class ProductsService implements OnApplicationBootstrap {
     }
     const pixDiscountPercent = dto.pixDiscountPercent ?? 0;
     assertPayablePixPrice(dto.basePrice, pixDiscountPercent);
+    const supplierId = await this.resolveSupplierId(dto.supplierId);
     // Antes de subir a foto, para um código de barras repetido não deixar
     // uma imagem sem produto no storage.
     await this.ensureBarcodeIsFree(dto.barcode);
@@ -113,6 +121,7 @@ export class ProductsService implements OnApplicationBootstrap {
       minStock: dto.minStock ?? null,
       description: dto.description ?? null,
       barcode: dto.barcode ?? null,
+      supplierId,
       imageUrl: url,
       imageKey: key,
       isFeatured: dto.isFeatured ?? false,
@@ -137,6 +146,39 @@ export class ProductsService implements OnApplicationBootstrap {
   // nos DTOs.
   async findAll(): Promise<Product[]> {
     return this.productsRepository.find({ relations: { extraImages: true } });
+  }
+
+  /**
+   * O produto do código de barras ou do código interno: a leitura do leitor
+   * na entrada (#308). 404 com o código quando não existe.
+   */
+  async findByCode(code: string): Promise<Product> {
+    const product = await findProductByCode(
+      (where) => this.productsRepository.findOneBy(where),
+      code,
+    );
+    if (!product) {
+      throw new NotFoundException(describeUnknownCodes([code]));
+    }
+    return product;
+  }
+
+  /**
+   * Os produtos no formato do ERP, com o nome do fornecedor de cada um.
+   * `defaultMinStock`: o mínimo padrão da loja, para quem não tem o próprio.
+   */
+  async toResponses(
+    products: Product[],
+    defaultMinStock: number,
+  ): Promise<ProductResponseDto[]> {
+    const suppliers = await this.suppliersService.findByIds(
+      products
+        .map((product) => product.supplierId)
+        .filter((id): id is string => Boolean(id)),
+    );
+    return products.map((product) =>
+      ProductResponseDto.fromProduct(product, defaultMinStock, suppliers),
+    );
   }
 
   async findAllActiveInCatalog(): Promise<Product[]> {
@@ -262,6 +304,9 @@ export class ProductsService implements OnApplicationBootstrap {
       product.isActiveInCatalog = dto.isActiveInCatalog;
     }
     if (dto.isFeatured !== undefined) product.isFeatured = dto.isFeatured;
+    if (dto.supplierId !== undefined) {
+      product.supplierId = await this.resolveSupplierId(dto.supplierId);
+    }
 
     if (dto.category !== undefined) {
       const category = await this.categoriesService.resolveName(dto.category);
@@ -292,6 +337,14 @@ export class ProductsService implements OnApplicationBootstrap {
     // A resposta do PATCH traz as fotos, como o GET.
     saved.extraImages = await this.findExtraImages(id);
     return saved;
+  }
+
+  // O fornecedor precisa existir (400 se não); null ou vazio tira o vínculo.
+  private async resolveSupplierId(
+    supplierId: string | null | undefined,
+  ): Promise<string | null> {
+    if (!supplierId) return null;
+    return (await this.suppliersService.findForLink(supplierId)).id;
   }
 
   // O mesmo código de barras em dois produtos faria o leitor achar o

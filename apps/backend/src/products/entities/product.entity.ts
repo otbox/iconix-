@@ -5,6 +5,7 @@ import {
   Generated,
   OneToMany,
   PrimaryGeneratedColumn,
+  type Relation,
   UpdateDateColumn,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
@@ -189,6 +190,13 @@ export class Product {
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 
+  // Fornecedor de onde o produto costuma vir (#306), um por produto. Sem FK,
+  // como o productId das movimentações: o service confere se o fornecedor
+  // existe antes de ligar. Null nos produtos antigos e em quem não tem.
+  @ApiProperty({ format: 'uuid', nullable: true })
+  @Column({ type: 'uuid', nullable: true })
+  supplierId!: string | null;
+
   // Persistido em vez de derivado de imageKey; fica desatualizado se STORAGE_PUBLIC_URL mudar (troca de bucket/CDN/provider) — considerar gerar em runtime a partir de imageKey nesse caso.
   @ApiProperty()
   @Column()
@@ -201,7 +209,7 @@ export class Product {
   // Fotos adicionais, depois da principal (#163). Só vêm quando a busca
   // pede a relação; os DTOs tratam a ausência como "sem fotos extras".
   @OneToMany(() => ProductImage, (image) => image.product)
-  extraImages?: ProductImage[];
+  extraImages?: Relation<ProductImage[]>;
 
   @ApiProperty({
     description: 'Se o produto deve aparecer no catálogo público.',

@@ -35,9 +35,15 @@ export class StockMovement {
   @Column({ type: 'varchar', length: 10 })
   date!: string;
 
-  // Fornecedor em texto livre, como a NF-e traz.
+  // Fornecedor em texto livre, como a NF-e traz. Com fornecedor cadastrado
+  // (#306), guarda o nome da época, como a venda guarda o nome do item.
   @Column({ type: 'varchar', length: 150, nullable: true })
   supplierName!: string | null;
+
+  // Fornecedor cadastrado da entrada (#306): o informado ou, na compra sem
+  // fornecedor digitado, o do produto. Null no texto livre e nas antigas.
+  @Column({ type: 'uuid', nullable: true })
+  supplierId!: string | null;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
   invoiceNumber!: string | null;

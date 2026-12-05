@@ -6,6 +6,7 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  type Relation,
 } from 'typeorm';
 import { Product } from './product.entity.js';
 
@@ -26,7 +27,7 @@ export class ProductImage {
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'productId' })
-  product?: Product;
+  product?: Relation<Product>;
 
   @Column()
   url!: string;
