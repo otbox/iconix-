@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { Product } from '../../domain/product/product.types.js';
-import { getDiscountPercent } from '../../domain/product/productBadge.js';
 import { getProductExtras } from './productExtrasApi.js';
 
 function makeProduct(overrides: Partial<Product>): Product {
@@ -19,7 +18,13 @@ function makeProduct(overrides: Partial<Product>): Product {
     code: 'K7P2Q',
     barcode: null,
     imageKey: 'foto.jpg',
+    images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
+    brand: null,
+    variant: null,
+    collection: null,
+    highlights: [],
     createdAt: '2026-10-01T12:00:00.000Z',
     updatedAt: '2026-10-01T12:00:00.000Z',
     ...overrides,
@@ -36,9 +41,6 @@ const PILHA = makeProduct({
 });
 
 const NO_EXTRAS = {
-  brand: null,
-  variant: null,
-  originalPrice: null,
   isBestSeller: false,
 };
 
@@ -50,7 +52,7 @@ describe('campos extras provisórios', () => {
     'Caixinha de Som BT Portátil',
     'Café Especial Moído 500g',
   ])(
-    '"%s", nome de um exemplo do Figma, não herda marca, promoção nem Mais Vendido (#280)',
+    '"%s", nome de um exemplo do Figma, não herda promoção nem Mais Vendido (#280)',
     (name) => {
       expect(getProductExtras(makeProduct({ name, pixPrice: 9990 }))).toEqual(
         NO_EXTRAS,
@@ -58,47 +60,38 @@ describe('campos extras provisórios', () => {
     },
   );
 
-  it('produto sem os campos no backend fica sem marca, detalhe nem promoção', () => {
+  it('produto sem os campos no backend fica sem promoção nem Mais Vendido', () => {
     const caneta = makeProduct({ name: 'Caneta Azul', category: 'Papelaria' });
 
     expect(getProductExtras(caneta)).toEqual(NO_EXTRAS);
   });
 
-  it('o preço "de" do backend acima do preço à vista é promoção', () => {
-    const caixinha = {
-      ...makeProduct({ name: 'Caixinha de Som BT Portátil', pixPrice: 9990 }),
-      originalPrice: 11990,
-    } as Product;
-    const extras = getProductExtras(caixinha);
+  it('não traz mais o preço "de", que é do produto (#243)', () => {
+    const caixinha = makeProduct({
+      name: 'Caixinha de Som BT Portátil',
+      pixPrice: 9990,
+      originalPrice: 12490,
+      originalPixPrice: 11990,
+    });
 
-    expect(extras.originalPrice).toBe(11990);
-    expect(getDiscountPercent(extras.originalPrice, caixinha.pixPrice)).toBe(
-      17,
-    );
+    expect(getProductExtras(caixinha)).not.toHaveProperty('originalPrice');
   });
 
-  it('não vira promoção se o preço à vista passou do preço "de"', () => {
-    const caixinha = {
-      ...makeProduct({ name: 'Caixinha de Som BT', pixPrice: 12990 }),
-      originalPrice: 11990,
-    } as Product;
+  it('Mais Vendido do backend vale no lugar do provisório', () => {
+    const fromBackend = { ...PILHA, isBestSeller: true } as Product;
 
-    expect(getProductExtras(caixinha).originalPrice).toBeNull();
+    expect(getProductExtras(fromBackend).isBestSeller).toBe(true);
   });
 
-  it('o campo que o backend mandar vale no lugar do provisório, mesmo null', () => {
-    const fromBackend = {
+  it('não traz mais a marca nem o detalhe, que são do produto (#216)', () => {
+    const extras = getProductExtras({
       ...PILHA,
-      brand: null,
+      brand: 'PowerMax',
       variant: 'Longa Duração',
-    } as Product;
+    });
 
-    const extras = getProductExtras(fromBackend);
-
-    expect(extras.brand).toBeNull();
-    expect(extras.variant).toBe('Longa Duração');
-    // O que o backend ainda não mandou fica no padrão.
-    expect(extras.originalPrice).toBeNull();
+    expect(extras).not.toHaveProperty('brand');
+    expect(extras).not.toHaveProperty('variant');
   });
 
   it('Mais Vendido null do backend fica no provisório', () => {

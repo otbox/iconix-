@@ -5,6 +5,7 @@ import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
 import { isValidGtin } from '../../../domain/product/gtin.js';
 import type { Product } from '../../../domain/product/product.types.js';
+import { regularPrices } from '../../../domain/product/promotion.js';
 import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
 import { Button } from '../../components/Button/Button.js';
 import { BulkPriceDialog } from '../../components/BulkPriceDialog/BulkPriceDialog.js';
@@ -89,11 +90,13 @@ function toLabel({ product }: ProductListItem): ProductLabel {
   };
 }
 
+// O reajuste parte do preço normal: em promoção, o basePrice do backend é o
+// promocional (#243).
 function toBulkPriceProduct({ product }: ProductListItem): BulkPriceProduct {
   return {
     id: product.id,
     name: product.name,
-    basePrice: product.basePrice,
+    basePrice: regularPrices(product).basePrice,
     pixDiscountPercent: product.pixDiscountPercent,
   };
 }
@@ -632,6 +635,8 @@ export function ProductsPage() {
             handleProductChanged('Produto atualizado');
           }}
           onProductGone={handleEditedProductGone}
+          onPhotosChange={refetch}
+          onPromotionChange={refetch}
           existingProducts={products}
           onOpenProduct={openProductFromForm}
         />

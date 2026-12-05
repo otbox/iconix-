@@ -2,11 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import { mockProductExtras } from '../../../../test/mockProductExtras.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductCard } from './ProductCard.js';
-
-vi.mock('../../placeholders/productExtras.js', { spy: true });
 
 // Categoria do enum do backend (PRODUCT_CATEGORIES) e id no formato UUID.
 const watch: CatalogProduct = {
@@ -15,24 +12,37 @@ const watch: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Relógio Simples',
   category: 'Outros',
+  collection: null,
+  highlights: [],
   pixPrice: 6500,
   basePrice: 7150,
   description: 'Relógio de pulso analógico.',
   imageUrl: 'https://cdn.test/relogio.jpg',
+  images: [],
 };
 
-// Em promoção quando o backend mandar o preço original de R$ 49,90 (simulado
-// com mockProductExtras).
+// Fora de promoção, a R$ 39,90; chargerOnSale (abaixo) é como o backend o
+// manda em promoção até 20/11, saindo de R$ 49,90.
 const charger: CatalogProduct = {
   isAvailable: true,
   id: 'f3b1c2d4-0000-4000-8000-000000000066',
   code: 'Y5ZQC',
   name: 'Carregador Rápido',
   category: 'Eletrônicos',
+  collection: null,
+  highlights: [],
   pixPrice: 3990,
   basePrice: 4389,
   description: null,
   imageUrl: 'https://cdn.test/carregador.jpg',
+  images: [],
+};
+
+const chargerOnSale: CatalogProduct = {
+  ...charger,
+  originalPrice: 5489,
+  originalPixPrice: 4990,
+  promotionEndsAt: '2026-11-21T02:59:59.999Z',
 };
 
 function renderCard(
@@ -113,28 +123,41 @@ describe('ProductCard', () => {
   it('shows no promotion and keeps the gray cart button for a regular product', () => {
     renderCard(watch);
 
-    expect(screen.queryByText('Promo')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^-\d+%$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Válido até/)).not.toBeInTheDocument();
     expect(screen.getByText(/R\$\s65,00/).closest('p')).toHaveTextContent(
       /^R\$\s65,00$/,
     );
     expect(getCartButton('Relógio Simples').className).not.toMatch(/onSale/);
   });
 
-  it('shows a product on sale, from R$ 49,90 for R$ 39,90', () => {
-    mockProductExtras({ [charger.id]: { originalPriceInCents: 4990 } });
-    renderCard(charger);
+  it('shows a product on sale, from R$ 49,90 for R$ 39,90, valid until 20/11', () => {
+    renderCard(chargerOnSale);
 
-    expect(screen.getByText('Promo')).toBeInTheDocument();
+    expect(screen.getByText('-20%')).toBeInTheDocument();
     const originalPrice = screen.getByText(/R\$\s49,90/);
     // <s>: o preço antigo aparece riscado.
     expect(originalPrice.tagName).toBe('S');
     expect(screen.getByText(/R\$\s39,90/)).toBeInTheDocument();
+    expect(screen.getByText('Válido até 20/11')).toBeInTheDocument();
     expect(getCartButton('Carregador Rápido').className).toMatch(/onSale/);
   });
 
+  it('shows only the regular price once the backend stops sending the promotion', () => {
+    renderCard({
+      ...chargerOnSale,
+      originalPrice: null,
+      originalPixPrice: null,
+      promotionEndsAt: null,
+    });
+
+    expect(screen.queryByText('-20%')).not.toBeInTheDocument();
+    expect(screen.queryByText(/R\$\s49,90/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Válido até/)).not.toBeInTheDocument();
+  });
+
   it('reads the old and the current price to screen readers', () => {
-    mockProductExtras({ [charger.id]: { originalPriceInCents: 4990 } });
-    renderCard(charger);
+    renderCard(chargerOnSale);
 
     expect(screen.getByText(/R\$\s49,90/).closest('p')).toHaveTextContent(
       /^de R\$\s49,90 por R\$\s39,90$/,
@@ -157,12 +180,11 @@ describe('ProductCard', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows "Esgotado" instead of "Promo" for a sold out product on sale', () => {
-    mockProductExtras({ [charger.id]: { originalPriceInCents: 4990 } });
-    renderCard({ ...charger, isAvailable: false });
+  it('shows "Esgotado" instead of the sale tag for a sold out product on sale', () => {
+    renderCard({ ...chargerOnSale, isAvailable: false });
 
     expect(screen.getByText('Esgotado')).toBeInTheDocument();
-    expect(screen.queryByText('Promo')).not.toBeInTheDocument();
+    expect(screen.queryByText('-20%')).not.toBeInTheDocument();
   });
 
   it('still lets the customer remove a sold out product that is already in the cart', async () => {

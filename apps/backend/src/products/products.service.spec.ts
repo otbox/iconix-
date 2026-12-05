@@ -9,10 +9,15 @@ import { QueryFailedError } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CategoriesService } from '../categories/categories.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { ProductImage } from './entities/product-image.entity.js';
 import { SuppliersService } from '../suppliers/suppliers.service.js';
 import { Product } from './entities/product.entity.js';
 import { encodeProductCode } from './product-code.util.js';
 import { ProductsService } from './products.service.js';
+import {
+  PROMOTION_FIXED_MESSAGE,
+  PROMOTION_PERIOD_MESSAGE,
+} from './promotion.util.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 
@@ -66,6 +71,15 @@ describe('ProductsService', () => {
   let categoriesService: {
     resolveName: ReturnType<typeof vi.fn>;
   };
+  // Fotos adicionais gravadas, como no banco (product_images).
+  let images: Array<{
+    id: string;
+    productId: string;
+    url: string;
+    key: string;
+    position: number;
+  }>;
+  let imagesRepository: Record<string, ReturnType<typeof vi.fn>>;
   let suppliersService: {
     findForLink: ReturnType<typeof vi.fn>;
     findByIds: ReturnType<typeof vi.fn>;
@@ -133,6 +147,33 @@ describe('ProductsService', () => {
       ),
     };
 
+    images = [];
+    imagesRepository = {
+      find: vi.fn(async ({ where }: { where: { productId: string } }) =>
+        images
+          .filter((image) => image.productId === where.productId)
+          .sort((a, b) => a.position - b.position),
+      ),
+      findBy: vi.fn(async ({ productId }: { productId: string }) =>
+        images.filter((image) => image.productId === productId),
+      ),
+      findOneBy: vi.fn(
+        async ({ id, productId }: { id: string; productId: string }) =>
+          images.find(
+            (image) => image.id === id && image.productId === productId,
+          ) ?? null,
+      ),
+      create: vi.fn((data) => data),
+      save: vi.fn(async (data) => {
+        const row = { id: `image-${images.length + 1}`, ...data };
+        images.push(row);
+        return row;
+      }),
+      delete: vi.fn(async (id: string) => {
+        images = images.filter((image) => image.id !== id);
+        return { affected: 1 };
+      }),
+    };
     // Um fornecedor só, o SUPPLIER; outro id é recusado como no service real.
     suppliersService = {
       findForLink: vi.fn(async (id: string) => {
@@ -151,6 +192,10 @@ describe('ProductsService', () => {
       providers: [
         ProductsService,
         { provide: getRepositoryToken(Product), useValue: repository },
+        {
+          provide: getRepositoryToken(ProductImage),
+          useValue: imagesRepository,
+        },
         { provide: StorageService, useValue: storageService },
         { provide: CategoriesService, useValue: categoriesService },
         { provide: SuppliersService, useValue: suppliersService },
@@ -290,6 +335,42 @@ describe('ProductsService', () => {
     expect(withoutBarcode.barcode).toBeNull();
   });
 
+  it('grava a marca e o detalhe enviados, ou null sem eles', async () => {
+    const withBrand = await service.create(
+      { ...dto, brand: 'Cola Sul', variant: 'Garrafa PET' },
+      buildFile(),
+    );
+    expect(withBrand).toMatchObject({
+      brand: 'Cola Sul',
+      variant: 'Garrafa PET',
+    });
+
+    rows.clear();
+    const withoutBrand = await service.create(dto, buildFile());
+    expect(withoutBrand.brand).toBeNull();
+    expect(withoutBrand.variant).toBeNull();
+  });
+
+  it('grava a coleção e as características, ou null e [] sem elas', async () => {
+    const withCollection = await service.create(
+      {
+        ...dto,
+        collection: 'Linha Verão',
+        highlights: ['Sem açúcar', 'Garrafa retornável'],
+      },
+      buildFile(),
+    );
+    expect(withCollection).toMatchObject({
+      collection: 'Linha Verão',
+      highlights: ['Sem açúcar', 'Garrafa retornável'],
+    });
+
+    rows.clear();
+    const without = await service.create(dto, buildFile());
+    expect(without.collection).toBeNull();
+    expect(without.highlights).toEqual([]);
+  });
+
   it('recusa um código de barras de outro produto antes de subir a foto', async () => {
     repository.findOneBy.mockResolvedValueOnce({ id: 'other-id' });
 
@@ -322,6 +403,18 @@ describe('ProductsService', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
+  it('grava o destaque na vitrine enviado, e false quando não vem', async () => {
+    const featured = await service.create(
+      { ...dto, isFeatured: true },
+      buildFile(),
+    );
+    expect(featured.isFeatured).toBe(true);
+
+    rows.clear();
+    const notFeatured = await service.create(dto, buildFile());
+    expect(notFeatured.isFeatured).toBe(false);
+  });
+
   describe('findAll', () => {
     it('retorna os produtos cadastrados', async () => {
       const products = [{ id: '1', name: 'Refrigerante 2L' }];
@@ -349,8 +442,142 @@ describe('ProductsService', () => {
 
       expect(repository.find).toHaveBeenCalledWith({
         where: { isActiveInCatalog: true },
+        relations: { extraImages: true },
       });
       expect(result).toBe(products);
+    });
+  });
+
+  describe('fotos adicionais', () => {
+    const product = {
+      id: 'existing-id',
+      imageUrl: 'http://localhost:9000/iconix-product-images/main.jpg',
+      imageKey: 'products/main.jpg',
+    };
+
+    function addExtra(position: number) {
+      images.push({
+        id: `extra-${position}`,
+        productId: 'existing-id',
+        url: `http://localhost:9000/iconix-product-images/extra-${position}.jpg`,
+        key: `products/extra-${position}.jpg`,
+        position,
+      });
+    }
+
+    it('acrescenta a foto depois das que o produto já tem', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      addExtra(1);
+
+      const result = await service.addImage('existing-id', buildFile());
+
+      expect(storageService.uploadFile).toHaveBeenCalledOnce();
+      expect(result.extraImages?.map((image) => image.position)).toEqual([
+        1, 2,
+      ]);
+      expect(images.at(-1)).toMatchObject({
+        productId: 'existing-id',
+        key: expect.stringMatching(/^products\/.+\.jpg$/),
+      });
+    });
+
+    it('aceita até a quinta foto, contando a principal', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      [1, 2, 3].forEach(addExtra);
+
+      const result = await service.addImage('existing-id', buildFile());
+
+      expect(result.extraImages).toHaveLength(4);
+    });
+
+    it('recusa a sexta foto antes de subir o arquivo', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      [1, 2, 3, 4].forEach(addExtra);
+
+      await expect(
+        service.addImage('existing-id', buildFile()),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(storageService.uploadFile).not.toHaveBeenCalled();
+    });
+
+    it('recusa sem arquivo e com produto que não existe', async () => {
+      await expect(
+        service.addImage('existing-id', undefined),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.addImage('missing-id', buildFile()),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('remove a foto e o arquivo dela no storage', async () => {
+      addExtra(1);
+
+      await service.removeImage('existing-id', 'extra-1');
+
+      expect(images).toEqual([]);
+      expect(storageService.deleteFile).toHaveBeenCalledWith(
+        'products/extra-1.jpg',
+      );
+    });
+
+    it('não remove foto de outro produto', async () => {
+      addExtra(1);
+
+      await expect(
+        service.removeImage('other-id', 'extra-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(images).toHaveLength(1);
+      expect(storageService.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it('excluir o produto apaga as fotos adicionais do storage', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      addExtra(1);
+      addExtra(2);
+
+      await service.remove('existing-id');
+
+      expect(storageService.deleteFile.mock.calls).toEqual([
+        ['products/main.jpg'],
+        ['products/extra-1.jpg'],
+        ['products/extra-2.jpg'],
+      ]);
+    });
+
+    it('se gravar a foto falhar, apaga o arquivo novo do storage', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      imagesRepository.save.mockRejectedValueOnce(new Error('banco fora'));
+
+      await expect(
+        service.addImage('existing-id', buildFile()),
+      ).rejects.toThrow('banco fora');
+
+      const [{ key: newKey }] = storageService.uploadFile.mock.calls[0];
+      expect(storageService.deleteFile).toHaveBeenCalledWith(newKey);
+    });
+
+    it('remove a foto mesmo quando o storage falha ao apagar o arquivo', async () => {
+      addExtra(1);
+      storageService.deleteFile.mockRejectedValueOnce(new Error('MinIO fora'));
+
+      await expect(
+        service.removeImage('existing-id', 'extra-1'),
+      ).resolves.toBeUndefined();
+      expect(images).toEqual([]);
+    });
+
+    it('excluir o produto apaga as outras fotos mesmo se o storage falhar numa', async () => {
+      repository.findOneBy.mockResolvedValueOnce({ ...product });
+      addExtra(1);
+      addExtra(2);
+      storageService.deleteFile.mockRejectedValueOnce(new Error('MinIO fora'));
+
+      await expect(service.remove('existing-id')).resolves.toBeUndefined();
+      expect(storageService.deleteFile.mock.calls).toEqual([
+        ['products/main.jpg'],
+        ['products/extra-1.jpg'],
+        ['products/extra-2.jpg'],
+      ]);
     });
   });
 
@@ -395,6 +622,10 @@ describe('ProductsService', () => {
         id: 'existing-id',
         name: 'Refrigerante 2L',
         category: 'Bebidas',
+        brand: 'Cola Sul',
+        variant: 'Garrafa PET',
+        collection: 'Linha Verão',
+        highlights: ['Sem açúcar'],
         basePrice: 1090,
         pixDiscountPercent: 0,
         costPrice: 400,
@@ -411,6 +642,11 @@ describe('ProductsService', () => {
         imageUrl: 'http://localhost:9000/iconix-product-images/old.jpg',
         imageKey: 'products/old.jpg',
         isActiveInCatalog: true,
+        isFeatured: false,
+        promotionType: null,
+        promotionValue: null,
+        promotionStartsOn: null,
+        promotionEndsOn: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -632,6 +868,115 @@ describe('ProductsService', () => {
       expect(result.isActiveInCatalog).toBe(true);
     });
 
+    it('liga e desliga o destaque na vitrine quando enviado', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+      const featured = await service.update(
+        'existing-id',
+        { isFeatured: true },
+        undefined,
+      );
+      expect(featured.isFeatured).toBe(true);
+
+      repository.findOneBy.mockResolvedValueOnce({
+        ...buildExistingProduct(),
+        isFeatured: true,
+      });
+      const unfeatured = await service.update(
+        'existing-id',
+        { isFeatured: false },
+        undefined,
+      );
+      expect(unfeatured.isFeatured).toBe(false);
+    });
+
+    it('mantém o destaque quando não enviado, e não mexe no catálogo', async () => {
+      repository.findOneBy.mockResolvedValueOnce({
+        ...buildExistingProduct(),
+        isActiveInCatalog: false,
+        isFeatured: true,
+      });
+
+      const result = await service.update(
+        'existing-id',
+        { name: 'Refrigerante 2L Zero' },
+        undefined,
+      );
+
+      expect(result.isFeatured).toBe(true);
+      expect(result.isActiveInCatalog).toBe(false);
+    });
+
+    it('atualiza a marca e o detalhe quando enviados', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { brand: 'Fazenda Caparaó', variant: '100% Arábica' },
+        undefined,
+      );
+
+      expect(result).toMatchObject({
+        brand: 'Fazenda Caparaó',
+        variant: '100% Arábica',
+      });
+    });
+
+    it('apaga a marca e o detalhe quando vêm null (texto vazio)', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { brand: null, variant: null },
+        undefined,
+      );
+
+      expect(result.brand).toBeNull();
+      expect(result.variant).toBeNull();
+    });
+
+    it('mantém a marca e o detalhe quando não enviados', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { name: 'Refrigerante 2L Zero' },
+        undefined,
+      );
+
+      expect(result).toMatchObject({
+        brand: 'Cola Sul',
+        variant: 'Garrafa PET',
+      });
+    });
+
+    it('troca a coleção e as características quando enviadas', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { collection: null, highlights: ['Gelada', 'Sem açúcar'] },
+        undefined,
+      );
+
+      expect(result.collection).toBeNull();
+      expect(result.highlights).toEqual(['Gelada', 'Sem açúcar']);
+    });
+
+    it('mantém a coleção e as características quando não enviadas', async () => {
+      repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+      const result = await service.update(
+        'existing-id',
+        { name: 'X' },
+        undefined,
+      );
+
+      expect(result).toMatchObject({
+        collection: 'Linha Verão',
+        highlights: ['Sem açúcar'],
+      });
+    });
+
     it('mantém o código de barras quando não enviado', async () => {
       repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
 
@@ -680,6 +1025,118 @@ describe('ProductsService', () => {
         service.update('existing-id', { barcode: '96385074' }, undefined),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(repository.save).not.toHaveBeenCalled();
+    });
+
+    // Promoção (#243): fica no próprio produto, uma por vez.
+    describe('promoção', () => {
+      const promotion = {
+        type: 'percent' as const,
+        value: 20,
+        startsOn: '2026-11-01',
+        endsOn: '2026-11-10',
+      };
+
+      it('grava a promoção no produto e devolve as fotos junto', async () => {
+        repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+        const result = await service.setPromotion('existing-id', promotion);
+
+        expect(result).toMatchObject({
+          promotionType: 'percent',
+          promotionValue: 20,
+          promotionStartsOn: '2026-11-01',
+          promotionEndsOn: '2026-11-10',
+          extraImages: [],
+        });
+        expect(repository.save).toHaveBeenCalledOnce();
+      });
+
+      it('uma promoção nova substitui a que havia', async () => {
+        repository.findOneBy.mockResolvedValueOnce({
+          ...buildExistingProduct(),
+          promotionType: 'fixed',
+          promotionValue: 100,
+          promotionStartsOn: '2026-10-01',
+          promotionEndsOn: '2026-10-05',
+        });
+
+        const result = await service.setPromotion('existing-id', promotion);
+
+        expect(result).toMatchObject({
+          promotionType: 'percent',
+          promotionValue: 20,
+          promotionStartsOn: '2026-11-01',
+        });
+      });
+
+      it('encerrar apaga a promoção', async () => {
+        repository.findOneBy.mockResolvedValueOnce({
+          ...buildExistingProduct(),
+          promotionType: 'percent',
+          promotionValue: 20,
+          promotionStartsOn: '2026-11-01',
+          promotionEndsOn: '2026-11-10',
+        });
+
+        const result = await service.endPromotion('existing-id');
+
+        expect(result).toMatchObject({
+          promotionType: null,
+          promotionValue: null,
+          promotionStartsOn: null,
+          promotionEndsOn: null,
+        });
+      });
+
+      it('recusa desconto fixo maior que o preço, sem gravar', async () => {
+        repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+        await expect(
+          service.setPromotion('existing-id', {
+            ...promotion,
+            type: 'fixed',
+            value: 5000,
+          }),
+        ).rejects.toThrow(PROMOTION_FIXED_MESSAGE);
+        expect(repository.save).not.toHaveBeenCalled();
+      });
+
+      it('recusa fim antes do início, sem gravar', async () => {
+        repository.findOneBy.mockResolvedValueOnce(buildExistingProduct());
+
+        await expect(
+          service.setPromotion('existing-id', {
+            ...promotion,
+            startsOn: '2026-11-10',
+            endsOn: '2026-11-01',
+          }),
+        ).rejects.toThrow(PROMOTION_PERIOD_MESSAGE);
+        expect(repository.save).not.toHaveBeenCalled();
+      });
+
+      it('recusa promoção e encerramento de produto que não existe', async () => {
+        await expect(
+          service.setPromotion('missing-id', promotion),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        await expect(service.endPromotion('missing-id')).rejects.toBeInstanceOf(
+          NotFoundException,
+        );
+      });
+
+      it('recusa um preço novo em que o desconto fixo agendado não cabe', async () => {
+        repository.findOneBy.mockResolvedValueOnce({
+          ...buildExistingProduct(),
+          promotionType: 'fixed',
+          promotionValue: 1000,
+          promotionStartsOn: '2999-01-01',
+          promotionEndsOn: '2999-01-31',
+        });
+
+        await expect(
+          service.update('existing-id', { basePrice: 900 }, undefined),
+        ).rejects.toThrow(PROMOTION_FIXED_MESSAGE);
+        expect(repository.save).not.toHaveBeenCalled();
+      });
     });
   });
 

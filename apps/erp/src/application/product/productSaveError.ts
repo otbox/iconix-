@@ -7,8 +7,28 @@ import {
 export const BARCODE_TAKEN_MESSAGE =
   'Já existe outro produto com este código de barras. Confira os números ou edite o outro produto.';
 
+/**
+ * Campos que o formulário avisa no próprio campo quando o 400 do backend cita
+ * só eles: os de texto livre (o limite de caracteres mudou no servidor, por
+ * exemplo) e a chave do destaque.
+ */
+export const FIELD_REJECTABLE = [
+  'brand',
+  'variant',
+  'collection',
+  'highlights',
+  'isFeatured',
+] as const;
+export type RejectableField = (typeof FIELD_REJECTABLE)[number];
+
+/** O 400 citou só campos que o formulário avisa no próprio campo. */
+export interface RejectedFieldsResult {
+  rejectedFields: RejectableField[];
+}
+
 /** Como terminou a tentativa de salvar o produto. */
-export type ProductSaveResult = 'saved' | 'failed' | 'barcode-taken';
+export type ProductSaveResult =
+  'saved' | 'failed' | 'barcode-taken' | RejectedFieldsResult;
 
 // O único 409 do produto: o código de barras já é de outro produto.
 export function isBarcodeTaken(error: unknown): boolean {
@@ -39,9 +59,34 @@ const FIELD_LABELS = {
   barcode: 'Código de barras (EAN)',
   image: 'Foto do produto',
   isActiveInCatalog: 'Aparece no catálogo',
+  brand: 'Marca',
+  variant: 'Detalhe',
+  collection: 'Coleção',
+  highlights: 'Características',
+  isFeatured: 'Destaque na vitrine',
 } as const;
 
 type ProductField = keyof typeof FIELD_LABELS;
+
+function findCitedFields(detail: string): ProductField[] {
+  return (Object.keys(FIELD_LABELS) as ProductField[]).filter((field) =>
+    new RegExp(`\\b${field}\\b`).test(detail),
+  );
+}
+
+/**
+ * Os campos do 400 quando todos eles podem ser avisados no próprio campo;
+ * null quando não é um 400 ou quando ele cita outro campo (aí vale a
+ * mensagem geral).
+ */
+export function findRejectedFields(error: unknown): RejectableField[] | null {
+  if (!hasBackendStatus(error, HTTP_STATUS.BAD_REQUEST)) return null;
+  const fields = findCitedFields(error.message);
+  const isRejectable = (field: string): field is RejectableField =>
+    (FIELD_REJECTABLE as readonly string[]).includes(field);
+  if (fields.length === 0 || !fields.every(isRejectable)) return null;
+  return fields.filter(isRejectable);
+}
 
 function joinLabels(labels: string[]): string {
   return labels.length === 1
@@ -50,9 +95,7 @@ function joinLabels(labels: string[]): string {
 }
 
 function describeInvalidFields(detail: string, category?: string): string {
-  const fields = (Object.keys(FIELD_LABELS) as ProductField[]).filter((field) =>
-    new RegExp(`\\b${field}\\b`).test(detail),
-  );
+  const fields = findCitedFields(detail);
 
   // O backend recusa a categoria que ele não tem. Até a #92 é o caso de toda
   // categoria criada pelo ERP, que fica só no navegador. A mensagem diz qual

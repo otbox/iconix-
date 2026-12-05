@@ -19,6 +19,6 @@ export function formatCurrency(cents: number): string {
 }
 
 /** "Malhas Sul • Tam M/G"; só o que o produto tiver. */
-export function describeBrand(item: ProductListItem): string {
-  return [item.extras.brand, item.extras.variant].filter(Boolean).join(' • ');
+export function describeBrand({ product }: ProductListItem): string {
+  return [product.brand, product.variant].filter(Boolean).join(' • ');
 }

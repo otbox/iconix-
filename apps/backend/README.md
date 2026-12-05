@@ -39,7 +39,7 @@ O módulo `src/auth` cuida do login do ERP:
 | --- | --- |
 | `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout` | Abertas (refresh e logout leem o cookie) |
 | `GET /api/v1/me` | `JwtAuthGuard` |
-| `POST`, `PATCH` e `DELETE /api/v1/products`, `POST`, `PATCH` e `DELETE /api/v1/categories` e `PATCH /api/v1/store` | `JwtAuthGuard` |
+| `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/products/:id/images`, `DELETE /api/v1/products/:id/images/:imageId`, `PUT` e `DELETE /api/v1/products/:id/promotion` e `POST`, `PATCH` e `DELETE /api/v1/categories` e `PATCH /api/v1/store` | `JwtAuthGuard` |
 | `/api/v1/stock/*` e `/api/v1/suppliers` (leitura e escrita) | `JwtAuthGuard` |
 | `GET /api/v1/sales`, `/sales/top-products` (histórico de vendas do ERP) e `/sales/summary` (painel de vendas) | `JwtAuthGuard` |
 | `GET`, `POST /api/v1/fiados` e `PATCH /api/v1/fiados/:id/pago` | `JwtAuthGuard` |
@@ -61,12 +61,36 @@ Uma rota nova do ERP fica protegida com `@UseGuards(JwtAuthGuard)` e `@ApiBearer
 
 Variáveis (veja `.env.example`):
 
-| Variável | Uso |
-| --- | --- |
-| `JWT_SECRET` | Assina os access tokens. Obrigatória em produção (`openssl rand -base64 48`). Em dev, sem ela, cada boot sorteia um segredo, e o ERP renova a sessão sozinho pelo refresh |
-| `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD` | Administrador criado no boot, só se a tabela `users` estiver vazia. Mudar os valores depois não altera o usuário já criado |
+| Variável                                                  | Uso                                                                                                                                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                              | Assina os access tokens. Obrigatória em produção (`openssl rand -base64 48`). Em dev, sem ela, cada boot sorteia um segredo, e o ERP renova a sessão sozinho pelo refresh |
+| `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD` | Administrador criado no boot, só se a tabela `users` estiver vazia. Mudar os valores depois não altera o usuário já criado                                                |
 
 Em produção (`NODE_ENV=production`) o cookie sai com `Secure`. O ERP precisa falar com o backend pelo mesmo site: veja "Backend hospedado futuramente" no README do ERP.
+
+## Fotos adicionais do produto
+
+A foto principal fica no próprio produto (`imageUrl`/`imageKey`) e é trocada pelo `PATCH /api/v1/products/:id`. As outras ficam na tabela `product_images` (`productId`, `url`, `key`, `position`):
+
+| Rota                                          | O que faz                                                                                                                                                                                                                                                                               |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/products/:id/images`            | Multipart com o campo `image`, nas mesmas regras do cadastro (JPEG, PNG ou WebP até 5 MB; 415 para outro formato, 413 acima do tamanho). Entra depois das que já existem. Com o produto no limite de 5 fotos (a principal e mais 4), responde 400. Devolve o produto com todas as fotos |
+| `DELETE /api/v1/products/:id/images/:imageId` | Remove a foto adicional e o arquivo dela no storage (204). Foto de outro produto responde 404                                                                                                                                                                                           |
+
+O `GET /api/v1/products` devolve `images` (`{ id, url, isMain }`, a principal primeiro, com `id: null`) e o `GET /api/v1/catalog/products` (e o "mais buscados") devolve `images` como lista de URLs, na mesma ordem. Excluir o produto apaga também os arquivos das fotos adicionais. Como na troca da foto principal, o arquivo só sai do storage depois que o banco gravou, e uma falha do storage ao apagar só deixa o arquivo órfão (vai para o log), sem derrubar a operação. O limite de 5 fotos é decisão provisória, em `src/products/product-limits.ts`.
+
+## Promoção do produto
+
+Uma promoção por produto (#243), gravada no próprio produto (`promotionType`, `promotionValue`, `promotionStartsOn`, `promotionEndsOn`): `percent` (% inteiro de 1 a 99) ou `fixed` (centavos, menor que o preço base), do primeiro ao último dia, os dois inclusive, no horário de São Paulo. Gravar outra substitui a que havia.
+
+| Rota | O que faz |
+| --- | --- |
+| `PUT /api/v1/products/:id/promotion` | JSON `{ type, value, startsOn, endsOn }` (datas `AAAA-MM-DD`). 400 com % fora de 1 a 99, desconto fixo que não fica abaixo do preço ou fim antes do início. Devolve o produto |
+| `DELETE /api/v1/products/:id/promotion` | Encerra (apaga) a promoção: o produto volta ao preço normal na hora. Devolve o produto |
+
+Não há job: o preço em vigor sai na leitura (`src/products/promotion.util.ts`). Dentro do período, o `GET /api/v1/products` e o `GET /api/v1/catalog/products` devolvem em `basePrice` e `pixPrice` os preços promocionais, com o normal em `originalPrice` (e `originalPixPrice`) e o fim em `promotionEndsAt`; fora dele, esses três vêm `null`. O desconto incide sobre o preço base, e o preço Pix é recalculado sobre o promocional com o mesmo desconto do Pix. O ERP recebe também `promotion` (`{ type, value, startsOn, endsOn, status }`, com `status` `scheduled`, `active` ou `expired`). Um preço novo (PATCH ou entrada por compra) em que o desconto fixo da promoção vigente ou agendada não cabe responde 400.
+
+As quatro colunas vêm da migration `1796074352191-ProdutoPromocao`. Na venda (`POST /api/v1/sales`, #234), o preço cobrado é conferido com o em vigor no `soldAt` (com a promoção daquele dia), o mesmo que o PDV recebe; um preço diferente continua aceito e a venda fica com `priceMismatch`.
 
 ## Catálogo: mais buscados e ordem das categorias
 

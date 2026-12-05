@@ -2,15 +2,22 @@ import type {
   Product,
   UpdateProductPayload,
 } from '../../../domain/product/product.types.js';
+import { regularPrices } from '../../../domain/product/promotion.js';
 
 // O que os campos do formulário mostram ao abrir.
 export interface ProductFormText {
   name: string;
   category: string;
+  brand: string;
+  variant: string;
+  collection: string;
+  /** Uma linha por característica; a lista pode ter linhas vazias. */
+  highlights: string[];
   minStock: string;
   barcode: string;
   description: string;
   isActiveInCatalog: boolean;
+  isFeatured: boolean;
   /** Id do fornecedor; vazio é sem fornecedor. */
   supplierId: string;
 }
@@ -24,21 +31,31 @@ export function toProductFormText(product?: Product): ProductFormText {
     return {
       name: '',
       category: '',
+      brand: '',
+      variant: '',
+      collection: '',
+      highlights: [],
       minStock: '',
       barcode: '',
       description: '',
       isActiveInCatalog: true,
+      isFeatured: false,
       supplierId: '',
     };
   }
   return {
     name: product.name,
     category: product.category,
+    brand: product.brand ?? '',
+    variant: product.variant ?? '',
+    collection: product.collection ?? '',
+    highlights: [...product.highlights],
     // Diferente do custo, o zero aparece: é o mínimo de verdade do produto.
     minStock: String(product.minStock),
     barcode: product.barcode ?? '',
     description: product.description ?? '',
     isActiveInCatalog: product.isActiveInCatalog,
+    isFeatured: product.isFeatured,
     supplierId: product.supplierId ?? '',
   };
 }
@@ -47,6 +64,10 @@ export function toProductFormText(product?: Product): ProductFormText {
 export interface EditedProduct {
   name: string;
   category: string;
+  brand: string; // vazio é sem marca
+  variant: string; // vazio é sem detalhe
+  collection: string; // vazio é sem coleção
+  highlights: string[]; // já sem as linhas vazias (cleanHighlights)
   basePrice: number; // centavos; preço base (o do cartão), sem desconto
   pixDiscountPercent: number; // %; sem desconto no Pix é zero
   costPrice: number; // centavos; vazio no formulário é zero
@@ -54,6 +75,7 @@ export interface EditedProduct {
   barcode: string; // vazio é sem código de barras
   description: string;
   isActiveInCatalog: boolean;
+  isFeatured: boolean;
   supplierId: string; // vazio é sem fornecedor
   image: File | null; // só a foto nova
 }
@@ -71,7 +93,18 @@ export function buildProductChanges(
   const changes: UpdateProductPayload = {};
   if (edited.name !== product.name) changes.name = edited.name;
   if (edited.category !== product.category) changes.category = edited.category;
-  if (edited.basePrice !== product.basePrice)
+  // Marca e detalhe apagados vão como texto vazio, e o backend grava null.
+  if (edited.brand !== (product.brand ?? '')) changes.brand = edited.brand;
+  if (edited.variant !== (product.variant ?? ''))
+    changes.variant = edited.variant;
+  if (edited.collection !== (product.collection ?? ''))
+    changes.collection = edited.collection;
+  // A lista vai inteira quando muda algo nela, inclusive a ordem.
+  if (!sameHighlights(edited.highlights, product.highlights))
+    changes.highlights = edited.highlights;
+  // Compara com o preço normal: em promoção, o basePrice do backend é o
+  // promocional (#243), que não é o que o formulário edita.
+  if (edited.basePrice !== regularPrices(product).basePrice)
     changes.basePrice = edited.basePrice;
   if (edited.pixDiscountPercent !== product.pixDiscountPercent)
     changes.pixDiscountPercent = edited.pixDiscountPercent;
@@ -86,9 +119,25 @@ export function buildProductChanges(
     changes.barcode = edited.barcode;
   if (edited.isActiveInCatalog !== product.isActiveInCatalog)
     changes.isActiveInCatalog = edited.isActiveInCatalog;
+  if (edited.isFeatured !== product.isFeatured)
+    changes.isFeatured = edited.isFeatured;
   // Fornecedor tirado vai como texto vazio, e o backend grava null.
   if (edited.supplierId !== (product.supplierId ?? ''))
     changes.supplierId = edited.supplierId;
   if (edited.image) changes.image = edited.image;
   return changes;
+}
+
+/** As características que vão para o backend: sem espaços nas pontas e sem
+ *  as linhas vazias. */
+export function cleanHighlights(rows: readonly string[]): string[] {
+  return rows.map((row) => row.trim()).filter((row) => row !== '');
+}
+
+/** Mesmas características, na mesma ordem. */
+export function sameHighlights(
+  a: readonly string[],
+  b: readonly string[],
+): boolean {
+  return a.length === b.length && a.every((item, index) => item === b[index]);
 }

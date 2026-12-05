@@ -57,14 +57,24 @@ function describeFilters({ category, searchTerm }: ActiveFilters): string {
   return `${searchDescription}${categoryDescription}`;
 }
 
-function getSectionTitle({ category, searchTerm }: ActiveFilters): string {
+function getSectionTitle(
+  { category, searchTerm }: ActiveFilters,
+  showsHighlights: boolean,
+): string {
   if (category) return category;
   if (searchTerm) return 'Resultados da busca';
-  return 'Todos os produtos';
+  return showsHighlights ? 'Destaques da Semana' : 'Todos os produtos';
 }
 
-// Sem filtro, o título "Todos os produtos" fica visível, com a contagem ao
-// lado. Com filtro ou busca, só a linha do resultado.
+// Destaque manual, marcado no ERP. Só vale para a vitrine sem filtro: com
+// categoria ou busca, o resultado traz todos os produtos que batem.
+function listFeatured(products: CatalogProduct[]): CatalogProduct[] {
+  return products.filter((product) => product.isFeatured === true);
+}
+
+// Sem filtro, o título ("Destaques da Semana" ou, sem nenhum destaque,
+// "Todos os produtos") fica visível, com a contagem ao lado. Com filtro ou
+// busca, só a linha do resultado.
 // Sem resultado, nada acima do painel, como no Figma: a contagem continua no
 // DOM só para o leitor de tela.
 function getSectionHeaderClassName(
@@ -147,7 +157,7 @@ export function ProductShowcase() {
     retry();
   }
 
-  // A faixa da loja, o título "Todos os produtos" e o card de garantia são
+  // A faixa da loja, o título da vitrine e o card de garantia são
   // só da vitrine sem filtro, como no Figma. A faixa já aparece enquanto os
   // produtos carregam, para a grade não pular quando eles chegam.
   const storeBanner = !isFiltered && (
@@ -216,10 +226,13 @@ export function ProductShowcase() {
     // Os chips usam todas as categorias do catálogo (e não só as do
     // resultado da busca), para não sumirem enquanto o cliente pesquisa.
     const categories = listCategories(products, categoryOrder);
-    const visibleProducts = filterBySearchTerm(
-      filterByCategory(products, category),
-      searchTerm,
-    );
+    // Sem filtro, a vitrine mostra só os destaques; sem nenhum destaque, em
+    // vez de um bloco vazio, mostra todos os produtos.
+    const featuredProducts = isFiltered ? [] : listFeatured(products);
+    const showsHighlights = featuredProducts.length > 0;
+    const visibleProducts = showsHighlights
+      ? featuredProducts
+      : filterBySearchTerm(filterByCategory(products, category), searchTerm);
     const hasResults = visibleProducts.length > 0;
     // Com um número ímpar de produtos, o card "Procurando mais?" ocupa a
     // célula que sobraria vazia na grade de 2 colunas do celular.
@@ -246,7 +259,7 @@ export function ProductShowcase() {
               className={isFiltered ? 'visually-hidden' : styles.title}
             >
               {!isFiltered && <Flame className={styles.titleIcon} size={20} />}
-              {getSectionTitle(activeFilters)}
+              {getSectionTitle(activeFilters, showsHighlights)}
             </h2>
             {/* O resumo é uma região "status": o leitor de tela anuncia o
                 texto quando ele muda. Por isso os botões de remover filtro

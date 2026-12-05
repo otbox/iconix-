@@ -3,10 +3,20 @@ import {
   CreateDateColumn,
   Entity,
   Generated,
+  OneToMany,
   PrimaryGeneratedColumn,
+  type Relation,
   UpdateDateColumn,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
+import { ProductImage } from './product-image.entity.js';
+import {
+  PRODUCT_BRAND_MAX_LENGTH,
+  PRODUCT_COLLECTION_MAX_LENGTH,
+  PRODUCT_HIGHLIGHTS_MAX_ITEMS,
+  PRODUCT_VARIANT_MAX_LENGTH,
+} from '../product-limits.js';
+import { PROMOTION_TYPES, type PromotionType } from '../promotion.util.js';
 
 @Entity('products')
 export class Product {
@@ -50,6 +60,57 @@ export class Product {
   @Column({ type: 'varchar', length: 100 })
   category!: string;
 
+  // Marca e detalhe (variação, ex.: "Longa Duração"), que o ERP mostra
+  // embaixo do nome. Opcionais: null quando o produto não tem.
+  @ApiProperty({
+    description: 'Marca do produto. Null quando não tem.',
+    example: 'PowerMax',
+    nullable: true,
+    maxLength: PRODUCT_BRAND_MAX_LENGTH,
+  })
+  @Column({ type: 'varchar', length: PRODUCT_BRAND_MAX_LENGTH, nullable: true })
+  brand!: string | null;
+
+  @ApiProperty({
+    description: 'Detalhe ou variação do produto. Null quando não tem.',
+    example: 'Longa Duração',
+    nullable: true,
+    maxLength: PRODUCT_VARIANT_MAX_LENGTH,
+  })
+  @Column({
+    type: 'varchar',
+    length: PRODUCT_VARIANT_MAX_LENGTH,
+    nullable: true,
+  })
+  variant!: string | null;
+
+  // Coleção (texto livre, ex.: "Coleção Essencial"), que o catálogo mostra
+  // ao lado da categoria. Null quando o produto não tem.
+  @ApiProperty({
+    description: 'Coleção do produto. Null quando não tem.',
+    example: 'Coleção Essencial',
+    nullable: true,
+    maxLength: PRODUCT_COLLECTION_MAX_LENGTH,
+  })
+  @Column({
+    type: 'varchar',
+    length: PRODUCT_COLLECTION_MAX_LENGTH,
+    nullable: true,
+  })
+  collection!: string | null;
+
+  // Características da página do produto no catálogo, na ordem do ERP.
+  // Lista vazia quando o produto não tem.
+  @ApiProperty({
+    description: 'Características do produto, na ordem de exibição.',
+    example: ['Bateria com até 8 horas de uso'],
+    type: [String],
+    maxItems: PRODUCT_HIGHLIGHTS_MAX_ITEMS,
+  })
+  // Sem o '::jsonb': o TypeORM lê o default do banco sem o cast, e o job de migrations compara os dois.
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  highlights!: string[];
+
   // Armazenado em centavos (ex: 2090 = R$20,90) pra evitar imprecisão de ponto flutuante.
   // É o preço antes de qualquer desconto, o mesmo que o cliente paga no cartão.
   // O preço Pix e o valor do desconto não ficam no banco: saem de
@@ -80,6 +141,41 @@ export class Product {
     },
   })
   pixDiscountPercent!: number;
+
+  // Promoção do produto (#243): uma por produto, vigente ou agendada; gravar
+  // outra substitui. Os quatro campos vêm juntos ou ficam todos null. O
+  // preço promocional não é gravado: sai de calculateEffectivePricing
+  // (promotion.util.ts) na leitura.
+  @ApiProperty({
+    description: 'Tipo da promoção: percent (%) ou fixed (centavos).',
+    enum: PROMOTION_TYPES,
+    nullable: true,
+  })
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  promotionType!: PromotionType | null;
+
+  @ApiProperty({
+    description: 'Valor da promoção: % inteiro ou centavos, conforme o tipo.',
+    nullable: true,
+  })
+  @Column({ type: 'int', nullable: true })
+  promotionValue!: number | null;
+
+  // date do Postgres: o TypeORM devolve o texto AAAA-MM-DD, sem fuso.
+  @ApiProperty({
+    description: 'Primeiro dia da promoção (AAAA-MM-DD, horário de São Paulo).',
+    nullable: true,
+  })
+  @Column({ type: 'date', nullable: true })
+  promotionStartsOn!: string | null;
+
+  @ApiProperty({
+    description:
+      'Último dia da promoção, inclusive (AAAA-MM-DD, horário de São Paulo).',
+    nullable: true,
+  })
+  @Column({ type: 'date', nullable: true })
+  promotionEndsOn!: string | null;
 
   // Armazenado em centavos, igual basePrice. Não exposto no catálogo público.
   // Default 0 quando não informado no cadastro (custo desconhecido/nulo != erro).
@@ -146,11 +242,23 @@ export class Product {
   @Column()
   imageKey!: string;
 
+  // Fotos adicionais, depois da principal (#163). Só vêm quando a busca
+  // pede a relação; os DTOs tratam a ausência como "sem fotos extras".
+  @OneToMany(() => ProductImage, (image) => image.product)
+  extraImages?: Relation<ProductImage[]>;
+
   @ApiProperty({
     description: 'Se o produto deve aparecer no catálogo público.',
   })
   @Column({ type: 'boolean', default: true })
   isActiveInCatalog!: boolean;
+
+  @ApiProperty({
+    description:
+      'Se o produto aparece em "Destaques da Semana" na vitrine do catálogo. Fora do catálogo, não aparece mesmo em destaque.',
+  })
+  @Column({ type: 'boolean', default: false })
+  isFeatured!: boolean;
 
   @ApiProperty()
   @CreateDateColumn()

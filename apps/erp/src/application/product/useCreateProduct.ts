@@ -3,6 +3,7 @@ import type { CreateProductPayload } from '../../domain/product/product.types.js
 import { createProduct } from '../../infrastructure/api/productApi.js';
 import {
   describeProductSaveError,
+  findRejectedFields,
   isBarcodeTaken,
   type ProductSaveResult,
 } from './productSaveError.js';
@@ -29,6 +30,9 @@ export function useCreateProduct(): UseCreateProductResult {
       // O código de barras repetido é avisado no próprio campo, por quem
       // usa o hook: aqui não vira erro geral do formulário.
       if (isBarcodeTaken(err)) return 'barcode-taken';
+      // Um campo de texto livre recusado (FIELD_REJECTABLE) também.
+      const rejectedFields = findRejectedFields(err);
+      if (rejectedFields) return { rejectedFields };
       setError(
         describeProductSaveError(
           err,

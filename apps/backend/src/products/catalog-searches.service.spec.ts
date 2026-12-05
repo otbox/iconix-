@@ -102,6 +102,8 @@ describe('CatalogSearchesService', () => {
       expect(result).toEqual([watch, speaker]);
       expect(productsRepository.find).toHaveBeenCalledWith({
         where: { isActiveInCatalog: true },
+        // "Mais buscados" mostra as fotos adicionais, como a lista do catálogo.
+        relations: { extraImages: true },
       });
     });
 

@@ -15,6 +15,7 @@ import { useProducts } from '../../../application/product/useProducts.js';
 import type { useStock } from '../../../application/stock/useStock.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import { formatCode } from '../../../domain/product/productCodes.js';
+import { regularPrices } from '../../../domain/product/promotion.js';
 import type {
   StockItem,
   StockMovementDirection,
@@ -234,7 +235,7 @@ function changedPrices(
   const prices = toPricingValues(state);
   if (!prices) return {};
   return {
-    ...(prices.basePrice !== product.basePrice
+    ...(prices.basePrice !== regularPrices(product).basePrice
       ? { basePrice: prices.basePrice }
       : {}),
     ...(prices.pixDiscountPercent !== product.pixDiscountPercent
@@ -347,7 +348,8 @@ export function StockMovementDialog({
   const pricingSource = selected
     ? {
         costPrice: selected.product.costPrice,
-        basePrice: selected.product.basePrice,
+        // O preço normal: em promoção, o basePrice é o promocional (#243).
+        basePrice: regularPrices(selected.product).basePrice,
         pixDiscountPercent: selected.product.pixDiscountPercent,
       }
     : undefined;

@@ -8,24 +8,23 @@ type ProductGalleryProps = {
   productName: string;
   /** Fotos do produto, a principal primeiro. Vazia quando não há foto. */
   images: string[];
-  /** Mostra o botão de ampliar a foto (tela da Caixinha de Som BT). */
-  canZoom: boolean;
   /** Selos sobre a foto ("Em Estoque", "Oferta Ativa"), já posicionados. */
   children?: ReactNode;
 };
 
-// Foto do produto com os selos por cima, as miniaturas (quando há mais de
-// uma foto) e a foto ampliada em tela cheia.
+// Foto do produto com os selos por cima e, quando há mais de uma foto, as
+// miniaturas e a foto ampliada em tela cheia. A principal abre selecionada.
 export function ProductGallery({
   productName,
   images,
-  canZoom,
   children,
 }: ProductGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
   const zoomButtonRef = useRef<HTMLButtonElement>(null);
   const selectedImage = images[selectedIndex] ?? null;
+  // Com uma foto só, a galeria é só a foto: sem miniaturas e sem ampliar.
+  const canZoom = images.length > 1;
 
   return (
     <div className={styles.gallery}>

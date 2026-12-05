@@ -26,14 +26,17 @@ const watch: CatalogProduct = {
   code: 'RL-065',
   name: 'Relógio Simples',
   category: 'Outros',
+  collection: null,
+  highlights: [],
   pixPrice: 6500,
   basePrice: 7150,
   description: 'Relógio de pulso analógico, resistente e confortável.',
   imageUrl: 'https://cdn.test/relogio.jpg',
+  images: [],
 };
 
-// O backend ainda não manda promoção, destaques nem galeria: os testes da
-// promoção simulam esses dados (mockSaleExtras). A Caixinha sai de R$ 119,90,
+// A promoção vem do backend (onSale, abaixo), assim como a coleção, as
+// características e as fotos. Em promoção, a Caixinha sai de R$ 119,90,
 // com 3 destaques e 3 fotos; o Carregador sai de R$ 49,90, sem destaques e
 // com uma foto só.
 const speaker: CatalogProduct = {
@@ -42,10 +45,21 @@ const speaker: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
+  collection: 'Coleção Essencial',
+  highlights: [
+    'Conexão Bluetooth 5.0 estável',
+    'Bateria durável com até 8 horas de uso',
+    "Resistente a respingos d'água",
+  ],
   pixPrice: 9990,
   basePrice: 10989,
   description: 'Caixinha de som sem fio com conexão rápida.',
   imageUrl: 'https://cdn.test/caixinha.jpg',
+  images: [
+    'https://cdn.test/caixinha.jpg',
+    'https://cdn.test/caixinha-2.jpg',
+    'https://cdn.test/caixinha-3.jpg',
+  ],
 };
 
 const charger: CatalogProduct = {
@@ -54,10 +68,13 @@ const charger: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Carregador Rápido',
   category: 'Eletrônicos',
+  collection: null,
+  highlights: [],
   pixPrice: 3990,
   basePrice: 4389,
   description: null,
   imageUrl: 'https://cdn.test/carregador.jpg',
+  images: [],
 };
 
 const ring: CatalogProduct = {
@@ -66,26 +83,31 @@ const ring: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Anel Dourado',
   category: 'Outros',
+  collection: null,
+  highlights: [],
   pixPrice: 2990,
   basePrice: 3289,
   description: null,
   imageUrl: null,
+  images: [],
 };
 
-function mockSaleExtras() {
-  mockProductExtras({
-    [speaker.id]: {
-      originalPriceInCents: 11990,
-      highlights: [
-        'Conexão Bluetooth 5.0 estável',
-        'Bateria durável com até 8 horas de uso',
-        "Resistente a respingos d'água",
-      ],
-      gallery: Array.from({ length: 3 }, () => speaker.imageUrl ?? ''),
-    },
-    [charger.id]: { originalPriceInCents: 4990 },
-  });
+// Como o backend manda um produto em promoção até 20/11: os preços em vigor
+// já são os promocionais e o normal vem em originalPrice/originalPixPrice.
+function onSale(
+  product: CatalogProduct,
+  originalPixPrice: number,
+): CatalogProduct {
+  return {
+    ...product,
+    originalPrice: Math.round(originalPixPrice * 1.1),
+    originalPixPrice,
+    promotionEndsAt: '2026-11-21T02:59:59.999Z',
+  };
 }
+
+const speakerOnSale = onSale(speaker, 11990);
+const chargerOnSale = onSale(charger, 4990);
 
 function mockCatalogResponse(products: CatalogProduct[]) {
   mockBackend({ products });
@@ -106,6 +128,33 @@ function renderDetailsPage(productId: string) {
 }
 
 describe('ProductDetailsPage', () => {
+  it('shows "Categoria • Coleção" and the real highlights of a regular product', async () => {
+    mockCatalogResponse([speaker]);
+
+    renderDetailsPage(speaker.id);
+
+    expect(
+      await screen.findByText('Eletrônicos • Coleção Essencial'),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('list', { name: 'Destaques do produto' }),
+      ).getAllByRole('listitem'),
+    ).toHaveLength(3);
+  });
+
+  it('shows only the category and no highlights block without them', async () => {
+    mockCatalogResponse([watch]);
+
+    renderDetailsPage(watch.id);
+
+    expect(await screen.findByText('Outros')).toBeInTheDocument();
+    expect(screen.queryByText(/Outros •/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('list', { name: 'Destaques do produto' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows the photo, name, price and description of the product', async () => {
     mockCatalogResponse([watch, ring]);
 
@@ -202,8 +251,7 @@ describe('ProductDetailsPage', () => {
   });
 
   it('shows a product on sale with the offer, the old price struck through and the savings', async () => {
-    mockSaleExtras();
-    mockCatalogResponse([speaker]);
+    mockCatalogResponse([speakerOnSale]);
 
     renderDetailsPage(speaker.id);
 
@@ -219,7 +267,9 @@ describe('ProductDetailsPage', () => {
     expect(screen.getByText('Promoção')).toBeInTheDocument();
     expect(screen.getByText(/^R\$\s119,90$/).tagName).toBe('S');
     expect(screen.getByText(/^R\$\s99,90$/)).toBeInTheDocument();
-    expect(screen.getByText(/^Economia de R\$\s20,00$/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Economia de R\$\s20,00 • Válido até 20\/11$/),
+    ).toBeInTheDocument();
     expect(
       within(
         screen.getByRole('list', { name: 'Destaques do produto' }),
@@ -234,10 +284,31 @@ describe('ProductDetailsPage', () => {
     expect(screen.queryByText('Em Estoque')).not.toBeInTheDocument();
   });
 
+  it('opens a regular product with more photos on the main one, with thumbnails and zoom', async () => {
+    const product = {
+      ...watch,
+      images: [watch.imageUrl ?? '', 'https://cdn.test/relogio-2.jpg'],
+    };
+    mockCatalogResponse([product]);
+    renderDetailsPage(product.id);
+
+    const thumbnails = within(
+      await screen.findByRole('list', { name: 'Fotos do produto' }),
+    ).getAllByRole('button');
+
+    expect(thumbnails).toHaveLength(2);
+    expect(thumbnails[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('img', { name: 'Relógio Simples' }),
+    ).toHaveAttribute('src', watch.imageUrl);
+    expect(
+      screen.getByRole('button', { name: 'Ampliar foto' }),
+    ).toBeInTheDocument();
+  });
+
   it('shows the thumbnails when there is more than one photo and switches the photo', async () => {
     const user = userEvent.setup();
-    mockSaleExtras();
-    mockCatalogResponse([speaker]);
+    mockCatalogResponse([speakerOnSale]);
     renderDetailsPage(speaker.id);
 
     const thumbnails = within(
@@ -255,8 +326,7 @@ describe('ProductDetailsPage', () => {
 
   it('opens the photo in full screen and closes it on the X or on Esc, back on the zoom button', async () => {
     const user = userEvent.setup();
-    mockSaleExtras();
-    mockCatalogResponse([speaker]);
+    mockCatalogResponse([speakerOnSale]);
     renderDetailsPage(speaker.id);
 
     const zoomButton = await screen.findByRole('button', {
@@ -285,11 +355,10 @@ describe('ProductDetailsPage', () => {
 
   it.each([
     ['a regular product', ring],
-    ['a product on sale', charger],
+    ['a product on sale', chargerOnSale],
   ])(
     'hides the description, highlights and thumbnails of %s that has none',
     async (_, product) => {
-      mockSaleExtras();
       mockCatalogResponse([product]);
 
       renderDetailsPage(product.id);
@@ -425,10 +494,13 @@ describe('ProductDetailsPage', () => {
       code: 'Y5ZQC',
       name: 'Casaco de Lã',
       category: 'Vestuário',
+      collection: null,
+      highlights: [],
       pixPrice: 8990,
       basePrice: 9889,
       description: 'Casaco de lã batida, forrado.',
       imageUrl: 'https://cdn.test/casaco.jpg',
+      images: [],
     };
     mockProductExtras({
       [coat.id]: { stockStatus: 'out_of_stock', stockQuantity: 0 },

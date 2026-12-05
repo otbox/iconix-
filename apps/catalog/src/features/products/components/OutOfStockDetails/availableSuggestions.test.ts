@@ -16,10 +16,13 @@ function createProduct(
     code: 'Y5ZQC',
     name,
     category,
+    collection: null,
+    highlights: [],
     pixPrice: 9990,
     basePrice: 10989,
     description: null,
     imageUrl: null,
+    images: [],
   };
 }
 

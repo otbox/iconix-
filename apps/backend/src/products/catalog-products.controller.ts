@@ -19,14 +19,22 @@ export class CatalogProductsController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'Lista os produtos ativos no catálogo' })
+  @ApiOperation({
+    summary: 'Lista os produtos ativos no catálogo',
+    description:
+      'Os preços já são os em vigor: dentro do período de uma promoção, o promocional, com originalPrice, originalPixPrice e promotionEndsAt.',
+  })
   @ApiOkResponse({
     description: 'Lista de produtos ativos no catálogo.',
     type: [CatalogProductDto],
   })
   async findAll(): Promise<CatalogProductDto[]> {
     const products = await this.productsService.findAllActiveInCatalog();
-    return products.map(CatalogProductDto.fromProduct);
+    // O mesmo instante para a lista toda: a promoção vale ou não para todos.
+    const now = new Date();
+    return products.map((product) =>
+      CatalogProductDto.fromProduct(product, now),
+    );
   }
 
   // Declarada antes de qualquer rota com /:id, senão "most-searched" seria
@@ -47,6 +55,9 @@ export class CatalogProductsController {
     const products = await this.catalogSearchesService.findMostSearched(
       query.limit,
     );
-    return products.map(CatalogProductDto.fromProduct);
+    const now = new Date();
+    return products.map((product) =>
+      CatalogProductDto.fromProduct(product, now),
+    );
   }
 }

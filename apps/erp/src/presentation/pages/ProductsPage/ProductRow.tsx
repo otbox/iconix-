@@ -12,8 +12,10 @@ import {
 } from './productFormat.js';
 import type { ProductListItem } from './productListItem.js';
 import styles from './ProductRow.module.css';
+import { ProductFeaturedBadge } from './ProductFeaturedBadge.js';
 import { ProductStatusBadge } from './ProductStatusBadge.js';
 import { ProductStockPill } from './ProductStockPill.js';
+import { PromotionPeriod } from './PromotionPeriod.js';
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -129,7 +131,9 @@ export function ProductRow({
   onEdit,
   onDelete,
 }: ProductRowProps) {
-  const { product, extras, stock, badge } = item;
+  const { product, stock, badge } = item;
+  // O preço "de" só vem enquanto a promoção vale (#243).
+  const originalPixPrice = product.originalPixPrice ?? null;
   const brand = describeBrand(item);
   const rowTone =
     badge.kind === 'promotion'
@@ -168,7 +172,15 @@ export function ProductRow({
         <div className={styles.productCell}>
           <ProductThumb key={product.imageUrl} imageUrl={product.imageUrl} />
           <div className={styles.productText}>
-            <div className={styles.productName}>{product.name}</div>
+            <div className={styles.productName}>
+              {product.name}
+              {product.isFeatured && (
+                <>
+                  {' '}
+                  <ProductFeaturedBadge />
+                </>
+              )}
+            </div>
             {brand && <div className={styles.productBrand}>{brand}</div>}
           </div>
         </div>
@@ -211,10 +223,10 @@ export function ProductRow({
       </td>
 
       <td className={styles.end}>
-        {extras.originalPrice !== null && (
+        {originalPixPrice !== null && (
           <s className={styles.originalPrice}>
             <span className="visually-hidden">Preço anterior: </span>
-            {formatCurrency(extras.originalPrice)}
+            {formatCurrency(originalPixPrice)}
           </s>
         )}
         <span className={styles.saleCurrency}>R$</span>{' '}
@@ -230,6 +242,7 @@ export function ProductRow({
 
       <td className={styles.center}>
         <ProductStatusBadge badge={badge} />
+        <PromotionPeriod item={item} />
       </td>
 
       <td>

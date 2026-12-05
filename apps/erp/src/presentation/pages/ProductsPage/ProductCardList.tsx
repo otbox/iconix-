@@ -3,7 +3,10 @@ import type { Product } from '../../../domain/product/product.types.js';
 import { formatCode } from '../../../domain/product/productCodes.js';
 import styles from './ProductCardList.module.css';
 import type { ProductListItem } from './productListItem.js';
+import { ProductFeaturedBadge } from './ProductFeaturedBadge.js';
+import { ProductStatusBadge } from './ProductStatusBadge.js';
 import { ProductStockPill } from './ProductStockPill.js';
+import { PromotionPeriod } from './PromotionPeriod.js';
 
 const priceFormatter = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -102,7 +105,13 @@ interface ProductCardProps {
 // cartões, "Excluir" sozinho não diz qual produto sai. Da tabela, o cartão
 // traz também o código, a pílula de estoque e o preço "de" da promoção.
 function ProductCard({ item, onEdit, onDelete }: ProductCardProps) {
-  const { product, extras } = item;
+  const { product, badge } = item;
+  // O preço "de" só vem enquanto a promoção vale (#243).
+  const originalPixPrice = product.originalPixPrice ?? null;
+  // No celular, o selo só aparece na promoção (vigente ou agendada): os
+  // outros já estão nas etiquetas do cartão.
+  const showPromotion =
+    badge.kind === 'promotion' || item.scheduledPromotion !== null;
   return (
     <li className={styles.card}>
       <ProductPhoto key={product.imageUrl} imageUrl={product.imageUrl} />
@@ -113,12 +122,15 @@ function ProductCard({ item, onEdit, onDelete }: ProductCardProps) {
           <span className={styles.code}>{formatCode(product.code)}</span>
           <span className={styles.category}>{product.category}</span>
           <ProductStockPill item={item} />
+          {product.isFeatured && <ProductFeaturedBadge />}
+          {badge.kind === 'promotion' && <ProductStatusBadge badge={badge} />}
         </div>
+        {showPromotion && <PromotionPeriod item={item} />}
         <div className={styles.priceRow}>
-          {extras.originalPrice !== null && (
+          {originalPixPrice !== null && (
             <s className={styles.originalPrice}>
               <span className="visually-hidden">Preço anterior: </span>
-              {priceFormatter.format(extras.originalPrice / 100)}
+              {priceFormatter.format(originalPixPrice / 100)}
             </s>
           )}
           <span className={styles.price}>

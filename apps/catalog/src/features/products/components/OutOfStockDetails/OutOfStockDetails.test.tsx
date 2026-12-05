@@ -15,19 +15,22 @@ import { OutOfStockDetails } from './OutOfStockDetails.js';
 
 vi.mock('../../placeholders/productExtras.js', { spy: true });
 
-// O backend ainda não manda estoque nem coleção: o beforeEach simula o
-// "Casaco de Lã" esgotado (Vestuário Unissex) e o "Suéter Tricô Grafite" com
-// as últimas 2 unidades.
+// O backend ainda não manda o estoque: o beforeEach simula o "Casaco de Lã"
+// esgotado e o "Suéter Tricô Grafite" com as últimas 2 unidades. A coleção
+// já vem no produto.
 const coat: CatalogProduct = {
   isAvailable: true,
   id: '00000000-0000-4000-8000-000000000001',
   code: 'LJ-4491',
   name: 'Casaco de Lã',
   category: 'Vestuário',
+  collection: 'Vestuário Unissex',
+  highlights: [],
   pixPrice: 8990,
   basePrice: 9889,
   description: 'Casaco de lã batida, forrado.',
   imageUrl: 'https://cdn.test/casaco.jpg',
+  images: [],
 };
 
 function createProduct(
@@ -41,10 +44,13 @@ function createProduct(
     code: 'Y5ZQC',
     name,
     category,
+    collection: null,
+    highlights: [],
     pixPrice: 10900,
     basePrice: 11990,
     description: null,
     imageUrl: null,
+    images: [],
   };
 }
 
@@ -60,7 +66,6 @@ beforeEach(() => {
   mockBackend();
   mockProductExtras({
     [coat.id]: {
-      collection: 'Vestuário Unissex',
       stockStatus: 'out_of_stock',
       stockQuantity: 0,
     },
@@ -69,9 +74,11 @@ beforeEach(() => {
 });
 
 function renderOutOfStockDetails({
+  product = coat,
   catalogProducts = [coat, watch, cardigan, sweater, scarf],
   initialEntries = [coatPath],
 }: {
+  product?: CatalogProduct;
   catalogProducts?: CatalogProduct[];
   initialEntries?: InitialEntry[];
 } = {}) {
@@ -81,7 +88,10 @@ function renderOutOfStockDetails({
       {
         path: ROUTE_PATHS.productDetails,
         element: (
-          <OutOfStockDetails product={coat} catalogProducts={catalogProducts} />
+          <OutOfStockDetails
+            product={product}
+            catalogProducts={catalogProducts}
+          />
         ),
       },
     ],
@@ -92,6 +102,15 @@ function renderOutOfStockDetails({
 }
 
 describe('OutOfStockDetails', () => {
+  it('shows only the category when the product has no collection', () => {
+    renderOutOfStockDetails({ product: { ...coat, collection: null } });
+
+    expect(
+      screen.getByText('Vestuário', { selector: 'p' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Vestuário •/)).not.toBeInTheDocument();
+  });
+
   it('shows the sold-out status, the photo with "Item Fora de Estoque" and the reference price', async () => {
     renderOutOfStockDetails();
 
@@ -103,7 +122,9 @@ describe('OutOfStockDetails', () => {
       screen.getByRole('img', { name: 'Casaco de Lã' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Item Fora de Estoque')).toBeInTheDocument();
-    expect(screen.getByText('Vestuário Unissex')).toBeInTheDocument();
+    expect(
+      screen.getByText('Vestuário • Vestuário Unissex'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Cód: #LJ-4491')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Casaco de Lã' }),
