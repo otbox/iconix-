@@ -5,6 +5,7 @@ import {
   Generated,
   OneToMany,
   PrimaryGeneratedColumn,
+  type Relation,
   UpdateDateColumn,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
@@ -244,7 +245,7 @@ export class Product {
   // Fotos adicionais, depois da principal (#163). Só vêm quando a busca
   // pede a relação; os DTOs tratam a ausência como "sem fotos extras".
   @OneToMany(() => ProductImage, (image) => image.product)
-  extraImages?: ProductImage[];
+  extraImages?: Relation<ProductImage[]>;
 
   @ApiProperty({
     description: 'Se o produto deve aparecer no catálogo público.',
