@@ -33,6 +33,8 @@ function product(
     id,
     name,
     category,
+    subcategoryId: null,
+    subcategory: null,
     pixPrice,
     // Sem o cadastro do preço de cartão nos exemplos do Figma: um valor fixo
     // acima do preço à vista (e não um múltiplo, para não coincidir com os

@@ -22,6 +22,7 @@ import {
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import { isTypingTarget } from '../../hooks/keyboardContext.js';
 import { CategoryField } from './CategoryField.js';
+import { SubcategoryField } from './SubcategoryField.js';
 import { CountedTextField } from './CountedTextField.js';
 import { ExtraPhotos } from './ExtraPhotos.js';
 import { PromotionFields } from './PromotionFields.js';
@@ -208,6 +209,15 @@ export function ProductModal({
   });
   const [name, setName] = useState(initial.name);
   const [category, setCategory] = useState(initial.category);
+  // A subcategoria vale só para a categoria em que foi escolhida: trocar a
+  // categoria a tira, e voltar para ela (como ao desistir de criar uma
+  // categoria nova) a traz de volta.
+  const [subcategoryChoice, setSubcategoryChoice] = useState({
+    category: initial.category,
+    id: initial.subcategoryId,
+  });
+  const subcategoryId =
+    subcategoryChoice.category === category ? subcategoryChoice.id : '';
   const [brand, setBrand] = useState(initial.brand);
   const [variant, setVariant] = useState(initial.variant);
   const [collection, setCollection] = useState(initial.collection);
@@ -290,6 +300,7 @@ export function ProductModal({
   const hasUnsavedData = Boolean(
     name.trim() !== initial.name.trim() ||
     category !== initial.category ||
+    subcategoryId !== initial.subcategoryId ||
     brand.trim() !== initial.brand.trim() ||
     variant.trim() !== initial.variant.trim() ||
     collection.trim() !== initial.collection.trim() ||
@@ -594,6 +605,7 @@ export function ProductModal({
       const changes = buildProductChanges(product, {
         name: name.trim(),
         category,
+        subcategoryId,
         brand: brand.trim(),
         variant: variant.trim(),
         collection: collection.trim(),
@@ -620,6 +632,7 @@ export function ProductModal({
       result = await creation.create({
         name: name.trim(),
         category,
+        subcategoryId: subcategoryId || undefined,
         brand: brand.trim() || undefined,
         variant: variant.trim() || undefined,
         collection: collection.trim() || undefined,
@@ -888,6 +901,13 @@ export function ProductModal({
             />
           </div>
 
+          <SubcategoryField
+            id="product-subcategory"
+            category={category}
+            value={subcategoryId}
+            currentName={product?.subcategory}
+            onChange={(id) => setSubcategoryChoice({ category, id })}
+          />
           {/* Marca e detalhe: opcionais, aparecem embaixo do nome na lista
               de Produtos & Preços. */}
           <div className={styles.row}>

@@ -15,6 +15,8 @@ function product(id: string, changes: Partial<Product> = {}): Product {
     id,
     name: id,
     category: 'Eletrônicos',
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 1749,
     pixDiscountPercent: 9.09,
     pixDiscountAmount: 159,
@@ -210,7 +212,36 @@ describe('filtros de Produtos & Preços', () => {
     expect(namesFor({ search })).toEqual(['pilha']);
   });
 
+  it('com a subcategoria, só os produtos do par categoria + subcategoria', () => {
+    const subItems = buildProductListItems(
+      [
+        product('cabo-c', { category: 'Cabos', subcategoryId: 's-c' }),
+        product('cabo-i', { category: 'Cabos', subcategoryId: 's-i' }),
+        product('cabo', { category: 'Cabos' }),
+      ],
+      // Sem extras, o produto ainda não entra na lista.
+      new Map(['cabo-c', 'cabo-i', 'cabo'].map((id) => [id, extras()])),
+      new Map(),
+    );
+    const idsFor = (subcategoryId: string) =>
+      subItems
+        .filter((item) =>
+          matchesProductFilters(item, {
+            ...EMPTY_FILTERS,
+            category: 'Cabos',
+            subcategoryId,
+          }),
+        )
+        .map((item) => item.product.id);
+
+    expect(idsFor('')).toEqual(['cabo-c', 'cabo-i', 'cabo']);
+    expect(idsFor('s-c')).toEqual(['cabo-c']);
+  });
+
   it('diz se há algum filtro para limpar', () => {
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, subcategoryId: 's1' })).toBe(
+      true,
+    );
     expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, search: '   ' })).toBe(false);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, stock: 'baixo' })).toBe(true);

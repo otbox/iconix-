@@ -84,7 +84,31 @@ describe('CategoriesService', () => {
 
       const result = await service.findAll();
 
-      expect(result).toEqual(categories);
+      expect(repository.find).toHaveBeenCalledWith({
+        relations: { subcategories: true },
+      });
+      expect(result).toEqual([{ ...categories[0], subcategories: [] }]);
+    });
+
+    it('devolve as subcategorias de cada categoria em ordem alfabética', async () => {
+      repository.find.mockResolvedValueOnce([
+        {
+          ...category('Cabos', 0),
+          subcategories: [
+            { id: 's1', name: 'Xiaomi' },
+            { id: 's2', name: 'iPhone' },
+            { id: 's3', name: 'Type-C' },
+          ],
+        },
+      ]);
+
+      const [cabos] = await service.findAll();
+
+      expect(cabos.subcategories?.map(({ name }) => name)).toEqual([
+        'iPhone',
+        'Type-C',
+        'Xiaomi',
+      ]);
     });
 
     it('ordena pela posição, da menor para a maior', async () => {

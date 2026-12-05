@@ -17,6 +17,8 @@ vi.mock('../../../infrastructure/api/productApi.js', () => ({
 }));
 
 vi.mock('../../../infrastructure/api/categoryApi.js', () => ({
+  // Lista com subcategorias, do campo de subcategoria: nenhuma aqui.
+  fetchCategoryList: vi.fn(async () => []),
   fetchCategories: vi.fn(),
   createCategory: vi.fn(),
 }));
@@ -29,6 +31,8 @@ const PRODUCT: Product = {
   id: 'f3b0c7a2-0000-4000-8000-000000000001',
   name: 'Café Especial',
   category: 'Alimentos',
+  subcategoryId: null,
+  subcategory: null,
   brand: null,
   variant: null,
   collection: null,
@@ -138,6 +142,7 @@ describe('buildProductChanges — fornecedor', () => {
   const edited = () => ({
     name: PRODUCT.name,
     category: PRODUCT.category,
+    subcategoryId: '',
     brand: '',
     variant: '',
     collection: '',

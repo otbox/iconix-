@@ -2,9 +2,12 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  OneToMany,
   PrimaryGeneratedColumn,
+  type Relation,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
+import { Subcategory } from './subcategory.entity.js';
 
 @Entity('categories')
 export class Category {
@@ -32,4 +35,12 @@ export class Category {
   @ApiProperty()
   @CreateDateColumn()
   createdAt!: Date;
+
+  // O GET /categories devolve em ordem alfabética (ver CategoriesService).
+  @ApiProperty({
+    type: () => [Subcategory],
+    description: 'Subcategorias da categoria, em ordem alfabética.',
+  })
+  @OneToMany(() => Subcategory, (subcategory) => subcategory.category)
+  subcategories?: Relation<Subcategory[]>;
 }

@@ -7,6 +7,11 @@ export type CatalogProduct = {
   code: string;
   name: string;
   category: string;
+  /** Subcategoria dentro da categoria (ex.: "Type-C" em "Cabos"), ou null.
+   * Opcional porque a vitrine trata a resposta sem ela como produto sem
+   * subcategoria. */
+  subcategoryId?: string | null;
+  subcategory?: string | null;
   /** Coleção cadastrada no ERP ("Coleção Essencial"); null quando não há. */
   collection: string | null;
   /** Características da página do produto, na ordem do ERP; vazia quando não há. */

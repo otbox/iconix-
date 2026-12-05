@@ -128,3 +128,73 @@
     font: var(--font-body-lg);
   }
 }
+
+/* A linha da categoria quebra para o painel de subcategorias ocupar a
+   largura toda, embaixo do nome. */
+.item {
+  flex-wrap: wrap;
+}
+
+.item .name {
+  flex: 1;
+}
+
+.textBtn {
+  flex-shrink: 0;
+  min-height: var(--button-height);
+  padding: 0 var(--space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font: var(--font-label-md);
+  color: var(--color-on-surface);
+  transition: background-color 0.12s;
+}
+
+.textBtn:hover:not([aria-disabled='true']) {
+  background: var(--color-surface-container);
+}
+
+.textBtn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.subPanelWrap {
+  flex-basis: 100%;
+}
+
+/* Recuado e com a borda à esquerda: as subcategorias são da categoria de
+   cima. */
+.subPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: var(--space-xs) 0 var(--space-sm) var(--space-sm);
+  padding-left: var(--space-sm);
+  border-left: 2px solid var(--color-surface-container-high);
+}
+
+.subList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-2xs) 0;
+}
+
+.subItem .name {
+  flex: 1;
+}
+
+@media (max-width: 767px) {
+  .textBtn {
+    min-height: var(--touch-target-min);
+    font: var(--font-body-lg);
+  }
+}

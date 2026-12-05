@@ -34,6 +34,10 @@ export interface Product {
   code: string;
   name: string;
   category: string; // nome da categoria
+  /** Subcategoria (da mesma categoria) ou null quando o produto não tem. */
+  subcategoryId: string | null;
+  /** Nome da subcategoria, que o backend devolve junto. */
+  subcategory: string | null;
   /** Marca, ex.: "PowerMax". Null quando o produto não tem. */
   brand: string | null;
   /** Detalhe ou variação, ex.: "Longa Duração". Null quando não tem. */
@@ -92,6 +96,7 @@ export interface Product {
 export interface CreateProductPayload {
   name: string;
   category: string; // nome da categoria
+  subcategoryId?: string; // sem ele, o produto fica só com a categoria
   brand?: string; // sem ela, o produto fica sem marca
   variant?: string; // sem ele, o produto fica sem detalhe
   collection?: string; // sem ela, o produto fica sem coleção
@@ -114,6 +119,7 @@ export interface CreateProductPayload {
 export interface UpdateProductPayload {
   name?: string;
   category?: string; // nome da categoria
+  subcategoryId?: string; // texto vazio tira a subcategoria
   brand?: string; // texto vazio apaga a marca
   variant?: string; // texto vazio apaga o detalhe
   collection?: string; // texto vazio apaga a coleção

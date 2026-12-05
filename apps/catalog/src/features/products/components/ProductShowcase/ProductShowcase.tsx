@@ -12,7 +12,12 @@ import { Button } from '../../../../components/Button/Button.js';
 import { useCart } from '../../../cart/useCart.js';
 import { StoreStatusBanner } from '../../../store/components/StoreStatusBanner/StoreStatusBanner.js';
 import { WarrantyCard } from '../../../store/components/WarrantyCard/WarrantyCard.js';
-import { filterByCategory, listCategories } from '../../filterByCategory.js';
+import {
+  filterByCategory,
+  filterBySubcategory,
+  listCategories,
+  listSubcategories,
+} from '../../filterByCategory.js';
 import {
   shouldFocusSearchResults,
   useCatalogFilters,
@@ -33,10 +38,12 @@ import {
   ProductGridSkeleton,
 } from '../ProductGrid/ProductGrid.js';
 import { ShowcaseMessage } from '../ShowcaseMessage/ShowcaseMessage.js';
+import { SubcategoryFilter } from '../SubcategoryFilter/SubcategoryFilter.js';
 import styles from './ProductShowcase.module.css';
 
 type ActiveFilters = {
   category: string | null;
+  subcategory: string | null;
   searchTerm: string;
 };
 
@@ -51,16 +58,22 @@ function describeCount(productCount: number, isFiltered: boolean): string {
 
 // Parte do resumo que só o leitor de tela ouve: na tela, os filtros
 // aparecem como selos removíveis ao lado da contagem.
-function describeFilters({ category, searchTerm }: ActiveFilters): string {
+function describeFilters({
+  category,
+  subcategory,
+  searchTerm,
+}: ActiveFilters): string {
   const searchDescription = searchTerm ? ` para "${searchTerm}"` : '';
   const categoryDescription = category ? ` em ${category}` : '';
-  return `${searchDescription}${categoryDescription}`;
+  const subcategoryDescription = subcategory ? `, ${subcategory}` : '';
+  return `${searchDescription}${categoryDescription}${subcategoryDescription}`;
 }
 
 function getSectionTitle(
-  { category, searchTerm }: ActiveFilters,
+  { category, subcategory, searchTerm }: ActiveFilters,
   showsHighlights: boolean,
 ): string {
+  if (category && subcategory) return `${category}: ${subcategory}`;
   if (category) return category;
   if (searchTerm) return 'Resultados da busca';
   return showsHighlights ? 'Destaques da Semana' : 'Todos os produtos';
@@ -99,9 +112,15 @@ export function ProductShowcase() {
   // Ordem dos chips vinda da API; enquanto não chega (ou se falhar), ordem
   // alfabética, sem segurar a vitrine.
   const categoryOrder = useCategoryOrder();
-  const { category, searchTerm, selectCategory, search, clearFilters } =
-    useCatalogFilters();
-  const activeFilters = { category, searchTerm };
+  const {
+    category,
+    subcategory,
+    searchTerm,
+    selectCategory,
+    selectSubcategory,
+    search,
+    clearFilters,
+  } = useCatalogFilters();
   const isFiltered = Boolean(category || searchTerm);
   const focusesResults = shouldFocusSearchResults(navigationState);
   const { items: cartItems, addItem, removeItem } = useCart();
@@ -137,6 +156,11 @@ export function ProductShowcase() {
   function clearCategory() {
     titleRef.current?.focus();
     selectCategory(null);
+  }
+
+  function clearSubcategory() {
+    titleRef.current?.focus();
+    selectSubcategory(null);
   }
 
   // "Ver todas" do card "Procurando mais?": a vitrine volta sem filtro.
@@ -226,13 +250,30 @@ export function ProductShowcase() {
     // Os chips usam todas as categorias do catálogo (e não só as do
     // resultado da busca), para não sumirem enquanto o cliente pesquisa.
     const categories = listCategories(products, categoryOrder);
+    // Categoria sem subcategoria (ou só com produtos sem ela) lista os
+    // produtos direto, sem a segunda linha de chips. Uma subcategoria da URL
+    // que não existe mais na categoria é ignorada.
+    const subcategories = listSubcategories(products, category);
+    const activeSubcategory =
+      subcategory && subcategories.includes(subcategory) ? subcategory : null;
+    const activeFilters = {
+      category,
+      subcategory: activeSubcategory,
+      searchTerm,
+    };
     // Sem filtro, a vitrine mostra só os destaques; sem nenhum destaque, em
     // vez de um bloco vazio, mostra todos os produtos.
     const featuredProducts = isFiltered ? [] : listFeatured(products);
     const showsHighlights = featuredProducts.length > 0;
     const visibleProducts = showsHighlights
       ? featuredProducts
-      : filterBySearchTerm(filterByCategory(products, category), searchTerm);
+      : filterBySearchTerm(
+          filterBySubcategory(
+            filterByCategory(products, category),
+            activeSubcategory,
+          ),
+          searchTerm,
+        );
     const hasResults = visibleProducts.length > 0;
     // Com um número ímpar de produtos, o card "Procurando mais?" ocupa a
     // célula que sobraria vazia na grade de 2 colunas do celular.
@@ -246,6 +287,14 @@ export function ProductShowcase() {
           selectedCategory={category}
           onSelectCategory={selectCategory}
         />
+        {category && subcategories.length > 0 && (
+          <SubcategoryFilter
+            category={category}
+            subcategories={subcategories}
+            selectedSubcategory={activeSubcategory}
+            onSelectSubcategory={selectSubcategory}
+          />
+        )}
         {storeBanner}
 
         <section aria-labelledby={titleId} className={sectionClassName}>
@@ -299,6 +348,17 @@ export function ProductShowcase() {
                     <X size={12} />
                   </button>
                 </>
+              )}
+              {hasResults && activeSubcategory && (
+                <button
+                  type="button"
+                  className={styles.activeFilter}
+                  aria-label={`Remover filtro ${activeSubcategory}`}
+                  onClick={clearSubcategory}
+                >
+                  {activeSubcategory}
+                  <X size={12} />
+                </button>
               )}
             </div>
           </div>

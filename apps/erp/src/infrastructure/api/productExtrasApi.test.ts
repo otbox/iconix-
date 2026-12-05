@@ -7,6 +7,8 @@ function makeProduct(overrides: Partial<Product>): Product {
     id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
     name: 'Produto',
     category: 'Outros',
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 1100,
     pixDiscountPercent: 9.09,
     pixDiscountAmount: 100,

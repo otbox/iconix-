@@ -93,6 +93,19 @@ export class UpdateProductDto {
 
   @ApiPropertyOptional({
     description:
+      'Subcategoria (id) da mesma categoria do produto. Vazio tira a subcategoria. Ao trocar só a categoria, a subcategoria antiga (de outra categoria) sai.',
+    nullable: true,
+  })
+  @IsOptional()
+  // O multipart não manda null: o texto vazio é o "sem subcategoria".
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? null : value,
+  )
+  @IsUUID()
+  subcategoryId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
       'Preço base (sem desconto, o do cartão) em centavos (ex: 2090 = R$20,90)',
     example: 2090,
     maximum: INT4_MAX,

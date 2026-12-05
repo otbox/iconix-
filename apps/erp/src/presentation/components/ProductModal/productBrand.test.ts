@@ -11,6 +11,8 @@ const PILHA: Product = {
   code: 'EL012',
   name: 'Pilha AA Alcalina 4un',
   category: 'Eletrônicos',
+  subcategoryId: null,
+  subcategory: null,
   brand: 'PowerMax',
   variant: null,
   collection: null,
@@ -36,6 +38,7 @@ function edited(changes: Partial<Parameters<typeof buildProductChanges>[1]>) {
   return {
     name: PILHA.name,
     category: PILHA.category,
+    subcategoryId: '',
     brand: 'PowerMax',
     variant: '',
     collection: '',

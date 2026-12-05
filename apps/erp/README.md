@@ -156,6 +156,16 @@ O campo Categoria do formulário carrega a lista de `GET /api/v1/categories`, em
 
 Contrato: `GET` devolve `[{ "id": "...", "name": "Tênis" }]`; `POST` recebe `{ "name": "Tênis" }` em JSON e devolve `{ "id", "name" }` com 201, ou 409 quando o nome já existe com outra grafia. O produto continua levando o nome da categoria no campo `category`.
 
+### Subcategorias
+
+No Dialog "Categorias" (botão "Nova Categoria" de Produtos), cada categoria tem "Subcategorias (N)", que abre a lista dela: adicionar, renomear (no lugar do nome; Enter salva, Esc desiste) e excluir. O nome repetido na mesma categoria, com outra grafia, é avisado antes de enviar; excluir a subcategoria que algum produto usa mostra a recusa do backend (409).
+
+No formulário de produto, o campo Subcategoria aparece embaixo da Categoria quando a categoria escolhida tem subcategorias, só com as dela e "Sem subcategoria" (o padrão). Trocar a categoria tira a subcategoria; o produto pode ficar só com a categoria. O produto vai com `subcategoryId` (vazio tira a subcategoria na edição).
+
+Nas listas de Produtos & Preços e de Estoque, escolher uma categoria mostra o filtro de subcategoria (as usadas pelos produtos dela); com os dois, só os produtos do par. Trocar a categoria limpa a subcategoria.
+
+Contrato: cada categoria do `GET /api/v1/categories` traz `subcategories: [{ id, name }]`; `POST`, `PATCH` e `DELETE /api/v1/categories/:categoryId/subcategories[/:id]` (com login). O produto devolve `subcategoryId` e `subcategory` (nome).
+
 ### Ordem das categorias no catálogo
 
 A tela "Ordem das categorias" (`/categorias`, em `src/presentation/pages/CategoryOrderPage`) define a ordem dos chips e das seções de categoria no catálogo. Regra provisória: como o ERP ainda não tem Configurações, ela abre pelo atalho "Ordem das categorias" no topo de Produtos & Preços, e não entra no menu lateral.

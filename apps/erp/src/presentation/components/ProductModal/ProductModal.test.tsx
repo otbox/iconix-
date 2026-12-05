@@ -19,6 +19,8 @@ vi.mock('../../../infrastructure/api/productApi.js', () => ({
 
 // A criação de categoria é testada em ProductModal.category.test.tsx.
 vi.mock('../../../infrastructure/api/categoryApi.js', () => ({
+  // Lista com subcategorias, do campo de subcategoria: nenhuma aqui.
+  fetchCategoryList: vi.fn(async () => []),
   fetchCategories: vi.fn(),
   createCategory: vi.fn(),
 }));

@@ -39,7 +39,7 @@ O módulo `src/auth` cuida do login do ERP:
 | --- | --- |
 | `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout` | Abertas (refresh e logout leem o cookie) |
 | `GET /api/v1/me` | `JwtAuthGuard` |
-| `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/products/:id/images`, `DELETE /api/v1/products/:id/images/:imageId`, `PUT` e `DELETE /api/v1/products/:id/promotion` e `POST`, `PATCH` e `DELETE /api/v1/categories` e `PATCH /api/v1/store` | `JwtAuthGuard` |
+| `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/products/:id/images`, `DELETE /api/v1/products/:id/images/:imageId`, `PUT` e `DELETE /api/v1/products/:id/promotion`, `POST`, `PATCH` e `DELETE /api/v1/categories` e `/categories/:categoryId/subcategories` e `PATCH /api/v1/store` | `JwtAuthGuard` |
 | `/api/v1/stock/*` e `/api/v1/suppliers` (leitura e escrita) | `JwtAuthGuard` |
 | `GET /api/v1/sales`, `/sales/top-products` (histórico de vendas do ERP) e `/sales/summary` (painel de vendas) | `JwtAuthGuard` |
 | `GET`, `POST /api/v1/fiados` e `PATCH /api/v1/fiados/:id/pago` | `JwtAuthGuard` |
@@ -92,11 +92,12 @@ Não há job: o preço em vigor sai na leitura (`src/products/promotion.util.ts`
 
 As quatro colunas vêm da migration `1796074352191-ProdutoPromocao`. Na venda (`POST /api/v1/sales`, #234), o preço cobrado é conferido com o em vigor no `soldAt` (com a promoção daquele dia), o mesmo que o PDV recebe; um preço diferente continua aceito e a venda fica com `priceMismatch`.
 
-## Catálogo: mais buscados e ordem das categorias
+## Subcategorias
 
-- **Buscas:** `POST /api/v1/catalog/searches` `{ term }` (204) grava, na tabela `catalog_searches`, só o termo normalizado (sem acento, em minúsculas, espaços colapsados, igual ao `normalizeForSearch` do catálogo) e a data. Nada do cliente, nem IP. Termo vazio ou com mais de 100 caracteres dá 400.
-- **Mais buscados:** `GET /api/v1/catalog/products/most-searched?limit=4` (1 a 10, padrão 4) devolve `CatalogProductDto[]` com as buscas dos últimos 7 dias, só de produtos ativos no catálogo. Regra provisória (`catalog-search.util.ts`): a busca conta para todo produto cujo nome normalizado contém o termo; do mais para o menos buscado, e o empate (inclusive quem não foi buscado, que completa a lista) vai para o produto mais recente.
-- **Ordem das categorias:** `GET /api/v1/categories` devolve pela coluna `position` (menor primeiro) e, depois, as categorias sem posição em ordem alfabética. `PATCH /api/v1/categories/:id` `{ position }` muda a posição (inteiro a partir de 0; `null` tira a posição). Regra provisória: ordem manual, ainda sem tela no ERP (#218).
+- **Leitura:** cada categoria do `GET /api/v1/categories` traz `subcategories` (`id`, `name`, `categoryId`), em ordem alfabética.
+- **Escrita (com login):** `POST /api/v1/categories/:categoryId/subcategories` `{ name }` cria; `PATCH .../subcategories/:id` `{ name }` renomeia; `DELETE .../subcategories/:id` exclui. Nome único dentro da categoria, com a mesma regra de grafia da categoria (acento e maiúsculas não contam): repetido dá 409. Regra provisória: excluir subcategoria usada por produto dá 409, como a categoria.
+- **Produto:** `subcategoryId` opcional no cadastro e na edição (multipart; vazio tira). Precisa ser da categoria do produto, senão 400. As respostas trazem `subcategoryId` e `subcategory` (nome), também no catálogo. Regra provisória: trocar só a categoria tira a subcategoria antiga. Produtos de antes ficam com `null`.
+- **Filtro:** `GET /api/v1/products` e `GET /api/v1/catalog/products` aceitam `?category=<nome>&subcategoryId=<id>`; sem eles, a lista vem inteira. Categoria que não existe devolve lista vazia.
 
 ## Fiado
 

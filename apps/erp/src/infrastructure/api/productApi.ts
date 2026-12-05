@@ -28,6 +28,8 @@ export async function createProduct(
   const form = new FormData();
   form.append('name', payload.name);
   form.append('category', payload.category);
+  if (payload.subcategoryId)
+    form.append('subcategoryId', payload.subcategoryId);
   if (payload.brand) form.append('brand', payload.brand);
   if (payload.variant) form.append('variant', payload.variant);
   if (payload.collection) form.append('collection', payload.collection);
@@ -62,6 +64,9 @@ export async function updateProduct(
   const form = new FormData();
   if (payload.name !== undefined) form.append('name', payload.name);
   if (payload.category !== undefined) form.append('category', payload.category);
+  // Texto vazio: o backend tira a subcategoria.
+  if (payload.subcategoryId !== undefined)
+    form.append('subcategoryId', payload.subcategoryId);
   if (payload.brand !== undefined) form.append('brand', payload.brand);
   if (payload.variant !== undefined) form.append('variant', payload.variant);
   if (payload.collection !== undefined)

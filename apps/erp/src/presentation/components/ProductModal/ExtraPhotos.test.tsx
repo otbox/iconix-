@@ -44,6 +44,8 @@ function product(extras: ProductImage[] = []): Product {
     code: 'K7P2Q',
     name: 'Caixinha de Som',
     category: 'Eletrônicos',
+    subcategoryId: null,
+    subcategory: null,
     brand: null,
     variant: null,
     collection: null,

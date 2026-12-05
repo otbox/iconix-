@@ -31,6 +31,8 @@ function product(id: string, changes: Partial<Product> = {}): Product {
     id,
     name: id,
     category: 'Eletrônicos',
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 10000,
     pixDiscountPercent: 0,
     pixDiscountAmount: 0,
@@ -134,6 +136,7 @@ describe('promoção na lista', () => {
     const changes = buildProductChanges(ACTIVE, {
       name: ACTIVE.name,
       category: ACTIVE.category,
+      subcategoryId: '',
       brand: '',
       variant: '',
       collection: '',

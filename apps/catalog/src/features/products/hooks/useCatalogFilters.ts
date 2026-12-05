@@ -3,14 +3,18 @@ import { ROUTE_PATHS } from '../../../routePaths.js';
 import { recordCatalogSearch } from '../api/catalogSearchesApi.js';
 
 // Os filtros da vitrine ficam na URL (/?categoria=Vestuário&busca=casaco) para o
-// botão "voltar" do celular funcionar e para dar para compartilhar o link.
+// botão "voltar" do celular funcionar e para dar para compartilhar o link. A
+// subcategoria vai pelo nome (/?categoria=Cabos&subcategoria=Type-C), que é
+// único dentro da categoria.
 const FILTER_PARAMS = {
   category: 'categoria',
+  subcategory: 'subcategoria',
   searchTerm: 'busca',
 } as const;
 
 type FilterChanges = {
   category?: string | null;
+  subcategory?: string | null;
   searchTerm?: string;
 };
 
@@ -41,6 +45,10 @@ export function useCatalogFilters() {
   const category = isOnShowcase
     ? searchParams.get(FILTER_PARAMS.category)
     : null;
+  // Subcategoria sem categoria (link editado à mão) não filtra nada.
+  const subcategory = category
+    ? searchParams.get(FILTER_PARAMS.subcategory)
+    : null;
   // trim também na leitura: um link editado à mão com ?busca=%20%20 não vira
   // uma busca ativa vazia.
   const searchTerm = isOnShowcase
@@ -53,6 +61,12 @@ export function useCatalogFilters() {
 
     if (changes.category !== undefined) {
       setOrDelete(nextParams, FILTER_PARAMS.category, changes.category);
+      // Trocar de categoria começa sem subcategoria: a da categoria anterior
+      // não existe na nova.
+      nextParams.delete(FILTER_PARAMS.subcategory);
+    }
+    if (changes.subcategory !== undefined) {
+      setOrDelete(nextParams, FILTER_PARAMS.subcategory, changes.subcategory);
     }
     if (changes.searchTerm !== undefined) {
       setOrDelete(nextParams, FILTER_PARAMS.searchTerm, changes.searchTerm);
@@ -76,9 +90,12 @@ export function useCatalogFilters() {
 
   return {
     category,
+    subcategory,
     searchTerm,
     selectCategory: (nextCategory: string | null) =>
       updateFilters({ category: nextCategory }),
+    selectSubcategory: (nextSubcategory: string | null) =>
+      updateFilters({ subcategory: nextSubcategory }),
     search: (nextSearchTerm: string) => {
       const trimmedTerm = nextSearchTerm.trim();
       // A busca é registrada aqui, quando o cliente a confirma, e não ao ler

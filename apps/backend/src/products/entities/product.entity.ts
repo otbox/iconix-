@@ -3,12 +3,15 @@ import {
   CreateDateColumn,
   Entity,
   Generated,
+  JoinColumn,
+  ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
   type Relation,
   UpdateDateColumn,
 } from 'typeorm';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiHideProperty, ApiProperty } from '@nestjs/swagger';
+import { Subcategory } from '../../categories/entities/subcategory.entity.js';
 import { ProductImage } from './product-image.entity.js';
 import {
   PRODUCT_BRAND_MAX_LENGTH,
@@ -59,6 +62,22 @@ export class Product {
   @ApiProperty({ maxLength: 100 })
   @Column({ type: 'varchar', length: 100 })
   category!: string;
+
+  // Opcional e sempre da mesma categoria do produto (o ProductsService
+  // confere). Os produtos de antes da subcategoria ficam com null.
+  @ApiProperty({
+    description: 'Subcategoria do produto (da mesma categoria) ou null.',
+    nullable: true,
+  })
+  @Column({ type: 'uuid', nullable: true })
+  subcategoryId!: string | null;
+
+  // eager: toda leitura por find já traz o nome, que vai na resposta. O
+  // SET NULL só protege o banco: a exclusão em uso é recusada antes (409).
+  @ApiHideProperty()
+  @ManyToOne(() => Subcategory, { eager: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'subcategoryId' })
+  subcategory?: Relation<Subcategory> | null;
 
   // Marca e detalhe (variação, ex.: "Longa Duração"), que o ERP mostra
   // embaixo do nome. Opcionais: null quando o produto não tem.

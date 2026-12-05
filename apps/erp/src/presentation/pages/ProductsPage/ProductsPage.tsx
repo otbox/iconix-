@@ -10,6 +10,7 @@ import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
 import { Button } from '../../components/Button/Button.js';
 import { BulkPriceDialog } from '../../components/BulkPriceDialog/BulkPriceDialog.js';
 import type { BulkPriceProduct } from '../../components/BulkPriceDialog/bulkPriceForm.js';
+import { subcategoryOptionsOf } from '../../../domain/category/subcategoryFilter.js';
 import { CategoriesDialog } from '../../components/CategoriesDialog/CategoriesDialog.js';
 import { DeleteProductDialog } from '../../components/DeleteProductDialog/DeleteProductDialog.js';
 import {
@@ -201,6 +202,10 @@ export function ProductsPage() {
           ),
         ),
       ).sort(),
+    [products, filters.category],
+  );
+  const subcategories = useMemo(
+    () => subcategoryOptionsOf(products, filters.category),
     [products, filters.category],
   );
 
@@ -463,6 +468,7 @@ export function ProductsPage() {
       <ProductsFilters
         filters={filters}
         categories={categories}
+        subcategories={subcategories}
         searchRef={searchRef}
         onChange={updateFilters}
         onClear={clearFilters}

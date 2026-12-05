@@ -10,11 +10,14 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { CategoriesService } from '../categories/categories.service.js';
+import { Subcategory } from '../categories/entities/subcategory.entity.js';
+import { SubcategoriesService } from '../categories/subcategories.service.js';
 import { StockMovement } from '../stock/entities/stock-movement.entity.js';
 import { storeDateKey } from '../stock/store-date.util.js';
 import { StorageService } from '../storage/storage.service.js';
 import { SuppliersService } from '../suppliers/suppliers.service.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
+import { ProductFilterQueryDto } from './dto/product-filter-query.dto.js';
 import { ProductResponseDto } from './dto/product-response.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { ProductImage } from './entities/product-image.entity.js';
@@ -63,6 +66,7 @@ export class ProductsService implements OnApplicationBootstrap {
     private readonly imagesRepository: Repository<ProductImage>,
     private readonly storageService: StorageService,
     private readonly categoriesService: CategoriesService,
+    private readonly subcategoriesService: SubcategoriesService,
     private readonly suppliersService: SuppliersService,
   ) {}
 
@@ -101,6 +105,13 @@ export class ProductsService implements OnApplicationBootstrap {
     if (!category) {
       throw new BadRequestException('category inválida.');
     }
+    // Antes da foto também: subcategoria de outra categoria é 400.
+    const subcategory = dto.subcategoryId
+      ? await this.subcategoriesService.resolveForCategory(
+          dto.subcategoryId,
+          category,
+        )
+      : null;
     const pixDiscountPercent = dto.pixDiscountPercent ?? 0;
     assertPayablePixPrice(dto.basePrice, pixDiscountPercent);
     const supplierId = await this.resolveSupplierId(dto.supplierId);
@@ -114,6 +125,8 @@ export class ProductsService implements OnApplicationBootstrap {
     const product = this.productsRepository.create({
       name: dto.name,
       category,
+      subcategoryId: subcategory?.id ?? null,
+      subcategory,
       brand: dto.brand ?? null,
       variant: dto.variant ?? null,
       collection: dto.collection ?? null,
@@ -149,8 +162,13 @@ export class ProductsService implements OnApplicationBootstrap {
 
   // As listas vêm com as fotos adicionais; a ordem delas sai do position,
   // nos DTOs.
-  async findAll(): Promise<Product[]> {
-    return this.productsRepository.find({ relations: { extraImages: true } });
+  async findAll(filter: ProductFilterQueryDto = {}): Promise<Product[]> {
+    const where = await this.filterWhere(filter);
+    if (!where) return [];
+    return this.productsRepository.find({
+      where,
+      relations: { extraImages: true },
+    });
   }
 
   /**
@@ -188,11 +206,37 @@ export class ProductsService implements OnApplicationBootstrap {
     );
   }
 
-  async findAllActiveInCatalog(): Promise<Product[]> {
+  async findAllActiveInCatalog(
+    filter: ProductFilterQueryDto = {},
+  ): Promise<Product[]> {
+    const where = await this.filterWhere(filter);
+    if (!where) return [];
     return this.productsRepository.find({
-      where: { isActiveInCatalog: true },
+      where: { ...where, isActiveInCatalog: true },
       relations: { extraImages: true },
     });
+  }
+
+  /**
+   * O where do filtro por categoria e subcategoria; null quando a categoria
+   * pedida não existe (a lista sai vazia). A categoria aceita a mesma grafia
+   * do cadastro, porque o produto guarda o nome canônico.
+   */
+  private async filterWhere(
+    filter: ProductFilterQueryDto,
+  ): Promise<{ category?: string; subcategoryId?: string } | null> {
+    const where: { category?: string; subcategoryId?: string } = {};
+    if (filter.category !== undefined) {
+      const category = await this.categoriesService.resolveName(
+        filter.category,
+      );
+      if (!category) return null;
+      where.category = category;
+    }
+    if (filter.subcategoryId !== undefined) {
+      where.subcategoryId = filter.subcategoryId;
+    }
+    return where;
   }
 
   async remove(id: string): Promise<void> {
@@ -330,6 +374,16 @@ export class ProductsService implements OnApplicationBootstrap {
       product.category = category;
     }
 
+    if (dto.subcategoryId !== undefined) {
+      await this.applySubcategory(product, dto.subcategoryId);
+    } else if (dto.category !== undefined && product.subcategoryId) {
+      // PROVISÓRIO (a confirmar com o PO): trocar só a categoria tira a
+      // subcategoria que era da categoria anterior, em vez de recusar.
+      await this.applySubcategory(product, product.subcategoryId).catch(() =>
+        this.applySubcategory(product, null),
+      );
+    }
+
     let saved: Product;
     if (!file) {
       saved = await this.saveProduct(product);
@@ -394,6 +448,22 @@ export class ProductsService implements OnApplicationBootstrap {
     const saved = await this.productsRepository.save(product);
     saved.extraImages = await this.findExtraImages(product.id);
     return saved;
+  }
+
+  // Grava o id e a relação juntos: com a relação carregada (eager), o
+  // TypeORM salvaria a antiga se só o id mudasse.
+  private async applySubcategory(
+    product: Product,
+    subcategoryId: string | null,
+  ): Promise<void> {
+    const subcategory: Subcategory | null = subcategoryId
+      ? await this.subcategoriesService.resolveForCategory(
+          subcategoryId,
+          product.category,
+        )
+      : null;
+    product.subcategoryId = subcategory?.id ?? null;
+    product.subcategory = subcategory;
   }
 
   // O fornecedor precisa existir (400 se não); null ou vazio tira o vínculo.

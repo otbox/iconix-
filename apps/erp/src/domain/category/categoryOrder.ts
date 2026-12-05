@@ -1,7 +1,8 @@
 import type { Category } from './category.types.js';
 
 /** Categoria com a posição de exibição no catálogo (null = sem posição). */
-export interface PositionedCategory extends Category {
+// Só o que a tela de ordem usa: as subcategorias não entram na ordem.
+export interface PositionedCategory extends Pick<Category, 'id' | 'name'> {
   position: number | null;
 }
 
@@ -41,7 +42,10 @@ export function moveCategory<T>(list: T[], index: number, offset: -1 | 1): T[] {
   return moved;
 }
 
-export function hasSameOrder(first: Category[], second: Category[]): boolean {
+export function hasSameOrder(
+  first: Pick<Category, 'id'>[],
+  second: Pick<Category, 'id'>[],
+): boolean {
   return (
     first.length === second.length &&
     first.every((category, index) => category.id === second[index].id)

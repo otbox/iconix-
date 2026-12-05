@@ -1,3 +1,4 @@
+import { matchesCategoryFilter } from '../../../domain/category/subcategoryFilter.js';
 import { isOutOfStock } from '../../../domain/stock/stockRules.js';
 import type { ProductListItem } from './productListItem.js';
 import { matchesProductSearch } from './productSearch.js';
@@ -16,6 +17,8 @@ export type StockFilter = '' | 'em-estoque' | 'baixo' | 'sem-estoque';
 export interface ProductFilters {
   search: string;
   category: string;
+  /** Id da subcategoria, dentro da categoria escolhida; vazio é "Todas". */
+  subcategoryId: string;
   status: StatusFilter;
   stock: StockFilter;
 }
@@ -23,6 +26,7 @@ export interface ProductFilters {
 export const EMPTY_FILTERS: ProductFilters = {
   search: '',
   category: '',
+  subcategoryId: '',
   status: '',
   stock: '',
 };
@@ -55,6 +59,7 @@ export function hasActiveFilters(filters: ProductFilters): boolean {
   return Boolean(
     filters.search.trim() ||
     filters.category ||
+    filters.subcategoryId ||
     filters.status ||
     filters.stock,
   );
@@ -144,7 +149,11 @@ export function matchesProductFilters(
 ): boolean {
   return (
     matchesProductSearch(item.product, filters.search) &&
-    (!filters.category || item.product.category === filters.category) &&
+    matchesCategoryFilter(
+      item.product,
+      filters.category,
+      filters.subcategoryId,
+    ) &&
     matchesStatus(item, filters.status) &&
     matchesStock(item, filters.stock)
   );

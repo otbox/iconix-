@@ -37,6 +37,8 @@ function makeProduct(
     id,
     name,
     category,
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 1749,
     pixDiscountPercent: 9.09,
     pixDiscountAmount: 159,

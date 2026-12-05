@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -32,6 +33,7 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
+import { ProductFilterQueryDto } from './dto/product-filter-query.dto.js';
 import { ProductResponseDto } from './dto/product-response.dto.js';
 import { SetPromotionDto } from './dto/set-promotion.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
@@ -72,6 +74,12 @@ export class ProductsController {
           type: 'string',
           description:
             'Nome de uma categoria cadastrada (veja GET /api/v1/categories).',
+        },
+        subcategoryId: {
+          type: 'string',
+          format: 'uuid',
+          description:
+            'Subcategoria da mesma categoria, opcional. Vazio: sem subcategoria.',
         },
         brand: {
           type: 'string',
@@ -165,7 +173,8 @@ export class ProductsController {
 
   @Get()
   @ApiOperation({
-    summary: 'Lista os produtos cadastrados no ERP',
+    summary:
+      'Lista os produtos cadastrados no ERP, com filtro opcional por categoria e subcategoria',
     description:
       'basePrice e pixPrice são os em vigor: dentro do período de uma promoção, os promocionais, com o preço normal em originalPrice (e originalPixPrice).',
   })
@@ -173,9 +182,12 @@ export class ProductsController {
     description: 'Lista de produtos.',
     type: [ProductResponseDto],
   })
-  async findAll(): Promise<ProductResponseDto[]> {
+  @ApiBadRequestResponse({ description: 'subcategoryId não é um UUID.' })
+  async findAll(
+    @Query() filter: ProductFilterQueryDto,
+  ): Promise<ProductResponseDto[]> {
     const [products, defaultMinStock] = await Promise.all([
-      this.productsService.findAll(),
+      this.productsService.findAll(filter),
       this.stockSettings.getDefaultMinStock(),
     ]);
     return this.productsService.toResponses(products, defaultMinStock);
@@ -241,6 +253,12 @@ export class ProductsController {
           type: 'string',
           description:
             'Nome de uma categoria cadastrada (veja GET /api/v1/categories).',
+        },
+        subcategoryId: {
+          type: 'string',
+          format: 'uuid',
+          description:
+            'Subcategoria da mesma categoria. Vazio tira a subcategoria; trocar só a categoria também tira.',
         },
         brand: {
           type: 'string',

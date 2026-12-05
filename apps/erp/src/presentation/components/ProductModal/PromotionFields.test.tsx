@@ -36,6 +36,8 @@ function product(changes: Partial<Product> = {}): Product {
     code: 'K7P2Q',
     name: 'Caixinha de Som',
     category: 'Eletrônicos',
+    subcategoryId: null,
+    subcategory: null,
     brand: null,
     variant: null,
     collection: null,

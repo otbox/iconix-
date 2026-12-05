@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { BACKEND_BASE_PATH } from './backendApi.js';
 import {
   createCategory,
+  createSubcategory,
   deleteCategory,
+  deleteSubcategory,
   fetchCategories,
   fetchCategoryList,
   fetchPositionedCategories,
   updateCategoryPosition,
+  renameSubcategory,
 } from './categoryApi.js';
 
 describe('categorias', () => {
@@ -47,14 +50,54 @@ describe('categorias', () => {
     await expect(fetchCategories()).rejects.toMatchObject({ status: 500 });
   });
 
-  it('lista as categorias com o id', async () => {
+  it('lista as categorias com o id e as subcategorias', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json([{ id: '1', name: 'Tênis', createdAt: '2026-10-01' }]),
+      Response.json([
+        { id: '1', name: 'Tênis', createdAt: '2026-10-01' },
+        {
+          id: '2',
+          name: 'Cabos',
+          subcategories: [{ id: 's1', name: 'Type-C', categoryId: '2' }],
+        },
+      ]),
     );
 
     await expect(fetchCategoryList()).resolves.toEqual([
-      { id: '1', name: 'Tênis' },
+      { id: '1', name: 'Tênis', subcategories: [] },
+      { id: '2', name: 'Cabos', subcategories: [{ id: 's1', name: 'Type-C' }] },
     ]);
+  });
+
+  it('cria, renomeia e exclui subcategoria na rota da categoria', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        Response.json({ id: 's1', name: 'Type-C' }, { status: 201 }),
+      )
+      .mockResolvedValueOnce(Response.json({ id: 's1', name: 'USB-C' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await expect(createSubcategory('c1', 'Type-C')).resolves.toEqual({
+      id: 's1',
+      name: 'Type-C',
+    });
+    await expect(renameSubcategory('c1', 's1', 'USB-C')).resolves.toEqual({
+      id: 's1',
+      name: 'USB-C',
+    });
+    await deleteSubcategory('c1', 's1');
+
+    const base = `${BACKEND_BASE_PATH}/api/v1/categories/c1/subcategories`;
+    expect(
+      fetchSpy.mock.calls.map(([url, init]) => [url, init?.method]),
+    ).toEqual([
+      [base, 'POST'],
+      [`${base}/s1`, 'PATCH'],
+      [`${base}/s1`, 'DELETE'],
+    ]);
+    expect(JSON.parse(fetchSpy.mock.calls[1][1]?.body as string)).toEqual({
+      name: 'USB-C',
+    });
   });
 
   it('exclui pelo DELETE com o id na rota', async () => {

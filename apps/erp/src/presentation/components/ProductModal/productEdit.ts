@@ -8,6 +8,7 @@ import { regularPrices } from '../../../domain/product/promotion.js';
 export interface ProductFormText {
   name: string;
   category: string;
+  subcategoryId: string; // vazio é sem subcategoria
   brand: string;
   variant: string;
   collection: string;
@@ -31,6 +32,7 @@ export function toProductFormText(product?: Product): ProductFormText {
     return {
       name: '',
       category: '',
+      subcategoryId: '',
       brand: '',
       variant: '',
       collection: '',
@@ -46,6 +48,7 @@ export function toProductFormText(product?: Product): ProductFormText {
   return {
     name: product.name,
     category: product.category,
+    subcategoryId: product.subcategoryId ?? '',
     brand: product.brand ?? '',
     variant: product.variant ?? '',
     collection: product.collection ?? '',
@@ -64,6 +67,7 @@ export function toProductFormText(product?: Product): ProductFormText {
 export interface EditedProduct {
   name: string;
   category: string;
+  subcategoryId: string; // vazio é sem subcategoria
   brand: string; // vazio é sem marca
   variant: string; // vazio é sem detalhe
   collection: string; // vazio é sem coleção
@@ -93,6 +97,9 @@ export function buildProductChanges(
   const changes: UpdateProductPayload = {};
   if (edited.name !== product.name) changes.name = edited.name;
   if (edited.category !== product.category) changes.category = edited.category;
+  // Subcategoria tirada vai como texto vazio, e o backend grava null.
+  if (edited.subcategoryId !== (product.subcategoryId ?? ''))
+    changes.subcategoryId = edited.subcategoryId;
   // Marca e detalhe apagados vão como texto vazio, e o backend grava null.
   if (edited.brand !== (product.brand ?? '')) changes.brand = edited.brand;
   if (edited.variant !== (product.variant ?? ''))

@@ -78,6 +78,19 @@ export class ProductResponseDto {
   category!: string;
 
   @ApiProperty({
+    description: 'Id da subcategoria (da mesma categoria) ou null.',
+    nullable: true,
+  })
+  subcategoryId!: string | null;
+
+  @ApiProperty({
+    description: 'Nome da subcategoria ou null.',
+    nullable: true,
+    example: 'Type-C',
+  })
+  subcategory!: string | null;
+
+  @ApiProperty({
     description: 'Marca do produto. Null quando não tem.',
     example: 'PowerMax',
     nullable: true,
@@ -272,6 +285,8 @@ export class ProductResponseDto {
     dto.name = product.name;
     dto.barcode = product.barcode;
     dto.category = product.category;
+    dto.subcategoryId = product.subcategoryId ?? null;
+    dto.subcategory = product.subcategory?.name ?? null;
     dto.brand = product.brand;
     dto.variant = product.variant;
     dto.collection = product.collection;

@@ -19,6 +19,8 @@ function makeProduct(
 ): Product {
   return {
     category: 'Eletrônicos',
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 2190,
     pixDiscountPercent: 9.13,
     pixDiscountAmount: 200,
