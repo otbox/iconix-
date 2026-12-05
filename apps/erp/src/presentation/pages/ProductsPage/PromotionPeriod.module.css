@@ -1,0 +1,18 @@
+/* Período da promoção embaixo do selo (#244). */
+.period {
+  display: block;
+  margin-top: var(--space-2xs);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  white-space: nowrap;
+}
+
+/* A agendada ainda não mudou o preço: fica em destaque discreto, com a
+   borda tracejada de "ainda não vale". */
+.scheduled {
+  display: inline-block;
+  padding: 0 var(--space-xs);
+  border: 1px dashed var(--color-outline);
+  border-radius: var(--radius-xs);
+  color: var(--color-on-surface);
+}

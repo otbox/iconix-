@@ -13,9 +13,11 @@ export type ProductBadge =
   | { kind: 'active' };
 
 /**
- * Desconto da promoção em porcentagem inteira, calculado pelos preços:
- * de R$ 119,90 por R$ 99,90 dá 17% (o Figma escreve -15%, que não bate com
- * os preços). Null quando o preço "de" não é maior que o à vista.
+ * Desconto da promoção em porcentagem inteira, calculado pelos preços Pix
+ * normal e em vigor que o backend manda: de R$ 119,90 por R$ 99,90 dá 17% (o
+ * Figma escreve -15%, que não bate com os preços). Como o desconto do Pix
+ * incide igual nos dois, dá o mesmo % do preço do cartão. Null quando o
+ * preço "de" não é maior que o à vista (fora da promoção, ele vem null).
  */
 export function getDiscountPercent(
   originalPrice: number | null,
@@ -27,8 +29,10 @@ export function getDiscountPercent(
 
 export interface ProductBadgeInput {
   isActiveInCatalog: boolean;
-  pixPrice: number; // centavos; preço à vista (Pix/dinheiro)
-  extras: Pick<ProductExtras, 'originalPrice' | 'isBestSeller'>;
+  pixPrice: number; // centavos; preço à vista (Pix/dinheiro) em vigor
+  /** Centavos; preço à vista normal, só enquanto a promoção vale. */
+  originalPixPrice: number | null;
+  extras: Pick<ProductExtras, 'isBestSeller'>;
   /** Null quando o produto não tem estoque cadastrado. */
   stockSituation: StockSituation | null;
 }
@@ -42,7 +46,7 @@ export function getProductBadge(input: ProductBadgeInput): ProductBadge {
   if (input.stockSituation === 'critical') return { kind: 'restock' };
 
   const discountPercent = getDiscountPercent(
-    input.extras.originalPrice,
+    input.originalPixPrice,
     input.pixPrice,
   );
   if (discountPercent !== null) return { kind: 'promotion', discountPercent };

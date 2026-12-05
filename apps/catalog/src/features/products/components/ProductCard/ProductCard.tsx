@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { getProductDetailsPath } from '../../../../routePaths.js';
 import { formatPriceInCents } from '../../formatPrice.js';
 import { getProductExtras } from '../../placeholders/productExtras.js';
+import { getProductPromotion } from '../../promotion.js';
 import { createShowcaseReturnState } from '../../showcaseReturn.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductImage } from '../ProductImage/ProductImage.js';
@@ -26,10 +27,11 @@ export function ProductCard({
   onToggleCart,
 }: ProductCardProps) {
   const { search } = useLocation();
-  // Dado provisório: o preço "de" vem de placeholders/ até o backend mandar
-  // o originalPrice. Ele só existe quando é maior que o preço de venda.
-  const { originalPriceInCents, stockStatus } = getProductExtras(product);
-  const isOnSale = originalPriceInCents !== null;
+  // Dado provisório: o estoque vem de placeholders/. A promoção já vem do
+  // backend (preço "de" e fim), só enquanto ela vale.
+  const { stockStatus } = getProductExtras(product);
+  const promotion = getProductPromotion(product);
+  const isOnSale = promotion !== null;
   const isOutOfStock = stockStatus === 'out_of_stock';
   // Esgotado não entra no carrinho; se já estava lá (esgotou depois), o botão
   // continua servindo para tirá-lo.
@@ -44,7 +46,11 @@ export function ProductCard({
             Esgotado
           </span>
         ) : (
-          isOnSale && <span className={styles.saleTag}>Promo</span>
+          promotion && (
+            <span className={styles.saleTag}>
+              -{promotion.discountPercent}%
+            </span>
+          )
         )}
       </div>
       <div className={styles.info}>
@@ -65,11 +71,11 @@ export function ProductCard({
             <p className={styles.price}>
               {/* Nem todo leitor de tela avisa que um texto está riscado: o
                   "de ... por ..." escondido faz ele ler os dois preços certo. */}
-              {isOnSale && (
+              {promotion && (
                 <>
                   <span className="visually-hidden">de </span>
                   <s className={styles.originalPrice}>
-                    {formatPriceInCents(originalPriceInCents)}
+                    {formatPriceInCents(promotion.originalPixPriceInCents)}
                   </s>
                   <span className="visually-hidden"> por </span>
                 </>
@@ -83,6 +89,11 @@ export function ProductCard({
             <p className={styles.cardPrice}>
               {formatPriceInCents(product.basePrice)} no cartão
             </p>
+            {promotion && (
+              <p className={styles.validUntil}>
+                Válido até {promotion.validUntil}
+              </p>
+            )}
           </div>
           {/* O nome do botão já diz o que o toque faz (adicionar ou remover),
               por isso não usa aria-pressed: com ele o nome teria que ficar

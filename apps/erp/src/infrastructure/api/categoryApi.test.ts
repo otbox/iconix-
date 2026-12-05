@@ -7,6 +7,8 @@ import {
   deleteSubcategory,
   fetchCategories,
   fetchCategoryList,
+  fetchPositionedCategories,
+  updateCategoryPosition,
   renameSubcategory,
 } from './categoryApi.js';
 
@@ -125,5 +127,32 @@ describe('categorias', () => {
       status: 409,
       message: 'Não é possível excluir "Tênis": 1 produto usa essa categoria.',
     });
+  });
+
+  it('lista as categorias com a posição (ausente vira null)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json([
+        { id: '1', name: 'Cabos', position: 0 },
+        { id: '2', name: 'Tênis' },
+      ]),
+    );
+
+    await expect(fetchPositionedCategories()).resolves.toEqual([
+      { id: '1', name: 'Cabos', position: 0 },
+      { id: '2', name: 'Tênis', position: null },
+    ]);
+  });
+
+  it('muda a posição pelo PATCH com o id na rota', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(Response.json({ id: 'abc-123', position: 2 }));
+
+    await updateCategoryPosition('abc-123', 2);
+
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(url).toBe(`${BACKEND_BASE_PATH}/api/v1/categories/abc-123`);
+    expect(init?.method).toBe('PATCH');
+    expect(JSON.parse(init?.body as string)).toEqual({ position: 2 });
   });
 });

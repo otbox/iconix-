@@ -21,6 +21,10 @@ type StoredProduct = {
   stockQuantity: number;
   basePrice: number;
   pixDiscountPercent: number;
+  promotionType?: 'percent' | 'fixed' | null;
+  promotionValue?: number | null;
+  promotionStartsOn?: string | null;
+  promotionEndsOn?: string | null;
 };
 type FindOptions = {
   where: { id: FindOperator<string[]>; stockQuantity?: unknown };
@@ -466,6 +470,43 @@ describe('SalesService', () => {
       const { sale } = await service.register(speakerSale('cash', 11000));
 
       expect(sale.priceMismatch).toBe(true);
+    });
+
+    describe('com promoção (#243)', () => {
+      beforeEach(() => {
+        // 10% de 1 a 10/11: R$ 99,00 no cartão.
+        Object.assign(products.get(SPEAKER_ID) as StoredProduct, {
+          promotionType: 'percent',
+          promotionValue: 10,
+          promotionStartsOn: '2026-11-01',
+          promotionEndsOn: '2026-11-10',
+        });
+      });
+
+      it('confere pelo preço promocional da hora da venda', async () => {
+        const { sale } = await service.register(
+          buildSale({
+            items: [{ productId: SPEAKER_ID, quantity: 1, unitPrice: 9900 }],
+            paymentMethod: 'card',
+            soldAt: '2026-11-05T15:00:00.000Z',
+          }),
+        );
+
+        expect(sale).toMatchObject({ total: 9900, priceMismatch: false });
+      });
+
+      it('aceita e marca o preço promocional cobrado depois do fim da promoção', async () => {
+        const { sale, created } = await service.register(
+          buildSale({
+            items: [{ productId: SPEAKER_ID, quantity: 1, unitPrice: 9900 }],
+            paymentMethod: 'card',
+            soldAt: '2026-11-12T15:00:00.000Z',
+          }),
+        );
+
+        expect(created).toBe(true);
+        expect(sale).toMatchObject({ total: 9900, priceMismatch: true });
+      });
     });
   });
 

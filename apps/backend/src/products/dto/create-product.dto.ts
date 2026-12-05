@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -17,6 +20,15 @@ import { maxPriceMessage } from '../../common/constants/max-price.message.js';
 import { toMinStockValue } from '../../common/validators/min-stock.transform.js';
 import { IsGtin } from '../gtin.util.js';
 import { MAX_PIX_DISCOUNT_PERCENT } from '../pricing.util.js';
+import {
+  PRODUCT_BRAND_MAX_LENGTH,
+  PRODUCT_COLLECTION_MAX_LENGTH,
+  PRODUCT_HIGHLIGHT_MAX_LENGTH,
+  PRODUCT_HIGHLIGHTS_MAX_ITEMS,
+  PRODUCT_VARIANT_MAX_LENGTH,
+} from '../product-limits.js';
+import { emptyTextToNull, jsonTextList } from './optional-text.transform.js';
+
 export class CreateProductDto {
   @ApiProperty({ maxLength: 150 })
   @IsString()
@@ -42,6 +54,56 @@ export class CreateProductDto {
   )
   @IsUUID()
   subcategoryId?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Marca do produto. Vazio é sem marca.',
+    example: 'PowerMax',
+    maxLength: PRODUCT_BRAND_MAX_LENGTH,
+    nullable: true,
+  })
+  @IsOptional()
+  @Transform(emptyTextToNull)
+  @IsString()
+  @MaxLength(PRODUCT_BRAND_MAX_LENGTH)
+  brand?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Detalhe ou variação do produto. Vazio é sem detalhe.',
+    example: 'Longa Duração',
+    maxLength: PRODUCT_VARIANT_MAX_LENGTH,
+    nullable: true,
+  })
+  @IsOptional()
+  @Transform(emptyTextToNull)
+  @IsString()
+  @MaxLength(PRODUCT_VARIANT_MAX_LENGTH)
+  variant?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Coleção do produto. Vazio é sem coleção.',
+    example: 'Coleção Essencial',
+    maxLength: PRODUCT_COLLECTION_MAX_LENGTH,
+    nullable: true,
+  })
+  @IsOptional()
+  @Transform(emptyTextToNull)
+  @IsString()
+  @MaxLength(PRODUCT_COLLECTION_MAX_LENGTH)
+  collection?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Características, como JSON de uma lista de textos (ex.: ["Bateria 8h"]). Lista vazia é sem características.',
+    type: [String],
+    maxItems: PRODUCT_HIGHLIGHTS_MAX_ITEMS,
+  })
+  @IsOptional()
+  @Transform(jsonTextList)
+  @IsArray()
+  @ArrayMaxSize(PRODUCT_HIGHLIGHTS_MAX_ITEMS)
+  @IsString({ each: true })
+  @MaxLength(PRODUCT_HIGHLIGHT_MAX_LENGTH, { each: true })
+  highlights?: string[];
 
   @ApiProperty({
     description:
@@ -130,6 +192,17 @@ export class CreateProductDto {
   )
   @IsGtin()
   barcode?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Se o produto aparece em "Destaques da Semana" na vitrine do catálogo (envie "true" ou "false").',
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === 'true' || value === 'false' ? value === 'true' : value,
+  )
+  @IsBoolean()
+  isFeatured?: boolean;
 
   @ApiPropertyOptional({
     format: 'uuid',

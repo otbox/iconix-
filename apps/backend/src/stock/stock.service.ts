@@ -14,6 +14,7 @@ import {
 } from 'typeorm';
 import { Product } from '../products/entities/product.entity.js';
 import { assertPayablePixPrice } from '../products/pricing.util.js';
+import { assertPromotionFitsPrice } from '../products/promotion.util.js';
 import {
   describeUnknownCodes,
   findProductByCode,
@@ -202,6 +203,8 @@ export class StockService {
         const pixDiscountPercent =
           dto.pixDiscountPercent ?? product.pixDiscountPercent;
         assertPayablePixPrice(basePrice, pixDiscountPercent);
+        // A promoção vigente ou agendada tem que caber no preço novo.
+        assertPromotionFitsPrice(product, basePrice, pixDiscountPercent);
         changes.basePrice = basePrice;
         changes.pixDiscountPercent = pixDiscountPercent;
       }

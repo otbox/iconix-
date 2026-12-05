@@ -13,6 +13,7 @@ function buildProduct(stockQuantity: number): Product {
     description: null,
     imageUrl: 'http://localhost:9000/iconix-product-images/cafe.png',
     stockQuantity,
+    isFeatured: false,
   });
 }
 
@@ -45,6 +46,43 @@ describe('CatalogProductDto.fromProduct', () => {
     ]) {
       expect(dto).not.toHaveProperty(field);
     }
+  });
+
+  it('expõe a coleção e as características, com null e [] sem dados', () => {
+    expect(
+      CatalogProductDto.fromProduct(
+        Object.assign(buildProduct(12), {
+          collection: 'Coleção Essencial',
+          highlights: ['Torra média'],
+        }),
+      ),
+    ).toMatchObject({
+      collection: 'Coleção Essencial',
+      highlights: ['Torra média'],
+    });
+    expect(
+      CatalogProductDto.fromProduct(
+        Object.assign(buildProduct(12), { collection: null, highlights: [] }),
+      ),
+    ).toMatchObject({ collection: null, highlights: [] });
+  });
+
+  it('expõe as URLs das fotos, a principal primeiro', () => {
+    const product = Object.assign(buildProduct(12), {
+      extraImages: [{ id: 'x', url: 'http://x/2.png', position: 1 }],
+    });
+    expect(CatalogProductDto.fromProduct(product).images).toEqual([
+      'http://localhost:9000/iconix-product-images/cafe.png',
+      'http://x/2.png',
+    ]);
+  });
+
+  it('expõe o destaque na vitrine', () => {
+    const featured = Object.assign(buildProduct(12), { isFeatured: true });
+    expect(CatalogProductDto.fromProduct(featured).isFeatured).toBe(true);
+    expect(CatalogProductDto.fromProduct(buildProduct(12)).isFeatured).toBe(
+      false,
+    );
   });
 
   it('não expõe a quantidade em estoque', () => {

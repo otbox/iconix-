@@ -65,6 +65,10 @@ const cabo: Product = {
   code: 'Y5ZQC',
   name: 'Cabo USB-C 1m',
   category: 'Cabos',
+  brand: null,
+  variant: null,
+  collection: null,
+  highlights: [],
   subcategoryId: 's-typec',
   subcategory: 'Type-C',
   basePrice: 2990,
@@ -77,7 +81,9 @@ const cabo: Product = {
   barcode: null,
   imageUrl: 'http://localhost/cabo.png',
   imageKey: 'cabo.png',
+  images: [],
   isActiveInCatalog: true,
+  isFeatured: false,
   createdAt: '2026-11-01T00:00:00.000Z',
   updatedAt: '2026-11-01T00:00:00.000Z',
 };
@@ -168,7 +174,7 @@ describe('ProductModal — subcategoria', () => {
     ).toHaveValue('s-typec');
 
     await user.selectOptions(categorySelect(), 'Perfumes');
-    await user.click(screen.getByRole('button', { name: /Salvar/ }));
+    await user.click(screen.getByRole('button', { name: /Salvar alterações/ }));
 
     expect(updateProduct).toHaveBeenCalledWith(
       'p1',

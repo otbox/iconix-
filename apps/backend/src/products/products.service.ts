@@ -20,19 +20,28 @@ import { CreateProductDto } from './dto/create-product.dto.js';
 import { ProductFilterQueryDto } from './dto/product-filter-query.dto.js';
 import { ProductResponseDto } from './dto/product-response.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
+import { ProductImage } from './entities/product-image.entity.js';
 import { Product } from './entities/product.entity.js';
+import { PRODUCT_IMAGES_MAX_TOTAL } from './product-limits.js';
 import { encodeProductCode } from './product-code.util.js';
 import {
   describeUnknownCodes,
   findProductByCode,
 } from './product-lookup.util.js';
 import { assertPayablePixPrice } from './pricing.util.js';
+import {
+  assertPromotionFitsPrice,
+  assertValidPromotion,
+  type Promotion,
+} from './promotion.util.js';
 
 const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
 };
+
+const IMAGES_LIMIT_MESSAGE = `O produto já tem ${PRODUCT_IMAGES_MAX_TOTAL} fotos, o limite (a principal e mais ${PRODUCT_IMAGES_MAX_TOTAL - 1}).`;
 
 const DUPLICATE_BARCODE_MESSAGE = 'barcode já cadastrado em outro produto.';
 // Código do Postgres para violação de UNIQUE.
@@ -53,6 +62,8 @@ export class ProductsService implements OnApplicationBootstrap {
   constructor(
     @InjectRepository(Product)
     private readonly productsRepository: Repository<Product>,
+    @InjectRepository(ProductImage)
+    private readonly imagesRepository: Repository<ProductImage>,
     private readonly storageService: StorageService,
     private readonly categoriesService: CategoriesService,
     private readonly subcategoriesService: SubcategoriesService,
@@ -116,6 +127,10 @@ export class ProductsService implements OnApplicationBootstrap {
       category,
       subcategoryId: subcategory?.id ?? null,
       subcategory,
+      brand: dto.brand ?? null,
+      variant: dto.variant ?? null,
+      collection: dto.collection ?? null,
+      highlights: dto.highlights ?? [],
       basePrice: dto.basePrice,
       pixDiscountPercent,
       costPrice: dto.costPrice ?? 0,
@@ -127,6 +142,7 @@ export class ProductsService implements OnApplicationBootstrap {
       supplierId,
       imageUrl: url,
       imageKey: key,
+      isFeatured: dto.isFeatured ?? false,
     });
 
     // O codeNumber só existe depois do INSERT (volta no RETURNING); o code
@@ -144,10 +160,15 @@ export class ProductsService implements OnApplicationBootstrap {
     return this.productsRepository.findOneByOrFail({ id: saved.id });
   }
 
+  // As listas vêm com as fotos adicionais; a ordem delas sai do position,
+  // nos DTOs.
   async findAll(filter: ProductFilterQueryDto = {}): Promise<Product[]> {
     const where = await this.filterWhere(filter);
     if (!where) return [];
-    return this.productsRepository.find({ where });
+    return this.productsRepository.find({
+      where,
+      relations: { extraImages: true },
+    });
   }
 
   /**
@@ -178,8 +199,10 @@ export class ProductsService implements OnApplicationBootstrap {
         .map((product) => product.supplierId)
         .filter((id): id is string => Boolean(id)),
     );
+    // O mesmo instante para a lista toda: a promoção vale ou não para todos.
+    const now = new Date();
     return products.map((product) =>
-      ProductResponseDto.fromProduct(product, defaultMinStock, suppliers),
+      ProductResponseDto.fromProduct(product, defaultMinStock, suppliers, now),
     );
   }
 
@@ -190,6 +213,7 @@ export class ProductsService implements OnApplicationBootstrap {
     if (!where) return [];
     return this.productsRepository.find({
       where: { ...where, isActiveInCatalog: true },
+      relations: { extraImages: true },
     });
   }
 
@@ -220,10 +244,80 @@ export class ProductsService implements OnApplicationBootstrap {
     if (!product) {
       throw new NotFoundException(`Produto ${id} não encontrado.`);
     }
+    // As linhas das fotos adicionais saem junto (CASCADE); os arquivos, não.
+    const extraImages = await this.imagesRepository.findBy({ productId: id });
 
     await this.productsRepository.delete(id);
     // O produto já saiu: uma falha no storage só deixa a foto órfã.
     await this.deleteImageQuietly(product.imageKey);
+    for (const image of extraImages) {
+      await this.deleteImageQuietly(image.key);
+    }
+  }
+
+  /**
+   * Acrescenta uma foto adicional depois das que o produto já tem. A
+   * principal conta no limite de PRODUCT_IMAGES_MAX_TOTAL.
+   */
+  async addImage(
+    id: string,
+    file: Express.Multer.File | undefined,
+  ): Promise<Product> {
+    if (!file) {
+      throw new BadRequestException('image é obrigatória.');
+    }
+    const product = await this.productsRepository.findOneBy({ id });
+    if (!product) {
+      throw new NotFoundException(`Produto ${id} não encontrado.`);
+    }
+    const extraImages = await this.findExtraImages(id);
+    // Antes de subir o arquivo, para não deixar foto sem produto no storage.
+    if (extraImages.length + 1 >= PRODUCT_IMAGES_MAX_TOTAL) {
+      throw new BadRequestException(IMAGES_LIMIT_MESSAGE);
+    }
+
+    const { key, url } = await this.uploadProductImage(file);
+    const lastPosition = extraImages.at(-1)?.position ?? 0;
+    let image: ProductImage;
+    try {
+      image = await this.imagesRepository.save(
+        this.imagesRepository.create({
+          productId: id,
+          url,
+          key,
+          position: lastPosition + 1,
+        }),
+      );
+    } catch (error) {
+      // Sem a linha, ninguém usa o arquivo novo.
+      await this.deleteImageQuietly(key);
+      throw error;
+    }
+    product.extraImages = [...extraImages, image];
+    return product;
+  }
+
+  /** Remove uma foto adicional e o arquivo dela no storage. */
+  async removeImage(id: string, imageId: string): Promise<void> {
+    const image = await this.imagesRepository.findOneBy({
+      id: imageId,
+      productId: id,
+    });
+    if (!image) {
+      throw new NotFoundException(
+        `Foto ${imageId} não encontrada no produto ${id}.`,
+      );
+    }
+    await this.imagesRepository.delete(image.id);
+    // A foto já saiu do produto: uma falha no storage só a deixa órfã.
+    await this.deleteImageQuietly(image.key);
+  }
+
+  private findExtraImages(productId: string): Promise<ProductImage[]> {
+    return this.imagesRepository.find({
+      where: { productId },
+      order: { position: 'ASC' },
+    });
   }
 
   async update(
@@ -237,13 +331,25 @@ export class ProductsService implements OnApplicationBootstrap {
     }
 
     if (dto.name !== undefined) product.name = dto.name;
+    // Vazio chega como null (emptyTextToNull) e apaga o valor gravado.
+    if (dto.brand !== undefined) product.brand = dto.brand;
+    if (dto.variant !== undefined) product.variant = dto.variant;
+    if (dto.collection !== undefined) product.collection = dto.collection;
+    if (dto.highlights !== undefined) product.highlights = dto.highlights;
     if (dto.basePrice !== undefined) product.basePrice = dto.basePrice;
     if (dto.pixDiscountPercent !== undefined) {
       product.pixDiscountPercent = dto.pixDiscountPercent;
     }
-    // O PATCH pode mandar só o preço ou só o desconto: confere os dois juntos.
+    // O PATCH pode mandar só o preço ou só o desconto: confere os dois juntos,
+    // e com a promoção vigente ou agendada (um desconto fixo de R$ 20 não
+    // cabe num preço novo de R$ 15).
     if (dto.basePrice !== undefined || dto.pixDiscountPercent !== undefined) {
       assertPayablePixPrice(product.basePrice, product.pixDiscountPercent);
+      assertPromotionFitsPrice(
+        product,
+        product.basePrice,
+        product.pixDiscountPercent,
+      );
     }
     if (dto.costPrice !== undefined) product.costPrice = dto.costPrice;
     if (dto.minStock !== undefined) product.minStock = dto.minStock;
@@ -255,6 +361,7 @@ export class ProductsService implements OnApplicationBootstrap {
     if (dto.isActiveInCatalog !== undefined) {
       product.isActiveInCatalog = dto.isActiveInCatalog;
     }
+    if (dto.isFeatured !== undefined) product.isFeatured = dto.isFeatured;
     if (dto.supplierId !== undefined) {
       product.supplierId = await this.resolveSupplierId(dto.supplierId);
     }
@@ -277,22 +384,69 @@ export class ProductsService implements OnApplicationBootstrap {
       );
     }
 
-    if (!file) return this.saveProduct(product);
-
-    // A foto antiga só sai depois do save: se ele falhar, o produto continua
-    // apontando para ela, e a nova, que ninguém usa, é apagada.
-    const oldImageKey = product.imageKey;
-    const { key, url } = await this.uploadProductImage(file);
-    product.imageUrl = url;
-    product.imageKey = key;
     let saved: Product;
-    try {
+    if (!file) {
       saved = await this.saveProduct(product);
-    } catch (error) {
-      await this.deleteImageQuietly(key);
-      throw error;
+    } else {
+      // A foto antiga só sai depois do save: se ele falhar, o produto
+      // continua apontando para ela, e a nova, que ninguém usa, é apagada.
+      const oldImageKey = product.imageKey;
+      const { key, url } = await this.uploadProductImage(file);
+      product.imageUrl = url;
+      product.imageKey = key;
+      try {
+        saved = await this.saveProduct(product);
+      } catch (error) {
+        await this.deleteImageQuietly(key);
+        throw error;
+      }
+      await this.deleteImageQuietly(oldImageKey);
     }
-    await this.deleteImageQuietly(oldImageKey);
+    // A resposta do PATCH traz as fotos, como o GET.
+    saved.extraImages = await this.findExtraImages(id);
+    return saved;
+  }
+
+  /**
+   * Grava a promoção do produto (#243), no lugar da que houver: uma por
+   * produto. Recusa o que não cabe no preço atual (ver assertValidPromotion).
+   */
+  async setPromotion(id: string, promotion: Promotion): Promise<Product> {
+    const product = await this.findOrFail(id);
+    assertValidPromotion(
+      promotion,
+      product.basePrice,
+      product.pixDiscountPercent,
+    );
+    product.promotionType = promotion.type;
+    product.promotionValue = promotion.value;
+    product.promotionStartsOn = promotion.startsOn;
+    product.promotionEndsOn = promotion.endsOn;
+    return this.saveWithImages(product);
+  }
+
+  /** Apaga a promoção: o produto volta ao preço normal na hora. */
+  async endPromotion(id: string): Promise<Product> {
+    const product = await this.findOrFail(id);
+    product.promotionType = null;
+    product.promotionValue = null;
+    product.promotionStartsOn = null;
+    product.promotionEndsOn = null;
+    return this.saveWithImages(product);
+  }
+
+  private async findOrFail(id: string): Promise<Product> {
+    const product = await this.productsRepository.findOneBy({ id });
+    if (!product) {
+      throw new NotFoundException(`Produto ${id} não encontrado.`);
+    }
+    return product;
+  }
+
+  // A resposta traz as fotos, como o GET.
+  private async saveWithImages(product: Product): Promise<Product> {
+    const saved = await this.productsRepository.save(product);
+    saved.extraImages = await this.findExtraImages(product.id);
     return saved;
   }
 

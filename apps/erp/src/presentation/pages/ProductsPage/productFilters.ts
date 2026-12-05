@@ -4,7 +4,13 @@ import type { ProductListItem } from './productListItem.js';
 import { matchesProductSearch } from './productSearch.js';
 
 export type StatusFilter =
-  '' | 'ativo' | 'inativo' | 'mais-vendido' | 'promocao' | 'reposicao';
+  | ''
+  | 'ativo'
+  | 'inativo'
+  | 'mais-vendido'
+  | 'promocao'
+  | 'promocao-agendada'
+  | 'reposicao';
 
 export type StockFilter = '' | 'em-estoque' | 'baixo' | 'sem-estoque';
 
@@ -35,6 +41,7 @@ export const STATUS_FILTER_OPTIONS: ReadonlyArray<{
   { value: 'inativo', label: 'Inativo' },
   { value: 'mais-vendido', label: 'Mais Vendido' },
   { value: 'promocao', label: 'Promoção' },
+  { value: 'promocao-agendada', label: 'Promoção agendada' },
   { value: 'reposicao', label: 'Reposição' },
 ];
 
@@ -58,8 +65,14 @@ export function hasActiveFilters(filters: ProductFilters): boolean {
   );
 }
 
+/** Em promoção agora: o backend mandou o preço "de" (#243). */
 export function isInPromotion(item: ProductListItem): boolean {
   return item.discountPercent !== null;
+}
+
+/** Com uma promoção que ainda vai começar. */
+export function hasScheduledPromotion(item: ProductListItem): boolean {
+  return item.scheduledPromotion !== null;
 }
 
 /**
@@ -106,6 +119,8 @@ function matchesStatus(item: ProductListItem, status: StatusFilter): boolean {
       return item.extras.isBestSeller;
     case 'promocao':
       return isInPromotion(item);
+    case 'promocao-agendada':
+      return hasScheduledPromotion(item);
     case 'reposicao':
       return needsRestock(item);
   }
@@ -133,7 +148,7 @@ export function matchesProductFilters(
   filters: ProductFilters,
 ): boolean {
   return (
-    matchesProductSearch(item.product, filters.search, item.extras) &&
+    matchesProductSearch(item.product, filters.search) &&
     matchesCategoryFilter(
       item.product,
       filters.category,

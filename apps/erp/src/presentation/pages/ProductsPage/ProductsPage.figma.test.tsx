@@ -284,8 +284,16 @@ describe('Produtos & Preços — Exportar planilha', () => {
       '15,90',
       '20,90',
       '',
+      '',
       'Reposição',
       'Sim',
+    ]);
+    // A Caixinha em promoção leva o preço "de" e o fim que o backend manda.
+    const caixinha = rows.find((row) => String(row[0]).startsWith('Caixinha'));
+    expect(caixinha?.slice(12, 15)).toEqual([
+      '124,90',
+      '10/11/2026',
+      'Promoção -17%',
     ]);
     expect(screen.getByRole('status')).toHaveTextContent(
       'Planilha exportada: 2 produtos',
