@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { mockBackend } from '../../../../test/mockBackend.js';
 import { CartProvider } from '../../../cart/CartProvider.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductShowcase } from './ProductShowcase.js';
@@ -51,10 +52,10 @@ function buildCatalog(featuredNames: string[]): CatalogProduct[] {
   );
 }
 
-function mockCatalogResponse(products: unknown[]) {
-  vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-    new Response(JSON.stringify(products)),
-  );
+// Todas as rotas da vitrine (produtos, loja e categorias), como nos outros
+// testes: um mockResolvedValueOnce só seria consumido pela primeira delas.
+function mockCatalogResponse(products: CatalogProduct[]) {
+  mockBackend({ products });
 }
 
 function renderShowcase(initialPath = '/') {
@@ -187,7 +188,8 @@ describe('ProductShowcase: Destaques da Semana', () => {
       delete copy.isFeatured;
       return copy;
     });
-    mockCatalogResponse(withoutFlag);
+    // Simula o backend antigo: a resposta chega sem o campo.
+    mockCatalogResponse(withoutFlag as CatalogProduct[]);
 
     renderShowcase();
 
