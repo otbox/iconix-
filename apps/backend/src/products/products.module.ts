@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module.js';
 import { CategoriesModule } from '../categories/categories.module.js';
 import { StorageModule } from '../storage/storage.module.js';
+import { SuppliersModule } from '../suppliers/suppliers.module.js';
 import { CatalogProductsController } from './catalog-products.controller.js';
 import { CatalogSearchesController } from './catalog-searches.controller.js';
 import { CatalogSearchesService } from './catalog-searches.service.js';
@@ -19,6 +20,7 @@ import { ProductsService } from './products.service.js';
     AuthModule,
     StorageModule,
     CategoriesModule,
+    SuppliersModule,
     StockModule,
   ],
   controllers: [

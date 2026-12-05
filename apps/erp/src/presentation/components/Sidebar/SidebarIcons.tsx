@@ -75,6 +75,18 @@ export function IconHistory() {
   );
 }
 
+// Caderninho do fiado.
+export function IconNotebook() {
+  return (
+    <Icon>
+      <path d="M4 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+      <path d="M8 2v20" />
+      <path d="M12 7h4" />
+      <path d="M12 11h4" />
+    </Icon>
+  );
+}
+
 export function IconClose() {
   return (
     <Icon>

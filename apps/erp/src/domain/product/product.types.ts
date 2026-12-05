@@ -25,6 +25,12 @@ export interface Product {
   imageUrl: string;
   imageKey: string;
   isActiveInCatalog: boolean;
+  /**
+   * Fornecedor do produto (#306) e o nome dele, null quando não tem. O
+   * backend sempre manda; opcionais só para os dados de teste anteriores.
+   */
+  supplierId?: string | null;
+  supplierName?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -42,6 +48,8 @@ export interface CreateProductPayload {
   minStock?: number;
   description?: string;
   barcode?: string;
+  /** Fornecedor cadastrado (GET /api/v1/suppliers); sem ele, nenhum. */
+  supplierId?: string;
   image: File;
 }
 
@@ -56,5 +64,6 @@ export interface UpdateProductPayload {
   description?: string;
   barcode?: string; // texto vazio apaga o código de barras
   isActiveInCatalog?: boolean; // só disponível em update
+  supplierId?: string; // texto vazio tira o fornecedor
   image?: File;
 }

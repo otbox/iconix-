@@ -5,6 +5,7 @@ import type { Product } from '../../../domain/product/product.types.js';
 import type {
   StockBalanceImpact,
   StockEntry,
+  StockEntryBatchInput,
   StockItem,
   StockMovement,
   StockMovementInput,
@@ -218,6 +219,7 @@ function createStockState(
       };
     },
     items: () => [...stock.keys()].map(toItem),
+    has: (productId: string) => stock.has(productId),
     locations: () => {
       const names = new Set(
         [...stock.values()].flatMap((seed) =>
@@ -352,6 +354,34 @@ export function createStockBackend(
       }
       if (method === 'GET' && route === '/api/v1/stock/movements/impact') {
         return Response.json(state.impact(query));
+      }
+      // Entrada por leitura (#308): confere todos antes de gravar; um
+      // produto que não existe dá 404 e nada é gravado, como no backend.
+      if (method === 'POST' && path === '/api/v1/stock/movements/batch') {
+        const batch = JSON.parse(String(body)) as StockEntryBatchInput;
+        const unknown = batch.items.filter(
+          (item) => !state.has(item.productId),
+        );
+        if (unknown.length > 0) {
+          return Response.json(
+            {
+              statusCode: 404,
+              message: `Nenhum produto com o código ${unknown[0].productId}.`,
+            },
+            { status: 404 },
+          );
+        }
+        const items = batch.items.map((item) => {
+          const result = state.register({
+            productId: item.productId,
+            type: 'purchase',
+            quantity: item.quantity,
+            date: batch.date,
+            reason: 'Entrada por leitura',
+          });
+          return result.ok ? result.item : null;
+        });
+        return Response.json(items, { status: 201 });
       }
       if (method === 'POST' && path === '/api/v1/stock/movements') {
         const result = state.register(

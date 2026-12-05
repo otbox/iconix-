@@ -13,6 +13,7 @@ import { useBarcodeScanner } from '../../hooks/useBarcodeScanner.js';
 import { isTypingTarget } from '../../hooks/keyboardContext.js';
 import { CategoryField } from './CategoryField.js';
 import { SubcategoryField } from './SubcategoryField.js';
+import { SupplierField } from './SupplierField.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
 import { buildProductChanges, toProductFormText } from './productEdit.js';
@@ -172,6 +173,7 @@ export function ProductModal({
   const [minStock, setMinStock] = useState(initial.minStock);
   const [barcode, setBarcode] = useState(initial.barcode);
   const [description, setDescription] = useState(initial.description);
+  const [supplierId, setSupplierId] = useState(initial.supplierId);
   const [isActiveInCatalog, setIsActiveInCatalog] = useState(
     initial.isActiveInCatalog,
   );
@@ -243,6 +245,7 @@ export function ProductModal({
     barcode.trim() !== initial.barcode ||
     description.trim() !== initial.description.trim() ||
     isActiveInCatalog !== initial.isActiveInCatalog ||
+    supplierId !== initial.supplierId ||
     image ||
     preparingImage,
   );
@@ -540,6 +543,7 @@ export function ProductModal({
         barcode: barcode.trim(),
         description: description.trim(),
         isActiveInCatalog,
+        supplierId,
         image,
       });
       // Sem nada alterado, salvar é o mesmo que fechar.
@@ -561,6 +565,7 @@ export function ProductModal({
         minStock: minStock.trim() ? Number(minStock) : undefined,
         barcode: barcode.trim() || undefined,
         description: description.trim() || undefined,
+        supplierId: supplierId || undefined,
         image,
       });
     }
@@ -969,6 +974,12 @@ export function ProductModal({
               escolha, como tamanho, sabor ou material.
             </span>
           </div>
+
+          <SupplierField
+            value={supplierId}
+            onChange={setSupplierId}
+            currentName={product?.supplierName}
+          />
 
           {isEditing ? (
             // A linha toda é o rótulo: tocar em qualquer parte dela liga ou

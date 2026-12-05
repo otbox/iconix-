@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { encodeProductCode } from './product-code.util.js';
+import {
+  encodeProductCode,
+  normalizeProductCode,
+} from './product-code.util.js';
 
 describe('encodeProductCode', () => {
   it('gera um código curto, só com maiúsculas e dígitos sem ambiguidade', () => {
@@ -19,5 +22,17 @@ describe('encodeProductCode', () => {
     expect(encodeProductCode(2).slice(0, 3)).not.toBe(
       encodeProductCode(1).slice(0, 3),
     );
+  });
+});
+
+describe('normalizeProductCode', () => {
+  it('tira o "#", os espaços e passa para maiúsculas', () => {
+    expect(normalizeProductCode('  #k7p2q ')).toBe('K7P2Q');
+    expect(normalizeProductCode('Y5ZQC')).toBe('Y5ZQC');
+  });
+
+  it('vazio ou só "#" vira texto vazio', () => {
+    expect(normalizeProductCode('   ')).toBe('');
+    expect(normalizeProductCode('#')).toBe('');
   });
 });

@@ -73,6 +73,11 @@ export interface StockMovementInput {
   date: string;
   /** Fornecedor digitado (texto livre e opcional, #258). */
   supplierName?: string | null;
+  /**
+   * Fornecedor cadastrado (#306), só na compra e na devolução ao fornecedor.
+   * Sem ele e sem supplierName, o backend usa o fornecedor do produto.
+   */
+  supplierId?: string | null;
   invoiceNumber?: string | null;
   unitCost?: number | null; // centavos
   /**
@@ -85,6 +90,17 @@ export interface StockMovementInput {
   lot?: string | null;
   expiresAt?: string | null; // "AAAA-MM"
   reason?: string | null;
+}
+
+/**
+ * Corpo do POST /api/v1/stock/movements/batch (#308): a entrada por leitura,
+ * vários produtos de uma vez, cada um como uma compra, numa transação. Sem
+ * fornecedor, cada produto usa o seu.
+ */
+export interface StockEntryBatchInput {
+  /** "AAAA-MM-DD". */
+  date: string;
+  items: { productId: string; quantity: number }[];
 }
 
 /** Movimentação registrada (GET /api/v1/stock/movements). */

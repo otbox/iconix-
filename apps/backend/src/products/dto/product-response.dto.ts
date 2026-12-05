@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Product } from '../entities/product.entity.js';
+import type { Supplier } from '../../suppliers/entities/supplier.entity.js';
 import { calculatePixPricing } from '../pricing.util.js';
 
 // Produto como o ERP o recebe. No lugar da entidade, para o preço Pix e o
@@ -109,6 +110,21 @@ export class ProductResponseDto {
   @ApiProperty({ maxLength: 2000, nullable: true })
   description!: string | null;
 
+  @ApiProperty({
+    format: 'uuid',
+    nullable: true,
+    description: 'Fornecedor do produto (#306). Null quando não tem.',
+  })
+  supplierId!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    example: 'Distrib. Elétrica',
+    description:
+      'Nome do fornecedor do produto, para a lista não buscar um por um. Null sem fornecedor.',
+  })
+  supplierName!: string | null;
+
   @ApiProperty()
   imageUrl!: string;
 
@@ -126,10 +142,15 @@ export class ProductResponseDto {
   @ApiProperty()
   updatedAt!: Date;
 
-  /** `defaultMinStock`: o mínimo padrão da loja, para quem não tem o próprio. */
+  /**
+   * `defaultMinStock`: o mínimo padrão da loja, para quem não tem o próprio.
+   * `suppliers` traz os fornecedores pelo id (SuppliersService.findByIds);
+   * sem ele, ou com um id que não está lá, o nome sai null.
+   */
   static fromProduct(
     product: Product,
     defaultMinStock: number,
+    suppliers?: ReadonlyMap<string, Supplier>,
   ): ProductResponseDto {
     const { pixPrice, pixDiscountAmount } = calculatePixPricing(
       product.basePrice,
@@ -155,6 +176,10 @@ export class ProductResponseDto {
     dto.location = product.location;
     dto.sublocation = product.sublocation;
     dto.description = product.description;
+    dto.supplierId = product.supplierId ?? null;
+    dto.supplierName = product.supplierId
+      ? (suppliers?.get(product.supplierId)?.name ?? null)
+      : null;
     dto.imageUrl = product.imageUrl;
     dto.imageKey = product.imageKey;
     dto.isActiveInCatalog = product.isActiveInCatalog;

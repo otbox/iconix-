@@ -97,6 +97,12 @@ export class ProductsController {
             'Código de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14), opcional.',
           example: '7891033481026',
         },
+        supplierId: {
+          type: 'string',
+          format: 'uuid',
+          description:
+            'Fornecedor do produto (veja GET /api/v1/suppliers). Envie vazio para tirar.',
+        },
         image: { type: 'string', format: 'binary' },
       },
     },
@@ -105,7 +111,9 @@ export class ProductsController {
     description: 'Produto cadastrado com sucesso.',
     type: ProductResponseDto,
   })
-  @ApiBadRequestResponse({ description: 'Payload inválido.' })
+  @ApiBadRequestResponse({
+    description: 'Payload inválido ou supplierId de fornecedor inexistente.',
+  })
   @ApiConflictResponse({
     description: 'Outro produto já tem esse código de barras.',
   })
@@ -119,10 +127,11 @@ export class ProductsController {
     @Body() dto: CreateProductDto,
     @UploadedFile() file: Express.Multer.File | undefined,
   ): Promise<ProductResponseDto> {
-    return ProductResponseDto.fromProduct(
-      await this.productsService.create(dto, file),
+    const [created] = await this.productsService.toResponses(
+      [await this.productsService.create(dto, file)],
       await this.stockSettings.getDefaultMinStock(),
     );
+    return created;
   }
 
   @Get()
@@ -142,9 +151,32 @@ export class ProductsController {
       this.productsService.findAll(filter),
       this.stockSettings.getDefaultMinStock(),
     ]);
-    return products.map((product) =>
-      ProductResponseDto.fromProduct(product, defaultMinStock),
+    return this.productsService.toResponses(products, defaultMinStock);
+  }
+
+  // Antes das rotas com :id. Aberta como o GET /products: o PDV, sem login,
+  // também lê pelo código.
+  @Get('by-code/:code')
+  @ApiOperation({
+    summary: 'Busca o produto pelo código de barras ou pelo código interno',
+    description:
+      'A leitura do leitor na entrada de estoque (#308). Primeiro o código de ' +
+      'barras exato, depois o código interno (com ou sem "#", em qualquer caixa).',
+  })
+  @ApiOkResponse({
+    description: 'Produto do código.',
+    type: ProductResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description:
+      'Nenhum produto com esse código ("Nenhum produto com o código X.").',
+  })
+  async findByCode(@Param('code') code: string): Promise<ProductResponseDto> {
+    const [product] = await this.productsService.toResponses(
+      [await this.productsService.findByCode(code)],
+      await this.stockSettings.getDefaultMinStock(),
     );
+    return product;
   }
 
   @Delete(':id')
@@ -221,6 +253,12 @@ export class ProductsController {
             'Código de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14). Envie vazio para apagar.',
           example: '7891033481026',
         },
+        supplierId: {
+          type: 'string',
+          format: 'uuid',
+          description:
+            'Fornecedor do produto (veja GET /api/v1/suppliers). Envie vazio para tirar.',
+        },
         image: { type: 'string', format: 'binary' },
         isActiveInCatalog: {
           type: 'boolean',
@@ -235,7 +273,9 @@ export class ProductsController {
     type: ProductResponseDto,
   })
   @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
-  @ApiBadRequestResponse({ description: 'Payload inválido.' })
+  @ApiBadRequestResponse({
+    description: 'Payload inválido ou supplierId de fornecedor inexistente.',
+  })
   @ApiConflictResponse({
     description: 'Outro produto já tem esse código de barras.',
   })
@@ -250,9 +290,10 @@ export class ProductsController {
     @Body() dto: UpdateProductDto,
     @UploadedFile() file: Express.Multer.File | undefined,
   ): Promise<ProductResponseDto> {
-    return ProductResponseDto.fromProduct(
-      await this.productsService.update(id, dto, file),
+    const [updated] = await this.productsService.toResponses(
+      [await this.productsService.update(id, dto, file)],
       await this.stockSettings.getDefaultMinStock(),
     );
+    return updated;
   }
 }

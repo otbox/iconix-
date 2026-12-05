@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackendRequestError } from '../../../infrastructure/api/backendApi.js';
@@ -83,7 +83,8 @@ describe('ProductModal — categoria da API', () => {
   it('lista as categorias do backend em ordem alfabética, com a opção de criar no fim', async () => {
     await renderModal();
 
-    const options = screen
+    // Só as do campo de categoria: o de fornecedor tem as suas.
+    const options = within(screen.getByLabelText(/Categoria/))
       .getAllByRole('option')
       .map((option) => option.textContent);
     expect(options).toEqual([

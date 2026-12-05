@@ -40,8 +40,21 @@ O módulo `src/auth` cuida do login do ERP:
 | `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout` | Abertas (refresh e logout leem o cookie) |
 | `GET /api/v1/me` | `JwtAuthGuard` |
 | `POST`, `PATCH` e `DELETE /api/v1/products`, `POST`, `PATCH` e `DELETE /api/v1/categories` e `/categories/:categoryId/subcategories` | `JwtAuthGuard` |
+| `/api/v1/stock/*` e `/api/v1/suppliers` (leitura e escrita) | `JwtAuthGuard` |
 | `GET /api/v1/sales`, `/sales/top-products` (histórico de vendas do ERP) e `/sales/summary` (painel de vendas) | `JwtAuthGuard` |
-| `GET /api/v1/products`, `/categories`, `/catalog/*`, `POST /api/v1/sales`, `GET /api/v1/sales/:id` e `POST /api/v1/catalog/searches` | Abertas: o PDV e o catálogo ainda não têm login |
+| `GET`, `POST /api/v1/fiados` e `PATCH /api/v1/fiados/:id/pago` | `JwtAuthGuard` |
+| `GET /api/v1/products`, `/products/by-code/:code`, `/categories`, `/catalog/*` e `/sales/:id`, e `POST /api/v1/catalog/searches` e `/sales` | Abertas: o PDV e o catálogo ainda não têm login |
+
+Uma rota nova do ERP fica protegida com `@UseGuards(JwtAuthGuard)` e `@ApiBearerAuth()`, e o módulo dela importa o `AuthModule`. No Swagger (`/docs`), o botão "Authorize" recebe o `accessToken` do login.
+
+Variáveis (veja `.env.example`):
+
+| Variável | Uso |
+| --- | --- |
+| `JWT_SECRET` | Assina os access tokens. Obrigatória em produção (`openssl rand -base64 48`). Em dev, sem ela, cada boot sorteia um segredo, e o ERP renova a sessão sozinho pelo refresh |
+| `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD` | Administrador criado no boot, só se a tabela `users` estiver vazia. Mudar os valores depois não altera o usuário já criado |
+
+Em produção (`NODE_ENV=production`) o cookie sai com `Secure`. O ERP precisa falar com o backend pelo mesmo site: veja "Backend hospedado futuramente" no README do ERP.
 
 ## Catálogo: mais buscados e ordem das categorias
 
@@ -56,101 +69,15 @@ O módulo `src/auth` cuida do login do ERP:
 - **Produto:** `subcategoryId` opcional no cadastro e na edição (multipart; vazio tira). Precisa ser da categoria do produto, senão 400. As respostas trazem `subcategoryId` e `subcategory` (nome), também no catálogo. Regra provisória: trocar só a categoria tira a subcategoria antiga. Produtos de antes ficam com `null`.
 - **Filtro:** `GET /api/v1/products` e `GET /api/v1/catalog/products` aceitam `?category=<nome>&subcategoryId=<id>`; sem eles, a lista vem inteira. Categoria que não existe devolve lista vazia.
 
-Uma rota nova do ERP fica protegida com `@UseGuards(JwtAuthGuard)` e `@ApiBearerAuth()`, e o módulo dela importa o `AuthModule`. No Swagger (`/docs`), o botão "Authorize" recebe o `accessToken` do login.
+## Fiado
 
-Variáveis (veja `.env.example`):
+O módulo `src/fiados` guarda os fiados do balcão (#302), na tabela `fiados`: nome do cliente, valor em centavos, data prevista (`AAAA-MM-DD`, dia da loja), observação opcional, situação (`pending` ou `paid`) e data do pagamento.
 
-| Variável | Uso |
-| --- | --- |
-| `JWT_SECRET` | Assina os access tokens. Obrigatória em produção (`openssl rand -base64 48`). Em dev, sem ela, cada boot sorteia um segredo, e o ERP renova a sessão sozinho pelo refresh |
-| `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD` | Administrador criado no boot, só se a tabela `users` estiver vazia. Mudar os valores depois não altera o usuário já criado |
-
-Em produção (`NODE_ENV=production`) o cookie sai com `Secure`. O ERP precisa falar com o backend pelo mesmo site: veja "Backend hospedado futuramente" no README do ERP.
+- `GET /api/v1/fiados` lista pela data prevista (no mesmo dia, o mais antigo primeiro). `filter=pending` traz os não pagos; `dueToday`, os não pagos que vencem hoje; `overdue`, os não pagos com data antes de hoje; `paid`, os pagos. "Hoje" é o dia em São Paulo (`storeDateKey`), não o do servidor em UTC. Cada fiado volta com `dueToday` e `overdue` já calculados.
+- `POST /api/v1/fiados` cria como pendente. Nome vazio, valor menor ou igual a zero (ou com centavos quebrados) e data fora de `AAAA-MM-DD` ou inexistente → 400. Data passada é aceita: o fiado já entra atrasado.
+- `PATCH /api/v1/fiados/:id/pago` marca como pago e grava `paidAt`; pagar de novo devolve o fiado sem trocar a data. id inexistente → 404.
 
 ## Project setup
 
 ```bash
 $ pnpm install
-```
-
-## Compile and run the project
-
-```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
-```
-
-## Run tests
-
-```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observer](https://observer.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
