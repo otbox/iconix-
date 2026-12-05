@@ -1,10 +1,12 @@
 // Simula o backend nos testes, respondendo cada chamada pelo endereço: a
-// vitrine busca os produtos, a ordem das categorias e o ranking de mais
-// buscados ao mesmo tempo, então uma fila de respostas (mockResolvedValueOnce)
+// vitrine busca os produtos, a ordem das categorias, o ranking de mais
+// buscados e os dados da loja ao mesmo tempo, então uma fila de respostas (mockResolvedValueOnce)
 // dependeria da ordem das chamadas. Um Error no lugar da lista faz aquela
 // chamada falhar (ex.: sem conexão).
 import { vi } from 'vitest';
 import type { CatalogProduct } from '../features/products/types.js';
+import type { StoreInfo } from '../features/store/api/storeApi.js';
+import { TEST_STORE_INFO } from './storeInfoFixture.js';
 
 type Reply<T> = T | Error;
 
@@ -17,6 +19,10 @@ export type BackendMock = {
   mostSearched?: Reply<CatalogProduct[]>;
   /** POST /api/v1/catalog/searches. Padrão: 204. */
   searches?: Reply<null>;
+  /** GET /api/v1/store. Padrão: a loja aberta de TEST_STORE_INFO. */
+  store?: Reply<StoreInfo>;
+  /** Quantas leituras de produtos falham (sem conexão) antes de responder. */
+  productFailures?: number;
 };
 
 function reply(body: Reply<unknown>, status = 200): Promise<Response> {
@@ -37,6 +43,7 @@ function getPath(input: RequestInfo | URL): string {
 }
 
 export function mockBackend(mock: BackendMock = {}) {
+  let productFailures = mock.productFailures ?? 0;
   return vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation((input: RequestInfo | URL) => {
@@ -45,7 +52,14 @@ export function mockBackend(mock: BackendMock = {}) {
         return reply(mock.mostSearched ?? []);
       }
       if (path.endsWith('/api/v1/catalog/products')) {
+        if (productFailures > 0) {
+          productFailures -= 1;
+          return reply(new TypeError('Failed to fetch'));
+        }
         return reply(mock.products ?? []);
+      }
+      if (path.endsWith('/api/v1/store')) {
+        return reply(mock.store ?? TEST_STORE_INFO);
       }
       if (path.endsWith('/api/v1/categories')) {
         const categories = mock.categories ?? [];

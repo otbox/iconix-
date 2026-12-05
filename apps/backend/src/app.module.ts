@@ -15,6 +15,7 @@ import { OperatorsModule } from './operators/operators.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { SalesModule } from './sales/sales.module.js';
 import { StockModule } from './stock/stock.module.js';
+import { StoreModule } from './store/store.module.js';
 import { SuppliersModule } from './suppliers/suppliers.module.js';
 
 @Module({
@@ -54,6 +55,7 @@ import { SuppliersModule } from './suppliers/suppliers.module.js';
     ProductsModule,
     SalesModule,
     StockModule,
+    StoreModule,
     SuppliersModule,
   ],
   controllers: [AppController],

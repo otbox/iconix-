@@ -9,7 +9,8 @@ import { type RefObject, useState } from 'react';
 import { getButtonClassName } from '../../../../components/Button/buttonClassName.js';
 import { CopyButton } from '../../../../components/CopyButton/CopyButton.js';
 import { Dialog } from '../../../../components/Dialog/Dialog.js';
-import { STORE_INFO } from '../../../store/storeInfo.js';
+import { useStoreInfo } from '../../../store/hooks/useStoreInfo.js';
+import { formatServiceHours } from '../../../store/storeHours.js';
 import {
   buildProductInquiryMessage,
   type ProductInquiry,
@@ -40,6 +41,8 @@ export function StartChatSheet({
   // navegador não abrir a aba sozinho (como no "Pedir" do carrinho).
   const [whatsAppUrl, setWhatsAppUrl] = useState<string | null>(null);
   const message = buildProductInquiryMessage(product);
+  const storeInfo = useStoreInfo();
+  const serviceHours = storeInfo && formatServiceHours(storeInfo.openingHours);
 
   // Ao reabrir, a folha volta ao começo, sem o aviso da vez anterior.
   function close() {
@@ -131,13 +134,15 @@ export function StartChatSheet({
           Copiar referência do produto
         </CopyButton>
 
-        {/* Dado provisório: o horário vem de storeInfo.ts. */}
-        <p className={styles.serviceHours}>
-          <Clock size={14} className={styles.serviceHoursIcon} />
-          <span className={styles.serviceHoursText}>
-            Horário de atendimento: {STORE_INFO.serviceHours}
-          </span>
-        </p>
+        {/* O horário vem de GET /api/v1/store; sem ele, a linha não aparece. */}
+        {serviceHours && (
+          <p className={styles.serviceHours}>
+            <Clock size={14} className={styles.serviceHoursIcon} />
+            <span className={styles.serviceHoursText}>
+              Horário de atendimento: {serviceHours}
+            </span>
+          </p>
+        )}
       </div>
     </Dialog>
   );

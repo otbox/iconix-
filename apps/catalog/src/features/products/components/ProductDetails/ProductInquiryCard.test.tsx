@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockBackend } from '../../../../test/mockBackend.js';
 import { mockProductExtras } from '../../../../test/mockProductExtras.js';
 import { CartProvider } from '../../../cart/CartProvider.js';
 import type { CatalogProduct } from '../../types.js';
@@ -48,6 +49,11 @@ function setClipboard(value: unknown) {
     configurable: true,
   });
 }
+
+// Dados da loja (horário de atendimento) de GET /api/v1/store.
+beforeEach(() => {
+  mockBackend();
+});
 
 afterEach(() => {
   setClipboard(undefined);
@@ -99,7 +105,7 @@ describe('ProductInquiryCard', () => {
 
     expect(within(sheet).getByText(WATCH_MESSAGE)).toBeInTheDocument();
     expect(
-      within(sheet).getByText(
+      await within(sheet).findByText(
         'Horário de atendimento: Segunda a Sábado das 09h às 18h',
       ),
     ).toBeInTheDocument();

@@ -152,6 +152,15 @@ O campo Categoria do formulário carrega a lista de `GET /api/v1/categories`, em
 
 Contrato: `GET` devolve `[{ "id": "...", "name": "Tênis" }]`; `POST` recebe `{ "name": "Tênis" }` em JSON e devolve `{ "id", "name" }` com 201, ou 409 quando o nome já existe com outra grafia. O produto continua levando o nome da categoria no campo `category`.
 
+### Ordem das categorias no catálogo
+
+A tela "Ordem das categorias" (`/categorias`, em `src/presentation/pages/CategoryOrderPage`) define a ordem dos chips e das seções de categoria no catálogo. Regra provisória: como o ERP ainda não tem Configurações, ela abre pelo atalho "Ordem das categorias" no topo de Produtos & Preços, e não entra no menu lateral.
+
+- A lista vem de `GET /api/v1/categories` na ordem do catálogo: posição (`position`, menor primeiro) e, no fim, as sem posição em ordem alfabética.
+- Cada linha tem "Subir" e "Descer" (botões, então funcionam no teclado e no toque; o foco acompanha a categoria movida). Nada vai para o backend até "Salvar ordem"; "Desfazer mudanças" volta à ordem salva. Sem mudança, os dois ficam desligados e sair da tela não envia nada.
+- Salvar manda `PATCH /api/v1/categories/:id` `{ position }` só das categorias que mudaram (`getPositionChanges`, em `src/domain/category/categoryOrder.ts`): cada uma vai para o próprio índice, e o fim da lista que já está em ordem alfabética continua sem posição, para uma categoria nova entrar no meio delas.
+- Se um PATCH falhar, a tela mostra o erro e volta à ordem salva (relida da API, porque parte dos PATCH pode ter passado).
+
 ## Dados provisórios
 
 As telas Produtos & Preços e Gestão & Estoque do Figma mostram campos que o backend ainda não tem: marca, detalhe, preço "de" da promoção, "Mais Vendido", histórico de preço e todo o estoque (quantidade, mínimo, ideal, local, última entrada, movimentações, fornecedores e indicadores). Até as rotas existirem, esses dados vêm de uma camada provisória, no mesmo padrão das categorias: cada adaptador tenta a rota real e, enquanto ela responde 404 (rota que não existe), usa valores padrão. Nome, categoria, foto, preços, código, EAN e "Aparece no catálogo" continuam vindo do backend, e o preço de venda é sempre o real.

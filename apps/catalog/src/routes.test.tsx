@@ -211,9 +211,7 @@ describe('routes', () => {
       description: null,
       imageUrl: null,
     };
-    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-      Promise.resolve(new Response(JSON.stringify([coat]))),
-    );
+    mockBackend({ products: [coat] });
     const router = renderAt('/?categoria=Vestu%C3%A1rio');
     // A vitrine estava rolada quando o cliente abriu o produto.
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(800);

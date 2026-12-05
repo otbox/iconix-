@@ -8,9 +8,11 @@ import {
   saveCartItems,
 } from '../../features/cart/cartStorage.js';
 import type { CatalogProduct } from '../../features/products/types.js';
-import { getMapsUrl, STORE_INFO } from '../../features/store/storeInfo.js';
+import { getMapsUrl } from '../../features/store/mapsUrl.js';
 import { ROUTE_PATHS } from '../../routePaths.js';
+import { mockBackend } from '../../test/mockBackend.js';
 import { mockProductExtras } from '../../test/mockProductExtras.js';
+import { TEST_STORE_INFO } from '../../test/storeInfoFixture.js';
 import { ProductDetailsPage } from './ProductDetailsPage.js';
 
 vi.mock('../../features/products/placeholders/productExtras.js', {
@@ -86,9 +88,7 @@ function mockSaleExtras() {
 }
 
 function mockCatalogResponse(products: CatalogProduct[]) {
-  vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-    new Response(JSON.stringify(products)),
-  );
+  mockBackend({ products });
 }
 
 function renderDetailsPage(productId: string) {
@@ -127,9 +127,7 @@ describe('ProductDetailsPage', () => {
   it('keeps the focus on the page when "Tentar novamente" is used', async () => {
     const user = userEvent.setup();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(globalThis, 'fetch')
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce(new Response(JSON.stringify([watch])));
+    mockBackend({ products: [watch], productFailures: 1 });
     renderDetailsPage(watch.id);
 
     await user.click(
@@ -170,8 +168,8 @@ describe('ProductDetailsPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Relógio Simples' }),
     ).toBeInTheDocument();
-    // A mesma faixa de horário da vitrine.
-    expect(screen.getByText('Loja Aberta')).toBeInTheDocument();
+    // A mesma faixa de horário da vitrine, com os dados de GET /api/v1/store.
+    expect(await screen.findByText('Loja Aberta')).toBeInTheDocument();
     expect(screen.getByText('Hoje até 18h')).toBeInTheDocument();
     expect(screen.getByText('Em Estoque')).toBeInTheDocument();
     expect(screen.getByText('Outros')).toBeInTheDocument();
@@ -185,9 +183,8 @@ describe('ProductDetailsPage', () => {
       screen.getByText('Até 30 dias, só defeitos de fábrica'),
     ).toBeInTheDocument();
     expect(screen.getByText('Retirada Local')).toBeInTheDocument();
-    // O endereço vem do .env (VITE_STORE_PICKUP_ADDRESS) ou, sem ele, do padrão
-    // (coberto em storeInfo.test.ts): o teste vale com qualquer um dos dois.
-    const { pickupAddress } = STORE_INFO;
+    // O endereço vem de GET /api/v1/store.
+    const pickupAddress = TEST_STORE_INFO.pickupAddress!;
     const mapLink = screen.getByRole('link', {
       name: `Ver ${pickupAddress} no mapa (abre em nova aba)`,
     });
@@ -216,7 +213,7 @@ describe('ProductDetailsPage', () => {
         name: 'Caixinha de Som BT',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Loja Aberta')).toBeInTheDocument();
+    expect(await screen.findByText('Loja Aberta')).toBeInTheDocument();
     expect(screen.getByText('Hoje até 18h')).toBeInTheDocument();
     expect(screen.getByText('Oferta Ativa')).toBeInTheDocument();
     expect(screen.getByText('Promoção')).toBeInTheDocument();
@@ -380,9 +377,7 @@ describe('ProductDetailsPage', () => {
   it('shows an error with a retry button when the backend cannot be reached', async () => {
     const user = userEvent.setup();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(globalThis, 'fetch')
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce(new Response(JSON.stringify([watch])));
+    mockBackend({ products: [watch], productFailures: 1 });
 
     renderDetailsPage(watch.id);
 
