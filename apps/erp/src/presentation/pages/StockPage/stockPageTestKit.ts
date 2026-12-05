@@ -37,6 +37,8 @@ function makeProduct(
     id,
     name,
     category,
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 1749,
     pixDiscountPercent: 9.09,
     pixDiscountAmount: 159,
@@ -47,7 +49,13 @@ function makeProduct(
     imageUrl: `https://fotos.example/${id}.jpg`,
     ...(FIGMA_CODES[id] ?? { code: 'K7P2Q', barcode: null }),
     imageKey: `products/${id}.jpg`,
+    images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
+    brand: null,
+    variant: null,
+    collection: null,
+    highlights: [],
     createdAt,
     updatedAt: createdAt,
   });
@@ -127,6 +135,25 @@ export function mockBackend(
       const method = init?.method ?? 'GET';
       if (method === 'GET' && path === '/api/v1/products') {
         return Response.json(products);
+      }
+      // Busca da entrada por leitura (#308): EAN exato ou código interno,
+      // com ou sem "#", em qualquer caixa.
+      const byCode = /^\/api\/v1\/products\/by-code\/(.+)$/.exec(path)?.[1];
+      if (method === 'GET' && byCode) {
+        const code = decodeURIComponent(byCode);
+        const internal = code.replace(/^#/, '').toUpperCase();
+        const found = products.find(
+          (product) => product.barcode === code || product.code === internal,
+        );
+        return found
+          ? Response.json(found)
+          : Response.json(
+              {
+                statusCode: 404,
+                message: `Nenhum produto com o código ${code}.`,
+              },
+              { status: 404 },
+            );
       }
       if (path === '/api/v1/auth/refresh') {
         return Response.json({

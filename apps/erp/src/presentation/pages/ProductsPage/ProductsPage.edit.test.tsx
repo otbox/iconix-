@@ -18,6 +18,8 @@ vi.mock('../../../infrastructure/api/productApi.js', () => ({
 }));
 
 vi.mock('../../../infrastructure/api/categoryApi.js', () => ({
+  // Lista com subcategorias, do campo de subcategoria: nenhuma aqui.
+  fetchCategoryList: vi.fn(async () => []),
   fetchCategories: vi.fn(),
   createCategory: vi.fn(),
 }));
@@ -31,6 +33,8 @@ function product(
     id: `id-${name}`,
     name,
     category: 'Alimentos',
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 2190,
     pixDiscountPercent: 9.13,
     pixDiscountAmount: 200,
@@ -42,7 +46,13 @@ function product(
     code: 'K7P2Q',
     barcode: null,
     imageKey: `products/${name}.jpg`,
+    images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
+    brand: null,
+    variant: null,
+    collection: null,
+    highlights: [],
     createdAt,
     updatedAt: createdAt,
     ...changes,

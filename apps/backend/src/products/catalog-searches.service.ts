@@ -40,7 +40,11 @@ export class CatalogSearchesService {
       now.getTime() - MOST_SEARCHED_WINDOW_DAYS * DAY_IN_MS,
     );
     const [products, termCounts] = await Promise.all([
-      this.productsRepository.find({ where: { isActiveInCatalog: true } }),
+      // Com as fotos adicionais, como a lista do catálogo.
+      this.productsRepository.find({
+        where: { isActiveInCatalog: true },
+        relations: { extraImages: true },
+      }),
       this.countTermsSince(since),
     ]);
 

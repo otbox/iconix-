@@ -33,6 +33,8 @@ function product(
     id,
     name,
     category,
+    subcategoryId: null,
+    subcategory: null,
     pixPrice,
     // Sem o cadastro do preço de cartão nos exemplos do Figma: um valor fixo
     // acima do preço à vista (e não um múltiplo, para não coincidir com os
@@ -46,7 +48,13 @@ function product(
     imageUrl: '',
     ...(FIGMA_CODES[id] ?? { code: 'K7P2Q', barcode: null }),
     imageKey: '',
+    images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
+    brand: null,
+    variant: null,
+    collection: null,
+    highlights: [],
     createdAt: date.toISOString(),
     updatedAt: date.toISOString(),
   });

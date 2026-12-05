@@ -8,10 +8,13 @@ const coat: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Casaco de Lã',
   category: 'Vestuário',
+  collection: null,
+  highlights: [],
   pixPrice: 8990,
   basePrice: 9889,
   description: null,
   imageUrl: null,
+  images: [],
 };
 
 const charger: CatalogProduct = {
@@ -20,10 +23,13 @@ const charger: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Carregador Rápido USB-C',
   category: 'Eletrônicos',
+  collection: null,
+  highlights: [],
   pixPrice: 3990,
   basePrice: 4389,
   description: null,
   imageUrl: null,
+  images: [],
 };
 
 const REMOVED_PRODUCT_ID = '00000000-0000-4000-8000-000000000099';

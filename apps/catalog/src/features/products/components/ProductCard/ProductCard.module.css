@@ -128,6 +128,12 @@
   font: var(--font-body-sm);
 }
 
+/* Fim da promoção, embaixo dos preços. */
+.validUntil {
+  color: var(--color-secondary);
+  font: var(--font-body-sm);
+}
+
 /* Esgotado: selo escuro no lugar do "Promo", para não ser confundido com ele. */
 .outOfStockTag {
   background: var(--color-inverse-surface);

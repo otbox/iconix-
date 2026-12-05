@@ -12,6 +12,8 @@ function makeProduct(
 ): Product {
   return {
     category: 'Alimentos',
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 2190,
     pixDiscountPercent: 9.13,
     pixDiscountAmount: 200,
@@ -23,7 +25,13 @@ function makeProduct(
     code: 'K7P2Q',
     barcode: null,
     imageKey: '',
+    images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
+    brand: null,
+    variant: null,
+    collection: null,
+    highlights: [],
     createdAt: '2026-10-01T12:00:00.000Z',
     updatedAt: '2026-10-01T12:00:00.000Z',
     ...overrides,

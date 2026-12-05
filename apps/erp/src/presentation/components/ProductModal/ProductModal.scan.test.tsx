@@ -21,6 +21,8 @@ vi.mock('../../../infrastructure/api/productApi.js', () => ({
 }));
 
 vi.mock('../../../infrastructure/api/categoryApi.js', () => ({
+  // Lista com subcategorias, do campo de subcategoria: nenhuma aqui.
+  fetchCategoryList: vi.fn(async () => []),
   fetchCategories: vi.fn(),
   createCategory: vi.fn(),
 }));
@@ -36,6 +38,8 @@ const PRODUCT_A: Product = {
   id: 'produto-a',
   name: 'Pilha AA Alcalina 4un',
   category: 'Eletro',
+  subcategoryId: null,
+  subcategory: null,
   basePrice: 1390,
   pixDiscountPercent: 7.19,
   pixDiscountAmount: 100,
@@ -47,7 +51,13 @@ const PRODUCT_A: Product = {
   code: 'K7P2Q',
   barcode: '7891033481026',
   imageKey: 'products/pilha.jpg',
+  images: [],
   isActiveInCatalog: true,
+  isFeatured: false,
+  brand: null,
+  variant: null,
+  collection: null,
+  highlights: [],
   createdAt: '2026-10-01T10:00:00.000Z',
   updatedAt: '2026-10-01T10:00:00.000Z',
 };

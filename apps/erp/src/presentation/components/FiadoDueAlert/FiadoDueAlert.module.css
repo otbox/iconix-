@@ -1,0 +1,80 @@
+/* Faixa amarela-clara no topo do conteúdo, como o aviso "ATENÇÃO" de
+   Gestão & Estoque. */
+.alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-attention-container);
+  color: var(--color-on-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-sm);
+  min-width: 0;
+}
+
+.title {
+  font: var(--font-label-lg);
+}
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--font-body-md);
+}
+
+.overdue {
+  font-weight: 600;
+  color: var(--color-error);
+}
+
+.link {
+  font: var(--font-label-lg);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2xs);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--color-on-surface-variant);
+}
+
+.close:hover {
+  background: var(--color-highlight-container);
+}
+
+@media (max-width: 767px) {
+  .alert {
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .link,
+  .close {
+    min-height: var(--touch-target-min);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .close {
+    min-width: var(--touch-target-min);
+  }
+}

@@ -49,9 +49,17 @@ export class CategoriesService implements OnModuleInit {
   // com posição (menor primeiro), depois as sem posição em ordem alfabética.
   // A ordenação fica aqui, e não no ORDER BY, para o alfabético seguir o
   // português ("Áudio" antes de "Bebidas") qualquer que seja a collation do banco.
+  // Cada categoria vem com as subcategorias, em ordem alfabética.
   async findAll(): Promise<Category[]> {
-    const categories = await this.categoriesRepository.find();
-    return [...categories].sort(compareCategories);
+    const categories = await this.categoriesRepository.find({
+      relations: { subcategories: true },
+    });
+    return [...categories].sort(compareCategories).map((category) => ({
+      ...category,
+      subcategories: [...(category.subcategories ?? [])].sort((a, b) =>
+        a.name.localeCompare(b.name, 'pt-BR'),
+      ),
+    }));
   }
 
   async updatePosition(id: string, position: number | null): Promise<Category> {

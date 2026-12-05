@@ -17,6 +17,8 @@ vi.mock('../../../infrastructure/api/productApi.js', () => ({
 }));
 
 vi.mock('../../../infrastructure/api/categoryApi.js', () => ({
+  // Lista com subcategorias, do campo de subcategoria: nenhuma aqui.
+  fetchCategoryList: vi.fn(async () => []),
   fetchCategories: vi.fn(),
   createCategory: vi.fn(),
 }));
@@ -31,6 +33,8 @@ const PRODUCT: Product = {
   id: 'f3b0c7a2-0000-4000-8000-000000000001',
   name: 'Café Especial',
   category: 'Alimentos',
+  subcategoryId: null,
+  subcategory: null,
   basePrice: 2190,
   pixDiscountPercent: 9.13,
   pixDiscountAmount: 200,
@@ -42,7 +46,13 @@ const PRODUCT: Product = {
   code: 'K7P2Q',
   barcode: null,
   imageKey: 'products/cafe.jpg',
+  images: [],
   isActiveInCatalog: true,
+  isFeatured: false,
+  brand: null,
+  variant: null,
+  collection: null,
+  highlights: [],
   createdAt: '2026-10-01T10:00:00.000Z',
   updatedAt: '2026-10-01T10:00:00.000Z',
 };

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { CatalogSearchesService } from './catalog-searches.service.js';
 import { CatalogProductDto } from './dto/catalog-product.dto.js';
+import { ProductFilterQueryDto } from './dto/product-filter-query.dto.js';
 import { MostSearchedQueryDto } from './dto/most-searched-query.dto.js';
 import { ProductsService } from './products.service.js';
 
@@ -19,14 +20,26 @@ export class CatalogProductsController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'Lista os produtos ativos no catálogo' })
+  @ApiOperation({
+    summary:
+      'Lista os produtos ativos no catálogo, com filtro opcional por categoria e subcategoria',
+    description:
+      'Os preços já são os em vigor: dentro do período de uma promoção, o promocional, com originalPrice, originalPixPrice e promotionEndsAt.',
+  })
   @ApiOkResponse({
     description: 'Lista de produtos ativos no catálogo.',
     type: [CatalogProductDto],
   })
-  async findAll(): Promise<CatalogProductDto[]> {
-    const products = await this.productsService.findAllActiveInCatalog();
-    return products.map(CatalogProductDto.fromProduct);
+  @ApiBadRequestResponse({ description: 'subcategoryId não é um UUID.' })
+  async findAll(
+    @Query() filter: ProductFilterQueryDto,
+  ): Promise<CatalogProductDto[]> {
+    const products = await this.productsService.findAllActiveInCatalog(filter);
+    // O mesmo instante para a lista toda: a promoção vale ou não para todos.
+    const now = new Date();
+    return products.map((product) =>
+      CatalogProductDto.fromProduct(product, now),
+    );
   }
 
   // Declarada antes de qualquer rota com /:id, senão "most-searched" seria
@@ -47,6 +60,9 @@ export class CatalogProductsController {
     const products = await this.catalogSearchesService.findMostSearched(
       query.limit,
     );
-    return products.map(CatalogProductDto.fromProduct);
+    const now = new Date();
+    return products.map((product) =>
+      CatalogProductDto.fromProduct(product, now),
+    );
   }
 }

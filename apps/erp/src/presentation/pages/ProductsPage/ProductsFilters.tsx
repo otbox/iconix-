@@ -1,4 +1,5 @@
 import type { Ref } from 'react';
+import type { Subcategory } from '../../../domain/category/category.types.js';
 import {
   type ProductFilters,
   STATUS_FILTER_OPTIONS,
@@ -50,6 +51,8 @@ function IconFilterOff() {
 interface ProductsFiltersProps {
   filters: ProductFilters;
   categories: readonly string[];
+  /** Subcategorias da categoria escolhida (vazio: o filtro não aparece). */
+  subcategories: readonly Subcategory[];
   searchRef: Ref<HTMLInputElement>;
   onChange: (changes: Partial<ProductFilters>) => void;
   onClear: () => void;
@@ -63,6 +66,7 @@ interface ProductsFiltersProps {
 export function ProductsFilters({
   filters,
   categories,
+  subcategories,
   searchRef,
   onChange,
   onClear,
@@ -97,7 +101,10 @@ export function ProductsFilters({
         className={styles.filterSelect}
         aria-label="Filtrar por categoria"
         value={filters.category}
-        onChange={(e) => onChange({ category: e.target.value })}
+        // A subcategoria é da categoria: trocar uma tira a outra.
+        onChange={(e) =>
+          onChange({ category: e.target.value, subcategoryId: '' })
+        }
       >
         <option value="">Todas as categorias</option>
         {categories.map((category) => (
@@ -106,6 +113,23 @@ export function ProductsFilters({
           </option>
         ))}
       </select>
+
+      {/* Só com uma categoria escolhida que tenha produtos em subcategoria. */}
+      {subcategories.length > 0 && (
+        <select
+          className={styles.filterSelect}
+          aria-label="Filtrar por subcategoria"
+          value={filters.subcategoryId}
+          onChange={(e) => onChange({ subcategoryId: e.target.value })}
+        >
+          <option value="">Todas as subcategorias</option>
+          {subcategories.map((subcategory) => (
+            <option key={subcategory.id} value={subcategory.id}>
+              {subcategory.name}
+            </option>
+          ))}
+        </select>
+      )}
 
       <select
         className={styles.filterSelect}

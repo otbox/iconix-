@@ -39,122 +39,75 @@ O módulo `src/auth` cuida do login do ERP:
 | --- | --- |
 | `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout` | Abertas (refresh e logout leem o cookie) |
 | `GET /api/v1/me` | `JwtAuthGuard` |
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> f495f2373b468744c9ebf95daad4f9bf90bc2b75
-| `POST`, `PATCH` e `DELETE /api/v1/products` e `POST`, `PATCH` e `DELETE /api/v1/categories` | `JwtAuthGuard` |
-| `GET /api/v1/products`, `/categories`, `/catalog/*` e `/sales`, e `POST /api/v1/catalog/searches` | Abertas: o PDV e o catálogo ainda não têm login |
+| `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/products/:id/images`, `DELETE /api/v1/products/:id/images/:imageId`, `PUT` e `DELETE /api/v1/products/:id/promotion`, `POST`, `PATCH` e `DELETE /api/v1/categories` e `/categories/:categoryId/subcategories` e `PATCH /api/v1/store` | `JwtAuthGuard` |
+| `/api/v1/stock/*` e `/api/v1/suppliers` (leitura e escrita) | `JwtAuthGuard` |
+| `GET /api/v1/sales`, `/sales/top-products` (histórico de vendas do ERP) e `/sales/summary` (painel de vendas) | `JwtAuthGuard` |
+| `GET`, `POST /api/v1/fiados` e `PATCH /api/v1/fiados/:id/pago` | `JwtAuthGuard` |
+| `GET /api/v1/products`, `/products/by-code/:code`, `/categories`, `/catalog/*`, `/store` e `/sales/:id`, e `POST /api/v1/catalog/searches` e `/sales` | Abertas: o PDV e o catálogo ainda não têm login |
 
 ## Catálogo: mais buscados e ordem das categorias
 
 - **Buscas:** `POST /api/v1/catalog/searches` `{ term }` (204) grava, na tabela `catalog_searches`, só o termo normalizado (sem acento, em minúsculas, espaços colapsados, igual ao `normalizeForSearch` do catálogo) e a data. Nada do cliente, nem IP. Termo vazio ou com mais de 100 caracteres dá 400.
 - **Mais buscados:** `GET /api/v1/catalog/products/most-searched?limit=4` (1 a 10, padrão 4) devolve `CatalogProductDto[]` com as buscas dos últimos 7 dias, só de produtos ativos no catálogo. Regra provisória (`catalog-search.util.ts`): a busca conta para todo produto cujo nome normalizado contém o termo; do mais para o menos buscado, e o empate (inclusive quem não foi buscado, que completa a lista) vai para o produto mais recente.
-- **Ordem das categorias:** `GET /api/v1/categories` devolve pela coluna `position` (menor primeiro) e, depois, as categorias sem posição em ordem alfabética. `PATCH /api/v1/categories/:id` `{ position }` muda a posição (inteiro a partir de 0; `null` tira a posição). Regra provisória: ordem manual, ainda sem tela no ERP (#218).
-<<<<<<< HEAD
-=======
-| `POST`, `PATCH` e `DELETE /api/v1/products` e `POST /api/v1/categories` | `JwtAuthGuard` |
-| `GET /api/v1/sales`, `/sales/top-products` (histórico de vendas do ERP) e `/sales/summary` (painel de vendas) | `JwtAuthGuard` |
-| `GET /api/v1/products`, `/categories`, `/catalog/*`, `POST /api/v1/sales` e `GET /api/v1/sales/:id` | Abertas: o PDV e o catálogo ainda não têm login |
->>>>>>> 656ae2b520736c12d2a628a33471771bfbdb429d
-=======
->>>>>>> f495f2373b468744c9ebf95daad4f9bf90bc2b75
+- **Ordem das categorias:** `GET /api/v1/categories` devolve pela coluna `position` (menor primeiro) e, depois, as categorias sem posição em ordem alfabética. `PATCH /api/v1/categories/:id` `{ position }` muda a posição (inteiro a partir de 0; `null` tira a posição). Regra provisória: ordem manual, pela tela "Ordem das categorias" do ERP (#218).
+
+## Dados da loja
+
+- **Tabela `store_settings`:** uma linha só (id 1, regra provisória de loja única), criada no boot com os textos que o catálogo mostrava fixos: horário de segunda a sábado das 09:00 às 18:00, endereço de retirada, garantia, local do estoque e aviso de novidades. Sem área de entrega nem "Grande Vitória" (#268). O WhatsApp continua na variável de ambiente do catálogo (#272).
+- **`GET /api/v1/store`** (aberta) devolve `openingHours` (`[{ weekday, opensAt, closesAt }]`, 0 = domingo, dia fora da lista = fechado), os textos e, calculados na hora no fuso `America/Sao_Paulo`, `isOpen` (da abertura até antes do fechamento), `todayOpensAt` e `todayClosesAt` (null no dia sem atendimento).
+- **`PATCH /api/v1/store`** (`JwtAuthGuard`) muda só os campos enviados; texto `null` esconde o bloco no catálogo, `openingHours` substitui a tabela inteira. Texto vazio ou longo demais, horário fora de `HH:MM`, fechamento antes da abertura, dia repetido ou campo desconhecido dão 400.
 
 Uma rota nova do ERP fica protegida com `@UseGuards(JwtAuthGuard)` e `@ApiBearerAuth()`, e o módulo dela importa o `AuthModule`. No Swagger (`/docs`), o botão "Authorize" recebe o `accessToken` do login.
 
 Variáveis (veja `.env.example`):
 
-| Variável | Uso |
-| --- | --- |
-| `JWT_SECRET` | Assina os access tokens. Obrigatória em produção (`openssl rand -base64 48`). Em dev, sem ela, cada boot sorteia um segredo, e o ERP renova a sessão sozinho pelo refresh |
-| `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD` | Administrador criado no boot, só se a tabela `users` estiver vazia. Mudar os valores depois não altera o usuário já criado |
+| Variável                                                  | Uso                                                                                                                                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                              | Assina os access tokens. Obrigatória em produção (`openssl rand -base64 48`). Em dev, sem ela, cada boot sorteia um segredo, e o ERP renova a sessão sozinho pelo refresh |
+| `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD` | Administrador criado no boot, só se a tabela `users` estiver vazia. Mudar os valores depois não altera o usuário já criado                                                |
 
 Em produção (`NODE_ENV=production`) o cookie sai com `Secure`. O ERP precisa falar com o backend pelo mesmo site: veja "Backend hospedado futuramente" no README do ERP.
+
+## Fotos adicionais do produto
+
+A foto principal fica no próprio produto (`imageUrl`/`imageKey`) e é trocada pelo `PATCH /api/v1/products/:id`. As outras ficam na tabela `product_images` (`productId`, `url`, `key`, `position`):
+
+| Rota                                          | O que faz                                                                                                                                                                                                                                                                               |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/products/:id/images`            | Multipart com o campo `image`, nas mesmas regras do cadastro (JPEG, PNG ou WebP até 5 MB; 415 para outro formato, 413 acima do tamanho). Entra depois das que já existem. Com o produto no limite de 5 fotos (a principal e mais 4), responde 400. Devolve o produto com todas as fotos |
+| `DELETE /api/v1/products/:id/images/:imageId` | Remove a foto adicional e o arquivo dela no storage (204). Foto de outro produto responde 404                                                                                                                                                                                           |
+
+O `GET /api/v1/products` devolve `images` (`{ id, url, isMain }`, a principal primeiro, com `id: null`) e o `GET /api/v1/catalog/products` (e o "mais buscados") devolve `images` como lista de URLs, na mesma ordem. Excluir o produto apaga também os arquivos das fotos adicionais. Como na troca da foto principal, o arquivo só sai do storage depois que o banco gravou, e uma falha do storage ao apagar só deixa o arquivo órfão (vai para o log), sem derrubar a operação. O limite de 5 fotos é decisão provisória, em `src/products/product-limits.ts`.
+
+## Promoção do produto
+
+Uma promoção por produto (#243), gravada no próprio produto (`promotionType`, `promotionValue`, `promotionStartsOn`, `promotionEndsOn`): `percent` (% inteiro de 1 a 99) ou `fixed` (centavos, menor que o preço base), do primeiro ao último dia, os dois inclusive, no horário de São Paulo. Gravar outra substitui a que havia.
+
+| Rota | O que faz |
+| --- | --- |
+| `PUT /api/v1/products/:id/promotion` | JSON `{ type, value, startsOn, endsOn }` (datas `AAAA-MM-DD`). 400 com % fora de 1 a 99, desconto fixo que não fica abaixo do preço ou fim antes do início. Devolve o produto |
+| `DELETE /api/v1/products/:id/promotion` | Encerra (apaga) a promoção: o produto volta ao preço normal na hora. Devolve o produto |
+
+Não há job: o preço em vigor sai na leitura (`src/products/promotion.util.ts`). Dentro do período, o `GET /api/v1/products` e o `GET /api/v1/catalog/products` devolvem em `basePrice` e `pixPrice` os preços promocionais, com o normal em `originalPrice` (e `originalPixPrice`) e o fim em `promotionEndsAt`; fora dele, esses três vêm `null`. O desconto incide sobre o preço base, e o preço Pix é recalculado sobre o promocional com o mesmo desconto do Pix. O ERP recebe também `promotion` (`{ type, value, startsOn, endsOn, status }`, com `status` `scheduled`, `active` ou `expired`). Um preço novo (PATCH ou entrada por compra) em que o desconto fixo da promoção vigente ou agendada não cabe responde 400.
+
+As quatro colunas vêm da migration `1796074352191-ProdutoPromocao`. Na venda (`POST /api/v1/sales`, #234), o preço cobrado é conferido com o em vigor no `soldAt` (com a promoção daquele dia), o mesmo que o PDV recebe; um preço diferente continua aceito e a venda fica com `priceMismatch`.
+
+## Subcategorias
+
+- **Leitura:** cada categoria do `GET /api/v1/categories` traz `subcategories` (`id`, `name`, `categoryId`), em ordem alfabética.
+- **Escrita (com login):** `POST /api/v1/categories/:categoryId/subcategories` `{ name }` cria; `PATCH .../subcategories/:id` `{ name }` renomeia; `DELETE .../subcategories/:id` exclui. Nome único dentro da categoria, com a mesma regra de grafia da categoria (acento e maiúsculas não contam): repetido dá 409. Regra provisória: excluir subcategoria usada por produto dá 409, como a categoria.
+- **Produto:** `subcategoryId` opcional no cadastro e na edição (multipart; vazio tira). Precisa ser da categoria do produto, senão 400. As respostas trazem `subcategoryId` e `subcategory` (nome), também no catálogo. Regra provisória: trocar só a categoria tira a subcategoria antiga. Produtos de antes ficam com `null`.
+- **Filtro:** `GET /api/v1/products` e `GET /api/v1/catalog/products` aceitam `?category=<nome>&subcategoryId=<id>`; sem eles, a lista vem inteira. Categoria que não existe devolve lista vazia.
+
+## Fiado
+
+O módulo `src/fiados` guarda os fiados do balcão (#302), na tabela `fiados`: nome do cliente, valor em centavos, data prevista (`AAAA-MM-DD`, dia da loja), observação opcional, situação (`pending` ou `paid`) e data do pagamento.
+
+- `GET /api/v1/fiados` lista pela data prevista (no mesmo dia, o mais antigo primeiro). `filter=pending` traz os não pagos; `dueToday`, os não pagos que vencem hoje; `overdue`, os não pagos com data antes de hoje; `paid`, os pagos. "Hoje" é o dia em São Paulo (`storeDateKey`), não o do servidor em UTC. Cada fiado volta com `dueToday` e `overdue` já calculados.
+- `POST /api/v1/fiados` cria como pendente. Nome vazio, valor menor ou igual a zero (ou com centavos quebrados) e data fora de `AAAA-MM-DD` ou inexistente → 400. Data passada é aceita: o fiado já entra atrasado.
+- `PATCH /api/v1/fiados/:id/pago` marca como pago e grava `paidAt`; pagar de novo devolve o fiado sem trocar a data. id inexistente → 404.
 
 ## Project setup
 
 ```bash
 $ pnpm install
-```
-
-## Compile and run the project
-
-```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
-```
-
-## Run tests
-
-```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observer](https://observer.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).

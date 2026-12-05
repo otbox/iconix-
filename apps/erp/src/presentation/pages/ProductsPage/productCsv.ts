@@ -15,7 +15,8 @@ const HEADER: CsvRow = [
   'Preço de custo',
   'Preço Pix/dinheiro',
   'Preço no cartão',
-  'Preço "de" (promoção)',
+  'Preço "de" no cartão (promoção)',
+  'Fim da promoção',
   'Status',
   'Aparece no catálogo',
 ];
@@ -31,16 +32,24 @@ function formatMoney(cents: number | null): string {
   });
 }
 
+// O último dia da promoção, no horário da loja: "10/11/2026".
+function formatEndDate(isoDate: string | null): string {
+  if (isoDate === null) return '';
+  return new Date(isoDate).toLocaleDateString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+  });
+}
+
 /** Linhas da planilha "Exportar planilha (CSV)", com o cabeçalho. */
 export function buildProductCsvRows(
   items: readonly ProductListItem[],
 ): CsvRow[] {
   return [
     HEADER,
-    ...items.map(({ product, extras, stock, badge }): CsvRow => [
+    ...items.map(({ product, stock, badge }): CsvRow => [
       product.name,
-      extras.brand,
-      extras.variant,
+      product.brand,
+      product.variant,
       formatCode(product.code),
       product.barcode,
       product.category,
@@ -50,7 +59,8 @@ export function buildProductCsvRows(
       formatMoney(product.costPrice),
       formatMoney(product.pixPrice),
       formatMoney(product.basePrice),
-      formatMoney(extras.originalPrice),
+      formatMoney(product.originalPrice ?? null),
+      formatEndDate(product.promotionEndsAt ?? null),
       describeBadge(badge),
       product.isActiveInCatalog ? 'Sim' : 'Não',
     ]),

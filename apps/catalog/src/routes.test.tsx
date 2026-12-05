@@ -15,10 +15,13 @@ const coat: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Casaco de Lã',
   category: 'Vestuário',
+  collection: null,
+  highlights: [],
   pixPrice: 8990,
   basePrice: 9889,
   description: null,
   imageUrl: null,
+  images: [],
 };
 
 const speaker: CatalogProduct = {
@@ -27,10 +30,13 @@ const speaker: CatalogProduct = {
   code: 'Y5ZQC',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
+  collection: null,
+  highlights: [],
   pixPrice: 9990,
   basePrice: 10989,
   description: null,
   imageUrl: null,
+  images: [],
 };
 
 function mockCatalog(products: CatalogProduct[]) {
@@ -206,14 +212,15 @@ describe('routes', () => {
       code: 'Y5ZQC',
       name: 'Casaco de Lã',
       category: 'Vestuário',
+      collection: null,
+      highlights: [],
       pixPrice: 8990,
       basePrice: 9889,
       description: null,
       imageUrl: null,
+      images: [],
     };
-    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-      Promise.resolve(new Response(JSON.stringify([coat]))),
-    );
+    mockBackend({ products: [coat] });
     const router = renderAt('/?categoria=Vestu%C3%A1rio');
     // A vitrine estava rolada quando o cliente abriu o produto.
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(800);

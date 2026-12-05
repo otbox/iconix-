@@ -3,10 +3,7 @@
 // junto com a pasta provisional/ (ver productExtrasApi.ts).
 import type { ProductExtras } from '../../../domain/product/productExtras.types.js';
 
-/** Sem marca e sem promoção. */
+/** Sem Mais Vendido. */
 export const DEFAULT_EXTRAS: ProductExtras = {
-  brand: null,
-  variant: null,
-  originalPrice: null,
   isBestSeller: false,
 };

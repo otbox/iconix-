@@ -19,6 +19,8 @@ function makeProduct(
 ): Product {
   return {
     category: 'Eletrônicos',
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 2190,
     pixDiscountPercent: 9.13,
     pixDiscountAmount: 200,
@@ -30,7 +32,13 @@ function makeProduct(
     code: 'K7P2Q',
     barcode: null,
     imageKey: 'foto.jpg',
+    images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
+    brand: null,
+    variant: null,
+    collection: null,
+    highlights: [],
     createdAt: '2026-10-01T12:00:00.000Z',
     updatedAt: '2026-10-01T12:00:00.000Z',
     ...overrides,
@@ -66,15 +74,15 @@ const CAIXINHA = makeProduct({
 
 // Backend falso: o cadastro de produtos e o estoque (com estado em memória,
 // como o servidor).
-function backendWithStock() {
-  const stock = createStockBackend([PILHA, CAIXINHA]);
+function backendWithStock(products: Product[] = [PILHA, CAIXINHA]) {
+  const stock = createStockBackend(products);
   return vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input, init) => {
       const path = String(input).replace(BACKEND_BASE_PATH, '');
       const method = init?.method ?? 'GET';
       if (method === 'GET' && path === '/api/v1/products') {
-        return Response.json([PILHA, CAIXINHA]);
+        return Response.json(products);
       }
       return (
         stock.answer(method, path, init?.body) ??
@@ -928,6 +936,62 @@ describe('StockMovementPanel — etiquetas e celular', () => {
     expect(
       within(dialog).getByRole('button', { name: 'Cancelar' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('StockMovementPanel — fornecedor do produto (#299)', () => {
+  // A Pilha ligada a um fornecedor cadastrado.
+  const PILHA_COM_FORNECEDOR: Product = {
+    ...PILHA,
+    supplierId: 'sup-1',
+    supplierName: 'Eletro Atacado',
+  };
+
+  it('a compra abre com o fornecedor do produto e grava ligada a ele', async () => {
+    backendWithStock([PILHA_COM_FORNECEDOR, CAIXINHA]);
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialProductId: 'pilha', initialQuantity: 5 },
+      { onSaved },
+    );
+    // O do produto vale mais que o da última entrada (Distrib. Elétrica).
+    expect(
+      within(dialog).getByLabelText('Fornecedor (opcional)'),
+    ).toHaveDisplayValue('Eletro Atacado');
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
+    );
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(onSaved.mock.calls[0][0].movement).toEqual(
+      expect.objectContaining({
+        supplierName: 'Eletro Atacado',
+        supplierId: 'sup-1',
+      }),
+    );
+    // A movimentação gravada traz o fornecedor (coluna Última entrada).
+    expect(screen.getByTestId('row')).toHaveTextContent('Eletro Atacado');
+  });
+
+  it('o texto livre continua valendo: outro fornecedor digitado sai sem o id', async () => {
+    backendWithStock([PILHA_COM_FORNECEDOR, CAIXINHA]);
+    const onSaved = vi.fn();
+    const { user, dialog } = await openPanel(
+      { initialProductId: 'pilha', initialQuantity: 5 },
+      { onSaved },
+    );
+    const supplier = within(dialog).getByLabelText('Fornecedor (opcional)');
+    await user.clear(supplier);
+    await user.type(supplier, 'Feira do Centro');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirmar Entrada' }),
+    );
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const { movement } = onSaved.mock.calls[0][0];
+    expect(movement.supplierName).toBe('Feira do Centro');
+    expect(movement).not.toHaveProperty('supplierId');
   });
 });
 

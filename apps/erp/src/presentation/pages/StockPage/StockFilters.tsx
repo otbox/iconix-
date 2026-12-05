@@ -1,4 +1,5 @@
 import { type ReactNode, type Ref, useId } from 'react';
+import type { Subcategory } from '../../../domain/category/category.types.js';
 import type { StockLocation } from '../../../domain/stock/stock.types.js';
 import { Kbd } from '../../components/Kbd/Kbd.js';
 import {
@@ -54,6 +55,8 @@ type StockFiltersProps = {
   filters: Filters;
   onChange: (changes: Partial<Filters>) => void;
   categories: readonly string[];
+  /** Subcategorias da categoria escolhida (vazio: o filtro não aparece). */
+  subcategories: readonly Subcategory[];
   locations: readonly StockLocation[];
   criticalCount: number;
   onRefresh: () => void;
@@ -66,6 +69,7 @@ export function StockFilters({
   filters,
   onChange,
   categories,
+  subcategories,
   locations,
   criticalCount,
   onRefresh,
@@ -99,7 +103,8 @@ export function StockFilters({
         icon={<IconShapes />}
         label="Categoria"
         value={filters.category}
-        onChange={(category) => onChange({ category })}
+        // A subcategoria é da categoria: trocar uma tira a outra.
+        onChange={(category) => onChange({ category, subcategoryId: '' })}
       >
         <option value="">Todas</option>
         {categories.map((category) => (
@@ -108,6 +113,22 @@ export function StockFilters({
           </option>
         ))}
       </FilterSelect>
+
+      {subcategories.length > 0 && (
+        <FilterSelect
+          icon={<IconShapes />}
+          label="Subcategoria"
+          value={filters.subcategoryId}
+          onChange={(subcategoryId) => onChange({ subcategoryId })}
+        >
+          <option value="">Todas</option>
+          {subcategories.map((subcategory) => (
+            <option key={subcategory.id} value={subcategory.id}>
+              {subcategory.name}
+            </option>
+          ))}
+        </FilterSelect>
+      )}
 
       <FilterSelect
         icon={<IconFilterLines />}

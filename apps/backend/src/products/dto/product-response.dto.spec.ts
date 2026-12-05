@@ -8,6 +8,8 @@ function buildProduct(overrides: Partial<Product> = {}): Product {
     code: 'Y5ZQC',
     name: 'Café Torrado 500g',
     category: 'Alimentos',
+    brand: 'Fazenda Caparaó',
+    variant: null,
     barcode: null,
     costPrice: 990,
     basePrice: 2090,
@@ -21,6 +23,7 @@ function buildProduct(overrides: Partial<Product> = {}): Product {
     imageUrl: 'http://localhost:9000/iconix-product-images/cafe.png',
     imageKey: 'products/cafe.png',
     isActiveInCatalog: true,
+    isFeatured: false,
     createdAt: new Date('2026-01-01T00:00:00Z'),
     updatedAt: new Date('2026-01-02T00:00:00Z'),
     ...overrides,
@@ -47,17 +50,47 @@ describe('ProductResponseDto.fromProduct', () => {
     ).toMatchObject({ pixPrice: 2090, pixDiscountAmount: 0 });
   });
 
-  it('com mínimo próprio, devolve o dele nos dois campos', () => {
+  it('devolve a marca e o detalhe, com null quando não há', () => {
     expect(ProductResponseDto.fromProduct(buildProduct(), 3)).toMatchObject({
-      minStock: 10,
-      productMinStock: 10,
+      brand: 'Fazenda Caparaó',
+      variant: null,
     });
   });
 
-  it('sem mínimo próprio, o minStock é o padrão da loja', () => {
+  it('devolve as fotos com a principal primeiro e as adicionais na ordem', () => {
+    const dto = ProductResponseDto.fromProduct(
+      buildProduct({
+        extraImages: [
+          { id: 'b', url: 'http://x/b.png', position: 2 },
+          { id: 'a', url: 'http://x/a.png', position: 1 },
+        ] as Product['extraImages'],
+      }),
+      3,
+    );
+    expect(dto.images).toEqual([
+      {
+        id: null,
+        url: 'http://localhost:9000/iconix-product-images/cafe.png',
+        isMain: true,
+      },
+      { id: 'a', url: 'http://x/a.png', isMain: false },
+      { id: 'b', url: 'http://x/b.png', isMain: false },
+    ]);
+  });
+
+  it('sem fotos adicionais, devolve só a principal', () => {
     expect(
-      ProductResponseDto.fromProduct(buildProduct({ minStock: null }), 3),
-    ).toMatchObject({ minStock: 3, productMinStock: null });
+      ProductResponseDto.fromProduct(buildProduct(), 3).images,
+    ).toHaveLength(1);
+  });
+
+  it('devolve o destaque na vitrine', () => {
+    expect(
+      ProductResponseDto.fromProduct(buildProduct({ isFeatured: true }), 3),
+    ).toMatchObject({ isFeatured: true });
+    expect(ProductResponseDto.fromProduct(buildProduct(), 3)).toMatchObject({
+      isFeatured: false,
+    });
   });
 
   it('não devolve os nomes antigos de preço', () => {

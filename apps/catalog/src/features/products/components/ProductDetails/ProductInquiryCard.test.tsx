@@ -1,27 +1,28 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mockProductExtras } from '../../../../test/mockProductExtras.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockBackend } from '../../../../test/mockBackend.js';
 import { CartProvider } from '../../../cart/CartProvider.js';
 import type { CatalogProduct } from '../../types.js';
 import { ProductDetails } from './ProductDetails.js';
 
-vi.mock('../../placeholders/productExtras.js', { spy: true });
-
 // Os nomes são os das telas do Figma; o código (RL-065 e EL-099) é o que o
-// backend manda no produto. A promoção da Caixinha é simulada com
-// mockProductExtras, como se o backend mandasse o preço "de".
+// backend manda no produto. A promoção da Caixinha vem nos campos que o
+// backend manda (originalPrice, originalPixPrice e promotionEndsAt).
 const watch: CatalogProduct = {
   isAvailable: true,
   id: '6d9b1c2e-3f4a-4b5c-8d6e-7f8091a2b3c4',
   code: 'RL-065',
   name: 'Relógio Simples',
   category: 'Outros',
+  collection: null,
+  highlights: [],
   pixPrice: 6500,
   basePrice: 7150,
   description: null,
   imageUrl: 'https://cdn.test/relogio.jpg',
+  images: [],
 };
 
 const speaker: CatalogProduct = {
@@ -30,10 +31,13 @@ const speaker: CatalogProduct = {
   code: 'EL-099',
   name: 'Caixinha de Som BT',
   category: 'Eletrônicos',
+  collection: null,
+  highlights: [],
   pixPrice: 9990,
   basePrice: 10989,
   description: null,
   imageUrl: 'https://cdn.test/caixinha.jpg',
+  images: [],
 };
 
 const WATCH_MESSAGE =
@@ -48,6 +52,11 @@ function setClipboard(value: unknown) {
     configurable: true,
   });
 }
+
+// Dados da loja (horário de atendimento) de GET /api/v1/store.
+beforeEach(() => {
+  mockBackend();
+});
 
 afterEach(() => {
   setClipboard(undefined);
@@ -99,7 +108,7 @@ describe('ProductInquiryCard', () => {
 
     expect(within(sheet).getByText(WATCH_MESSAGE)).toBeInTheDocument();
     expect(
-      within(sheet).getByText(
+      await within(sheet).findByText(
         'Horário de atendimento: Segunda a Sábado das 09h às 18h',
       ),
     ).toBeInTheDocument();
@@ -184,8 +193,12 @@ describe('ProductInquiryCard', () => {
 
   it('shows the "Atendimento Imediato" card of a product on sale', async () => {
     const user = userEvent.setup();
-    mockProductExtras({ [speaker.id]: { originalPriceInCents: 11990 } });
-    renderProductDetails(speaker);
+    renderProductDetails({
+      ...speaker,
+      originalPrice: 13189,
+      originalPixPrice: 11990,
+      promotionEndsAt: '2026-11-21T02:59:59.999Z',
+    });
 
     expect(
       screen.getByRole('heading', { name: 'Atendimento Imediato Loja ES' }),

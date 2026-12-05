@@ -15,6 +15,8 @@ function product(id: string, changes: Partial<Product> = {}): Product {
     id,
     name: id,
     category: 'Eletrônicos',
+    subcategoryId: null,
+    subcategory: null,
     basePrice: 1749,
     pixDiscountPercent: 9.09,
     pixDiscountAmount: 159,
@@ -26,7 +28,13 @@ function product(id: string, changes: Partial<Product> = {}): Product {
     code: 'EL-000',
     barcode: null,
     imageKey: '',
+    images: [],
     isActiveInCatalog: true,
+    isFeatured: false,
+    brand: null,
+    variant: null,
+    collection: null,
+    highlights: [],
     createdAt: '2026-10-01T12:00:00.000Z',
     updatedAt: '2026-10-01T12:00:00.000Z',
     ...changes,
@@ -35,9 +43,6 @@ function product(id: string, changes: Partial<Product> = {}): Product {
 
 function extras(changes: Partial<ProductExtras> = {}): ProductExtras {
   return {
-    brand: null,
-    variant: null,
-    originalPrice: null,
     isBestSeller: false,
     ...changes,
   };
@@ -63,6 +68,8 @@ function stock(
 
 const PILHA = product('pilha', {
   name: 'Pilha AA Alcalina 4un',
+  brand: 'PowerMax',
+  variant: 'Longa Duração',
   code: 'EL-012',
   barcode: '7891033481023',
 });
@@ -73,6 +80,8 @@ const CAIXINHA = product('caixinha', {
   pixDiscountPercent: 9.09,
   pixDiscountAmount: 999,
   pixPrice: 9990,
+  originalPrice: 12088,
+  originalPixPrice: 11990,
 });
 const CAFE = product('cafe', {
   name: 'Café Especial',
@@ -86,14 +95,8 @@ const NOVO = product('novo', { name: 'Produto novo' });
 const items = buildProductListItems(
   [PILHA, CAIXINHA, CAFE, VELA, ZERADO, NOVO],
   new Map([
-    [
-      'pilha',
-      extras({
-        brand: 'PowerMax',
-        variant: 'Longa Duração',
-      }),
-    ],
-    ['caixinha', extras({ originalPrice: 11990 })],
+    ['pilha', extras()],
+    ['caixinha', extras()],
     ['cafe', extras({ isBestSeller: true })],
     ['vela', extras()],
     ['zerado', extras()],
@@ -209,7 +212,36 @@ describe('filtros de Produtos & Preços', () => {
     expect(namesFor({ search })).toEqual(['pilha']);
   });
 
+  it('com a subcategoria, só os produtos do par categoria + subcategoria', () => {
+    const subItems = buildProductListItems(
+      [
+        product('cabo-c', { category: 'Cabos', subcategoryId: 's-c' }),
+        product('cabo-i', { category: 'Cabos', subcategoryId: 's-i' }),
+        product('cabo', { category: 'Cabos' }),
+      ],
+      // Sem extras, o produto ainda não entra na lista.
+      new Map(['cabo-c', 'cabo-i', 'cabo'].map((id) => [id, extras()])),
+      new Map(),
+    );
+    const idsFor = (subcategoryId: string) =>
+      subItems
+        .filter((item) =>
+          matchesProductFilters(item, {
+            ...EMPTY_FILTERS,
+            category: 'Cabos',
+            subcategoryId,
+          }),
+        )
+        .map((item) => item.product.id);
+
+    expect(idsFor('')).toEqual(['cabo-c', 'cabo-i', 'cabo']);
+    expect(idsFor('s-c')).toEqual(['cabo-c']);
+  });
+
   it('diz se há algum filtro para limpar', () => {
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, subcategoryId: 's1' })).toBe(
+      true,
+    );
     expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, search: '   ' })).toBe(false);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, stock: 'baixo' })).toBe(true);

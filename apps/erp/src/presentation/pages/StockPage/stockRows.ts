@@ -1,3 +1,4 @@
+import { matchesCategoryFilter } from '../../../domain/category/subcategoryFilter.js';
 import type { Product } from '../../../domain/product/product.types.js';
 import type { StockItem } from '../../../domain/stock/stock.types.js';
 import {
@@ -62,6 +63,8 @@ export interface StockFilters {
   search: string;
   /** Nome da categoria; vazio é "Todas". */
   category: string;
+  /** Id da subcategoria, dentro da categoria; vazio é "Todas". */
+  subcategoryId: string;
   situation: SituationFilter;
   /** Id da área (StockLocation); vazio é "Todos". */
   locationId: string;
@@ -70,6 +73,7 @@ export interface StockFilters {
 export const NO_FILTERS: StockFilters = {
   search: '',
   category: '',
+  subcategoryId: '',
   situation: 'all',
   locationId: '',
 };
@@ -94,7 +98,11 @@ export function filterStockRows(
   return rows.filter(
     (row) =>
       matchesStockSearch(row, filters.search) &&
-      (!filters.category || row.product.category === filters.category) &&
+      matchesCategoryFilter(
+        row.product,
+        filters.category,
+        filters.subcategoryId,
+      ) &&
       (filters.situation === 'all' || row.situation === filters.situation) &&
       (!filters.locationId || row.stock.locationId === filters.locationId),
   );
@@ -104,6 +112,7 @@ export function hasActiveFilters(filters: StockFilters): boolean {
   return (
     filters.search.trim() !== '' ||
     filters.category !== '' ||
+    filters.subcategoryId !== '' ||
     filters.situation !== 'all' ||
     filters.locationId !== ''
   );

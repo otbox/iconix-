@@ -20,6 +20,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { CreateStockEntryBatchDto } from './dto/create-stock-entry-batch.dto.js';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto.js';
 import {
   FindMovementsQueryDto,
@@ -135,6 +136,29 @@ export class StockController {
   @ApiNotFoundResponse({ description: 'Produto não encontrado.' })
   registerMovement(@Body() dto: CreateStockMovementDto): Promise<StockItem> {
     return this.stockService.registerMovement(dto);
+  }
+
+  @Post('movements/batch')
+  @ApiOperation({
+    summary: 'Entrada por leitura: vários produtos de uma vez (#308)',
+    description:
+      'Cada item (código de barras, código interno ou productId, e a ' +
+      'quantidade) entra como uma compra, numa transação só. Um código que ' +
+      'não existe desfaz o lote inteiro. Devolve o estoque de cada produto.',
+  })
+  @ApiCreatedResponse({ description: 'Entrada registrada.' })
+  @ApiBadRequestResponse({
+    description:
+      'Lote vazio, quantidade menor que 1 ou supplierId inexistente.',
+  })
+  @ApiNotFoundResponse({
+    description:
+      'Algum código do lote não é de nenhum produto; nada é gravado.',
+  })
+  registerEntryBatch(
+    @Body() dto: CreateStockEntryBatchDto,
+  ): Promise<StockItem[]> {
+    return this.stockService.registerEntryBatch(dto);
   }
 
   @Patch(':productId')

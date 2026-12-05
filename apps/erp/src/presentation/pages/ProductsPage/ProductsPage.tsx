@@ -5,10 +5,12 @@ import { useProducts } from '../../../application/product/useProducts.js';
 import { useStock } from '../../../application/stock/useStock.js';
 import { isValidGtin } from '../../../domain/product/gtin.js';
 import type { Product } from '../../../domain/product/product.types.js';
+import { regularPrices } from '../../../domain/product/promotion.js';
 import { downloadCsv } from '../../../infrastructure/browser/downloadCsv.js';
 import { Button } from '../../components/Button/Button.js';
 import { BulkPriceDialog } from '../../components/BulkPriceDialog/BulkPriceDialog.js';
 import type { BulkPriceProduct } from '../../components/BulkPriceDialog/bulkPriceForm.js';
+import { subcategoryOptionsOf } from '../../../domain/category/subcategoryFilter.js';
 import { CategoriesDialog } from '../../components/CategoriesDialog/CategoriesDialog.js';
 import { DeleteProductDialog } from '../../components/DeleteProductDialog/DeleteProductDialog.js';
 import {
@@ -19,6 +21,7 @@ import { useLabelPrinting } from '../../components/LabelSheet/useLabelPrinting.j
 import { focusPageSearch } from '../../components/Navbar/pageSearch.js';
 import { Pagination } from '../../components/Pagination/Pagination.js';
 import { ProductModal } from '../../components/ProductModal/ProductModal.js';
+import { SuppliersDialog } from '../../components/SuppliersDialog/SuppliersDialog.js';
 import {
   StatusToast,
   type ToastMessage,
@@ -88,11 +91,13 @@ function toLabel({ product }: ProductListItem): ProductLabel {
   };
 }
 
+// O reajuste parte do preço normal: em promoção, o basePrice do backend é o
+// promocional (#243).
 function toBulkPriceProduct({ product }: ProductListItem): BulkPriceProduct {
   return {
     id: product.id,
     name: product.name,
-    basePrice: product.basePrice,
+    basePrice: regularPrices(product).basePrice,
     pixDiscountPercent: product.pixDiscountPercent,
   };
 }
@@ -123,6 +128,7 @@ export function ProductsPage() {
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showCategories, setShowCategories] = useState(false);
+  const [showSuppliers, setShowSuppliers] = useState(false);
   const [bulkPrice, setBulkPrice] = useState<{
     scope: 'selected' | 'filtered';
     products: BulkPriceProduct[];
@@ -196,6 +202,10 @@ export function ProductsPage() {
           ),
         ),
       ).sort(),
+    [products, filters.category],
+  );
+  const subcategories = useMemo(
+    () => subcategoryOptionsOf(products, filters.category),
     [products, filters.category],
   );
 
@@ -441,6 +451,7 @@ export function ProductsPage() {
         bulkPriceDisabled={filtered.length === 0}
         onExport={exportSpreadsheet}
         onNewCategory={() => setShowCategories(true)}
+        onSuppliers={() => setShowSuppliers(true)}
         newProductRef={newProductRef}
         onNewProduct={() => openNewProduct()}
       />
@@ -457,6 +468,7 @@ export function ProductsPage() {
       <ProductsFilters
         filters={filters}
         categories={categories}
+        subcategories={subcategories}
         searchRef={searchRef}
         onChange={updateFilters}
         onClear={clearFilters}
@@ -629,6 +641,8 @@ export function ProductsPage() {
             handleProductChanged('Produto atualizado');
           }}
           onProductGone={handleEditedProductGone}
+          onPhotosChange={refetch}
+          onPromotionChange={refetch}
           existingProducts={products}
           onOpenProduct={openProductFromForm}
         />
@@ -644,6 +658,16 @@ export function ProductsPage() {
 
       {showCategories && (
         <CategoriesDialog onClose={() => setShowCategories(false)} />
+      )}
+
+      {/* Um fornecedor renomeado muda o nome que os produtos mostram. */}
+      {showSuppliers && (
+        <SuppliersDialog
+          onClose={() => {
+            setShowSuppliers(false);
+            refetch();
+          }}
+        />
       )}
 
       {bulkPrice && (

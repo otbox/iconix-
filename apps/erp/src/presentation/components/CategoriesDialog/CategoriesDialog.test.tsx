@@ -19,8 +19,8 @@ beforeEach(() => {
   vi.mocked(fetchCategoryList)
     .mockReset()
     .mockResolvedValue([
-      { id: '2', name: 'Tênis' },
-      { id: '1', name: 'Bebidas' },
+      { id: '2', name: 'Tênis', subcategories: [] },
+      { id: '1', name: 'Bebidas', subcategories: [] },
     ]);
   vi.mocked(createCategoryRecord).mockReset();
   vi.mocked(deleteCategory).mockReset().mockResolvedValue();
@@ -54,6 +54,7 @@ describe('CategoriesDialog', () => {
     vi.mocked(createCategoryRecord).mockResolvedValue({
       id: '3',
       name: 'Bijuterias',
+      subcategories: [],
     });
     const { user, list } = await renderDialog();
 

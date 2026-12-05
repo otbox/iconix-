@@ -1,4 +1,6 @@
 import type { Ref, RefObject } from 'react';
+import { Link } from 'react-router';
+import { ROUTE_PATHS } from '../../../routePaths.js';
 import { Button } from '../../components/Button/Button.js';
 import { getButtonClassName } from '../../components/Button/buttonClassName.js';
 import styles from './ProductsHeader.module.css';
@@ -68,12 +70,16 @@ interface ProductsHeaderProps {
   bulkPriceDisabled: boolean;
   onExport: () => void;
   onNewCategory: () => void;
+  /** Abre o cadastro de fornecedores (#299). */
+  onSuppliers: () => void;
   newProductRef: RefObject<HTMLButtonElement | null>;
   onNewProduct: () => void;
 }
 
-// Trilha, título, contadores e os botões do topo: os três do Figma e o
-// "Nova Categoria", que abre a gestão de categorias.
+// Trilha, título, contadores e os botões do topo: os três do Figma, o
+// "Nova Categoria" e "Fornecedores", que abrem as gestões de categorias e de
+// fornecedores, e o atalho para a ordem das categorias no catálogo
+// (PROVISÓRIO: o ERP ainda não tem Configurações).
 export function ProductsHeader({
   titleRef,
   totalCount,
@@ -83,6 +89,7 @@ export function ProductsHeader({
   bulkPriceDisabled,
   onExport,
   onNewCategory,
+  onSuppliers,
   newProductRef,
   onNewProduct,
 }: ProductsHeaderProps) {
@@ -146,6 +153,18 @@ export function ProductsHeader({
         </button>
         <Button variant="outline" icon={<IconPlus />} onClick={onNewCategory}>
           Nova Categoria
+        </Button>
+        <Link
+          to={ROUTE_PATHS.categoryOrder}
+          className={getButtonClassName('outline')}
+        >
+          <span className={styles.icon} aria-hidden="true">
+            <IconSwap />
+          </span>
+          Ordem das categorias
+        </Link>
+        <Button variant="outline" onClick={onSuppliers}>
+          Fornecedores
         </Button>
         <button
           ref={newProductRef}
