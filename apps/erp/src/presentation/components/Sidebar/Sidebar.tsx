@@ -7,6 +7,7 @@ import {
   IconClose,
   IconHistory,
   IconHome,
+  IconNotebook,
   IconStorefront,
   IconWarehouse,
 } from './SidebarIcons.js';
@@ -31,6 +32,7 @@ const NAV_ITEMS: { to: string; label: string; icon: ReactNode }[] = [
     label: 'Histórico de Vendas',
     icon: <IconHistory />,
   },
+  { to: ROUTE_PATHS.fiado, label: 'Fiado', icon: <IconNotebook /> },
 ];
 
 type SidebarProps = {

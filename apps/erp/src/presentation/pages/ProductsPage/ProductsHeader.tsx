@@ -70,13 +70,16 @@ interface ProductsHeaderProps {
   bulkPriceDisabled: boolean;
   onExport: () => void;
   onNewCategory: () => void;
+  /** Abre o cadastro de fornecedores (#299). */
+  onSuppliers: () => void;
   newProductRef: RefObject<HTMLButtonElement | null>;
   onNewProduct: () => void;
 }
 
 // Trilha, título, contadores e os botões do topo: os três do Figma, o
-// "Nova Categoria", que abre a gestão de categorias, e o atalho para a ordem
-// das categorias no catálogo (PROVISÓRIO: o ERP ainda não tem Configurações).
+// "Nova Categoria" e "Fornecedores", que abrem as gestões de categorias e de
+// fornecedores, e o atalho para a ordem das categorias no catálogo
+// (PROVISÓRIO: o ERP ainda não tem Configurações).
 export function ProductsHeader({
   titleRef,
   totalCount,
@@ -86,6 +89,7 @@ export function ProductsHeader({
   bulkPriceDisabled,
   onExport,
   onNewCategory,
+  onSuppliers,
   newProductRef,
   onNewProduct,
 }: ProductsHeaderProps) {
@@ -159,6 +163,9 @@ export function ProductsHeader({
           </span>
           Ordem das categorias
         </Link>
+        <Button variant="outline" onClick={onSuppliers}>
+          Fornecedores
+        </Button>
         <button
           ref={newProductRef}
           type="button"

@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsPositive,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -114,4 +115,18 @@ export class UpdateProductDto {
   )
   @IsGtin()
   barcode?: string | null;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description:
+      'Fornecedor do produto (veja GET /api/v1/suppliers). Vazio ou null deixa sem fornecedor.',
+  })
+  @IsOptional()
+  // O multipart não manda null: o texto vazio é o "sem fornecedor".
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? null : value,
+  )
+  @IsUUID()
+  supplierId?: string | null;
 }
