@@ -27,6 +27,7 @@ import { ExtraPhotos } from './ExtraPhotos.js';
 import { PromotionFields } from './PromotionFields.js';
 import { HighlightsField } from './HighlightsField.js';
 import { highlightInputId } from './highlightInputId.js';
+import { SupplierField } from './SupplierField.js';
 import { DiscardConfirmDialog } from './DiscardConfirmDialog.js';
 import { keepTabInside } from './keepTabInside.js';
 import {
@@ -216,6 +217,7 @@ export function ProductModal({
   const [minStock, setMinStock] = useState(initial.minStock);
   const [barcode, setBarcode] = useState(initial.barcode);
   const [description, setDescription] = useState(initial.description);
+  const [supplierId, setSupplierId] = useState(initial.supplierId);
   const [isActiveInCatalog, setIsActiveInCatalog] = useState(
     initial.isActiveInCatalog,
   );
@@ -302,6 +304,7 @@ export function ProductModal({
     description.trim() !== initial.description.trim() ||
     isActiveInCatalog !== initial.isActiveInCatalog ||
     isFeatured !== initial.isFeatured ||
+    supplierId !== initial.supplierId ||
     image ||
     preparingImage,
   );
@@ -603,6 +606,7 @@ export function ProductModal({
         description: description.trim(),
         isActiveInCatalog,
         isFeatured,
+        supplierId,
         image,
       });
       // Sem nada alterado, salvar é o mesmo que fechar.
@@ -630,6 +634,7 @@ export function ProductModal({
         barcode: barcode.trim() || undefined,
         description: description.trim() || undefined,
         isFeatured: isFeatured || undefined,
+        supplierId: supplierId || undefined,
         image,
       });
     }
@@ -1129,6 +1134,12 @@ export function ProductModal({
             }}
             error={fieldErrors.highlights}
             errorId={errorIdOf('highlights')}
+          />
+
+          <SupplierField
+            value={supplierId}
+            onChange={setSupplierId}
+            currentName={product?.supplierName}
           />
 
           {isEditing ? (

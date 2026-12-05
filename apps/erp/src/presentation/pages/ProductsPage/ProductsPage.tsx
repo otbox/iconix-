@@ -20,6 +20,7 @@ import { useLabelPrinting } from '../../components/LabelSheet/useLabelPrinting.j
 import { focusPageSearch } from '../../components/Navbar/pageSearch.js';
 import { Pagination } from '../../components/Pagination/Pagination.js';
 import { ProductModal } from '../../components/ProductModal/ProductModal.js';
+import { SuppliersDialog } from '../../components/SuppliersDialog/SuppliersDialog.js';
 import {
   StatusToast,
   type ToastMessage,
@@ -126,6 +127,7 @@ export function ProductsPage() {
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showCategories, setShowCategories] = useState(false);
+  const [showSuppliers, setShowSuppliers] = useState(false);
   const [bulkPrice, setBulkPrice] = useState<{
     scope: 'selected' | 'filtered';
     products: BulkPriceProduct[];
@@ -444,6 +446,7 @@ export function ProductsPage() {
         bulkPriceDisabled={filtered.length === 0}
         onExport={exportSpreadsheet}
         onNewCategory={() => setShowCategories(true)}
+        onSuppliers={() => setShowSuppliers(true)}
         newProductRef={newProductRef}
         onNewProduct={() => openNewProduct()}
       />
@@ -649,6 +652,16 @@ export function ProductsPage() {
 
       {showCategories && (
         <CategoriesDialog onClose={() => setShowCategories(false)} />
+      )}
+
+      {/* Um fornecedor renomeado muda o nome que os produtos mostram. */}
+      {showSuppliers && (
+        <SuppliersDialog
+          onClose={() => {
+            setShowSuppliers(false);
+            refetch();
+          }}
+        />
       )}
 
       {bulkPrice && (

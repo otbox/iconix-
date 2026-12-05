@@ -11,6 +11,17 @@ export async function fetchProducts(): Promise<Product[]> {
   return res.json();
 }
 
+/**
+ * Produto do código de barras ou do código interno lido (#308). O backend
+ * responde 404 quando nenhum produto tem o código.
+ */
+export async function fetchProductByCode(code: string): Promise<Product> {
+  const res = await requestBackend(
+    `/api/v1/products/by-code/${encodeURIComponent(code)}`,
+  );
+  return res.json();
+}
+
 export async function createProduct(
   payload: CreateProductPayload,
 ): Promise<Product> {
@@ -34,6 +45,7 @@ export async function createProduct(
   if (payload.description) form.append('description', payload.description);
   if (payload.barcode) form.append('barcode', payload.barcode);
   if (payload.isFeatured) form.append('isFeatured', 'true');
+  if (payload.supplierId) form.append('supplierId', payload.supplierId);
   form.append('image', payload.image);
 
   const res = await requestBackend('/api/v1/products', {
@@ -71,6 +83,8 @@ export async function updateProduct(
     form.append('isActiveInCatalog', String(payload.isActiveInCatalog));
   if (payload.isFeatured !== undefined)
     form.append('isFeatured', String(payload.isFeatured));
+  if (payload.supplierId !== undefined)
+    form.append('supplierId', payload.supplierId);
   if (payload.image) form.append('image', payload.image);
 
   const res = await requestBackend(`/api/v1/products/${id}`, {

@@ -35,13 +35,15 @@ O módulo `src/auth` cuida do login do ERP:
 - **Tolerância de reuso (10 s):** duas abas renovando juntas chegam com o mesmo cookie. Um token trocado há até 10 segundos ainda rende uma sessão, desde que o substituto continue valendo (`REFRESH_TOKEN_REUSE_INTERVAL_MS`). Fora disso, ou com um token encerrado no logout, o reuso conta como cookie copiado, e todas as sessões do usuário são revogadas.
 - **Senhas:** guardadas com `scrypt` (`node:crypto`), na tabela `users`.
 
-| Rota                                                                                                                                                                           | Proteção                                        |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout`                                                                                                                    | Abertas (refresh e logout leem o cookie)        |
-| `GET /api/v1/me`                                                                                                                                                               | `JwtAuthGuard`                                  |
-| `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/products/:id/images`, `DELETE /api/v1/products/:id/images/:imageId`, `PUT` e `DELETE /api/v1/products/:id/promotion` e `POST`, `PATCH` e `DELETE /api/v1/categories` | `JwtAuthGuard`                                  |
-| `GET /api/v1/sales`, `/sales/top-products` (histórico de vendas do ERP) e `/sales/summary` (painel de vendas)                                                                  | `JwtAuthGuard`                                  |
-| `GET /api/v1/products`, `/categories`, `/catalog/*`, `POST /api/v1/sales`, `GET /api/v1/sales/:id` e `POST /api/v1/catalog/searches`                                           | Abertas: o PDV e o catálogo ainda não têm login |
+| Rota | Proteção |
+| --- | --- |
+| `POST /api/v1/auth/login`, `/auth/refresh` e `/auth/logout` | Abertas (refresh e logout leem o cookie) |
+| `GET /api/v1/me` | `JwtAuthGuard` |
+| `POST`, `PATCH` e `DELETE /api/v1/products`, `POST /api/v1/products/:id/images`, `DELETE /api/v1/products/:id/images/:imageId`, `PUT` e `DELETE /api/v1/products/:id/promotion` e `POST`, `PATCH` e `DELETE /api/v1/categories` | `JwtAuthGuard` |
+| `/api/v1/stock/*` e `/api/v1/suppliers` (leitura e escrita) | `JwtAuthGuard` |
+| `GET /api/v1/sales`, `/sales/top-products` (histórico de vendas do ERP) e `/sales/summary` (painel de vendas) | `JwtAuthGuard` |
+| `GET`, `POST /api/v1/fiados` e `PATCH /api/v1/fiados/:id/pago` | `JwtAuthGuard` |
+| `GET /api/v1/products`, `/products/by-code/:code`, `/categories`, `/catalog/*` e `/sales/:id`, e `POST /api/v1/catalog/searches` e `/sales` | Abertas: o PDV e o catálogo ainda não têm login |
 
 Uma rota nova do ERP fica protegida com `@UseGuards(JwtAuthGuard)` e `@ApiBearerAuth()`, e o módulo dela importa o `AuthModule`. No Swagger (`/docs`), o botão "Authorize" recebe o `accessToken` do login.
 
@@ -53,12 +55,6 @@ Variáveis (veja `.env.example`):
 | `ERP_ADMIN_NAME`, `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD` | Administrador criado no boot, só se a tabela `users` estiver vazia. Mudar os valores depois não altera o usuário já criado                                                |
 
 Em produção (`NODE_ENV=production`) o cookie sai com `Secure`. O ERP precisa falar com o backend pelo mesmo site: veja "Backend hospedado futuramente" no README do ERP.
-
-## Catálogo: mais buscados e ordem das categorias
-
-- **Buscas:** `POST /api/v1/catalog/searches` `{ term }` (204) grava, na tabela `catalog_searches`, só o termo normalizado (sem acento, em minúsculas, espaços colapsados, igual ao `normalizeForSearch` do catálogo) e a data. Nada do cliente, nem IP. Termo vazio ou com mais de 100 caracteres dá 400.
-- **Mais buscados:** `GET /api/v1/catalog/products/most-searched?limit=4` (1 a 10, padrão 4) devolve `CatalogProductDto[]` com as buscas dos últimos 7 dias, só de produtos ativos no catálogo. Regra provisória (`catalog-search.util.ts`): a busca conta para todo produto cujo nome normalizado contém o termo; do mais para o menos buscado, e o empate (inclusive quem não foi buscado, que completa a lista) vai para o produto mais recente.
-- **Ordem das categorias:** `GET /api/v1/categories` devolve pela coluna `position` (menor primeiro) e, depois, as categorias sem posição em ordem alfabética. `PATCH /api/v1/categories/:id` `{ position }` muda a posição (inteiro a partir de 0; `null` tira a posição). Regra provisória: ordem manual, ainda sem tela no ERP (#218).
 
 ## Fotos adicionais do produto
 
@@ -84,90 +80,21 @@ Não há job: o preço em vigor sai na leitura (`src/products/promotion.util.ts`
 
 As quatro colunas vêm da migration `1796074352191-ProdutoPromocao`. Na venda (`POST /api/v1/sales`, #234), o preço cobrado é conferido com o em vigor no `soldAt` (com a promoção daquele dia), o mesmo que o PDV recebe; um preço diferente continua aceito e a venda fica com `priceMismatch`.
 
+## Catálogo: mais buscados e ordem das categorias
+
+- **Buscas:** `POST /api/v1/catalog/searches` `{ term }` (204) grava, na tabela `catalog_searches`, só o termo normalizado (sem acento, em minúsculas, espaços colapsados, igual ao `normalizeForSearch` do catálogo) e a data. Nada do cliente, nem IP. Termo vazio ou com mais de 100 caracteres dá 400.
+- **Mais buscados:** `GET /api/v1/catalog/products/most-searched?limit=4` (1 a 10, padrão 4) devolve `CatalogProductDto[]` com as buscas dos últimos 7 dias, só de produtos ativos no catálogo. Regra provisória (`catalog-search.util.ts`): a busca conta para todo produto cujo nome normalizado contém o termo; do mais para o menos buscado, e o empate (inclusive quem não foi buscado, que completa a lista) vai para o produto mais recente.
+- **Ordem das categorias:** `GET /api/v1/categories` devolve pela coluna `position` (menor primeiro) e, depois, as categorias sem posição em ordem alfabética. `PATCH /api/v1/categories/:id` `{ position }` muda a posição (inteiro a partir de 0; `null` tira a posição). Regra provisória: ordem manual, ainda sem tela no ERP (#218).
+
+## Fiado
+
+O módulo `src/fiados` guarda os fiados do balcão (#302), na tabela `fiados`: nome do cliente, valor em centavos, data prevista (`AAAA-MM-DD`, dia da loja), observação opcional, situação (`pending` ou `paid`) e data do pagamento.
+
+- `GET /api/v1/fiados` lista pela data prevista (no mesmo dia, o mais antigo primeiro). `filter=pending` traz os não pagos; `dueToday`, os não pagos que vencem hoje; `overdue`, os não pagos com data antes de hoje; `paid`, os pagos. "Hoje" é o dia em São Paulo (`storeDateKey`), não o do servidor em UTC. Cada fiado volta com `dueToday` e `overdue` já calculados.
+- `POST /api/v1/fiados` cria como pendente. Nome vazio, valor menor ou igual a zero (ou com centavos quebrados) e data fora de `AAAA-MM-DD` ou inexistente → 400. Data passada é aceita: o fiado já entra atrasado.
+- `PATCH /api/v1/fiados/:id/pago` marca como pago e grava `paidAt`; pagar de novo devolve o fiado sem trocar a data. id inexistente → 404.
+
 ## Project setup
 
 ```bash
 $ pnpm install
-```
-
-## Compile and run the project
-
-```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
-```
-
-## Run tests
-
-```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observer](https://observer.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).

@@ -79,6 +79,12 @@ export interface Product {
   isActiveInCatalog: boolean;
   /** Em "Destaques da Semana" na vitrine do catálogo (só se estiver nele). */
   isFeatured: boolean;
+  /**
+   * Fornecedor do produto (#306) e o nome dele, null quando não tem. O
+   * backend sempre manda; opcionais só para os dados de teste anteriores.
+   */
+  supplierId?: string | null;
+  supplierName?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -100,6 +106,8 @@ export interface CreateProductPayload {
   description?: string;
   barcode?: string;
   isFeatured?: boolean; // sem ele, o produto nasce fora do destaque
+  /** Fornecedor cadastrado (GET /api/v1/suppliers); sem ele, nenhum. */
+  supplierId?: string;
   image: File;
 }
 
@@ -118,5 +126,6 @@ export interface UpdateProductPayload {
   barcode?: string; // texto vazio apaga o código de barras
   isActiveInCatalog?: boolean; // só disponível em update
   isFeatured?: boolean;
+  supplierId?: string; // texto vazio tira o fornecedor
   image?: File;
 }

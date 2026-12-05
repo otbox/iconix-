@@ -48,6 +48,7 @@ function edited(changes: Partial<Parameters<typeof buildProductChanges>[1]>) {
     description: '',
     isActiveInCatalog: true,
     isFeatured: false,
+    supplierId: '',
     image: null,
     ...changes,
   };

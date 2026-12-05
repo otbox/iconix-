@@ -147,6 +147,7 @@ describe('promoção na lista', () => {
       description: '',
       isActiveInCatalog: true,
       isFeatured: false,
+      supplierId: '',
       image: null,
     });
     expect(changes).not.toHaveProperty('basePrice');
