@@ -7,6 +7,7 @@ import {
 } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROUTE_PATHS } from '../../../../routePaths.js';
+import { mockBackend } from '../../../../test/mockBackend.js';
 import { mockProductExtras } from '../../../../test/mockProductExtras.js';
 import { createShowcaseReturnState } from '../../showcaseReturn.js';
 import type { CatalogProduct } from '../../types.js';
@@ -61,6 +62,8 @@ const watch = createProduct('5', 'Relógio Simples', 'Outros');
 const coatPath = `/produtos/${coat.id}`;
 
 beforeEach(() => {
+  // Dados da loja (local do estoque) de GET /api/v1/store.
+  mockBackend();
   mockProductExtras({
     [coat.id]: {
       stockStatus: 'out_of_stock',
@@ -108,10 +111,12 @@ describe('OutOfStockDetails', () => {
     expect(screen.queryByText(/Vestuário •/)).not.toBeInTheDocument();
   });
 
-  it('shows the sold-out status, the photo with "Item Fora de Estoque" and the reference price', () => {
+  it('shows the sold-out status, the photo with "Item Fora de Estoque" and the reference price', async () => {
     renderOutOfStockDetails();
 
-    expect(screen.getByText('Loja ES • Estoque Central')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Loja ES • Estoque Central'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Status: Esgotado')).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: 'Casaco de Lã' }),

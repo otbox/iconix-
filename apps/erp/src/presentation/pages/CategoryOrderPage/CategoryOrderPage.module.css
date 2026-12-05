@@ -1,0 +1,162 @@
+/* Tela sem frame da UX: cabeçalho como o das outras telas do ERP, a lista
+   numa coluna estreita (cabe no celular) e os botões de salvar embaixo. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-width: 40rem;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+/* "Produtos & Preços › Ordem das categorias": a página atual mais escura. */
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.breadcrumb li + li::before {
+  content: '›';
+  margin-right: var(--space-2xs);
+}
+
+.breadcrumb [aria-current='page'] {
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.crumbLink {
+  color: inherit;
+}
+
+.crumbLink:hover {
+  text-decoration: underline;
+}
+
+.title {
+  font: var(--font-headline-md);
+  font-weight: 700;
+  letter-spacing: var(--tracking-headline);
+  color: var(--color-on-surface);
+}
+
+.description,
+.message {
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+/* Vazia, a região de status sai do fluxo, mas continua na árvore de
+   acessibilidade. */
+.status {
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.status:empty {
+  position: absolute;
+}
+
+.alert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-error-container);
+  font: var(--font-body-md);
+  color: var(--color-on-error-container);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-lowest);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: 1px solid var(--color-surface-container);
+}
+
+.item:last-child {
+  border-bottom: none;
+}
+
+/* Número da posição numa bolinha amarela, como os destaques do ERP. */
+.position {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-container);
+  font: var(--font-label-md);
+  color: var(--color-on-primary-container);
+}
+
+/* Nomes longos quebram em vez de empurrar os botões para fora. */
+.name {
+  flex: 1;
+  min-width: 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.moveButtons {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2xs);
+}
+
+/* 44px: alvo de toque confortável no celular. */
+.moveBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font: var(--font-label-lg);
+  color: var(--color-on-surface);
+  transition: background-color 0.12s;
+}
+
+.moveBtn:hover:not(:disabled) {
+  background: var(--color-surface-container);
+}
+
+.moveBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+}

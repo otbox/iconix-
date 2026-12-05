@@ -1,6 +1,6 @@
 import { BadgeCheck } from 'lucide-react';
 import { useId } from 'react';
-import { STORE_INFO } from '../../storeInfo.js';
+import { useStoreInfo } from '../../hooks/useStoreInfo.js';
 import styles from './WarrantyCard.module.css';
 
 type WarrantyCardProps = {
@@ -9,9 +9,14 @@ type WarrantyCardProps = {
 
 // Card "Garantia Loja ES" do fim da vitrine sem filtro (Figma "Catálogo de
 // Produtos"). É uma informação da loja ao lado da lista de produtos, por
-// isso um <aside> com título próprio.
+// isso um <aside> com título próprio. Título e texto vêm de GET
+// /api/v1/store; sem eles (carregando, erro ou garantia escondida pela loja)
+// o card não aparece.
 export function WarrantyCard({ className }: WarrantyCardProps) {
   const titleId = useId();
+  const storeInfo = useStoreInfo();
+  if (!storeInfo?.warrantyTitle) return null;
+
   const cardClassName = className ? `${styles.card} ${className}` : styles.card;
 
   return (
@@ -20,12 +25,12 @@ export function WarrantyCard({ className }: WarrantyCardProps) {
         <BadgeCheck size={22} />
       </span>
       <div>
-        {/* Dado provisório: título e texto vêm de STORE_INFO até existir um
-            endpoint da loja. */}
         <h2 id={titleId} className={styles.title}>
-          {STORE_INFO.warranty.title}
+          {storeInfo.warrantyTitle}
         </h2>
-        <p className={styles.text}>{STORE_INFO.warranty.exchangePolicy}</p>
+        {storeInfo.warrantyExchangePolicy && (
+          <p className={styles.text}>{storeInfo.warrantyExchangePolicy}</p>
+        )}
       </div>
     </aside>
   );

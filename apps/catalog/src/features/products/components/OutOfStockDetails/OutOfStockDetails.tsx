@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { Link } from 'react-router';
 import { ShareButton } from '../../../../components/ShareButton/ShareButton.js';
 import { getProductDetailsPath } from '../../../../routePaths.js';
-import { STORE_INFO } from '../../../store/storeInfo.js';
+import { useStoreInfo } from '../../../store/hooks/useStoreInfo.js';
 import { formatPriceInCents } from '../../formatPrice.js';
 import { useBackToShowcase } from '../../hooks/useBackToShowcase.js';
 import { getShowcaseCategoryPath } from '../../hooks/useCatalogFilters.js';
@@ -30,6 +30,7 @@ export function OutOfStockDetails({
 }: OutOfStockDetailsProps) {
   const suggestionsTitleId = useId();
   const backToShowcase = useBackToShowcase();
+  const stockLocation = useStoreInfo()?.stockLocation;
   // Também é o título compartilhado, igual ao da página normal.
   const pageTitle = `${product.name} | Loja ES`;
   const suggestions = getAvailableSuggestions(product, catalogProducts);
@@ -44,8 +45,9 @@ export function OutOfStockDetails({
       <div className={`full-bleed ${styles.stockBar}`}>
         <p className={styles.stockLocation}>
           <span className={styles.stockDot} />
-          {/* Dado provisório: o local do estoque vem de storeInfo.ts. */}
-          Loja ES • {STORE_INFO.stockLocation}
+          {/* O local do estoque vem de GET /api/v1/store; sem ele, só a
+              loja. */}
+          {stockLocation ? `Loja ES • ${stockLocation}` : 'Loja ES'}
         </p>
         <p>Status: Esgotado</p>
       </div>
