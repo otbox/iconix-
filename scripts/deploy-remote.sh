@@ -19,6 +19,14 @@
 set -euo pipefail
 umask 077
 
+# Tudo fica dentro de main(), chamada só na última linha: o job manda este
+# arquivo pela entrada padrão (bash -s), e o bash precisa ler o script inteiro
+# antes de rodar o primeiro comando. Sem isso, um comando que lê a entrada
+# padrão (docker compose exec/run) consome o resto do script, o bash chega ao
+# fim do arquivo e sai com 0 depois do backup, sem migrations nem containers
+# novos (o deploy fica verde e o servidor segue na versão anterior).
+main() {
+
 DEPLOY_PATH=${1:?DEPLOY_PATH}
 IMAGE_PREFIX=${2:?IMAGE_PREFIX}
 IMAGE_TAG=${3:?IMAGE_TAG}
@@ -45,12 +53,12 @@ echo "==> 2/5 backup do banco"
 mkdir -p backups
 chmod 700 backups
 backup="backups/pre-deploy-${IMAGE_TAG}-$(date +%Y%m%d-%H%M%S).dump"
-docker compose up -d "$DB_SERVICE"
+docker compose up -d "$DB_SERVICE" </dev/null
 # Espera o banco aceitar conexões. Por TCP (-h): num volume novo o Postgres
 # sobe antes um servidor temporário que só atende por socket e depois reinicia.
 for _ in $(seq 1 30); do
   if docker compose exec -T "$DB_SERVICE" sh -c \
-    'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1; then
+    'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' </dev/null >/dev/null 2>&1; then
     break
   fi
   sleep 2
@@ -59,7 +67,7 @@ done
 # as recebeu do compose.
 if ! docker compose exec -T "$DB_SERVICE" sh -c \
   'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-privileges' \
-  >"$backup" || [ ! -s "$backup" ]; then
+  </dev/null >"$backup" || [ ! -s "$backup" ]; then
   rm -f "$backup"
   echo "ERRO: o backup falhou. Nada foi alterado." >&2
   exit 1
@@ -76,17 +84,17 @@ echo "==> 3/5 migrations"
 # (docs/runbook-migrations-producao.md).
 docker compose run --rm "$BACKEND_SERVICE" \
   node node_modules/typeorm/cli.js migration:run \
-  --dataSource dist/database/data-source.js
+  --dataSource dist/database/data-source.js </dev/null
 
 echo "==> 4/5 recriando os serviços"
-docker compose up -d
+docker compose up -d </dev/null
 docker image prune -f
 
 echo "==> 5/5 conferindo o backend"
 for _ in $(seq 1 30); do
   if docker compose exec -T "$BACKEND_SERVICE" node -e \
     'fetch("http://localhost:" + (process.env.PORT || 3000) + "/").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))' \
-    >/dev/null 2>&1; then
+    </dev/null >/dev/null 2>&1; then
     echo "backend respondeu. Deploy concluído (${IMAGE_TAG})."
     exit 0
   fi
@@ -97,3 +105,6 @@ echo "ERRO: o backend não respondeu em 60s. Últimos logs:" >&2
 docker compose logs --tail 60 "$BACKEND_SERVICE" >&2
 echo "Os containers novos continuam no ar. O backup anterior ao deploy: $backup" >&2
 exit 1
+}
+
+main "$@"
