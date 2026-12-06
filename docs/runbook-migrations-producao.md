@@ -49,6 +49,8 @@ Pré-requisito: o schema de produção estar igual ao da `main` de 2026-11-19 (c
 
 4. Rode o job `deploy` de novo no GitLab (retry). Agora o passo 3 aplica só o que falta além da Baseline.
 
+Sem acesso SSH, o próprio deploy faz os passos 2 a 4: faça o merge na `main` com `[deploy-baseline]` na mensagem do commit de merge (ou rode o pipeline da `main` com a variável `RUN_BASELINE=1`). O script faz o backup do passo 2 de sempre, roda `baseline.js` e segue para as migrations.
+
 Só faça o baseline em um banco com o mesmo schema da `main` daquela data. Se o schema divergiu, o baseline esconde a diferença: confira antes com um `pg_dump --schema-only` (ver o procedimento da Fase 0 na issue).
 
 ## 3. Quando o deploy falha na migration

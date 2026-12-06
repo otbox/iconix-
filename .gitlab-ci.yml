@@ -204,12 +204,20 @@ deploy:
   script:
     - ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${DEPLOY_PATH}/images'"
     - scp -i ~/.ssh/id_deploy images/*.tar.gz "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/images/"
+    # Baseline do banco (docs/runbook-migrations-producao.md, seção 2): só
+    # roda quando pedido, pela variável RUN_BASELINE=1 ou pela marca
+    # [deploy-baseline] na mensagem do commit da main. Depois de aplicada,
+    # rodar de novo não faz nada.
+    - |
+      RUN_BASELINE="${RUN_BASELINE:-0}"
+      case "$CI_COMMIT_MESSAGE" in *"[deploy-baseline]"*) RUN_BASELINE=1 ;; esac
+      echo "baseline pedido: ${RUN_BASELINE}"
     # A lógica do deploy (carregar imagens, backup, migrations, recriar e
     # conferir o backend) fica em scripts/deploy-remote.sh, que segue por
     # stdin: sem escapes de heredoc e testável fora do pipeline.
     - >-
       ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}"
-      "bash -s -- '${DEPLOY_PATH}' '${IMAGE_PREFIX}' '${CI_COMMIT_SHORT_SHA}' '${DEPLOY_BACKEND_SERVICE}' '${DEPLOY_DB_SERVICE}'"
+      "bash -s -- '${DEPLOY_PATH}' '${IMAGE_PREFIX}' '${CI_COMMIT_SHORT_SHA}' '${DEPLOY_BACKEND_SERVICE}' '${DEPLOY_DB_SERVICE}' '${RUN_BASELINE}'"
       < scripts/deploy-remote.sh
   environment:
     name: $CI_COMMIT_REF_SLUG

@@ -8,7 +8,8 @@
 # exceto a partir do passo 4):
 #   1. carrega as imagens enviadas pelo job
 #   2. backup do banco (pg_dump)
-#   3. aplica as migrations pendentes com a imagem NOVA
+#   3. aplica as migrations pendentes com a imagem NOVA (antes, se pedido,
+#      marca a Baseline como aplicada: docs/runbook-migrations-producao.md)
 #   4. recria os serviços com a imagem nova
 #   5. confere que o backend respondeu
 #
@@ -16,6 +17,7 @@
 # ser compatíveis com o código anterior (adicionar antes, remover depois).
 #
 # Argumentos: DEPLOY_PATH IMAGE_PREFIX IMAGE_TAG [BACKEND_SERVICE] [DB_SERVICE]
+#             [RUN_BASELINE] (1 = roda o baseline antes das migrations)
 set -euo pipefail
 umask 077
 
@@ -32,6 +34,7 @@ IMAGE_PREFIX=${2:?IMAGE_PREFIX}
 IMAGE_TAG=${3:?IMAGE_TAG}
 BACKEND_SERVICE=${4:-backend}
 DB_SERVICE=${5:-db}
+RUN_BASELINE=${6:-0}
 KEEP_BACKUPS=${KEEP_BACKUPS:-7}
 
 cd "$DEPLOY_PATH"
@@ -78,6 +81,14 @@ echo "backup: $backup ($(du -h "$backup" | cut -f1))"
 ls -1 backups/pre-deploy-*.dump | sort -r | tail -n +"$((KEEP_BACKUPS + 1))" | xargs -r rm -f
 
 echo "==> 3/5 migrations"
+# Baseline (uma vez só, no banco criado pelo synchronize, antes das
+# migrations): marca a Baseline como aplicada sem executá-la. Recusa banco sem
+# a tabela products e não faz nada se a Baseline já consta. Roda depois do
+# backup do passo 2.
+if [ "$RUN_BASELINE" = "1" ]; then
+  echo "baseline: marcando a Baseline como aplicada"
+  docker compose run --rm "$BACKEND_SERVICE" node dist/database/baseline.js </dev/null
+fi
 # Se falhar aqui, os containers antigos seguem no ar e o banco volta ao estado
 # anterior (cada migration roda em transação). Em banco criado antes das
 # migrations, falha com "already exists" até o baseline ser aplicado
