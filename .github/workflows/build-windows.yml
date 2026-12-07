@@ -1,0 +1,64 @@
+name: Build Windows installers
+
+on:
+  workflow_dispatch:
+    inputs:
+      backend_url:
+        description: URL do backend usada pelo app e pelo sidecar
+        required: true
+        default: https://lojaes.run.place/backend
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare sidecar
+        shell: bash
+        env:
+          VITE_API_URL: ${{ inputs.backend_url }}
+          PDV_BACKEND_URL: ${{ inputs.backend_url }}
+        run: |
+          pnpm --filter pdv prepare:sidecar
+          ls -l apps/pdv/src-tauri/binaries
+
+      - name: Build PDV
+        run: pnpm --filter pdv tauri build
+        env:
+          CI: true
+          VITE_API_URL: ${{ inputs.backend_url }}
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: iconix-pdv-windows
+          path: |
+            apps/pdv/src-tauri/target/release/bundle/nsis/*.exe
+            apps/pdv/src-tauri/target/release/bundle/msi/*.msi
+            apps/pdv/src-tauri/target/release/iconix-pdv.exe
+          if-no-files-found: error

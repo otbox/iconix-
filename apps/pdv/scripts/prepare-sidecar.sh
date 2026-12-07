@@ -43,7 +43,12 @@ echo "    BACKEND_URL=$BACKEND_URL_VALUE"
 
 echo "==> Preparando o binário do sidecar para o target $TRIPLE"
 mkdir -p "$BINARIES_DIR"
-cp "$(command -v node)" "$BINARIES_DIR/pdv-local-api-$TRIPLE"
-chmod +x "$BINARIES_DIR/pdv-local-api-$TRIPLE"
+# No Windows o executável precisa da extensão .exe para o Tauri encontrá-lo.
+SIDECAR_EXT=""
+case "$TRIPLE" in
+  *windows*) SIDECAR_EXT=".exe" ;;
+esac
+cp "$(command -v node)" "$BINARIES_DIR/pdv-local-api-$TRIPLE$SIDECAR_EXT"
+chmod +x "$BINARIES_DIR/pdv-local-api-$TRIPLE$SIDECAR_EXT"
 
 echo "==> Sidecar pronto ($TRIPLE)"
