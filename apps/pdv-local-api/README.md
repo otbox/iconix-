@@ -12,7 +12,7 @@ pnpm --filter pdv-local-api dev       # ou `pnpm dev:pdv`, que sobe o caixa junt
 
 | Variável | Padrão | Uso |
 | --- | --- | --- |
-| `PORT` | `3001` | Porta da API |
+| `PDV_LOCAL_API_PORT` | `3001` | Porta da API (o `PORT` genérico é ignorado: no Windows uma variável do sistema mudaria a porta sem o app saber) |
 | `LOCAL_DB_PATH` | `pdv-local.sqlite` | Arquivo do SQLite (o Tauri aponta para a pasta de dados do app) |
 | `BACKEND_URL` | `http://localhost:3000` | Backend principal, sem o `/api/v1` |
 | `SYNC_INTERVAL_MS` | `15000` | Intervalo do envio automático das vendas; `0` desliga |

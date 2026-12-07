@@ -15,7 +15,7 @@ import {
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-const LOCAL_SALES_URL = 'http://localhost:3001/sales';
+const LOCAL_SALES_URL = 'http://127.0.0.1:3001/sales';
 
 // A Pilha como vem do backend: id real (UUID), R$ 15,90 no Pix e R$ 17,50
 // no cartão.
@@ -53,7 +53,7 @@ const offline = async (): Promise<Response> => {
 
 type Route = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** API local (http://localhost:3001) de mentira; o backend nunca é chamado. */
+/** API local (http://127.0.0.1:3001) de mentira; o backend nunca é chamado. */
 function mockFetch(localApi: Route = offline) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.startsWith('/backend/')) {
@@ -382,7 +382,7 @@ describe('resendPendingSales', () => {
     expect(
       fetchMock.mock.calls.some(
         ([url, init]) =>
-          url === 'http://localhost:3001/sales/sync' && init?.method === 'POST',
+          url === 'http://127.0.0.1:3001/sales/sync' && init?.method === 'POST',
       ),
     ).toBe(true);
     expect(summary).toEqual({

@@ -1,7 +1,9 @@
 // A pdv-local-api roda no próprio computador do caixa (sidecar do Tauri, ou
 // `pnpm dev:pdv`), com CORS liberado. Por isso o PDV chama a URL direto.
+// 127.0.0.1, e não localhost: no Windows o localhost pode resolver para IPv6
+// (::1), que não alcança o sidecar escutando em IPv4.
 export const LOCAL_API_URL = (
-  import.meta.env.VITE_LOCAL_API_URL?.trim() || 'http://localhost:3001'
+  import.meta.env.VITE_LOCAL_API_URL?.trim() || 'http://127.0.0.1:3001'
 ).replace(/\/+$/, '');
 
 // Se a API local não responder logo, o caixa não pode ficar travado: a venda
