@@ -26,7 +26,7 @@ Abra http://localhost:1420. Não precisa de Rust nem de Tauri para usar no naveg
 Como no ERP e no catálogo, o caixa chama o backend pelo prefixo `/backend` (`src/infrastructure/api/backendApi.ts`):
 
 - **Desenvolvimento** (`pnpm --filter pdv dev` e `pnpm tauri:dev`): o proxy do Vite (`vite.config.ts`) repassa `/backend/*` para a `VITE_API_URL` (padrão `http://127.0.0.1:3000`), tirando o prefixo: `/backend/api/v1/sales` → `http://localhost:3000/api/v1/sales`. O CORS do backend não libera a porta do caixa (1420), e o proxy evita o problema.
-- **Build** (`pnpm --filter pdv build` e `pnpm tauri:build`): a janela do Tauri não tem proxy, então o caixa chama a `VITE_API_URL` do build direto (padrão `http://localhost:3000`). O backend precisa liberar a origem do app no `CORS_ORIGINS` (no Tauri, `http://tauri.localhost` no Windows e `tauri://localhost` no macOS e no Linux). Mudou a URL, gere outro build.
+- **Build** (`pnpm --filter pdv build` e `pnpm tauri:build`): a janela do Tauri não tem proxy, então o caixa chama a `VITE_API_URL` do build direto (padrão `http://localhost:3000`). O backend já libera as origens do app (`http://tauri.localhost` no Windows e `tauri://localhost` no macOS e no Linux) além das `CORS_ORIGINS` configuradas; um backend antigo, sem essa liberação, recusa a janela até ser atualizado. Mudou a URL, gere outro build.
 
 As chamadas têm 5 s de tempo limite: com o backend lento ou fora do ar, o caixa não trava.
 
@@ -110,6 +110,7 @@ A venda completa vai só para a API local (`registerSale`, em `src/infrastructur
 - Resposta 201 (ou 200 com o mesmo id, sem duplicar): a API local já tentou mandar a venda ao backend; `synced: true` deixa a venda "Enviada" e os `stockWarnings` (`[{ productId, name, stockQuantity }]`) aparecem na venda registrada. Com `synced: false`, ela fica "Pendente de Envio" e a fila da API local tenta de novo sozinha.
 - Sem resposta da API local (ou recusa): a venda inteira fica no navegador (`pdv.unsentSales`), com o mesmo id, e vai para a API local na próxima conferência do topo ou no "Reenviar pendentes". A API local não duplica o mesmo id, nem o backend.
 - Venda com produto de exemplo (id provisório, não UUID): a API local a guarda, mas não a manda ao backend, que não conhece o produto. Ela fica só no caixa e não conta como pendente.
+- No app desktop, o sidecar envia as vendas para a URL gravada no build por `apps/pdv/scripts/prepare-sidecar.sh` (a mesma `VITE_API_URL`, ou `PDV_BACKEND_URL` se definida). Para apontar para outro backend sem gerar outro build, abra o app com `BACKEND_URL=...` no ambiente: o `.env` do build não sobrescreve essa variável.
 
 No navegador (`localStorage`):
 

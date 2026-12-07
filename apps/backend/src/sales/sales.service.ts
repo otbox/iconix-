@@ -333,10 +333,14 @@ export class SalesService {
         const productIds = [...quantityByProduct.keys()];
 
         // Trava os produtos até o fim da transação, sempre na ordem do id,
-        // para duas vendas simultâneas não se travarem uma à outra.
+        // para duas vendas simultâneas não se travarem uma à outra. Sem as
+        // relações eager (a subcategoria): o LEFT JOIN delas impediria o
+        // Postgres de aplicar o FOR UPDATE ("nullable side of an outer join"),
+        // e a venda só precisa das colunas do próprio produto.
         const products = await manager.find(Product, {
           where: { id: In(productIds) },
           order: { id: 'ASC' },
+          loadEagerRelations: false,
           lock: { mode: 'pessimistic_write' },
         });
         const nameById = new Map(products.map((p) => [p.id, p.name]));

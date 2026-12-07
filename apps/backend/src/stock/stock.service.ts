@@ -150,9 +150,11 @@ export class StockService {
   async registerMovement(dto: CreateStockMovementDto): Promise<StockItem> {
     await this.dataSource.transaction(async (manager) => {
       // Trava o produto até o fim da transação, como na venda: duas movimentações
-      // simultâneas não partem do mesmo saldo.
+      // simultâneas não partem do mesmo saldo. Sem as relações eager: o LEFT
+      // JOIN da subcategoria faria o Postgres recusar o FOR UPDATE.
       const product = await manager.findOne(Product, {
         where: { id: dto.productId },
+        loadEagerRelations: false,
         lock: { mode: 'pessimistic_write' },
       });
       if (!product) throw new NotFoundException('Produto não encontrado.');
@@ -267,9 +269,10 @@ export class StockService {
 
       for (const [productId, quantity] of quantities) {
         // Trava como na movimentação avulsa: duas entradas não partem do
-        // mesmo saldo.
+        // mesmo saldo. Sem as relações eager, pelo mesmo motivo da venda.
         const product = await manager.findOne(Product, {
           where: { id: productId },
+          loadEagerRelations: false,
           lock: { mode: 'pessimistic_write' },
         });
         if (!product) throw new NotFoundException('Produto não encontrado.');

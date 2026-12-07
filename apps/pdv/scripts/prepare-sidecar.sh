@@ -28,6 +28,19 @@ cp -R "$API_DIR/dist" "$RESOURCES_DIR/dist"
 cp "$API_DIR/package.json" "$RESOURCES_DIR/package.json"
 (cd "$RESOURCES_DIR" && npm install --omit=dev --legacy-peer-deps --no-audit --no-fund)
 
+# O sidecar carrega um .env do próprio diretório (dotenv, em main.ts). A URL do
+# backend vem do build (PDV_BACKEND_URL) ou da mesma VITE_API_URL que o front
+# usa, para a janela e a sincronização apontarem para o mesmo servidor. Sem
+# nenhuma das duas, fica o padrão de desenvolvimento da pdv-local-api.
+echo "==> Configurando o backend do sidecar"
+BACKEND_URL_VALUE="${PDV_BACKEND_URL:-${VITE_API_URL:-}}"
+if [ -z "$BACKEND_URL_VALUE" ] && [ -f "$PDV_DIR/.env" ]; then
+  BACKEND_URL_VALUE=$(sed -n 's/^[[:space:]]*VITE_API_URL[[:space:]]*=[[:space:]]*//p' "$PDV_DIR/.env" | tail -n 1 | sed 's/[[:space:]]*$//; s/^"//; s/"$//')
+fi
+BACKEND_URL_VALUE="${BACKEND_URL_VALUE:-http://localhost:3000}"
+printf 'BACKEND_URL=%s\n' "$BACKEND_URL_VALUE" > "$RESOURCES_DIR/.env"
+echo "    BACKEND_URL=$BACKEND_URL_VALUE"
+
 echo "==> Preparando o binário do sidecar para o target $TRIPLE"
 mkdir -p "$BINARIES_DIR"
 cp "$(command -v node)" "$BINARIES_DIR/pdv-local-api-$TRIPLE"
