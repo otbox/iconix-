@@ -81,5 +81,5 @@ O `better-sqlite3` usa o binário pré-compilado que vem no pacote (`prebuilds/`
 
 ## Limitações
 
-- Na janela do Tauri, o sidecar recebe só o `LOCAL_DB_PATH` (`apps/pdv/src-tauri/src/lib.rs`): sem `BACKEND_URL` no ambiente, ele envia para `http://localhost:3000`. Passar a URL do backend do build ao sidecar fica para uma task do Tauri.
+- Na janela do Tauri, o `LOCAL_DB_PATH` vem do app (`apps/pdv/src-tauri/src/lib.rs`) e o `BACKEND_URL` vem do `.env` gravado ao lado do sidecar por `apps/pdv/scripts/prepare-sidecar.sh`. Esse `.env` usa `PDV_BACKEND_URL` ou a mesma `VITE_API_URL` do front (nesta ordem), então a janela e a sincronização apontam para o mesmo servidor. Para trocar a URL sem gerar outro build, abra o app com `BACKEND_URL=...` no ambiente — o `dotenv` não sobrescreve variável já definida.
 - Os avisos de estoque das vendas enviadas pela fila não chegam ao caixa; só os do envio na hora (`stockWarnings` da resposta) e os do `POST /sales/sync`.
